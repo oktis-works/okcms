@@ -55,11 +55,11 @@ jobs:
       - name: Resolve dependency graph without running install scripts
         run: vlt install
 
-      - name: Audit dependencies for malware and vulnerabilities
-        run: vlt audit || true
+      - name: Block malware and vulnerabilities
+        run: vlt audit
 
       - name: Validate security policies in the graph
-        run: vlt query ':malware' --expect-results=0 || true
+        run: vlt query ':malware' --expect-results=0
 
   # Job 3: npm publish dry run (analyze errors without actually publishing)
   npm-publish-dry-run:
