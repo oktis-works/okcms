@@ -56,3 +56,37 @@ jobs:
 
       - name: Validar políticas de segurança no grafo
         run: vlt query ':malware' --expect-results=0
+
+  # Job 3: Dry run de publish no npm (analisa erros sem publicar de verdade)
+  npm-publish-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: "1.1.4"
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+
+      - name: Instalar dependências com Bun
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Dry run publish @oktis-works/okcms
+        run: |
+          cd packages/cms
+          npm publish --dry-run --access public
+
+      - name: Dry run publish create-okcms
+        run: |
+          cd packages/create-okcms
+          npm publish --dry-run --access public
