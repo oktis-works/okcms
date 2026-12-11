@@ -1,0 +1,123 @@
+import { Calendar, User, Tag, Clock, ArrowLeft } from 'lucide-react';
+import { formatDate } from '../lib/utils';
+import { cn } from '../lib/utils';
+import { BlocksArea } from './BlocksArea';
+
+interface PostProps {
+  page: {
+    id: string;
+    title: string;
+    slug: string;
+    excerpt: string | null;
+    body: Record<string, unknown>;
+    status: string;
+    seo: Record<string, unknown>;
+    featuredImage: { url: string; altText: string | null } | null;
+    contentType: { slug: string; name: string };
+    author: { name: string | null; avatarUrl: string | null };
+    publishedAt: string | null;
+    terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
+  } | null;
+  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
+  locale: string;
+  isRTL: boolean;
+}
+
+export function Post({ page, blocks, locale, isRTL }: PostProps) {
+  if (!page) return <NotFound />;
+
+  return (
+    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+      <header className="mb-8">
+        <a 
+          href={`/${page.contentType.slug}`} 
+          className={cn('inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4', isRTL && 'flex-row-reverse')}
+        >
+          <ArrowLeft className={cn('h-4 w-4', isRTL && 'rotate-180')} />
+          <span>{page.contentType.name}</span>
+        </a>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">{page.title}</h1>
+        
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
+          {page.author?.name && (
+            <div className="flex items-center gap-1">
+              <User className="h-4 w-4" aria-hidden="true" />
+              <span>{page.author.name}</span>
+            </div>
+          )}
+          {page.publishedAt && (
+            <div className="flex items-center gap-1">
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+              <time dateTime={page.publishedAt}>{formatDate(page.publishedAt, locale)}</time>
+            </div>
+          )}
+          <div className="flex items-center gap-1">
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            <span>{Math.ceil((page.excerpt?.length || page.title.length) / 200)} min de leitura</span>
+          </div>
+        </div>
+
+        {page.terms.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            {page.terms.map(term => (
+              <a 
+                key={term.id} 
+                href={`/${term.taxonomy.slug}/${term.slug}`}
+                className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full hover:bg-primary/20"
+              >
+                <Tag className="h-3 w-3" aria-hidden="true" />
+                {term.name}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {page.featuredImage && (
+          <div className="rounded-xl overflow-hidden mb-8 aspect-video">
+            <img 
+              src={page.featuredImage.url} 
+              alt={page.featuredImage.altText || page.title}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+      </header>
+
+      <div className="prose prose-lg dark:prose-invert max-w-none">
+        {/* Body content would be rendered here based on page.body */}
+        <div className="space-y-6">
+          {page.excerpt && (
+            <p className="lead text-muted-foreground">{page.excerpt}</p>
+          )}
+          
+          {/* Render flexible content from page.body */}
+          {renderFlexibleContent(page.body)}
+        </div>
+      </div>
+
+      {/* Blocks */}
+      <BlocksArea blocks={blocks} />
+    </article>
+  );
+}
+
+function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
+  // This would render flexible_content, repeater, group fields
+  // For now, show JSON representation
+  if (Object.keys(body).length === 0) return null;
+  
+  return (
+    <div className="text-sm text-muted-foreground">
+      <p>Conteúdo flexível: {JSON.stringify(body, null, 2)}</p>
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="flex h-[60vh] items-center justify-center text-center">
+      <h1 className="text-6xl font-bold">404</h1>
+      <p className="mt-4 text-xl text-muted-foreground">Post não encontrado</p>
+    </div>
+  );
+}

@@ -1,0 +1,168 @@
+# {{projectName}}
+
+{{description}}
+
+A modern headless CMS built with OkCMS — featuring React Admin SPA, SSR Themes, Plugins, and i18n support.
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Node.js 22+
+- Bun 1.1+
+- PostgreSQL 16+
+- Redis 7+ (optional)
+
+### Installation
+
+```bash
+# Install dependencies
+bun install
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your configuration
+
+# Start infrastructure
+docker-compose up -d
+
+# Run migrations
+bun run migrate
+
+# Seed database
+bun run db:seed
+
+# Start development
+bun run dev
+```
+
+### Access Points
+
+- **Admin Panel**: http://localhost:3000/admin
+- **Public Site**: http://localhost:3000
+- **API**: http://localhost:3000/api/v1
+
+## 📁 Project Structure
+
+```
+{{projectName}}/
+├── package.json
+├── bun.lockb
+├── .env.example
+├── docker-compose.yml
+├── Dockerfile
+├── .github/workflows/
+├── themes/
+│   └── default/          # Default theme (React + Vite + Tailwind)
+├── plugins/              # Custom plugins
+├── src/                  # Custom code (optional)
+│   ├── plugins/
+│   ├── themes/
+│   └── lib/
+└── scripts/
+    └── dev.sh
+```
+
+## 🛠️ Available Commands
+
+```bash
+# Development
+bun run dev          # Start all servers (API + Admin + Theme SSR)
+bun run start        # Start production server
+bun run build        # Build for production
+
+# Database
+bun run migrate      # Run migrations
+bun run db:seed      # Seed database
+
+# Themes
+bun run theme:build  # Build theme for production
+bun run theme:dev    # Start theme dev server
+
+# Plugins
+bun run plugin:install <source>  # Install plugin
+bun run plugin:build <plugin>    # Build plugin admin bundle
+
+# Quality
+bun run lint         # Run linter
+bun run test         # Run tests
+```
+
+## 🎨 Theming
+
+The default theme is located in `themes/default/`. It uses:
+- React 18 + Vite
+- Tailwind CSS + Shadcn UI
+- SSR with hydration islands
+
+### Theme Structure
+
+```
+themes/default/
+├── theme.json          # Theme manifest
+├── vite.config.ts
+├── src/
+│   ├── entry-server.tsx
+│   ├── entry-client.tsx
+│   ├── App.tsx
+│   ├── theme.css
+│   ├── components/
+│   ├── hooks/
+│   └── lib/
+├── public/
+└── locales/
+```
+
+## 🔌 Plugins
+
+Create custom plugins in `plugins/` or install from npm:
+
+```bash
+# Install from npm
+bun run plugin:install my-plugin
+
+# Install from local path
+bun run plugin:install ./plugins/my-plugin
+
+# Install from GitHub
+bun run plugin:install github:user/repo
+```
+
+## 🌍 Internationalization
+
+Supports 14 locales out of the box:
+- LTR: pt-BR, en, es-ES, fr-FR, de-DE, it-IT, pt-PT, ru-RU, zh-CN, ja-JP, ko-KR
+- RTL: ar-SA, he-IL, fa-IR
+
+Configure in Admin → Settings → i18n.
+
+## 📦 Deployment
+
+### Docker
+
+```bash
+# Build image
+docker build -t {{projectName}} .
+
+# Run production
+docker run -p 3000:3000 {{projectName}}
+```
+
+### Environment Variables
+
+See `.env.example` for all available options.
+
+## 📚 Documentation
+
+- [OkCMS Documentation](https://docs.okcms.dev)
+- [Theme Development](https://docs.okcms.dev/themes)
+- [Plugin Development](https://docs.okcms.dev/plugins)
+- [API Reference](https://docs.okcms.dev/api)
+
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## 📄 License
+
+MIT License - see LICENSE file for details.

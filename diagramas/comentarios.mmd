@@ -1,0 +1,82 @@
+flowchart TD
+    %% Fluxo de Comentários - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin / Público"]
+        direction TB
+        ListComments["📋 Listar Comentários"]
+        AddComment["💬 Adicionar Comentário"]
+        ApproveComment["✅ Aprovar Comentário"]
+        RejectComment["❌ Reprovar Comentário"]
+        MarkSpam["🚫 Marcar como Spam"]
+        DeleteComment["🗑️ Excluir Comentário"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        GetCommentsAPI["📨 GET /api/v1/comments"]
+        CreateCommentAPI["📨 POST /api/v1/comments"]
+        UpdateCommentAPI["📨 PATCH /api/v1/comments/:id"]
+        DeleteCommentAPI["📨 DELETE /api/v1/comments/:id"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        CommentsTable[("(comments)")]
+        ContentTable[("(content)")]
+        UsersTable[("(users)")]
+    end
+    
+    %% Listagem (admin)
+    ListComments --> GetCommentsAPI
+    GetCommentsAPI --> AuthCheck
+    AuthCheck -->|OK| PermissionCheck
+    PermissionCheck -->|OK| CommentsTable
+    CommentsTable -->|Filtra por status| CommentsTable
+    CommentsTable -->|Retorna lista| GetCommentsAPI
+    GetCommentsAPI -->|Exibe lista| ListComments
+    
+    %% Adicionar comentário (público ou admin)
+    AddComment --> CreateCommentAPI
+    CreateCommentAPI --> AuthCheck
+    AuthCheck -->|"Não autenticado"| AllowPublic["✅ Permite comentário público"]
+    AuthCheck -->|Autenticado| PermissionCheck
+    PermissionCheck -->|OK| CommentsTable
+    CommentsTable -->|Insere com status PENDING| CommentsTable
+    CommentsTable -->|201 Criado| CreateCommentAPI
+    CreateCommentAPI -->|Exibe pendente| AddComment
+    
+    %% Moderação
+    ApproveComment --> UpdateCommentAPI
+    RejectComment --> UpdateCommentAPI
+    MarkSpam --> UpdateCommentAPI
+    
+    UpdateCommentAPI --> AuthCheck
+    UpdateCommentAPI --> PermissionCheck
+    PermissionCheck -->|OK| CommentsTable
+    CommentsTable -->|Altera status APPROVED/TRASHED/SPAM| CommentsTable
+    CommentsTable -->|200 OK| UpdateCommentAPI
+    UpdateCommentAPI -->|Atualiza UI| ApproveComment
+    
+    %% Exclusão
+    DeleteComment --> DeleteCommentAPI
+    DeleteCommentAPI --> AuthCheck
+    DeleteCommentAPI --> PermissionCheck
+    PermissionCheck -->|OK| CommentsTable
+    CommentsTable -->|Exclui registro| CommentsTable
+    CommentsTable -->|200 OK| DeleteCommentAPI
+    DeleteCommentAPI -->|Remove da lista| DeleteComment
+    
+    %% Relação com conteúdo
+    CommentsTable -->|content_id| ContentTable
+    CommentsTable -->|author_id| UsersTable
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    
+    class ListComments,AddComment,ApproveComment,RejectComment,MarkSpam,DeleteComment,AllowPublic frontend
+    class GetCommentsAPI,CreateCommentAPI,UpdateCommentAPI,DeleteCommentAPI,AuthCheck,PermissionCheck api
+    class CommentsTable,ContentTable,UsersTable db

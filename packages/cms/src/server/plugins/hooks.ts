@@ -1,0 +1,90 @@
+import { logger } from '../utils/logger';
+
+export type HookName = string;
+
+export type HookHandler = (payload: Record<string, unknown>) => Promise<void> | void;
+
+interface RegisteredHook {
+  name: string;
+  plugin: string;
+  handler: HookHandler;
+}
+
+const registry: RegisteredHook[] = [];
+
+export function registerHook(name: string, plugin: string, handler: HookHandler) {
+  registry.push({ name, plugin, handler });
+}
+
+export function clearHooks(plugin?: string) {
+  if (!plugin) {
+    registry.length = 0;
+    return;
+  }
+  for (let i = registry.length - 1; i >= 0; i--) {
+    if (registry[i].plugin === plugin) registry.splice(i, 1);
+  }
+}
+
+export function listHooks() {
+  return registry.map(({ name, plugin }) => ({ name, plugin }));
+}
+
+/**
+ * Run every handler registered for a hook. Handlers run sequentially and
+ * failures are logged but never break the request (matches plugin isolation).
+ */
+export async function emitHook(name: string, payload: Record<string, unknown>): Promise<void> {
+  const handlers = registry.filter((entry) => entry.name === name);
+  for (const entry of handlers) {
+    try {
+      await entry.handler(payload);
+    } catch (error) {
+      logger.error('plugin.hook', `Hook ${name} failed in plugin ${entry.plugin}`, error as Error);
+    }
+  }
+}
+
+interface LoadedPlugin {
+  slug: string;
+  hooks?: Record<string, HookHandler>;
+  routes?: unknown;
+  onLoad?: (api: unknown) => Promise<void> | void;
+}
+
+const loadedPlugins = new Map<string, LoadedPlugin>();
+
+export async function loadPluginModule(slug: string, entryPath: string, installPath?: string): Promise<LoadedPlugin | null> {
+  try {
+    const modulePath = installPath ? `${installPath}/${entryPath}` : entryPath;
+    const mod = await import(modulePath);
+    const plugin: LoadedPlugin = mod.default ?? mod;
+    if (!plugin?.slug) plugin.slug = slug;
+
+    if (plugin.hooks) {
+      for (const [hookName, handler] of Object.entries(plugin.hooks)) {
+        registerHook(hookName, slug, handler);
+      }
+    }
+
+    await plugin.onLoad?.({ registerHook: (hook: string, handler: HookHandler) => registerHook(hook, slug, handler) });
+    loadedPlugins.set(slug, plugin);
+    logger.info('plugin.loaded', `Plugin ${slug} loaded`, { hooks: Object.keys(plugin.hooks ?? {}).length });
+    return plugin;
+  } catch (error) {
+    logger.warn('plugin.load_failed', `Could not load plugin ${slug}`, {
+      error: (error as Error).message,
+      entryPath,
+    });
+    return null;
+  }
+}
+
+export async function unloadPluginModule(slug: string) {
+  clearHooks(slug);
+  loadedPlugins.delete(slug);
+}
+
+export function getLoadedPlugins(): string[] {
+  return Array.from(loadedPlugins.keys());
+}

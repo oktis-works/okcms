@@ -1,0 +1,98 @@
+flowchart TD
+    %% Fluxo de API Keys - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin"]
+        direction TB
+        ListAPIKeys["📋 Listar API Keys"]
+        CreateAPIKey["➕ Criar API Key"]
+        ShowKey["🔑 Exibir Valor da Chave apenas 1x"]
+        RevokeAPIKey["🚫 Revogar Chave"]
+        ViewLogs["📜 Ver Logs de Uso"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        GetAPIKeysAPI["📨 GET /api/v1/api-keys"]
+        CreateAPIKeyAPI["📨 POST /api/v1/api-keys"]
+        DeleteAPIKeyAPI["📨 DELETE /api/v1/api-keys/:id"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        APIKeysTable[("(api_keys)")]
+        APIKeyLogsTable[("(api_key_logs)")]
+        UsersTable[("(users)")]
+    end
+    
+    subgraph Auth ["🔐 Autenticação via API Key"]
+        direction TB
+        APIRequest["📨 Requisição com API Key"]
+        ValidateKey["🔍 Valida chave no banco"]
+        CheckExpiry["⏰ Verifica expiração"]
+        CheckRevoked["🚫 Verifica se revogada"]
+        AuthSuccess["✅ Autenticado"]
+        AuthFail["❌ Falha na autenticação"]
+    end
+    
+    %% Listagem
+    ListAPIKeys --> GetAPIKeysAPI
+    GetAPIKeysAPI --> AuthCheck
+    AuthCheck -->|OK| PermissionCheck
+    PermissionCheck -->|OK| APIKeysTable
+    APIKeysTable -->|Retorna chaves sem hash| GetAPIKeysAPI
+    GetAPIKeysAPI -->|Exibe lista| ListAPIKeys
+    
+    %% Criação
+    CreateAPIKey -->|Define nome e opções| CreateAPIKeyAPI
+    CreateAPIKeyAPI --> AuthCheck
+    CreateAPIKeyAPI --> PermissionCheck
+    PermissionCheck -->|OK| APIKeysTable
+    APIKeysTable -->|Gera chave + hash| CreateAPIKeyAPI
+    CreateAPIKeyAPI -->|"Retorna plaintext APENAS uma vez"| ShowKey
+    ShowKey -->|Usuário copia a chave| Frontend
+    APIKeysTable -->|201 Criado| CreateAPIKeyAPI
+    
+    %% Revogação
+    RevokeAPIKey --> DeleteAPIKeyAPI
+    DeleteAPIKeyAPI --> AuthCheck
+    DeleteAPIKeyAPI --> PermissionCheck
+    PermissionCheck -->|OK| APIKeysTable
+    APIKeysTable -->|Marca como revogada| APIKeysTable
+    APIKeysTable -->|200 OK| DeleteAPIKeyAPI
+    DeleteAPIKeyAPI -->|Remove da lista| RevokeAPIKey
+    
+    %% Logs de uso
+    ViewLogs --> APIKeyLogsTable
+    APIKeyLogsTable -->|Exibe uso| ViewLogs
+    
+    %% Autenticação externa via API Key
+    APIRequest --> ValidateKey
+    ValidateKey -->|Busca chave por prefixo| APIKeysTable
+    APIKeysTable -->|Retorna chave| ValidateKey
+    ValidateKey --> CheckExpiry
+    CheckExpiry -->|Expirada| AuthFail
+    CheckExpiry -->|Válida| CheckRevoked
+    CheckRevoked -->|Revogada| AuthFail
+    CheckRevoked -->|Ativa| AuthSuccess
+    AuthSuccess -->|Incrementa use_count| APIKeysTable
+    APIKeysTable -->|Atualiza last_used_at| APIKeysTable
+    AuthFail -->|Retorna 401| APIRequest
+    
+    %% Logs e dono da chave
+    APIKeysTable -->|"pertence a (user_id)"| UsersTable
+    AuthSuccess -->|Registra log de uso| APIKeyLogsTable
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef auth fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef error fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class ListAPIKeys,CreateAPIKey,ShowKey,RevokeAPIKey,ViewLogs frontend
+    class GetAPIKeysAPI,CreateAPIKeyAPI,DeleteAPIKeyAPI,AuthCheck,PermissionCheck api
+    class APIRequest,ValidateKey,CheckExpiry,CheckRevoked,AuthSuccess,AuthFail auth
+    class APIKeysTable,APIKeyLogsTable,UsersTable db
+    class AuthFail error

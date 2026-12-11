@@ -1,0 +1,33 @@
+{
+  "name": "{{projectName}}",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "okcms dev",
+    "start": "okcms start",
+    "build": "okcms build",
+    "migrate": "okcms migrate",
+    "db:seed": "okcms db:seed",
+    "plugin:install": "okcms plugin:install",
+    "plugin:build": "okcms plugin:build",
+    "theme:build": "okcms theme:build",
+    "lint": "oxlint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@oktis-works/okcms": "^1.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "oxlint": "^0.1.0",
+    "vitest": "^1.0.0",
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "bun": ">=1.1.0"
+  },
+  "packageManager": "bun@1.1.0"
+}

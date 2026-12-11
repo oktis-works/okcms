@@ -1,0 +1,489 @@
+erDiagram
+    %% DER Completo - Proposta CMS (sem multi-tenant)
+    %% Estilo WordPress com JSONB para metadados e configurações
+
+    users ||--o{ user_roles : "possui"
+    user_roles }o--|| roles : "pertence a"
+    roles ||--o{ role_permissions : "possui"
+    role_permissions }o--|| permissions : "possui"
+    
+    content_types ||--o{ content : "possui"
+    content_types ||--o{ content_meta : "possui"
+    content ||--o{ content_revisions : "possui"
+    content ||--o{ content_terms : "possui"
+    content ||--o{ comments : "possui"
+    media ||--o{ content : "destacada em [featured_image_id]"
+    users ||--o{ content : "autoria"
+    users ||--o{ comments : "autoria"
+    users ||--o{ audit_logs : "executa"
+    users ||--o{ sessions : "possui sessões"
+    users ||--o{ api_keys : "possui chaves"
+    users ||--o{ media : "enviou"
+    users ||--o{ option_history : "alterou"
+    users ||--o{ theme_config_history : "alterou"
+    
+    content ||--o{ content : "tradução de [translation_of]"
+    content ||--o{ content : "original de [traduções]"
+    
+    taxonomies ||--o{ taxonomy_terms : "possui"
+    taxonomies ||--o{ content_type_taxonomy : "anexada a"
+    content_types }o--|| content_type_taxonomy : "anexado a"
+    taxonomy_terms ||--o{ content_terms : "aplica a"
+    
+    menus ||--o{ menu_items : "contém"
+    menu_items }o--|| content : "aponta para [opcional]"
+    
+    options ||--o{ option_history : "histórico de"
+    
+    themes ||--o{ theme_config_history : "histórico de"
+    
+    plugins ||--o{ plugin_dependencies : "depende de"
+    plugins ||--o{ plugin_slots : "registra slots"
+    
+    webhooks ||--o{ webhook_logs : "possui logs"
+    api_keys ||--o{ api_key_logs : "possui logs"
+    media ||--o{ media_meta : "possui metadados"
+    
+    %% Field Type Groups - relacionamento via Location Rules (referências via slug/nome, NÃO FK)
+    field_type_groups ||--o{ field_type_group_fields : "contém"
+    field_type_extensions ||--o{ field_type_group_fields : "tipo do campo"
+    field_type_groups }|--o{ content : "aparece em [via Location Rules]"
+    field_type_groups }|--o{ content_types : "localização por slug"
+    field_type_groups }|--o{ taxonomies : "localização por slug"
+    field_type_groups }|--o{ roles : "localização por slug"
+    
+    content ||--o{ content_meta : "possui metadados"
+    content_meta }o--|| field_type_groups : "metadados do grupo [chave = field_type_group.key]"
+    
+    %% i18n relationships
+    users }o--|| locales : "locale preferido"
+    content }o--|| locales : "locale do conteúdo"
+    
+    users ||--o{ audit_logs : "executa"
+    roles {
+        uuid id PK
+        varchar name UK
+        varchar slug UK
+        text description
+        boolean is_system DEFAULT false
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    permissions {
+        uuid id PK
+        varchar name UK
+        varchar slug UK
+        varchar resource
+        varchar action
+        text description
+        timestamp created_at
+    }
+
+    user_roles {
+        uuid id PK
+        uuid user_id FK
+        uuid role_id FK
+        timestamp created_at
+    }
+
+    role_permissions {
+        uuid id PK
+        uuid role_id FK
+        uuid permission_id FK
+        timestamp created_at
+    }
+
+    content_types {
+        uuid id PK
+        varchar name UK
+        varchar slug UK
+        varchar plural_label
+        varchar singular_label
+        boolean has_archive DEFAULT false
+        boolean singleton DEFAULT false
+        jsonb supports
+        jsonb default_fields
+        jsonb meta
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    content_meta {
+        uuid id PK
+        uuid content_id FK
+        uuid content_type_id FK
+        varchar meta_key
+        jsonb meta_value
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    content_revisions {
+        uuid id PK
+        uuid content_id FK
+        uuid author_id FK
+        varchar title
+        jsonb body
+        jsonb meta
+        jsonb seo
+        varchar status
+        varchar change_summary
+        timestamp created_at
+    }
+
+    content_terms {
+        uuid id PK
+        uuid content_id FK
+        uuid taxonomy_term_id FK
+        timestamp created_at
+    }
+
+    taxonomies {
+        uuid id PK
+        varchar name UK
+        varchar slug UK
+        boolean hierarchical DEFAULT false
+        jsonb labels
+        jsonb meta
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    taxonomy_terms {
+        uuid id PK
+        uuid taxonomy_id FK
+        uuid parent_id FK
+        varchar name
+        varchar slug UK
+        text description
+        integer sort_order
+        jsonb meta
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    content_type_taxonomy {
+        uuid id PK
+        uuid content_type_id FK
+        uuid taxonomy_id FK
+        timestamp created_at
+    }
+
+    menus {
+        uuid id PK
+        varchar name
+        varchar slug UK
+        varchar location
+        jsonb settings
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    menu_items {
+        uuid id PK
+        uuid menu_id FK
+        uuid content_id FK
+        varchar label
+        varchar url
+        varchar item_type
+        integer order_position
+        uuid parent_id FK
+        jsonb meta
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    comments {
+        uuid id PK
+        uuid content_id FK
+        uuid author_id FK
+        varchar author_name
+        varchar author_email
+        text content
+        varchar status DEFAULT PENDING
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    media {
+        uuid id PK
+        uuid uploaded_by FK
+        varchar filename
+        varchar original_filename
+        varchar mime_type
+        integer size_bytes
+        varchar file_path
+        varchar url
+        varchar title
+        varchar alt_text
+        varchar caption
+        text description
+        jsonb metadata
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    media_meta {
+        uuid id PK
+        uuid media_id FK
+        varchar meta_key
+        jsonb meta_value
+        timestamp created_at
+    }
+
+    options {
+        uuid id PK
+        varchar option_key UK
+        jsonb option_value
+        varchar group DEFAULT general
+        varchar type DEFAULT string
+        varchar visibility DEFAULT admin
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    option_history {
+        uuid id PK
+        uuid option_id FK
+        jsonb old_value
+        jsonb new_value
+        uuid changed_by FK
+        timestamp changed_at
+    }
+
+    themes {
+        uuid id PK
+        varchar name UK
+        varchar slug UK
+        varchar status DEFAULT INSTALLED
+        varchar engine DEFAULT react
+        jsonb config
+        jsonb manifest
+        jsonb build
+        timestamp activated_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    theme_config_history {
+        uuid id PK
+        uuid theme_id FK
+        jsonb config_snapshot
+        varchar change_summary
+        uuid changed_by FK
+        timestamp created_at
+    }
+
+    plugins {
+        uuid id PK
+        varchar name UK
+        varchar slug UK
+        varchar version
+        varchar status DEFAULT INSTALLED
+        boolean enabled DEFAULT false
+        jsonb manifest
+        jsonb compatibility
+        jsonb meta
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    plugin_dependencies {
+        uuid id PK
+        uuid plugin_id FK
+        uuid depends_on_plugin_id FK
+        varchar version_range
+        timestamp created_at
+    }
+
+    plugin_slots {
+        uuid id PK
+        uuid plugin_id FK
+        varchar slot_name
+        varchar component_id
+        jsonb config
+        timestamp created_at
+    }
+
+    field_type_groups {
+        uuid id PK
+        varchar name
+        varchar slug UK
+        varchar key UK
+        varchar position DEFAULT normal
+        varchar style DEFAULT standard
+        boolean active DEFAULT true
+        jsonb location_rules
+        jsonb fields
+        jsonb meta
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    field_type_group_fields {
+        uuid id PK
+        uuid field_type_group_id FK
+        varchar field_key
+        varchar field_name
+        varchar field_type
+        varchar label
+        varchar instructions
+        boolean required DEFAULT false
+        jsonb config
+        jsonb validation
+        jsonb conditional_logic
+        integer sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    field_type_extensions {
+        uuid id PK
+        varchar type UK
+        varchar label
+        varchar category
+        varchar icon
+        varchar admin_component_path
+        varchar admin_renderer_path
+        jsonb config_schema
+        boolean supports_conditions DEFAULT false
+        boolean is_plugin_type DEFAULT false
+        varchar plugin_name
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    locales {
+        varchar code PK
+        varchar name
+        varchar native_name
+        varchar direction DEFAULT ltr
+        varchar date_format
+        varchar time_format
+        varchar number_format
+        varchar currency
+        boolean is_active DEFAULT true
+        boolean is_rtl DEFAULT false
+        jsonb plural_rules
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    webhooks {
+        uuid id PK
+        varchar name
+        varchar url UK
+        jsonb events
+        varchar auth_type DEFAULT none
+        jsonb auth_config
+        boolean active DEFAULT true
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    webhook_logs {
+        uuid id PK
+        uuid webhook_id FK
+        varchar event
+        integer status_code
+        text response_body
+        text error_message
+        timestamp created_at
+    }
+
+    api_keys {
+        uuid id PK
+        uuid user_id FK
+        varchar name
+        varchar key_prefix UK
+        varchar key_hash UK
+        boolean one_time DEFAULT false
+        timestamp expires_at
+        integer use_count
+        timestamp last_used_at
+        timestamp revoked_at
+        timestamp created_at
+    }
+
+    api_key_logs {
+        uuid id PK
+        uuid api_key_id FK
+        varchar endpoint
+        integer status_code
+        timestamp created_at
+    }
+
+    users {
+        uuid id PK
+        varchar email UK
+        varchar password_hash
+        varchar name
+        varchar avatar_url
+        varchar status DEFAULT ACTIVE
+        varchar locale DEFAULT pt-BR
+        varchar timezone DEFAULT UTC
+        timestamp last_login_at
+        timestamp created_at
+        timestamp updated_at
+        jsonb settings
+        jsonb meta
+    }
+
+    content {
+        uuid id PK
+        uuid content_type_id FK
+        uuid author_id FK
+        uuid parent_id FK
+        uuid translation_of FK
+        varchar locale DEFAULT pt-BR
+        varchar title
+        varchar slug "único por content_type"
+        text excerpt
+        jsonb body
+        varchar status DEFAULT DRAFT
+        jsonb seo
+        uuid featured_image_id FK
+        timestamp published_at
+        timestamp created_at
+        timestamp updated_at
+        jsonb meta
+    }
+
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        varchar token UK
+        varchar type DEFAULT refresh
+        jsonb data
+        timestamp expires_at
+        timestamp last_seen_at
+        timestamp created_at
+    }
+
+    audit_logs {
+        uuid id PK
+        uuid user_id FK
+        varchar action
+        varchar entity_type
+        varchar entity_id
+        jsonb metadata
+        varchar ip_address
+        varchar user_agent
+        varchar request_id
+        timestamp created_at
+    }
+
+%% Estilos de classe
+classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px
+classDef users fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+classDef content fill:#fff3e0,stroke:#e65100,stroke-width:2px
+classDef system fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+classDef fields fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+classDef i18n fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+
+class users,roles,permissions,user_roles,role_permissions users
+class content,content_types,content_meta,content_revisions,content_terms content
+class options,theme_config_history,audit_logs,sessions system
+class field_type_groups,field_type_group_fields,field_type_extensions fields
+class locales i18n

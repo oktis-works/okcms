@@ -1,0 +1,10 @@
+<p>Olá {{name}},</p>
+<p>{{message}}</p>
+<div style="text-align: center; margin: 30px 0;">
+  {{#if actionUrl}}
+  <a href="{{actionUrl}}" class="button">{{actionLabel}}</a>
+  {{/if}}
+</div>
+{{#if footerText}}
+<p>{{footerText}}</p>
+{{/if}}

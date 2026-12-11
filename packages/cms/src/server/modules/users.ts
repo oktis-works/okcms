@@ -1,0 +1,442 @@
+import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
+import { db } from '../db';
+import { users, roles, userRoles, permissions, rolePermissions } from '../db/schema';
+import { eq, desc, asc, like, or, and, count, inArray, sql } from 'drizzle-orm';
+import { hashPassword, verifyPassword } from '../utils/password';
+import { logger } from '../utils/logger';
+import { requirePermission } from '../middleware/auth';
+
+const userQuerySchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(100).default(20),
+  search: z.string().optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+  role: z.string().optional(),
+  sortBy: z.enum(['createdAt', 'email', 'name', 'lastLoginAt']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+const userCreateSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  name: z.string().min(1).max(255).optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
+  locale: z.string().default('pt-BR'),
+  timezone: z.string().default('UTC'),
+  roleIds: z.array(z.string().uuid()).optional(),
+});
+
+const userUpdateSchema = z.object({
+  email: z.string().email().optional(),
+  name: z.string().min(1).max(255).optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+  locale: z.string().optional(),
+  timezone: z.string().optional(),
+  roleIds: z.array(z.string().uuid()).optional(),
+});
+
+const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8),
+});
+
+export const usersRoutes = new Hono()
+
+  // GET /api/v1/users - List users
+  .get('/', requirePermission('users:read'), zValidator('query', userQuerySchema), async (c) => {
+    const { page, limit, search, status, role, sortBy, sortOrder } = c.req.valid('query');
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+
+    if (search) {
+      conditions.push(or(
+        like(users.email, `%${search}%`),
+        like(users.name || '', `%${search}%`)
+      ));
+    }
+
+    if (status) {
+      conditions.push(eq(users.status, status));
+    }
+
+    let whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    // Handle role filter
+    let userIdsWithRole: string[] | null = null;
+    if (role) {
+      const roleUsers = await db.select({ userId: userRoles.userId })
+        .from(userRoles)
+        .innerJoin(roles, eq(userRoles.roleId, roles.id))
+        .where(eq(roles.slug, role));
+      userIdsWithRole = roleUsers.map(r => r.userId);
+      
+      if (userIdsWithRole.length === 0) {
+        return c.json({ data: [], pagination: { page, limit, total: 0, totalPages: 0 } });
+      }
+      
+      whereClause = whereClause 
+        ? and(whereClause, inArray(users.id, userIdsWithRole))
+        : inArray(users.id, userIdsWithRole);
+    }
+
+    const [items, totalResult] = await Promise.all([
+      db.select({
+        id: users.id,
+        email: users.email,
+        name: users.name,
+        avatarUrl: users.avatarUrl,
+        status: users.status,
+        locale: users.locale,
+        timezone: users.timezone,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
+      .from(users)
+      .where(whereClause)
+      .orderBy(sortOrder === 'asc' ? asc(users[sortBy]) : desc(users[sortBy]))
+      .limit(limit)
+      .offset(offset),
+
+      db.select({ count: count() }).from(users).where(whereClause),
+    ]);
+
+    const total = totalResult[0]?.count || 0;
+
+    // Fetch roles for each user
+    const userIds = items.map(u => u.id);
+    const userRolesData = userIds.length > 0
+      ? await db.select({
+          userId: userRoles.userId,
+          role: {
+            id: roles.id,
+            name: roles.name,
+            slug: roles.slug,
+          },
+        })
+        .from(userRoles)
+        .innerJoin(roles, eq(userRoles.roleId, roles.id))
+        .where(inArray(userRoles.userId, userIds))
+      : [];
+
+    const rolesByUser = new Map<string, typeof userRolesData>();
+    for (const ur of userRolesData) {
+      const existing = rolesByUser.get(ur.userId) || [];
+      existing.push(ur);
+      rolesByUser.set(ur.userId, existing);
+    }
+
+    const data = items.map(user => ({
+      ...user,
+      roles: rolesByUser.get(user.id)?.map(r => r.role) || [],
+    }));
+
+    return c.json({
+      data,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  })
+
+  // GET /api/v1/users/:id - Get single user
+  .get('/:id', requirePermission('users:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, id),
+      with: {
+        userRoles: {
+          with: {
+            role: {
+              with: {
+                rolePermissions: {
+                  with: { permission: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    const roles = user.userRoles.map(ur => ur.role);
+    const permissionSet = new Set<string>();
+    for (const ur of user.userRoles) {
+      for (const rp of ur.role.rolePermissions) {
+        permissionSet.add(`${rp.permission.resource}:${rp.permission.action}`);
+      }
+    }
+
+    const { passwordHash, ...safeUser } = user;
+    return c.json({
+      data: {
+        ...safeUser,
+        roles,
+        permissions: Array.from(permissionSet),
+      },
+    });
+  })
+
+  // POST /api/v1/users - Create user
+  .post('/', requirePermission('users:write'), zValidator('json', userCreateSchema), async (c) => {
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.users.findFirst({
+      where: eq(users.email, data.email),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Email already registered' }, 409);
+    }
+
+    const passwordHash = await hashPassword(data.password);
+    const { roleIds, ...userData } = data;
+
+    const [newUser] = await db.insert(users).values({
+      ...userData,
+      passwordHash,
+    }).returning();
+
+    // Assign roles
+    if (roleIds && roleIds.length > 0) {
+      await db.insert(userRoles).values(
+        roleIds.map(roleId => ({ userId: newUser.id, roleId }))
+      );
+    }
+
+    logger.info('user.created', 'User created', { userId: newUser.id, requestId });
+
+    const { passwordHash: _, ...safeUser } = newUser;
+    return c.json({ data: safeUser }, 201);
+  })
+
+  // PUT /api/v1/users/:id - Update user
+  .put('/:id', requirePermission('users:write'), zValidator('json', userUpdateSchema), async (c) => {
+    const id = c.req.param('id');
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.users.findFirst({
+      where: eq(users.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    // Check email uniqueness
+    if (data.email && data.email !== existing.email) {
+      const emailConflict = await db.query.users.findFirst({
+        where: and(eq(users.email, data.email), sql`${users.id} != ${id}`),
+      });
+
+      if (emailConflict) {
+        return c.json({ error: 'Email already in use' }, 409);
+      }
+    }
+
+    const { roleIds, ...userData } = data;
+    const updateData = { ...userData, updatedAt: new Date() };
+
+    const [updated] = await db.update(users)
+      .set(updateData)
+      .where(eq(users.id, id))
+      .returning();
+
+    // Update roles if provided
+    if (roleIds !== undefined) {
+      await db.delete(userRoles).where(eq(userRoles.userId, id));
+      if (roleIds.length > 0) {
+        await db.insert(userRoles).values(
+          roleIds.map(roleId => ({ userId: id, roleId }))
+        );
+      }
+    }
+
+    logger.info('user.updated', 'User updated', { userId: id, requestId });
+
+    const { passwordHash: _, ...safeUser } = updated;
+    return c.json({ data: safeUser });
+  })
+
+  // DELETE /api/v1/users/:id - Delete user
+  .delete('/:id', requirePermission('users:delete'), async (c) => {
+    const id = c.req.param('id');
+    const currentUser = c.get('user');
+    const requestId = c.get('requestId');
+
+    if (id === currentUser.id) {
+      return c.json({ error: 'Cannot delete yourself' }, 400);
+    }
+
+    const existing = await db.query.users.findFirst({
+      where: eq(users.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    await db.delete(users).where(eq(users.id, id));
+
+    logger.info('user.deleted', 'User deleted', { userId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
+  // POST /api/v1/users/:id/password - Change password
+  .post('/:id/password', requirePermission('users:write'), zValidator('json', passwordChangeSchema), async (c) => {
+    const id = c.req.param('id');
+    const { currentPassword, newPassword } = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, id),
+    });
+
+    if (!user) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    // If changing own password, verify current password
+    const currentUser = c.get('user');
+    if (id === currentUser.id) {
+      const valid = await verifyPassword(currentPassword, user.passwordHash);
+      if (!valid) {
+        return c.json({ error: 'Current password is incorrect' }, 401);
+      }
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+
+    await db.update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, id));
+
+    logger.info('user.password_changed', 'Password changed', { userId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
+  // GET /api/v1/users/roles - List roles
+  .get('/roles/list', requirePermission('users:read'), async (c) => {
+    const rolesList = await db.select().from(roles).orderBy(asc(roles.name));
+    return c.json({ data: rolesList });
+  })
+
+  // GET /api/v1/users/permissions - List permissions
+  .get('/permissions/list', requirePermission('users:read'), async (c) => {
+    const permissionsList = await db.select().from(permissions).orderBy(asc(permissions.resource), asc(permissions.action));
+    return c.json({ data: permissionsList });
+  })
+
+  // POST /api/v1/users/roles - Create role
+  .post('/roles', requirePermission('users:write'), zValidator('json', z.object({
+    name: z.string().min(1).max(100),
+    slug: z.string().min(1).max(100),
+    description: z.string().optional(),
+    permissionIds: z.array(z.string().uuid()).optional(),
+  })), async (c) => {
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.roles.findFirst({
+      where: or(eq(roles.name, data.name), eq(roles.slug, data.slug)),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Role with this name or slug already exists' }, 409);
+    }
+
+    const [newRole] = await db.insert(roles).values({
+      name: data.name,
+      slug: data.slug,
+      description: data.description,
+    }).returning();
+
+    if (data.permissionIds && data.permissionIds.length > 0) {
+      await db.insert(rolePermissions).values(
+        data.permissionIds.map(permissionId => ({ roleId: newRole.id, permissionId }))
+      );
+    }
+
+    logger.info('role.created', 'Role created', { roleId: newRole.id, requestId });
+
+    return c.json({ data: newRole }, 201);
+  })
+
+  // PUT /api/v1/users/roles/:id - Update role
+  .put('/roles/:id', requirePermission('users:write'), zValidator('json', z.object({
+    name: z.string().min(1).max(100).optional(),
+    slug: z.string().min(1).max(100).optional(),
+    description: z.string().optional(),
+    permissionIds: z.array(z.string().uuid()).optional(),
+  })), async (c) => {
+    const id = c.req.param('id');
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.roles.findFirst({
+      where: eq(roles.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Role not found' }, 404);
+    }
+
+    if (existing.isSystem) {
+      return c.json({ error: 'Cannot modify system role' }, 403);
+    }
+
+    const { permissionIds, ...roleData } = data;
+    const updateData = { ...roleData, updatedAt: new Date() };
+
+    const [updated] = await db.update(roles)
+      .set(updateData)
+      .where(eq(roles.id, id))
+      .returning();
+
+    if (permissionIds !== undefined) {
+      await db.delete(rolePermissions).where(eq(rolePermissions.roleId, id));
+      if (permissionIds.length > 0) {
+        await db.insert(rolePermissions).values(
+          permissionIds.map(permissionId => ({ roleId: id, permissionId }))
+        );
+      }
+    }
+
+    logger.info('role.updated', 'Role updated', { roleId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
+  // DELETE /api/v1/users/roles/:id - Delete role
+  .delete('/roles/:id', requirePermission('users:delete'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.roles.findFirst({
+      where: eq(roles.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Role not found' }, 404);
+    }
+
+    if (existing.isSystem) {
+      return c.json({ error: 'Cannot delete system role' }, 403);
+    }
+
+    await db.delete(roles).where(eq(roles.id, id));
+
+    logger.info('role.deleted', 'Role deleted', { roleId: id, requestId });
+
+    return c.json({ success: true });
+  });

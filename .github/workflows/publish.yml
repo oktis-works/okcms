@@ -1,0 +1,70 @@
+name: Publish to npm
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.repository == 'oktis-works/okcms'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verifica se ja existe release (primeira publicacao apenas)
+        id: check_release
+        run: |
+          EXISTING=$(gh release list --limit 1 --json tagName -q '.[].tagName' 2>/dev/null || echo "")
+          if [ -n "$EXISTING" ]; then
+            echo "release_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip se ja existe release
+        if: steps.check_release.outputs.release_exists == 'true'
+        run: echo "Release ja existe. Publicacao ignorada." && exit 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: "1.1"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Sync Versions
+        run: bun run sync-version --write
+
+      - name: Publish Core (@oktis-works/okcms)
+        run: |
+          cd packages/cms
+          npm publish --access public --provenance
+
+      - name: Publish CLI (create-okcms)
+        run: |
+          cd packages/create-okcms
+          npm publish --access public --provenance
+
+      - name: Criar release no GitHub (primeira publicacao)
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v1.0.0
+          name: OkCMS v1.0.0
+          generate_release_notes: true

@@ -1,0 +1,377 @@
+import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
+import { db } from '../db';
+import { fieldTypeGroups, fieldTypeExtensions, contentTypes, taxonomies, taxonomyTerms, roles, content, blocks } from '../db/schema';
+import { eq, desc, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
+import { logger } from '../utils/logger';
+import { requirePermission } from '../middleware/auth';
+
+const fieldGroupQuerySchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(100).default(20),
+  search: z.string().optional(),
+  active: z.boolean().optional(),
+});
+
+const fieldGroupCreateSchema = z.object({
+  name: z.string().min(1).max(255),
+  slug: z.string().min(1).max(100),
+  key: z.string().min(1).max(100).regex(/^[a-z_][a-z0-9_]*$/),
+  position: z.enum(['normal', 'side', 'after_title']).default('normal'),
+  style: z.enum(['standard', 'seamless', 'grouped']).default('standard'),
+  active: z.boolean().default(true),
+  locationRules: z.array(z.array(z.object({
+    param: z.enum(['content_type', 'content_slug', 'taxonomy', 'term', 'user_role', 'template', 'post_status', 'block']),
+    operator: z.enum(['eq', 'neq']),
+    value: z.string(),
+  }))).default([]),
+  fields: z.array(z.object({
+    fieldKey: z.string(),
+    fieldName: z.string(),
+    fieldType: z.string(),
+    label: z.string(),
+    instructions: z.string().optional(),
+    required: z.boolean().default(false),
+    config: z.record(z.unknown()).default({}),
+    validation: z.record(z.unknown()).default({}),
+    conditionalLogic: z.array(z.object({
+      field: z.string(),
+      operator: z.string(),
+      value: z.unknown(),
+    })).optional(),
+    sortOrder: z.number().default(0),
+  })).default([]),
+  meta: z.record(z.unknown()).default({}),
+});
+
+const fieldGroupUpdateSchema = fieldGroupCreateSchema.partial();
+
+const fieldTypeCreateSchema = z.object({
+  type: z.string().min(1).max(100).regex(/^[a-z-]+(:[a-z-]+)?$/),
+  label: z.string().min(1).max(100),
+  category: z.string().min(1).max(50),
+  icon: z.string().optional(),
+  adminComponentPath: z.string().optional(),
+  adminRendererPath: z.string().optional(),
+  configSchema: z.record(z.unknown()).default({}),
+  supportsConditions: z.boolean().default(false),
+  isPluginType: z.boolean().default(false),
+  pluginName: z.string().optional(),
+});
+
+export const fieldGroupsRoutes = new Hono()
+
+  // GET /api/v1/field-groups - List field groups
+  .get('/', requirePermission('field-types:read'), zValidator('query', fieldGroupQuerySchema), async (c) => {
+    const { page, limit, search, active } = c.req.valid('query');
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+
+    if (search) {
+      conditions.push(or(
+        like(fieldTypeGroups.name, `%${search}%`),
+        like(fieldTypeGroups.slug, `%${search}%`),
+        like(fieldTypeGroups.key, `%${search}%`)
+      ));
+    }
+
+    if (active !== undefined) {
+      conditions.push(eq(fieldTypeGroups.active, active));
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [items, totalResult] = await Promise.all([
+      db.select().from(fieldTypeGroups)
+        .where(whereClause)
+        .orderBy(asc(fieldTypeGroups.name))
+        .limit(limit)
+        .offset(offset),
+      db.select({ count: count() }).from(fieldTypeGroups).where(whereClause),
+    ]);
+
+    const total = totalResult[0]?.count || 0;
+
+    return c.json({
+      data: items,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  })
+
+  // GET /api/v1/field-groups/:id - Get field group
+  .get('/:id', requirePermission('field-types:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const group = await db.query.fieldTypeGroups.findFirst({
+      where: eq(fieldTypeGroups.id, id),
+    });
+
+    if (!group) {
+      return c.json({ error: 'Field group not found' }, 404);
+    }
+
+    return c.json({ data: group });
+  })
+
+  // POST /api/v1/field-groups - Create field group
+  .post('/', requirePermission('field-types:write'), zValidator('json', fieldGroupCreateSchema), async (c) => {
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.fieldTypeGroups.findFirst({
+      where: or(eq(fieldTypeGroups.slug, data.slug), eq(fieldTypeGroups.key, data.key)),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Field group with this slug or key already exists' }, 409);
+    }
+
+    // Validate field types exist
+    const fieldTypes = data.fields.map(f => f.fieldType);
+    const validTypes = await db.query.fieldTypeExtensions.findMany({
+      where: inArray(fieldTypeExtensions.type, fieldTypes),
+    });
+
+    const validTypeSet = new Set(validTypes.map(t => t.type));
+    const invalidTypes = fieldTypes.filter(t => !validTypeSet.has(t));
+    if (invalidTypes.length > 0) {
+      return c.json({ error: `Invalid field types: ${invalidTypes.join(', ')}` }, 400);
+    }
+
+    const [newGroup] = await db.insert(fieldTypeGroups).values(data).returning();
+
+    logger.info('field_group.created', 'Field group created', { groupId: newGroup.id, requestId });
+
+    return c.json({ data: newGroup }, 201);
+  })
+
+  // PUT /api/v1/field-groups/:id - Update field group
+  .put('/:id', requirePermission('field-types:write'), zValidator('json', fieldGroupUpdateSchema), async (c) => {
+    const id = c.req.param('id');
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.fieldTypeGroups.findFirst({
+      where: eq(fieldTypeGroups.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Field group not found' }, 404);
+    }
+
+    if (data.slug || data.key) {
+      const conflict = await db.query.fieldTypeGroups.findFirst({
+        where: and(
+          or(
+            data.slug ? eq(fieldTypeGroups.slug, data.slug) : sql`false`,
+            data.key ? eq(fieldTypeGroups.key, data.key) : sql`false`
+          ),
+          sql`${fieldTypeGroups.id} != ${id}`
+        ),
+      });
+
+      if (conflict) {
+        return c.json({ error: 'Field group with this slug or key already exists' }, 409);
+      }
+    }
+
+    // Validate field types if provided
+    if (data.fields) {
+      const fieldTypes = data.fields.map(f => f.fieldType);
+      const validTypes = await db.query.fieldTypeExtensions.findMany({
+        where: inArray(fieldTypeExtensions.type, fieldTypes),
+      });
+
+      const validTypeSet = new Set(validTypes.map(t => t.type));
+      const invalidTypes = fieldTypes.filter(t => !validTypeSet.has(t));
+      if (invalidTypes.length > 0) {
+        return c.json({ error: `Invalid field types: ${invalidTypes.join(', ')}` }, 400);
+      }
+    }
+
+    const [updated] = await db.update(fieldTypeGroups)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(fieldTypeGroups.id, id))
+      .returning();
+
+    logger.info('field_group.updated', 'Field group updated', { groupId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
+  // DELETE /api/v1/field-groups/:id - Delete field group
+  .delete('/:id', requirePermission('field-types:delete'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.fieldTypeGroups.findFirst({
+      where: eq(fieldTypeGroups.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Field group not found' }, 404);
+    }
+
+    await db.delete(fieldTypeGroups).where(eq(fieldTypeGroups.id, id));
+
+    logger.info('field_group.deleted', 'Field group deleted', { groupId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
+  // GET /api/v1/field-types - List field types
+  .get('/types/list', requirePermission('field-types:read'), async (c) => {
+    const types = await db.query.fieldTypeExtensions.findMany({
+      orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.label)],
+    });
+
+    // Group by category
+    const grouped = types.reduce((acc, type) => {
+      if (!acc[type.category]) acc[type.category] = [];
+      acc[type.category].push(type);
+      return acc;
+    }, {} as Record<string, typeof types>);
+
+    return c.json({ data: types, grouped });
+  })
+
+  // GET /api/v1/field-types/:type - Get field type
+  .get('/types/:type', requirePermission('field-types:read'), async (c) => {
+    const type = c.req.param('type');
+
+    const fieldType = await db.query.fieldTypeExtensions.findFirst({
+      where: eq(fieldTypeExtensions.type, type),
+    });
+
+    if (!fieldType) {
+      return c.json({ error: 'Field type not found' }, 404);
+    }
+
+    return c.json({ data: fieldType });
+  })
+
+  // POST /api/v1/field-types - Register field type (plugin)
+  .post('/types', requirePermission('field-types:write'), zValidator('json', fieldTypeCreateSchema), async (c) => {
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.fieldTypeExtensions.findFirst({
+      where: eq(fieldTypeExtensions.type, data.type),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Field type already registered' }, 409);
+    }
+
+    const [newType] = await db.insert(fieldTypeExtensions).values(data).returning();
+
+    logger.info('field_type.registered', 'Field type registered', { type: data.type, requestId });
+
+    return c.json({ data: newType }, 201);
+  })
+
+  // GET /api/v1/field-groups/resolve/:contentId - Resolve field groups for content
+  .get('/resolve/:contentId', requirePermission('content:read'), async (c) => {
+    const contentId = c.req.param('contentId');
+
+    const contentItem = await db.query.content.findFirst({
+      where: eq(content.id, contentId),
+      with: { contentType: true },
+    });
+
+    if (!contentItem) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    // Get all active field groups
+    const groups = await db.query.fieldTypeGroups.findMany({
+      where: eq(fieldTypeGroups.active, true),
+    });
+
+    // Resolve location rules
+    const resolvedGroups = [];
+
+    for (const group of groups) {
+      const rules = group.locationRules as Array<Array<{ param: string; operator: string; value: string }>>;
+      
+      let matches = true;
+
+      for (const ruleGroup of rules) {
+        let groupMatches = false;
+
+        for (const rule of ruleGroup) {
+          const value = await resolveRuleValue(rule, contentItem);
+          if (value !== null) {
+            const ruleMatches = rule.operator === 'eq' 
+              ? value === rule.value 
+              : value !== rule.value;
+            
+            if (ruleMatches) {
+              groupMatches = true;
+              break;
+            }
+          }
+        }
+
+        if (!groupMatches) {
+          matches = false;
+          break;
+        }
+      }
+
+      if (matches) {
+        resolvedGroups.push(group);
+      }
+    }
+
+    return c.json({ data: resolvedGroups });
+  });
+
+async function resolveRuleValue(
+  rule: { param: string; operator: string; value: string },
+  contentItem: { contentType: { slug: string; id: string }; slug: string; locale: string; status: string }
+): Promise<string | null> {
+  switch (rule.param) {
+    case 'content_type':
+      return contentItem.contentType.slug;
+    case 'content_slug':
+      return contentItem.slug;
+    case 'post_status':
+      return contentItem.status.toLowerCase();
+    case 'taxonomy': {
+      const taxonomy = await db.query.taxonomies.findFirst({
+        where: eq(taxonomies.slug, rule.value),
+        columns: { id: true },
+      });
+      return taxonomy?.id || null;
+    }
+    case 'term': {
+      const term = await db.query.taxonomyTerms.findFirst({
+        where: eq(taxonomyTerms.slug, rule.value),
+        columns: { id: true },
+      });
+      return term?.id || null;
+    }
+    case 'user_role': {
+      // Buscar papel pelo slug - não há tabela de papéis separada no schema atual,
+      // então retornamos o slug como referência
+      return rule.value;
+    }
+    case 'template': {
+      // Templates são definidos pelo tema, não há tabela dedicada
+      // Retornar o nome do template como está
+      return rule.value;
+    }
+    case 'block': {
+      const block = await db.query.blocks.findFirst({
+        where: eq(blocks.name, rule.value),
+        columns: { id: true },
+      });
+      return block?.id || null;
+    }
+    default:
+      return null;
+  }
+}

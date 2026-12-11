@@ -1,0 +1,326 @@
+import { useState } from 'react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, Key, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { useConfirm } from '@/hooks/useConfirm';
+
+interface Role {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  isSystem: boolean;
+  createdAt: string;
+  permissions: Array<{ id: string; resource: string; action: string }>;
+}
+
+interface RoleListResponse {
+  data: Role[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface Permission {
+  id: string;
+  name: string;
+  slug: string;
+  resource: string;
+  action: string;
+}
+
+export function RolesPage() {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { confirm } = useConfirm();
+
+  const { data: rolesData, isLoading: rolesLoading } = useQuery({
+    queryKey: ['roles', page, search],
+    queryFn: async () => {
+      const params = new URLSearchParams({ page: page.toString(), limit: '20' });
+      if (search) params.append('search', search);
+      const response = await api.get(`/api/v1/users/roles/list?${params}`);
+      return response.data as RoleListResponse;
+    },
+  });
+
+  const { data: permissionsData } = useQuery({
+    queryKey: ['permissions'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/users/permissions/list');
+      return response.data as Permission[];
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: { name: string; slug: string; description?: string; permissionIds?: string[] }) =>
+      api.post('/api/v1/users/roles', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      toast.success('Papel criado');
+    },
+    onError: () => toast.error('Erro ao criar papel'),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Role> & { permissionIds?: string[] } }) =>
+      api.put(`/api/v1/users/roles/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      toast.success('Papel atualizado');
+    },
+    onError: () => toast.error('Erro ao atualizar papel'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/users/roles/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      toast.success('Papel excluído');
+    },
+    onError: () => toast.error('Erro ao excluir papel'),
+  });
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    slug: '',
+    description: '',
+    permissionIds: [] as string[],
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (formData.name && formData.slug) {
+      createMutation.mutate(formData);
+      setShowCreate(false);
+      setFormData({ name: '', slug: '', description: '', permissionIds: [] });
+    }
+  };
+
+  const groupedPermissions = permissionsData?.reduce((acc, perm) => {
+    if (!acc[perm.resource]) acc[perm.resource] = [];
+    acc[perm.resource].push(perm);
+    return acc;
+  }, {} as Record<string, Permission[]>) || {};
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Papéis e Permissões</h1>
+          <p className="text-muted-foreground">Gerencie papéis e controle de acesso</p>
+        </div>
+        <Button onClick={() => setShowCreate(true)} className="btn btn-primary">
+          <Plus className="h-4 w-4 mr-2" />
+          Novo Papel
+        </Button>
+      </div>
+
+      {/* Create Role Modal */}
+      {showCreate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-background rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b">
+              <h2 className="text-xl font-bold">Criar Novo Papel</h2>
+            </div>
+            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+              <div>
+                <label className="block text-sm font-medium mb-1">Nome *</label>
+                <Input
+                  value={formData.name}
+                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="Ex: Editor"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Slug *</label>
+                <Input
+                  value={formData.slug}
+                  onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
+                  placeholder="ex: editor"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Descrição</label>
+                <Input
+                  value={formData.description}
+                  onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Descrição do papel"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Permissões</label>
+                <div className="space-y-4 max-h-96 overflow-y-auto border rounded-lg p-4">
+                  {Object.entries(groupedPermissions).map(([resource, perms]) => (
+                    <div key={resource} className="border-b pb-4 last:border-0">
+                      <h4 className="font-medium text-sm mb-2 capitalize">{resource}</h4>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {perms.map(perm => (
+                          <label key={perm.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={formData.permissionIds.includes(perm.id)}
+                              onChange={e => setFormData(prev => ({
+                                ...prev,
+                                permissionIds: e.target.checked
+                                  ? [...prev.permissionIds, perm.id]
+                                  : prev.permissionIds.filter(id => id !== perm.id)
+                              }))}
+                              className="rounded border-input" />
+                            <span className="capitalize">{perm.action}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancelar</Button>
+                <Button type="submit" disabled={createMutation.isPending}>
+                  {createMutation.isPending ? 'Criando...' : 'Criar Papel'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Roles Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5" />
+            Papéis ({rolesData?.pagination.total || 0})
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {rolesLoading ? (
+            <div className="p-8 text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+              <p className="mt-4 text-muted-foreground">Carregando...</p>
+            </div>
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>Slug</TableHead>
+                    <TableHead>Descrição</TableHead>
+                    <TableHead>Sistema</TableHead>
+                    <TableHead>Permissões</TableHead>
+                    <TableHead className="w-[140px]">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rolesData?.data.map(role => (
+                    <TableRow key={role.id}>
+                      <TableCell className="font-medium">{role.name}</TableCell>
+                      <TableCell><code>{role.slug}</code></TableCell>
+                      <TableCell className="text-muted-foreground max-w-[200px] truncate">{role.description || '—'}</TableCell>
+                      <TableCell>
+                        {role.isSystem && <Badge variant="secondary">Sistema</Badge>}
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm text-muted-foreground">{role.permissions.length} permissões</span>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link to={`/roles/edit/${role.id}`}>
+                                <Edit className="h-4 w-4 mr-2" />
+                                Editar
+                              </Link>
+                            </DropdownMenuItem>
+                            {!role.isSystem && (
+                              <DropdownMenuItem onClick={() => confirm({
+                                title: 'Excluir papel',
+                                description: `Tem certeza que deseja excluir "${role.name}"?`,
+                                variant: 'destructive',
+                                onConfirm: () => deleteMutation.mutate(role.id),
+                              })} className="text-destructive">
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Excluir
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              {/* Pagination */}
+              {rolesData && rolesData.pagination.totalPages > 1 && (
+                <div className="flex items-center justify-between p-4 border-t">
+                  <p className="text-sm text-muted-foreground">
+                    Mostrando {(page - 1) * 20 + 1} a {Math.min(page * 20, rolesData.pagination.total)} de {rolesData.pagination.total}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+                      Anterior
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(rolesData!.pagination.totalPages, p + 1))} disabled={page === rolesData.pagination.totalPages}>
+                      Próximo
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Permissions Reference */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Key className="h-5 w-5" />
+            Referência de Permissões
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Recurso</TableHead>
+                  <TableHead>Ação</TableHead>
+                  <TableHead>Descrição</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {permissionsData?.map(perm => (
+                  <TableRow key={perm.id}>
+                    <TableCell><code>{perm.resource}</code></TableCell>
+                    <TableCell><Badge variant="secondary">{perm.action}</Badge></TableCell>
+                    <TableCell className="text-muted-foreground">{perm.name}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

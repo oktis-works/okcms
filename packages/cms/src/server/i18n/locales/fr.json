@@ -1,0 +1,22 @@
+{
+  "nav.dashboard": "Tableau de bord",
+  "nav.content": "Contenu",
+  "nav.media": "Médias",
+  "nav.comments": "Commentaires",
+  "nav.appearance": "Apparence",
+  "nav.plugins": "Extensions",
+  "nav.users": "Utilisateurs",
+  "nav.settings": "Réglages",
+  "common.save": "Enregistrer",
+  "common.cancel": "Annuler",
+  "common.delete": "Supprimer",
+  "common.edit": "Modifier",
+  "common.new": "Nouveau",
+  "common.loading": "Chargement",
+  "common.error": "Erreur",
+  "common.success": "Succès",
+  "auth.signIn": "Connexion",
+  "auth.signOut": "Déconnexion",
+  "auth.email": "E-mail",
+  "auth.password": "Mot de passe"
+}

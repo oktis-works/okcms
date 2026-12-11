@@ -1,0 +1,354 @@
+import { useState, useCallback } from 'react';
+import { Upload, Search, Filter, MoreHorizontal, Download, Trash2, Image, FileText, Video, Music, Archive, Copy, Edit2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { cn, formatDate, formatRelativeTime } from '@/lib/utils';
+
+interface MediaItem {
+  id: string;
+  filename: string;
+  originalFilename: string;
+  mimeType: string;
+  sizeBytes: number;
+  url: string;
+  title: string | null;
+  altText: string | null;
+  createdAt: string;
+}
+
+interface MediaListResponse {
+  data: MediaItem[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+const MIME_TYPE_ICONS: Record<string, typeof Image> = {
+  'image/': Image,
+  'video/': Video,
+  'audio/': Music,
+  'application/': FileText,
+};
+
+function getMimeIcon(mimeType: string) {
+  for (const [prefix, Icon] of Object.entries(MIME_TYPE_ICONS)) {
+    if (mimeType.startsWith(prefix)) return Icon;
+  }
+  return FileText;
+}
+
+export function MediaLibraryPage() {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [mimeType, setMimeType] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['media', page, search, mimeType],
+    queryFn: async () => {
+      const params = new URLSearchParams({ page: page.toString(), limit: viewMode === 'grid' ? '40' : '20' });
+      if (search) params.append('search', search);
+      if (mimeType) params.append('mimeType', mimeType);
+      const response = await api.get(`/api/v1/media?${params}`);
+      return response.data as MediaListResponse;
+    },
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return api.post('/api/v1/media/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['media'] });
+      toast.success('Upload concluído');
+    },
+    onError: () => toast.error('Erro no upload'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/media/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['media'] });
+      toast.success('Mídia excluída');
+    },
+    onError: () => toast.error('Erro ao excluir'),
+  });
+
+  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      Array.from(files).forEach(file => uploadMutation.mutate(file));
+    }
+    e.target.value = '';
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.files) {
+      Array.from(e.dataTransfer.files).forEach(file => uploadMutation.mutate(file));
+    }
+  }, []);
+
+  return (
+    <div className="container mx-auto px-4 py-6"
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Biblioteca de Mídia</h1>
+          <p className="text-muted-foreground">Gerencie suas imagens, vídeos e documentos</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="btn btn-outline cursor-pointer">
+            <Upload className="h-4 w-4 mr-2" />
+            Adicionar Arquivos
+            <input type="file" multiple onChange={handleFileSelect} className="hidden" accept="image/*,video/*,audio/*,application/pdf" />
+          </label>
+        </div>
+      </div>
+
+      {/* Upload Zone */}
+      <div
+        className={cn(
+          'border-2 border-dashed rounded-xl p-8 mb-6 text-center transition-colors',
+          uploadMutation.isPending ? 'border-primary bg-primary/5' : 'border-border hover:border-primary'
+        )}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        <input type="file" multiple onChange={handleFileSelect} className="hidden" id="file-upload" accept="image/*,video/*,audio/*,application/pdf" />
+        <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+        <p className="text-lg font-medium mb-2">Arraste arquivos aqui ou clique para selecionar</p>
+        <p className="text-sm text-muted-foreground">Suporta: imagens, vídeos, áudios, PDFs</p>
+        <Button variant="outline" className="mt-4" onClick={() => document.getElementById('file-upload')?.click()}>
+          Selecionar arquivos
+        </Button>
+        {uploadMutation.isPending && (
+          <div className="mt-4 text-sm text-primary">Enviando {Array.isArray(uploadMutation.variables) ? uploadMutation.variables.length : 1} arquivo(s)...</div>
+        )}
+      </div>
+
+      {/* Filters */}
+      <Card className="mb-6">
+        <CardContent className="pt-4">
+          <div className="flex flex-wrap gap-4">
+            <div className="relative flex-1 min-w-[250px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar arquivos..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={mimeType} onValueChange={setMimeType}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Tipo de arquivo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="image/">Imagens</SelectItem>
+                <SelectItem value="video/">Vídeos</SelectItem>
+                <SelectItem value="audio/">Áudios</SelectItem>
+                <SelectItem value="application/pdf">PDFs</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" onClick={() => setViewMode('grid')} className={viewMode === 'grid' ? 'bg-primary text-primary-foreground' : ''}>
+                <Image className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" onClick={() => setViewMode('list')} className={viewMode === 'list' ? 'bg-primary text-primary-foreground' : ''}>
+                <FileText className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Media Grid/List */}
+      <Card>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="p-8 text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+              <p className="mt-4 text-muted-foreground">Carregando...</p>
+            </div>
+          ) : data?.data.length === 0 ? (
+            <div className="py-16 text-center">
+              <Image className="mx-auto h-16 w-16 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">Nenhuma mídia encontrada</h3>
+              <p className="text-muted-foreground mb-4">Faça upload do seu primeiro arquivo</p>
+              <Button onClick={() => document.getElementById('file-upload')?.click()}>
+                <Upload className="h-4 w-4 mr-2" />
+                Fazer Upload
+              </Button>
+            </div>
+          ) : (
+            <>
+              {viewMode === 'grid' ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 p-4">
+                  {data!.data.map(item => (
+                    <MediaGridItem key={item.id} item={item} onDelete={deleteMutation.mutate} />
+                  ))}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left p-4 font-medium text-muted-foreground">Arquivo</th>
+                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Tipo</th>
+                        <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Tamanho</th>
+                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Data</th>
+                        <th className="text-right p-4 font-medium text-muted-foreground w-[120px]">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data!.data.map(item => (
+                        <tr key={item.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <MimeIcon mimeType={item.mimeType} className="h-10 w-10 text-muted-foreground" />
+                              <div>
+                                <p className="font-medium truncate max-w-[200px]">{item.originalFilename}</p>
+                                <p className="text-sm text-muted-foreground">{item.mimeType}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4 hidden md:table-cell">
+                            <Badge variant="secondary">{item.mimeType.split('/')[0]}</Badge>
+                          </td>
+                          <td className="p-4 hidden lg:table-cell text-muted-foreground">
+                            {(item.sizeBytes / 1024 / 1024).toFixed(2)} MB
+                          </td>
+                          <td className="p-4 hidden md:table-cell text-muted-foreground">
+                            {formatRelativeTime(item.createdAt)}
+                          </td>
+                          <td className="p-4 text-right">
+                            <MediaActions item={item} onDelete={deleteMutation.mutate} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Pagination */}
+              {data && data.pagination.totalPages > 1 && (
+                <div className="flex items-center justify-between p-4 border-t">
+                  <p className="text-sm text-muted-foreground">
+                    Mostrando {(page - 1) * (viewMode === 'grid' ? 40 : 20) + 1} a {Math.min(page * (viewMode === 'grid' ? 40 : 20), data.pagination.total)} de {data.pagination.total}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+                      Anterior
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
+                      Próximo
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
+  const MimeIcon = getMimeIcon(item.mimeType);
+  const isImage = item.mimeType.startsWith('image/');
+
+  return (
+    <div className="group relative border border-border rounded-xl overflow-hidden bg-background hover:shadow-lg transition-shadow">
+      <div className="aspect-square relative overflow-hidden bg-muted">
+        {isImage ? (
+          <img src={item.url} alt={item.altText || item.originalFilename} className="w-full h-full object-cover" loading="lazy" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <MimeIcon className="h-12 w-12 text-muted-foreground" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-4">
+          <Button variant="default" size="icon" className="bg-white" onClick={() => window.open(item.url, '_blank')}>
+            <Download className="h-4 w-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="default" size="icon" className="bg-white">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => navigator.clipboard.writeText(item.url)}>
+                <Copy className="h-4 w-4 mr-2" />
+                Copiar URL
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => { if (confirm('Excluir este arquivo?')) onDelete(item.id); }} className="text-destructive">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Excluir
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+      <div className="p-3">
+        <p className="font-medium truncate">{item.originalFilename}</p>
+        <p className="text-xs text-muted-foreground truncate">{item.mimeType} • {(item.sizeBytes / 1024).toFixed(1)} KB</p>
+      </div>
+    </div>
+  );
+}
+
+function MediaActions({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-8 w-8">
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => navigator.clipboard.writeText(item.url)}>
+          <Copy className="h-4 w-4 mr-2" />
+          Copiar URL
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => window.open(item.url, '_blank')}>
+          <Download className="h-4 w-4 mr-2" />
+          Baixar
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => { if (confirm('Excluir este arquivo?')) onDelete(item.id); }} className="text-destructive">
+          <Trash2 className="h-4 w-4 mr-2" />
+          Excluir
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function MimeIcon({ mimeType, className }: { mimeType: string; className?: string }) {
+  const Icon = getMimeIcon(mimeType);
+  return <Icon className={className} aria-hidden="true" />;
+}

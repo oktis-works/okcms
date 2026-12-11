@@ -1,0 +1,94 @@
+flowchart TD
+    %% Fluxo do Dashboard - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin - Dashboard"]
+        direction TB
+        LoadDashboard["📊 Carregar Dashboard"]
+        WidgetAtGlance["📊 Widget At a Glance"]
+        WidgetQuickDraft["📝 Widget Quick Draft"]
+        WidgetActivity["📈 Widget Activity"]
+        PluginWidgets["🔌 Plugin Widgets"]
+        Notifications["🔔 Notificações Recentes"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        GetContentAPI["📨 GET /api/v1/content"]
+        GetMediaAPI["📨 GET /api/v1/media"]
+        GetUsersAPI["📨 GET /api/v1/users"]
+        GetAuditLogsAPI["📨 GET /api/v1/audit-logs?limit=8"]
+        GetExtensionsAPI["📨 GET /api/v1/plugins/extensions"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        ContentTable[("(content)")]
+        MediaTable[("(media)")]
+        UsersTable[("(users)")]
+        AuditLogsTable[("(audit_logs)")]
+        PluginsTable[("(plugins)")]
+        PluginSlotsTable[("(plugin_slots)")]
+    end
+    
+    %% Carregamento
+    LoadDashboard --> WidgetAtGlance
+    LoadDashboard --> WidgetQuickDraft
+    LoadDashboard --> WidgetActivity
+    LoadDashboard --> PluginWidgets
+    LoadDashboard --> Notifications
+    
+    %% At a Glance
+    WidgetAtGlance --> GetContentAPI
+    WidgetAtGlance --> GetMediaAPI
+    WidgetAtGlance --> GetUsersAPI
+    
+    GetContentAPI --> AuthCheck
+    AuthCheck -->|OK| PermissionCheck
+    PermissionCheck -->|OK| ContentTable
+    ContentTable -->|Conta posts/pages por status| GetContentAPI
+    
+    GetMediaAPI --> MediaTable
+    MediaTable -->|Conta total + bytes| GetMediaAPI
+    
+    GetUsersAPI --> UsersTable
+    UsersTable -->|Conta ativos/inativos| GetUsersAPI
+    
+    %% Quick Draft
+    WidgetQuickDraft --> GetContentAPI
+    WidgetQuickDraft -->|Cria rascunho| ContentTable
+    
+    %% Activity
+    WidgetActivity --> GetContentAPI
+    WidgetActivity --> GetUsersAPI
+    ContentTable -->|Últimos conteúdos| WidgetActivity
+    UsersTable -->|Novos usuários| WidgetActivity
+    
+    %% Plugin widgets
+    PluginWidgets --> GetExtensionsAPI
+    GetExtensionsAPI --> AuthCheck
+    AuthCheck -->|OK| PluginSlotsTable
+    PluginsTable -->|Possui slots| PluginSlotsTable
+    PluginSlotsTable -->|Retorna widgets declarativos| GetExtensionsAPI
+    GetExtensionsAPI -->|Renderiza widget| PluginWidgets
+    
+    %% Notificações
+    Notifications --> GetAuditLogsAPI
+    GetAuditLogsAPI --> AuthCheck
+    AuthCheck -->|OK| AuditLogsTable
+    AuditLogsTable -->|Últimas 8 entradas| GetAuditLogsAPI
+    GetAuditLogsAPI -->|Exibe sino de notificações| Notifications
+    
+    %% Relacionamentos
+    ContentTable -->|author_id| UsersTable
+    AuditLogsTable -->|user_id| UsersTable
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    
+    class LoadDashboard,WidgetAtGlance,WidgetQuickDraft,WidgetActivity,PluginWidgets,Notifications frontend
+    class GetContentAPI,GetMediaAPI,GetUsersAPI,GetAuditLogsAPI,GetExtensionsAPI,AuthCheck,PermissionCheck api
+    class ContentTable,MediaTable,UsersTable,AuditLogsTable,PluginsTable,PluginSlotsTable db

@@ -1,0 +1,116 @@
+flowchart TD
+    %% Fluxo de Conteúdo - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin"]
+        direction TB
+        ListContent["📋 Listar Conteúdo"]
+        ViewContent["👁️ Visualizar Conteúdo"]
+        CreateContent["✏️ Criar Novo Conteúdo"]
+        EditContent["📝 Editar Conteúdo"]
+        PublishToggle["🔄 Publicar/Despublicar"]
+        DeleteContent["🗑️ Excluir Conteúdo"]
+        ShowEditor["📝 Exibir Editor"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        GetContent["📨 GET /api/v1/content"]
+        GetContentById["📨 GET /api/v1/content/:id"]
+        CreateContentAPI["📨 POST /api/v1/content"]
+        UpdateContentAPI["📨 PUT /api/v1/content/:id"]
+        PublishAPI["📨 POST /api/v1/content/:id/publish"]
+        UnpublishAPI["📨 POST /api/v1/content/:id/unpublish"]
+        DeleteContentAPI["📨 DELETE /api/v1/content/:id"]
+        GetContentTypes["📨 GET /api/v1/content-types"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        ContentTable[("(content)")]
+        ContentTypesTable[("(content_types)")]
+        ContentMetaTable[("(content_meta JSONB)")]
+        UsersTable[("(users)")]
+        MediaTable[("(media)")]
+        TaxonomyTermsTable[("(taxonomy_terms)")]
+    end
+    
+    %% Fluxo de listagem
+    ListContent --> GetContent
+    GetContent --> AuthCheck
+    AuthCheck -->|"Não autenticado"| LoginRequired["❌ Redirecionar para /admin/login"]
+    AuthCheck -->|Autenticado| PermissionCheck
+    PermissionCheck -->|"Sem permissão"| Forbidden["❌ 403 Proibido"]
+    PermissionCheck -->|"Tem permissão"| ContentTable
+    ContentTable -->|Retorna lista JSON| GetContent
+    GetContent -->|Exibe lista| ListContent
+    
+    %% Fluxo de criação
+    ViewContent --> GetContentById
+    GetContentById --> ContentTable
+    ContentTable -->|Retorna conteúdo| ViewContent
+    
+    CreateContent --> GetContentTypes
+    GetContentTypes --> ContentTypesTable
+    ContentTypesTable -->|Retorna tipos| CreateContent
+    CreateContent --> ShowEditor
+    ShowEditor -->|Preenche dados| CreateContentAPI
+    CreateContentAPI --> AuthCheck
+    CreateContentAPI --> PermissionCheck
+    PermissionCheck -->|OK| ContentTable
+    ContentTable -->|Insere conteúdo| CreateContentAPI
+    CreateContentAPI -->|201 Criado| CreateContent
+    
+    %% Fluxo de edição
+    EditContent --> GetContentById
+    EditContent --> ShowEditor
+    ShowEditor -->|Altera dados| UpdateContentAPI
+    UpdateContentAPI --> AuthCheck
+    UpdateContentAPI --> PermissionCheck
+    PermissionCheck -->|OK| ContentTable
+    ContentTable -->|Atualiza conteúdo| UpdateContentAPI
+    UpdateContentAPI -->|200 OK| EditContent
+    
+    %% Fluxo de publicação
+    PublishToggle --> PublishAPI
+    PublishToggle --> UnpublishAPI
+    PublishAPI --> AuthCheck
+    PublishAPI --> PermissionCheck
+    PermissionCheck -->|OK| ContentTable
+    ContentTable -->|Altera status PUBLISHED| PublishAPI
+    PublishAPI -->|200 OK| PublishToggle
+
+    %% Fluxo de despublicação
+    UnpublishAPI --> AuthCheck
+    UnpublishAPI --> PermissionCheck
+    ContentTable -->|Altera status DRAFT| UnpublishAPI
+    UnpublishAPI -->|200 OK| PublishToggle
+    
+    %% Fluxo de exclusão
+    DeleteContent --> DeleteContentAPI
+    DeleteContentAPI --> AuthCheck
+    DeleteContentAPI --> PermissionCheck
+    PermissionCheck -->|OK| ContentTable
+    ContentTable -->|Altera status TRASHED| DeleteContentAPI
+    DeleteContentAPI -->|200 OK| DeleteContent
+    
+    %% Meta dados JSONB
+    CreateContentAPI -->|Salva meta em JSONB| ContentMetaTable
+    UpdateContentAPI -->|Atualiza meta em JSONB| ContentMetaTable
+    
+    %% Relacionamentos
+    ContentTable -->|autor_id| UsersTable
+    ContentTable -->|featured_image_id| MediaTable
+    ContentTable -->|termos| TaxonomyTermsTable
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef error fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class ListContent,ViewContent,CreateContent,EditContent,PublishToggle,DeleteContent,ShowEditor frontend
+    class GetContent,GetContentById,CreateContentAPI,UpdateContentAPI,PublishAPI,UnpublishAPI,DeleteContentAPI,GetContentTypes,AuthCheck,PermissionCheck api
+    class ContentTable,ContentTypesTable,ContentMetaTable,UsersTable,MediaTable,TaxonomyTermsTable db
+    class LoginRequired,Forbidden error

@@ -1,0 +1,32 @@
+{
+  "theme": {
+    "readMore": "Leia mais",
+    "publishedOn": "Publicado em {date}",
+    "byAuthor": "Por {author}",
+    "relatedPosts": "Posts relacionados",
+    "noPosts": "Nenhum post encontrado",
+    "search": "Buscar",
+    "categories": "Categorias",
+    "tags": "Tags",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "page": "Página",
+    "of": "de",
+    "resultsFor": "Resultados para",
+    "noResults": "Nenhum resultado encontrado",
+    "loading": "Carregando...",
+    "error": "Erro ao carregar",
+    "tryAgain": "Tentar novamente",
+    "backToHome": "Voltar ao início",
+    "searchPlaceholder": "Digite sua busca...",
+    "clearSearch": "Limpar busca",
+    "minutesRead": "{count} min de leitura",
+    "post": "Post",
+    "page": "Página",
+    "archive": "Arquivo",
+    "notFound": "Não encontrado",
+    "pageNotFound": "Página não encontrada",
+    "goHome": "Ir para home",
+    "refreshPage": "Atualizar página"
+  }
+}

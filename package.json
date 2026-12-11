@@ -1,0 +1,39 @@
+{
+  "name": "okcms",
+  "version": "1.0.11",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --cwd packages/cms dev",
+    "dev:admin": "bun run --cwd packages/cms/admin dev",
+    "dev:theme": "bun run --cwd packages/cms theme:dev",
+    "start": "bun run --cwd packages/cms start",
+    "build": "bun run --cwd packages/cms build",
+    "test": "bun run --cwd packages/cms test",
+    "lint": "bun run --cwd packages/cms lint",
+    "typecheck": "bun run --cwd packages/cms typecheck",
+    "migrate": "bun run --cwd packages/cms migrate",
+    "db:seed": "bun run --cwd packages/cms db:seed",
+    "sync-version": "bun scripts/sync-version.mjs",
+    "sync-version:patch": "bun run sync-version --write --bump=patch",
+    "sync-version:minor": "bun run sync-version --write --bump=minor",
+    "sync-version:major": "bun run sync-version --write --bump=major",
+    "version-packages": "bun run sync-version --write && bun run build",
+    "publish": "bun run build && echo 'Publique cada workspace individualmente: cd packages/cms && npm publish --access public; cd packages/create-okcms && npm publish --access public'"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "oxlint": "^0.1.0",
+    "prettier": "^3.2.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "bun": ">=1.1.0"
+  },
+  "packageManager": "bun@1.1.0"
+}
