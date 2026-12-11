@@ -1,4 +1,4 @@
-name: CI & Auditoria de Segurança
+name: CI & Security Audit
 
 on:
   pull_request:
@@ -8,81 +8,81 @@ permissions:
   contents: read
 
 jobs:
-  # Job 1: Pipeline normal com Bun (usa o registry seguro do vlt via bunfig.toml)
+  # Job 1: Normal pipeline with Bun (default npm registry)
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Configurar Bun
+      - name: Set up Bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: "1.1.4"
 
-      - name: Instalar dependências com Bun
+      - name: Install dependencies with Bun
         run: bun install --frozen-lockfile
 
-      - name: Instalar dependências do admin workspace
+      - name: Install admin workspace dependencies
         run: bun install --frozen-lockfile
         working-directory: packages/cms/admin
 
       - name: TypeCheck
         run: bun run typecheck
 
-      - name: Rodar testes
+      - name: Run tests
         run: bun run test
 
       - name: Build
         run: bun run build
 
-  # Job 2: Auditoria de malware isolada rodando apenas o vlt
+  # Job 2: Isolated malware audit using only vlt
   vlt-security-audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      # O vlt exige Node.js 22.9+ no ambiente do CI para rodar
-      - name: Configurar Node.js
+      # vlt requires Node.js 22.9+ in CI environment
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Configurar vlt
+      - name: Configure vlt
         uses: vltpkg/setup-vlt@v1
 
-      - name: Resolver grafo sem executar scripts de instalação
+      - name: Resolve dependency graph without running install scripts
         run: vlt install
 
-      - name: Bloquear malwares e vulnerabilidades
+      - name: Block malware and vulnerabilities
         run: vlt audit
 
-      - name: Validar políticas de segurança no grafo
+      - name: Validate security policies in the graph
         run: vlt query ':malware' --expect-results=0
 
-  # Job 3: Dry run de publish no npm (analisa erros sem publicar de verdade)
+  # Job 3: npm publish dry run (analyze errors without actually publishing)
   npm-publish-dry-run:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Configurar Bun
+      - name: Set up Bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: "1.1.4"
 
-      - name: Configurar Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           registry-url: https://registry.npmjs.org
 
-      - name: Instalar dependências com Bun
+      - name: Install dependencies with Bun
         run: bun install --frozen-lockfile
 
-      - name: Instalar dependências do admin workspace
+      - name: Install admin workspace dependencies
         run: bun install --frozen-lockfile
         working-directory: packages/cms/admin
 
