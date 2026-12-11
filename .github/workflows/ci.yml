@@ -23,6 +23,10 @@ jobs:
       - name: Instalar dependências com Bun
         run: bun install --frozen-lockfile
 
+      - name: Instalar dependências do admin workspace
+        run: bun install --frozen-lockfile
+        working-directory: packages/cms/admin
+
       - name: TypeCheck
         run: bun run typecheck
 
@@ -77,6 +81,10 @@ jobs:
 
       - name: Instalar dependências com Bun
         run: bun install --frozen-lockfile
+
+      - name: Instalar dependências do admin workspace
+        run: bun install --frozen-lockfile
+        working-directory: packages/cms/admin
 
       - name: Build
         run: bun run build
