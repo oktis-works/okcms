@@ -1,4 +1,4 @@
-name: CI
+name: CI & Auditoria de Segurança
 
 on:
   pull_request:
@@ -8,25 +8,51 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  # Job 1: Pipeline normal com Bun (usa o registry seguro do vlt via bunfig.toml)
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Baixar código
         uses: actions/checkout@v4
 
-      - name: Setup Bun
+      - name: Configurar Bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: "1.1.4"
 
-      - name: Install dependencies
+      - name: Instalar dependências com Bun
         run: bun install --frozen-lockfile
 
       - name: TypeCheck
         run: bun run typecheck
 
-      - name: Tests
+      - name: Rodar testes
         run: bun run test
 
       - name: Build
         run: bun run build
+
+  # Job 2: Auditoria de malware isolada rodando apenas o vlt
+  vlt-security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      # O vlt exige Node.js 22.9+ no ambiente do CI para rodar
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configurar vlt
+        uses: vltpkg/setup-vlt@v1
+
+      - name: Resolver grafo sem executar scripts de instalação
+        run: vlt install
+
+      - name: Bloquear malwares e vulnerabilidades
+        run: vlt audit
+
+      - name: Validar políticas de segurança no grafo
+        run: vlt query ':malware' --expect-results=0

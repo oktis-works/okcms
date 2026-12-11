@@ -1,0 +1,13 @@
+version: 2
+registries:
+  vlt-mirror:
+    type: npm-registry
+    url: https://vlt.io
+
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    registries:
+      - vlt-mirror
