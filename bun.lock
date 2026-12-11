@@ -13,8 +13,8 @@
       },
     },
     "packages/cms": {
-      "name": "@oktis-works/cms",
-      "version": "1.0.0",
+      "name": "@oktis-works/okcms",
+      "version": "1.0.11",
       "bin": {
         "okcms": "./dist/cli/index.js",
       },
@@ -120,7 +120,7 @@
     },
     "packages/create-okcms": {
       "name": "create-okcms",
-      "version": "1.0.0",
+      "version": "1.0.11",
       "bin": {
         "create-okcms": "./bin/create-okcms.js",
       },
@@ -427,7 +427,7 @@
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
-    "@oktis-works/cms": ["@oktis-works/cms@workspace:packages/cms"],
+    "@oktis-works/okcms": ["@oktis-works/okcms@workspace:packages/cms"],
 
     "@oxlint/darwin-arm64": ["@oxlint/darwin-arm64@0.1.2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-bOYzbxJEXogwulAhGVNq3vSvp6KEwHaaW1G/3xqFKGxuifaa6YeWfCqqguVLh8N0Ma57LfA93/jzBcnW7XHHTQ=="],
 
