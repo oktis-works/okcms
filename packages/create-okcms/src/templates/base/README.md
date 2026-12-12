@@ -223,7 +223,7 @@ docker run -d \
 
 ## 📚 API Documentation
 
-API endpoints follow REST conventions under `/api/v1`. Authentication uses JWT + HttpOnly cookies with CSRF protection.
+See the full API documentation in [`API.md`](API.md).
 
 ## 🔌 Plugin Development
 

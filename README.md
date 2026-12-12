@@ -328,52 +328,7 @@ services:
 
 ## 📚 API Documentation
 
-API endpoints follow REST conventions under `/api/v1`. Authentication uses JWT + HttpOnly cookies with CSRF protection.
-
-### Quick Examples
-
-#### Authentication
-```bash
-# Login
-curl -X POST http://localhost:3000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@okcms.local","password":"admin123"}' \
-  -c cookies.txt
-
-# Use cookie for subsequent requests
-curl -X GET http://localhost:3000/api/v1/content \
-  -b cookies.txt
-```
-
-#### Content CRUD
-```bash
-# Create content
-curl -X POST http://localhost:3000/api/v1/content \
-  -b cookies.txt \
-  -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: <from-cookie>" \
-  -d '{
-    "contentTypeId": "uuid-of-post-type",
-    "title": "My New Post",
-    "slug": "my-new-post",
-    "excerpt": "Brief excerpt",
-    "body": {},
-    "status": "DRAFT"
-  }'
-
-# Publish
-curl -X POST http://localhost:3000/api/v1/content/<id>/publish \
-  -b cookies.txt \
-  -H "X-CSRF-Token: <from-cookie>"
-```
-
-#### Media Upload
-```bash
-curl -X POST http://localhost:3000/api/v1/media/upload \
-  -b cookies.txt \
-  -H "X-CSRF-Token: <from-cookie>" \
-  -F "file=@/path/to/image.png"
-```
+See the full API documentation in [`API.md`](API.md).
 
 ## 🔌 Plugin Development
 
