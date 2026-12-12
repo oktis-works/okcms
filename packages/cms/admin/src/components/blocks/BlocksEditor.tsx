@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useQuery } from '@tanstack/react-query';
 
 interface Block {
   id: string;
@@ -24,6 +25,13 @@ interface BlockType {
   fields: Array<{ name: string; label: string; type: string }>;
 }
 
+interface FieldTypeExtension {
+  type: string;
+  label: string;
+  category: string;
+  configSchema?: { fields?: Array<{ name: string; label: string; type: string }> };
+}
+
 interface BlocksEditorProps {
   contentId: string;
   blocks: Block[];
@@ -33,7 +41,6 @@ interface BlocksEditorProps {
 export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditorProps) {
   const { toast } = useToast();
   const [localBlocks, setLocalBlocks] = useState<Block[]>(blocks);
-  const [blockTypes, setBlockTypes] = useState<BlockType[]>([]);
   const [isAdding, setIsAdding] = useState(false);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [newFieldKey, setNewFieldKey] = useState('');
@@ -44,16 +51,21 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
     setLocalBlocks(blocks);
   }, [blocks]);
 
-  useEffect(() => {
-    // Load available block types (would come from a field type extensions API)
-    setBlockTypes([
-      { type: 'hero', label: 'Hero Section', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'subtitle', label: 'Subtítulo', type: 'textarea' }, { name: 'ctaText', label: 'Texto do Botão', type: 'text' }, { name: 'ctaLink', label: 'Link', type: 'url' }] },
-      { type: 'cta', label: 'Call to Action', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'text', label: 'Texto', type: 'textarea' }, { name: 'buttonText', label: 'Texto do Botão', type: 'text' }, { name: 'buttonLink', label: 'Link', type: 'url' }] },
-      { type: 'gallery', label: 'Galeria de Imagens', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'images', label: 'Imagens', type: 'gallery' }] },
-      { type: 'text', label: 'Texto', fields: [{ name: 'content', label: 'Conteúdo', type: 'rich_text' }] },
-      { type: 'image', label: 'Imagem', fields: [{ name: 'image', label: 'Imagem', type: 'image' }, { name: 'caption', label: 'Legenda', type: 'text' }] },
-    ]);
-  }, []);
+  const { data: fieldTypeExtensions = [], isLoading: isLoadingBlockTypes } = useQuery({
+    queryKey: ['field-types', 'blocks'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/field-groups/types/list');
+      return (response.data.data ?? []) as FieldTypeExtension[];
+    },
+  });
+
+  const blockTypes: BlockType[] = fieldTypeExtensions
+    .filter((extension) => extension.category === 'block')
+    .map((extension) => ({
+      type: extension.type.replace(/^block:/, ''),
+      label: extension.label,
+      fields: extension.configSchema?.fields ?? [],
+    }));
 
   const addBlock = (type: string) => {
     const blockType = blockTypes.find(bt => bt.type === type);
@@ -62,7 +74,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
       orderPosition: localBlocks.length,
       name: blockType?.label || type,
       type,
-      content: {},
+      content: Object.fromEntries((blockType?.fields ?? []).map((field) => [field.name, ''])),
     };
     setLocalBlocks(prev => [...prev, newBlock]);
     setIsAdding(false);
@@ -157,7 +169,13 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
             </Button>
           </div>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setIsAdding(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsAdding(true)}
+            disabled={isLoadingBlockTypes || blockTypes.length === 0}
+            title={blockTypes.length === 0 ? 'Nenhum tipo de bloco registrado' : undefined}
+          >
             <Plus className="h-4 w-4 mr-1" />
             Adicionar Bloco
           </Button>
@@ -228,7 +246,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               <div className="space-y-2">
                 {block.content && Object.entries(block.content).map(([key, value]) => (
                   <div key={key} className="flex items-start gap-2">
-                    <span className="text-xs text-muted-foreground w-24">{key}:</span>
+                    <span className="text-xs text-muted-foreground w-24">
+                      {blockTypes.find((blockType) => blockType.type === block.type)?.fields.find((field) => field.name === key)?.label ?? key}:
+                    </span>
                     {editingId === block.id ? (
                       <Input
                         value={String(value)}

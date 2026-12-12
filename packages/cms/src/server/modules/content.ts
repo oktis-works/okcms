@@ -8,6 +8,7 @@ import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
 import { emitHook } from '../plugins/hooks';
+import { createNotification } from '../utils/notifications';
 
 /** Mirror the `meta` object into `content_meta` rows (one row per key). */
 async function syncContentMeta(
@@ -447,6 +448,17 @@ export const contentRoutes = new Hono()
     });
 
     await emitHook('content.afterPublish', { content: updated, userId: user.id });
+
+    if (updated.authorId && updated.authorId !== user.id) {
+      await createNotification({
+        userId: updated.authorId,
+        type: 'content.published',
+        title: `Conteúdo publicado: ${updated.title}`,
+        body: 'Um conteúdo de sua autoria foi publicado.',
+        entityType: 'content',
+        entityId: updated.id,
+      });
+    }
 
     logger.info('content.published', 'Content published', { contentId: id, requestId });
 

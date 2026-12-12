@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { fieldTypeGroups, fieldTypeExtensions, taxonomies, taxonomyTerms, content, contentTerms, blocks } from '../db/schema';
-import { eq, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
+import { eq, ne, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -131,7 +131,7 @@ export const fieldGroupsRoutes = new Hono()
     // Validate field types exist
     const fieldTypes = data.fields.map(f => f.fieldType);
     const validTypes = await db.query.fieldTypeExtensions.findMany({
-      where: inArray(fieldTypeExtensions.type, fieldTypes),
+      where: and(inArray(fieldTypeExtensions.type, fieldTypes), ne(fieldTypeExtensions.category, 'block')),
     });
 
     const validTypeSet = new Set(validTypes.map(t => t.type));
@@ -181,7 +181,7 @@ export const fieldGroupsRoutes = new Hono()
     if (data.fields) {
       const fieldTypes = data.fields.map(f => f.fieldType);
       const validTypes = await db.query.fieldTypeExtensions.findMany({
-        where: inArray(fieldTypeExtensions.type, fieldTypes),
+        where: and(inArray(fieldTypeExtensions.type, fieldTypes), ne(fieldTypeExtensions.category, 'block')),
       });
 
       const validTypeSet = new Set(validTypes.map(t => t.type));
@@ -222,7 +222,7 @@ export const fieldGroupsRoutes = new Hono()
   })
 
   // GET /api/v1/field-types - List field types
-  .get('/types/list', requirePermission('field-types:read'), async (c) => {
+  .get('/types/list', requirePermission('content:read'), async (c) => {
     const types = await db.query.fieldTypeExtensions.findMany({
       orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.label)],
     });

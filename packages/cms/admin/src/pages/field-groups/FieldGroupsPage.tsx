@@ -438,7 +438,7 @@ export function FieldGroupsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {Object.entries(fieldTypesData?.grouped || {}).flatMap(([category, types]) =>
+                {Object.entries(fieldTypesData?.grouped || {}).filter(([category]) => category !== 'block').flatMap(([category, types]) =>
                   types.map((type, i) => (
                     <TableRow key={type.type} className="border-b border-border/50">
                       <TableCell className="p-4">{i === 0 ? <span className="font-medium capitalize">{category}</span> : ''}</TableCell>
@@ -560,7 +560,7 @@ export function FieldGroupsPage() {
                         >
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {(fieldTypesData?.data ?? []).map((type) => (
+                            {(fieldTypesData?.data ?? []).filter((type) => type.category !== 'block').map((type) => (
                               <SelectItem key={type.type} value={type.type}>{type.label}</SelectItem>
                             ))}
                           </SelectContent>

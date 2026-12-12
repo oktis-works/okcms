@@ -1,7 +1,7 @@
 import { Menu, Bell, Search, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -22,29 +22,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-interface ActivityItem {
+interface Notification {
   id: string;
-  action: string;
-  entityType: string;
+  title: string;
+  body: string | null;
   createdAt: string;
-  user: { name: string | null; email: string } | null;
+  readAt: string | null;
 }
 
-const ACTIVITY_VERBS: Record<string, string> = {
-  created: 'criou',
-  updated: 'atualizou',
-  deleted: 'excluiu',
-  published: 'publicou',
-  unpublished: 'despublicou',
-  approved: 'aprovou',
-  login: 'entrou',
-  logout: 'saiu',
-};
-
-function describeActivity(item: ActivityItem): string {
-  const verb = item.action.split('.').pop() ?? item.action;
-  const actor = item.user?.name || item.user?.email || 'Sistema';
-  return `${actor} ${ACTIVITY_VERBS[verb] ?? verb} ${item.entityType}`;
+interface NotificationsResponse {
+  data: Notification[];
+  unreadCount: number;
 }
 
 interface HeaderProps {
@@ -58,28 +46,23 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  const [notificationsReadAt, setNotificationsReadAt] = useState(
-    () => localStorage.getItem('okcms.notificationsReadAt') ?? ''
-  );
+  const queryClient = useQueryClient();
 
-  const { data: notifications = [] } = useQuery({
-    queryKey: ['header-activity'],
+  const { data: notificationsData } = useQuery({
+    queryKey: ['notifications', 'header'],
     queryFn: async () => {
-      const response = await api.get('/api/v1/dashboard/activity');
-      return (response.data.data as ActivityItem[]).slice(0, 5);
+      const response = await api.get('/api/v1/notifications?limit=5');
+      return response.data as NotificationsResponse;
     },
     refetchInterval: 60000,
   });
 
-  const readTimestamp = notificationsReadAt ? new Date(notificationsReadAt).getTime() : 0;
-  const unreadCount = notifications.filter(
-    (item) => new Date(item.createdAt).getTime() > readTimestamp
-  ).length;
+  const notifications = notificationsData?.data ?? [];
+  const unreadCount = notificationsData?.unreadCount ?? 0;
 
-  const markAllRead = () => {
-    const now = new Date().toISOString();
-    localStorage.setItem('okcms.notificationsReadAt', now);
-    setNotificationsReadAt(now);
+  const markAllRead = async () => {
+    await api.post('/api/v1/notifications/read-all');
+    await queryClient.invalidateQueries({ queryKey: ['notifications'] });
   };
 
   return (
@@ -168,7 +151,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                   variant="link"
                   size="sm"
                   className="h-auto p-0 text-xs"
-                  onClick={markAllRead}
+                  onClick={() => void markAllRead()}
                 >
                   {t('header.markAllRead')}
                 </Button>
@@ -180,9 +163,9 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                   notifications.map((notification) => (
                     <NotificationItem
                       key={notification.id}
-                      title={describeActivity(notification)}
+                      title={notification.title}
                       time={formatRelativeTime(notification.createdAt)}
-                      unread={new Date(notification.createdAt).getTime() > readTimestamp}
+                      unread={!notification.readAt}
                     />
                   ))
                 )}

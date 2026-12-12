@@ -27,6 +27,7 @@ import { collaborationRoutes } from './collaboration';
 import { blocksRoutes } from './blocks';
 import { emailTemplatesRoutes } from './email-templates';
 import { searchRoutes } from './search';
+import { notificationsRoutes } from './notifications';
 
 export const apiRoutes = new Hono()
   .route('/auth', authRoutes)
@@ -54,4 +55,5 @@ export const apiRoutes = new Hono()
   .route('/collaboration', collaborationRoutes)
   .route('/blocks', blocksRoutes)
   .route('/email-templates', emailTemplatesRoutes)
+  .route('/notifications', notificationsRoutes)
   .route('/search', searchRoutes);

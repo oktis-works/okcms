@@ -112,6 +112,22 @@ export const auditLogs = pgTable('audit_logs', {
   createdIdx: index('idx_audit_logs_created').on(table.createdAt),
 }));
 
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: varchar('type', { length: 100 }).notNull(),
+  title: varchar('title', { length: 255 }).notNull(),
+  body: text('body'),
+  entityType: varchar('entity_type', { length: 100 }),
+  entityId: varchar('entity_id', { length: 100 }),
+  readAt: timestamp('read_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index('idx_notifications_user').on(table.userId),
+  unreadIdx: index('idx_notifications_unread').on(table.userId, table.readAt),
+  createdIdx: index('idx_notifications_created').on(table.createdAt),
+}));
+
 // Content Types & Content
 export const contentTypes = pgTable('content_types', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -396,6 +396,12 @@ async function seed() {
       { type: 'group', label: 'Group', category: 'structural', icon: 'Folder', configSchema: { type: 'object', properties: { subFields: { type: 'array' } } }, supportsConditions: false },
       { type: 'repeater', label: 'Repeater', category: 'structural', icon: 'Copy', configSchema: { type: 'object', properties: { subFields: { type: 'array' }, minRows: { type: 'number' }, maxRows: { type: 'number' }, layout: { type: 'string', enum: ['table', 'row', 'block'] } } }, supportsConditions: false },
       { type: 'flexible_content', label: 'Flexible Content', category: 'structural', icon: 'Layout', configSchema: { type: 'object', properties: { layouts: { type: 'object' } } }, supportsConditions: false },
+      // Block types registered as field type extensions (category "block").
+      { type: 'block:hero', label: 'Hero Section', category: 'block', icon: 'Layout', configSchema: { fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'subtitle', label: 'Subtítulo', type: 'textarea' }, { name: 'ctaText', label: 'Texto do Botão', type: 'text' }, { name: 'ctaLink', label: 'Link', type: 'url' }] }, supportsConditions: false },
+      { type: 'block:cta', label: 'Call to Action', category: 'block', icon: 'MousePointerClick', configSchema: { fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'text', label: 'Texto', type: 'textarea' }, { name: 'buttonText', label: 'Texto do Botão', type: 'text' }, { name: 'buttonLink', label: 'Link', type: 'url' }] }, supportsConditions: false },
+      { type: 'block:gallery', label: 'Galeria de Imagens', category: 'block', icon: 'Images', configSchema: { fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'images', label: 'Imagens', type: 'gallery' }] }, supportsConditions: false },
+      { type: 'block:text', label: 'Texto', category: 'block', icon: 'FileText', configSchema: { fields: [{ name: 'content', label: 'Conteúdo', type: 'rich_text' }] }, supportsConditions: false },
+      { type: 'block:image', label: 'Imagem', category: 'block', icon: 'Image', configSchema: { fields: [{ name: 'image', label: 'Imagem', type: 'image' }, { name: 'caption', label: 'Legenda', type: 'text' }] }, supportsConditions: false },
     ];
 
     for (const ft of coreFieldTypes) {
