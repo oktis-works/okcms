@@ -18,20 +18,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check if release already exists (first publish only)
-        id: check_release
-        run: |
-          EXISTING=$(gh release list --limit 1 --json tagName -q '.[].tagName' 2>/dev/null || echo "")
-          if [ -n "$EXISTING" ]; then
-            echo "release_exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "release_exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Skip if release already exists
-        if: steps.check_release.outputs.release_exists == 'true'
-        run: echo "Release already exists. Publish skipped." && exit 0
-
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
