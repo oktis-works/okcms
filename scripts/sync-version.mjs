@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 
-const ROOT = process.cwd();
+const ROOT = resolve(__dirname, '..');
 const PKG_ROOT = resolve(ROOT, 'packages');
 
 const PACKAGES = [
