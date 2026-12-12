@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useConfirm } from '@/hooks/useConfirm';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,7 @@ interface ScheduledAction {
 
 export function SchedulingListPage() {
   const { t } = useTranslation();
+  const { confirm } = useConfirm();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [schedules, setSchedules] = useState<ScheduledAction[]>([]);
@@ -78,7 +80,12 @@ export function SchedulingListPage() {
   };
 
   const cancelSchedule = async (id: string) => {
-    if (!window.confirm('Tem certeza que deseja cancelar este agendamento?')) return;
+    const confirmed = await confirm({
+      title: 'Cancelar agendamento',
+      description: 'Tem certeza que deseja cancelar este agendamento?',
+      variant: 'destructive',
+    });
+    if (!confirmed) return;
     try {
       await api.post(`/api/v1/scheduling/${id}/cancel`);
       await loadSchedules();

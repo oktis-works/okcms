@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Save, Eye, Tag, Image, Globe, AlertTriangle, Languages, ExternalLink, RotateCcw, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,11 +7,13 @@ import { DynamicFields } from '@/components/content/DynamicFields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { cn, formatDate, slugify } from '@/lib/utils';
@@ -22,6 +24,7 @@ import { PreviewTokenModal } from '@/components/preview/PreviewTokenModal';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTranslations } from '@/hooks/useTranslations';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useAuth } from '@/hooks/useAuth';
 import { renderMetaBoxes } from '@/lib/component-registry.tsx';
 import { BlocksEditor } from '@/components/blocks/BlocksEditor';
 import { CollaborativeEditor } from '@/components/blocks/CollaborativeEditor';
@@ -43,18 +46,45 @@ interface Content {
   status: 'DRAFT' | 'PUBLISHED' | 'TRASHED' | 'PENDING';
   seo: Record<string, unknown>;
   featuredImageId: string | null;
+  featuredImage?: { id: string; url: string; altText: string | null } | null;
   publishedAt: string | null;
   updatedAt: string;
   fields?: Record<string, unknown>;
   locale: string;
+  terms?: Array<{
+    term: { id: string; name: string; slug: string; taxonomy: { id: string; name: string; slug: string } };
+  }>;
+}
+
+interface MediaPickerItem {
+  id: string;
+  url: string;
+  originalFilename: string;
+  mimeType: string;
+  altText: string | null;
+}
+
+interface Taxonomy {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+interface TaxonomyTerm {
+  id: string;
+  name: string;
+  slug: string;
 }
 
 export function ContentEditPage() {
   const { t } = useTranslation();
   const { id, typeId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const typeSlugParam = searchParams.get('type');
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { translations } = useTranslations(id);
 
   const { data: blocks = [] } = useQuery({
@@ -75,6 +105,8 @@ export function ContentEditPage() {
 
   // Preview modal state
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [featuredImageUrl, setFeaturedImageUrl] = useState('');
 
   interface FormState {
     contentTypeId: string;
@@ -92,6 +124,7 @@ export function ContentEditPage() {
       twitterCard: string;
     };
     featuredImageId: string;
+    termIds: string[];
     meta: Record<string, unknown>;
   }
 
@@ -104,6 +137,7 @@ export function ContentEditPage() {
     status: 'DRAFT',
     seo: { title: '', description: '', ogImage: '', ogTitle: '', ogDescription: '', twitterCard: 'summary_large_image' },
     featuredImageId: '',
+    termIds: [],
     meta: {},
   });
 
@@ -111,23 +145,70 @@ export function ContentEditPage() {
     queryKey: ['content', id],
     queryFn: async () => {
       const response = await api.get(`/api/v1/content/${id}`);
-      return response.data as Content;
+      return response.data.data as Content;
     },
     enabled: isEditing,
   });
 
+  const { data: contentTypes = [] } = useQuery({
+    queryKey: ['content-types-list'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/content/types/list');
+      return (response.data.data ?? []) as ContentType[];
+    },
+    enabled: !isEditing,
+  });
+
+  // Resolve ?type=<slug> or the optional :typeId route param into a content type id.
+  useEffect(() => {
+    if (isEditing || contentTypes.length === 0 || formData.contentTypeId) return;
+    const match = contentTypes.find((type) => type.slug === typeSlugParam || type.id === typeId);
+    if (match) {
+      setFormData((prev) => ({ ...prev, contentTypeId: match.id }));
+    }
+  }, [isEditing, contentTypes, typeSlugParam, typeId, formData.contentTypeId]);
+
   // Fetch content type to get supports for feature gating
-  const contentTypeId = content?.contentTypeId || typeId || '';
+  const contentTypeId = content?.contentTypeId || typeId || formData.contentTypeId || '';
   const { data: contentType } = useQuery({
     queryKey: ['content-type', contentTypeId],
     queryFn: async () => {
-      const response = await api.get(`/api/v1/content-types/${contentTypeId}`);
-      return response.data as ContentType;
+      const response = await api.get(`/api/v1/content/types/${contentTypeId}`);
+      return response.data.data as ContentType;
     },
     enabled: !!contentTypeId,
   });
 
   const contentTypeSupports = contentType?.supports || {};
+
+  const { data: taxonomies = [] } = useQuery({
+    queryKey: ['taxonomies-all'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/taxonomies?limit=100');
+      return (response.data.data ?? []) as Taxonomy[];
+    },
+  });
+
+  const termQueries = useQueries({
+    queries: taxonomies.map((taxonomy) => ({
+      queryKey: ['taxonomy-terms', taxonomy.id],
+      queryFn: async () => {
+        const response = await api.get(`/api/v1/taxonomies/${taxonomy.id}/terms?limit=100`);
+        return (response.data.data ?? []) as TaxonomyTerm[];
+      },
+    })),
+  });
+
+  const { data: mediaItems = [], isLoading: isMediaLoading } = useQuery({
+    queryKey: ['media-picker'],
+    enabled: showMediaPicker,
+    queryFn: async () => {
+      const response = await api.get('/api/v1/media?limit=100');
+      return (response.data.data ?? []) as MediaPickerItem[];
+    },
+  });
+
+  const imageItems = mediaItems.filter((item) => item.mimeType.startsWith('image/'));
 
   useEffect(() => {
     if (content) {
@@ -140,8 +221,10 @@ export function ContentEditPage() {
         status: content.status,
         seo: content.seo as FormState['seo'],
         featuredImageId: content.featuredImageId || '',
+        termIds: (content.terms ?? []).map((entry) => entry.term.id),
         meta: content.fields ?? {},
       });
+      setFeaturedImageUrl(content.featuredImage?.url ?? '');
     } else if (typeId && !isEditing) {
       setFormData(prev => ({ ...prev, contentTypeId: typeId }));
     }
@@ -155,9 +238,15 @@ export function ContentEditPage() {
   }, [formData.title, isEditing]);
 
   const saveMutation = useMutation({
-    mutationFn: (data: typeof formData) => isEditing
-      ? api.put(`/api/v1/content/${id}`, data)
-      : api.post('/api/v1/content', data),
+    mutationFn: (data: typeof formData) => {
+      const payload = {
+        ...data,
+        featuredImageId: data.featuredImageId || undefined,
+      };
+      return isEditing
+        ? api.put(`/api/v1/content/${id}`, payload)
+        : api.post('/api/v1/content', payload);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
       toast.success(isEditing ? 'Conteúdo atualizado' : 'Conteúdo criado');
@@ -243,7 +332,7 @@ export function ContentEditPage() {
                 Preview
               </Button>
             )}
-            <Button type="submit" form="content-form" disabled={saveMutation.isPending} className="btn btn-primary">
+            <Button type="submit" form="content-form" disabled={saveMutation.isPending || !formData.contentTypeId} className="btn btn-primary">
               <Save className="h-4 w-4 mr-2" />
               {saveMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
@@ -259,6 +348,26 @@ export function ContentEditPage() {
             <Card>
               <CardContent className="pt-6">
                 <div className="space-y-4">
+                  {!isEditing && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Tipo de Conteúdo *</label>
+                      <Select
+                        value={formData.contentTypeId}
+                        onValueChange={(value) => setFormData((prev) => ({ ...prev, contentTypeId: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o tipo de conteúdo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {contentTypes.map((type) => (
+                            <SelectItem key={type.id} value={type.id}>
+                              {type.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                   <div>
                     <label className="block text-sm font-medium mb-1">{t('common.title')} *</label>
                     <Input
@@ -314,8 +423,8 @@ export function ContentEditPage() {
                   content={formData.body as Record<string, unknown>}
                   onChange={(body) => setFormData((prev) => ({ ...prev, body }))}
                   user={{
-                    id: 'current-user',
-                    name: 'Usuário Atual',
+                    id: user?.id ?? 'current-user',
+                    name: user?.name || user?.email || 'Usuário Atual',
                     color: '#2563eb',
                   }}
                   enabled={isEditing && (contentTypeSupports.rich_text !== false)}
@@ -433,11 +542,43 @@ export function ContentEditPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors">
-                  <Image className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Clique ou arraste uma imagem aqui</p>
-                  <Button variant="outline" className="mt-2">Selecionar da Biblioteca</Button>
-                </div>
+                {formData.featuredImageId && featuredImageUrl ? (
+                  <div className="space-y-2">
+                    <img
+                      src={featuredImageUrl}
+                      alt="Imagem destacada"
+                      className="w-full aspect-video object-cover rounded-lg border"
+                    />
+                    <div className="flex gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => setShowMediaPicker(true)}>
+                        Trocar imagem
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setFormData((prev) => ({ ...prev, featuredImageId: '' }));
+                          setFeaturedImageUrl('');
+                        }}
+                      >
+                        Remover
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowMediaPicker(true)}
+                    className="w-full border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors"
+                  >
+                    <Image className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <span className="block text-muted-foreground">Clique para escolher uma imagem da biblioteca</span>
+                    <span className="mt-2 inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium">
+                      Selecionar da Biblioteca
+                    </span>
+                  </button>
+                )}
               </CardContent>
             </Card>
 
@@ -450,23 +591,38 @@ export function ContentEditPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Categorias</label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecionar categorias" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="tech">Tecnologia</SelectItem>
-                      <SelectItem value="design">Design</SelectItem>
-                      <SelectItem value="marketing">Marketing</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Tags</label>
-                  <Input placeholder="tag1, tag2, tag3" />
-                </div>
+                {taxonomies.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhuma taxonomia cadastrada.</p>
+                ) : (
+                  taxonomies.map((taxonomy, index) => {
+                    const terms = termQueries[index]?.data ?? [];
+                    return (
+                      <div key={taxonomy.id} className="space-y-2">
+                        <p className="text-sm font-medium">{taxonomy.name}</p>
+                        {terms.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">Nenhum termo cadastrado.</p>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {terms.map((term) => (
+                              <label key={term.id} className="flex items-center gap-2 text-sm">
+                                <Checkbox
+                                  checked={formData.termIds.includes(term.id)}
+                                  onCheckedChange={(checked) => setFormData((prev) => ({
+                                    ...prev,
+                                    termIds: checked
+                                      ? Array.from(new Set([...prev.termIds, term.id]))
+                                      : prev.termIds.filter((termId) => termId !== term.id),
+                                  }))}
+                                />
+                                {term.name}
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </CardContent>
             </Card>
 
@@ -487,12 +643,23 @@ export function ContentEditPage() {
       {isEditing && (contentTypeSupports.translations !== false) && (
         <div className="mt-6">
           <Tabs defaultValue="translations" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="translations">
                 <Languages className="h-4 w-4 mr-2" />
                 Traduções
               </TabsTrigger>
-              {/* Future tabs: revisions, collab, etc. */}
+              {(contentTypeSupports.revisions !== false) && (
+                <TabsTrigger value="revisions">
+                  <RotateCcw className="h-4 w-4 mr-2" />
+                  Revisões
+                </TabsTrigger>
+              )}
+              {(contentTypeSupports.comments !== false) && (
+                <TabsTrigger value="comments">
+                  <AlertTriangle className="h-4 w-4 mr-2" />
+                  Comentários
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="translations" className="pt-4">
@@ -523,6 +690,48 @@ export function ContentEditPage() {
           </Tabs>
         </div>
       )}
+
+      {/* Media Picker Modal */}
+      <Dialog open={showMediaPicker} onOpenChange={setShowMediaPicker}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Selecionar imagem</DialogTitle>
+          </DialogHeader>
+          {isMediaLoading ? (
+            <p className="text-sm text-muted-foreground py-8 text-center">Carregando imagens…</p>
+          ) : imageItems.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-8 text-center">
+              Nenhuma imagem encontrada na biblioteca.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto">
+              {imageItems.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => {
+                    setFormData((prev) => ({ ...prev, featuredImageId: item.id }));
+                    setFeaturedImageUrl(item.url);
+                    setShowMediaPicker(false);
+                  }}
+                  className={cn(
+                    'rounded-lg overflow-hidden border-2 transition-colors',
+                    formData.featuredImageId === item.id
+                      ? 'border-primary'
+                      : 'border-transparent hover:border-muted-foreground/40'
+                  )}
+                >
+                  <img
+                    src={item.url}
+                    alt={item.altText ?? item.originalFilename}
+                    className="w-full h-28 object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Preview Token Modal */}
       <PreviewTokenModal

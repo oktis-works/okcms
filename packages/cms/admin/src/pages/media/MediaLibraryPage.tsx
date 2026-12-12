@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useConfirm } from '@/hooks/useConfirm';
 import { cn, formatRelativeTime } from '@/lib/utils';
 
 interface MediaItem {
@@ -282,6 +283,7 @@ export function MediaLibraryPage() {
 
 function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
   const { t } = useTranslation();
+  const { confirm } = useConfirm();
   const MimeIcon = getMimeIcon(item.mimeType);
   const isImage = item.mimeType.startsWith('image/');
 
@@ -310,7 +312,7 @@ function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: str
                 <Copy className="h-4 w-4 mr-2" />
                 {t('common.copy')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { if (confirm(t('modal.deleteConfirm', { name: item.originalFilename }))) onDelete(item.id); }} className="text-destructive">
+              <DropdownMenuItem onClick={() => { void (async () => { if (await confirm({ title: t('common.delete'), description: t('modal.deleteConfirm', { name: item.originalFilename }), variant: 'destructive' })) onDelete(item.id); })(); }} className="text-destructive">
                 <Trash2 className="h-4 w-4 mr-2" />
                 {t('common.delete')}
               </DropdownMenuItem>
@@ -328,6 +330,7 @@ function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: str
 
 function MediaActions({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
   const { t } = useTranslation();
+  const { confirm } = useConfirm();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -344,7 +347,7 @@ function MediaActions({ item, onDelete }: { item: MediaItem; onDelete: (id: stri
           <Download className="h-4 w-4 mr-2" />
           {t('common.download')}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => { if (confirm(t('modal.deleteConfirm', { name: 'this file' }))) onDelete(item.id); }} className="text-destructive">
+        <DropdownMenuItem onClick={() => { void (async () => { if (await confirm({ title: t('common.delete'), description: t('modal.deleteConfirm', { name: 'this file' }), variant: 'destructive' })) onDelete(item.id); })(); }} className="text-destructive">
           <Trash2 className="h-4 w-4 mr-2" />
           {t('common.delete')}
         </DropdownMenuItem>

@@ -17,3 +17,9 @@ Rules:
 - Write every git commit message in English.
 - Write every code comment in English, including TODO/FIXME notes, JSDoc and inline explanations.
 - User-facing copy (UI strings, translations, docs) keeps the language conventions of each file or product.
+
+## Git identity
+
+- Always author commits with the GitHub identity configured for this project (`git config user.name` / `git config user.email`), never with a CLI tool, agent or third-party bot identity.
+- Keep commit messages short, in English, describing what changed.
+- Do not add co-author, "generated with" or other attribution trailers to commits.

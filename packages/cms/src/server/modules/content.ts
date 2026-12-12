@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, users } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, users } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -53,9 +53,22 @@ const contentCreateSchema = z.object({
   parentId: z.string().uuid().optional(),
   locale: z.string().default('pt-BR'),
   meta: z.record(z.string(), z.unknown()).default({}),
+  termIds: z.array(z.string().uuid()).optional(),
 });
 
 const contentUpdateSchema = contentCreateSchema.partial();
+
+/** Replace the taxonomy terms linked to a content item. */
+async function syncContentTerms(contentId: string, termIds: string[] | undefined): Promise<void> {
+  if (termIds === undefined) return;
+
+  await db.delete(contentTerms).where(eq(contentTerms.contentId, contentId));
+  if (termIds.length === 0) return;
+
+  await db.insert(contentTerms)
+    .values(termIds.map((taxonomyTermId) => ({ contentId, taxonomyTermId })))
+    .onConflictDoNothing();
+}
 
 export const contentRoutes = new Hono()
 
@@ -178,6 +191,7 @@ export const contentRoutes = new Hono()
   // POST /api/v1/content - Create content
   .post('/', requirePermission('content:write'), zValidator('json', contentCreateSchema), async (c) => {
     const data = c.req.valid('json');
+    const { termIds, ...contentData } = data;
     const user = c.get('user');
     const requestId = c.get('requestId');
 
@@ -204,7 +218,7 @@ export const contentRoutes = new Hono()
     }
 
     const [newContent] = await db.insert(content).values({
-      ...data,
+      ...contentData,
       slug,
       authorId: user.id,
       body: data.body,
@@ -226,6 +240,7 @@ export const contentRoutes = new Hono()
     });
 
     await syncContentMeta(newContent.id, newContent.contentTypeId, data.meta);
+    await syncContentTerms(newContent.id, termIds);
     await emitHook('content.afterCreate', { content: newContent, userId: user.id });
 
     logger.info('content.created', 'Content created', { contentId: newContent.id, requestId });
@@ -237,6 +252,7 @@ export const contentRoutes = new Hono()
   .put('/:id', requirePermission('content:write'), zValidator('json', contentUpdateSchema), async (c) => {
     const id = c.req.param('id');
     const data = c.req.valid('json');
+    const { termIds, ...updateFields } = data;
     const user = c.get('user');
     const requestId = c.get('requestId');
 
@@ -262,7 +278,7 @@ export const contentRoutes = new Hono()
       }
     }
 
-    const updateData: Record<string, unknown> = { ...data, updatedAt: new Date() };
+    const updateData: Record<string, unknown> = { ...updateFields, updatedAt: new Date() };
 
     // Handle status changes
     if (data.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
@@ -292,6 +308,8 @@ export const contentRoutes = new Hono()
     if (data.meta !== undefined) {
       await syncContentMeta(id, updated.contentTypeId, data.meta);
     }
+
+    await syncContentTerms(id, termIds);
 
     await emitHook('content.afterUpdate', { content: updated, userId: user.id });
     if (data.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {

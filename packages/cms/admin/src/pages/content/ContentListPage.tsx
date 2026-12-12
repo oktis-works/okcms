@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Search, Filter, MoreHorizontal, Edit, Trash2, Eye, Copy, Flag } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,8 +32,15 @@ interface ContentListResponse {
 
 export function ContentListPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const querySearch = searchParams.get('search') ?? '';
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(querySearch);
+
+  useEffect(() => {
+    setSearch(querySearch);
+    setPage(1);
+  }, [querySearch]);
   const [status, setStatus] = useState('');
   const [contentType, setContentType] = useState('');
   const queryClient = useQueryClient();

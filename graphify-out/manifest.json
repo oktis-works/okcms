@@ -120,9 +120,9 @@
     "semantic_hash": "62acd32a5fe542be3e55d480b79b543b"
   },
   "packages/cms/admin/src/components/layout/Header.tsx": {
-    "mtime": 1797053594.0098479,
-    "seen": 1797054199.2971292,
-    "ast_hash": "bb31d75479924cb4fe3edbf2902eb38c",
+    "mtime": 1797054662.0777745,
+    "seen": 1797054771.6756985,
+    "ast_hash": "4ed794140c186b70844f83ab2cd1101d",
     "semantic_hash": ""
   },
   "packages/cms/admin/src/components/layout/Layout.d.ts": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/collaboration/CollaborationPage.tsx": {
-    "mtime": 1797052097.6019266,
-    "seen": 1797052379.512501,
-    "ast_hash": "266665fe44e05219b03c2c05a20e2479",
+    "mtime": 1797054586.5297797,
+    "seen": 1797054771.68223,
+    "ast_hash": "f7c17ae4a8e9c454d8370fc8bdf8668e",
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/comments/CommentsPage.d.ts": {
@@ -564,9 +564,9 @@
     "semantic_hash": "99205c7d4f9ff6dc854983d43bf2d481"
   },
   "packages/cms/admin/src/pages/content/ContentEditPage.tsx": {
-    "mtime": 1797052216.8339229,
-    "seen": 1797052379.512679,
-    "ast_hash": "74b5ed69b454179b59faff87fd57dd4c",
+    "mtime": 1797054699.7897723,
+    "seen": 1797054771.6829627,
+    "ast_hash": "166158956ecb9b4b33e1995687ec7577",
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/content/ContentListPage.d.ts": {
@@ -576,9 +576,9 @@
     "semantic_hash": "56bfff94993bcbfbf5e8f2b5b5a9b0eb"
   },
   "packages/cms/admin/src/pages/content/ContentListPage.tsx": {
-    "mtime": 1797052097.6059265,
-    "seen": 1797052379.5127325,
-    "ast_hash": "2da8000a4f17ad66f89d32b89f6c8ea1",
+    "mtime": 1797054408.0417907,
+    "seen": 1797054771.6830795,
+    "ast_hash": "16dc5959e98a22c1f06bff825f9527b3",
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/dashboard/DashboardPage.d.ts": {
@@ -612,9 +612,9 @@
     "semantic_hash": "84d5be16e9486fe50951e545847a664f"
   },
   "packages/cms/admin/src/pages/media/MediaLibraryPage.tsx": {
-    "mtime": 1797053435.9138556,
-    "seen": 1797054199.308554,
-    "ast_hash": "8a740d8e50e577c21974e967df9501b6",
+    "mtime": 1797054586.5977795,
+    "seen": 1797054771.683518,
+    "ast_hash": "5310f3ad405fd564ae6441b115e4353c",
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/menus/MenusPage.d.ts": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/scheduling/SchedulingListPage.tsx": {
-    "mtime": 1797052097.6059265,
-    "seen": 1797052379.5130625,
-    "ast_hash": "727bf41df0b071e4b2a78b7d190479df",
+    "mtime": 1797054600.4497788,
+    "seen": 1797054771.6839778,
+    "ast_hash": "be0ecea398c5914e3f5f2535a06455e3",
     "semantic_hash": ""
   },
   "packages/cms/admin/src/pages/scheduling/SchedulingPage.tsx": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/content.ts": {
-    "mtime": 1797052097.6179266,
-    "seen": 1797052379.5163684,
-    "ast_hash": "92b5c849473154b342665834a1e04063",
+    "mtime": 1797054471.4817872,
+    "seen": 1797054771.691416,
+    "ast_hash": "a6b39a39d18efd4ce3cc0141a612c776",
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/dashboard.ts": {
@@ -1673,9 +1673,9 @@
     "ast_empty": true
   },
   "AGENTS.md": {
-    "mtime": 1797053990.0898178,
-    "seen": 1797054199.323219,
-    "ast_hash": "ba3d0c7bfd4a7b03776a89a0ba5eb89c",
+    "mtime": 1797054453.2097886,
+    "seen": 1797054771.700662,
+    "ast_hash": "e1f9796890b25c6ff5cb87c662b48614",
     "semantic_hash": ""
   },
   "CHANGELOG.md": {

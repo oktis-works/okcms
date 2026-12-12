@@ -1,6 +1,9 @@
 import { Menu, Bell, Search, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { useTheme } from '@/components/providers/ThemeProvider';
@@ -19,6 +22,31 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+interface ActivityItem {
+  id: string;
+  action: string;
+  entityType: string;
+  createdAt: string;
+  user: { name: string | null; email: string } | null;
+}
+
+const ACTIVITY_VERBS: Record<string, string> = {
+  created: 'criou',
+  updated: 'atualizou',
+  deleted: 'excluiu',
+  published: 'publicou',
+  unpublished: 'despublicou',
+  approved: 'aprovou',
+  login: 'entrou',
+  logout: 'saiu',
+};
+
+function describeActivity(item: ActivityItem): string {
+  const verb = item.action.split('.').pop() ?? item.action;
+  const actor = item.user?.name || item.user?.email || 'Sistema';
+  return `${actor} ${ACTIVITY_VERBS[verb] ?? verb} ${item.entityType}`;
+}
+
 interface HeaderProps {
   onMenuClick: () => void;
   collapsed: boolean;
@@ -28,14 +56,31 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
   const { t, locale, setLocale } = useTranslation();
   const { resolvedTheme, setTheme } = useTheme();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  const [notifications, setNotifications] = useState([
-    { id: 1, title: t('notifications.newComment'), time: t('date.minutesAgo', { count: 5 }), unread: true },
-    { id: 2, title: t('notifications.postPublished'), time: t('date.hoursAgo', { count: 1 }), unread: false },
-    { id: 3, title: t('notifications.backupCompleted'), time: t('date.hoursAgo', { count: 3 }), unread: false },
-  ]);
+  const [notificationsReadAt, setNotificationsReadAt] = useState(
+    () => localStorage.getItem('okcms.notificationsReadAt') ?? ''
+  );
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['header-activity'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/dashboard/activity');
+      return (response.data.data as ActivityItem[]).slice(0, 5);
+    },
+    refetchInterval: 60000,
+  });
+
+  const readTimestamp = notificationsReadAt ? new Date(notificationsReadAt).getTime() : 0;
+  const unreadCount = notifications.filter(
+    (item) => new Date(item.createdAt).getTime() > readTimestamp
+  ).length;
+
+  const markAllRead = () => {
+    const now = new Date().toISOString();
+    localStorage.setItem('okcms.notificationsReadAt', now);
+    setNotificationsReadAt(now);
+  };
 
   return (
     <header className="sticky top-0 z-30 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -58,7 +103,15 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative hidden md:block">
+          <form
+            role="search"
+            className="relative hidden md:block"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const term = searchQuery.trim();
+              navigate(term ? `/content?search=${encodeURIComponent(term)}` : '/content');
+            }}
+          >
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <Input
               type="search"
@@ -68,7 +121,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
               className="w-64 pl-10"
               aria-label={t('header.search')}
             />
-          </div>
+          </form>
 
           <Button
             variant="ghost"
@@ -115,7 +168,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                   variant="link"
                   size="sm"
                   className="h-auto p-0 text-xs"
-                  onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))}
+                  onClick={markAllRead}
                 >
                   {t('header.markAllRead')}
                 </Button>
@@ -125,7 +178,12 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                   <p className="text-sm text-muted-foreground">{t('header.noNotifications')}</p>
                 ) : (
                   notifications.map((notification) => (
-                    <NotificationItem key={notification.id} title={notification.title} time={notification.time} unread={notification.unread} />
+                    <NotificationItem
+                      key={notification.id}
+                      title={describeActivity(notification)}
+                      time={formatRelativeTime(notification.createdAt)}
+                      unread={new Date(notification.createdAt).getTime() > readTimestamp}
+                    />
                   ))
                 )}
               </div>

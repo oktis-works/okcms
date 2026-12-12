@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Users, Wifi, Trash2, RefreshCw, Eye } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { useConfirm } from '@/hooks/useConfirm';
+import { useToast } from '@/hooks/useToast';
 import { ptBR } from 'date-fns/locale';
 
 interface CollaborationSession {
@@ -28,6 +30,8 @@ interface CollaborationSession {
 
 export function CollaborationPage() {
   const { t } = useTranslation();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const [sessions, setSessions] = useState<CollaborationSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +50,18 @@ export function CollaborationPage() {
   };
 
   const terminateSession = async (contentId: string) => {
-    if (!confirm('Tem certeza que deseja encerrar esta sessão de colaboração?')) return;
-    
+    const confirmed = await confirm({
+      title: 'Encerrar sessão',
+      description: 'Tem certeza que deseja encerrar esta sessão de colaboração?',
+      variant: 'destructive',
+    });
+    if (!confirmed) return;
+
     try {
       await api.post(`/collaboration/sessions/${contentId}/terminate`);
       await fetchSessions();
     } catch (err) {
-      alert('Falha ao encerrar sessão');
+      toast.error('Falha ao encerrar sessão');
       console.error(err);
     }
   };
@@ -61,8 +70,9 @@ export function CollaborationPage() {
     await fetchSessions();
   };
 
-  // Initial load
-  // useEffect(() => { fetchSessions(); }, []);
+  useEffect(() => {
+    void fetchSessions();
+  }, []);
 
   return (
     <div className="space-y-6">
