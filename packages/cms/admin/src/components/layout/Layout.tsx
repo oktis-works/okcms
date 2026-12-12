@@ -8,6 +8,13 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 
 const navigation = [
   { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
@@ -60,81 +67,118 @@ export function Layout() {
     <div className="min-h-screen bg-background flex">
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 bg-card border-r transition-all duration-200',
-          collapsed ? 'w-16' : 'w-64',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          'fixed inset-y-0 left-0 z-40 hidden bg-card border-r transition-all duration-200 lg:block',
+          collapsed ? 'w-16' : 'w-64'
         )}
         aria-label="Sidebar"
       >
-        <div className="flex h-full flex-col">
-          <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
-            {!collapsed && (
-              <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-                OkCMS
-              </NavLink>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setCollapsed(!collapsed)}
-              className={cn(collapsed && 'mx-auto')}
-              aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
-            >
-              <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
-            </Button>
-          </div>
-
-          <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
-            {navigation.map((item) => (
-              <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
-            ))}
-          </nav>
-
-          <div className="p-4 border-t">
-            {!collapsed && (
-              <div className="space-y-3">
-                <LocaleSelector locale={locale} setLocale={setLocale} t={t} />
-                <UserMenu user={user} onLogout={logout} t={t} />
-              </div>
-            )}
-            {collapsed && (
-              <div className="flex flex-col items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setLocale(locale === 'pt-BR' ? 'en' : 'pt-BR')}
-                  className="text-xs"
-                  title={t('header.language')}
-                >
-                  {locale === 'pt-BR' ? 'EN' : 'PT'}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={logout}
-                  title={t('header.logout')}
-                >
-                  <LogOut className="h-5 w-5" />
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
+        <SidebarContent
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed(!collapsed)}
+          location={location}
+          t={t}
+          locale={locale}
+          setLocale={setLocale}
+          user={user}
+          logout={logout}
+        />
       </aside>
 
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Menu de navegação</SheetTitle>
+            <SheetDescription>Navegação principal do admin</SheetDescription>
+          </SheetHeader>
+          <SidebarContent
+            collapsed={false}
+            location={location}
+            t={t}
+            locale={locale}
+            setLocale={setLocale}
+            user={user}
+            logout={logout}
+          />
+        </SheetContent>
+      </Sheet>
 
       <div className={cn('flex-1 flex flex-col min-w-0 lg:ml-64', collapsed && 'lg:ml-16')}>
         <Header onMenuClick={() => setSidebarOpen(true)} collapsed={collapsed} />
         <main className="flex-1 p-4 lg:p-6 overflow-auto">
           <Outlet />
         </main>
+      </div>
+    </div>
+  );
+}
+
+interface SidebarContentProps {
+  collapsed: boolean;
+  onToggleCollapsed?: () => void;
+  location: Location;
+  t: (key: string) => string;
+  locale: string;
+  setLocale: (l: string) => Promise<void> | void;
+  user: UserMenuUser | null;
+  logout: () => Promise<void> | void;
+}
+
+function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout }: SidebarContentProps) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
+        {!collapsed && (
+          <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
+            OkCMS
+          </NavLink>
+        )}
+        {onToggleCollapsed && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleCollapsed}
+            className={cn(collapsed && 'mx-auto')}
+            aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+          >
+            <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
+          </Button>
+        )}
+      </div>
+
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
+        {navigation.map((item) => (
+          <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
+        ))}
+      </nav>
+
+      <div className="p-4 border-t">
+        {!collapsed && (
+          <div className="space-y-3">
+            <LocaleSelector locale={locale} setLocale={setLocale} t={t} />
+            <UserMenu user={user} onLogout={logout} t={t} />
+          </div>
+        )}
+        {collapsed && (
+          <div className="flex flex-col items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocale(locale === 'pt-BR' ? 'en' : 'pt-BR')}
+              className="text-xs"
+              title={t('header.language')}
+            >
+              {locale === 'pt-BR' ? 'EN' : 'PT'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={logout}
+              title={t('header.logout')}
+            >
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

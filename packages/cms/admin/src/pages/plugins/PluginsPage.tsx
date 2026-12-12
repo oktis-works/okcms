@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -315,14 +316,11 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
 
         {/* Compatibility Warning */}
         {Boolean(plugin.compatibility?.cms) && (
-          <div className="mt-4 p-3 rounded-lg bg-yellow-50 border border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-yellow-600" />
-              <span className="text-sm text-yellow-800 dark:text-yellow-200">
-                Compatibilidade: {String(plugin.compatibility.cms)}
-              </span>
-            </div>
-          </div>
+          <Alert variant="warning" className="mt-4">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Compatibilidade do plugin</AlertTitle>
+            <AlertDescription>{String(plugin.compatibility.cms)}</AlertDescription>
+          </Alert>
         )}
       </CardContent>
       </Card>

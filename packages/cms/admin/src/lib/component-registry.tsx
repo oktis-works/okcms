@@ -1,3 +1,4 @@
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Component,
   createContext,
@@ -445,10 +446,12 @@ class SlotErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="p-4 border border-red-200 bg-red-50 rounded-lg text-red-800 text-sm">
-          Erro ao renderizar o componente {this.props.componentId} do plugin{' '}
-          {this.props.pluginSlug}: {this.state.error.message}
-        </div>
+        <Alert variant="destructive">
+          <AlertTitle>Erro ao renderizar componente do plugin</AlertTitle>
+          <AlertDescription>
+            O componente {this.props.componentId} do plugin {this.props.pluginSlug} falhou: {this.state.error.message}
+          </AlertDescription>
+        </Alert>
       );
     }
     return this.props.children;

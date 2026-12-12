@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { usePreview, PreviewToken } from '@/hooks/usePreview';
 
 interface PreviewTokenModalProps {
@@ -98,12 +99,10 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
 
         <div className="p-4 max-h-[70vh] overflow-y-auto">
           {generatedUrl && (
-            <div className="mb-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-              <div className="flex items-center gap-2 text-green-800 dark:text-green-200 mb-2">
-                <Check className="h-5 w-5" />
-                <span className="font-medium">Token gerado com sucesso!</span>
-              </div>
-              <div className="flex gap-2">
+            <Alert variant="success" className="mb-4">
+              <Check className="h-4 w-4" />
+              <AlertTitle>Token gerado com sucesso!</AlertTitle>
+              <div className="flex gap-2 mt-2">
                 <Input
                   value={generatedUrl}
                   readOnly
@@ -119,10 +118,10 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                   Abrir
                 </Button>
               </div>
-              <p className="text-xs text-green-700 dark:text-green-300 mt-2">
+              <AlertDescription className="mt-2">
                 Clique no campo para copiar ou use os botões acima.
-              </p>
-            </div>
+              </AlertDescription>
+            </Alert>
           )}
 
           {!showNewTokenForm && tokens.length === 0 ? (
