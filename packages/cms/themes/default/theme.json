@@ -1,0 +1,63 @@
+{
+  "name": "Default Theme",
+  "slug": "default",
+  "version": "1.0.0",
+  "description": "Default theme for OkCMS",
+  "author": "OkCMS Team",
+  "type": "theme",
+  "compatibility": {
+    "cms": "^1.0.0"
+  },
+  "render": {
+    "engine": "react",
+    "apiVersion": 2,
+    "hydration": "islands",
+    "entry": "src/entry-server.tsx"
+  },
+  "stylesConfig": {
+    "engine": "css",
+    "entry": "src/theme.css",
+    "output": "dist/theme.css"
+  },
+  "provides": {
+    "layouts": ["home", "single", "page", "archive", "404", "search"],
+    "assets": ["dist/theme.css"]
+  },
+  "settings": [
+    {
+      "name": "primaryColor",
+      "type": "color",
+      "label": "Cor Primária",
+      "default": "#2563eb"
+    },
+    {
+      "name": "fontFamily",
+      "type": "select",
+      "label": "Fonte",
+      "options": {
+        "inter": "Inter",
+        "roboto": "Roboto",
+        "system": "Sistema"
+      },
+      "default": "inter"
+    },
+    {
+      "name": "showSidebar",
+      "type": "boolean",
+      "label": "Mostrar Sidebar",
+      "default": true
+    },
+    {
+      "name": "postsPerPage",
+      "type": "number",
+      "label": "Posts por Página",
+      "default": 10,
+      "min": 1,
+      "max": 50
+    }
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite dev"
+  }
+}

@@ -1,0 +1,115 @@
+flowchart TD
+    %% Fluxo de Mídia - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin"]
+        direction TB
+        ListMedia["📋 Listar Mídia"]
+        UploadMedia["📤 Upload de Arquivo"]
+        EditMedia["📝 Editar Metadados"]
+        ReplaceMedia["🔄 Substituir Arquivo"]
+        DeleteMedia["🗑️ Excluir Mídia"]
+        MediaPicker["🖼️ Seletor de Mídia"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        ListMediaAPI["📨 GET /api/v1/media"]
+        UploadMediaAPI["📨 POST /api/v1/media/upload"]
+        GetMediaAPI["📨 GET /api/v1/media/:id"]
+        UpdateMediaAPI["📨 PUT /api/v1/media/:id"]
+        ReplaceMediaAPI["📨 PUT /api/v1/media/:id/file"]
+        DeleteMediaAPI["📨 DELETE /api/v1/media/:id"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+    end
+    
+    subgraph Storage ["💾 Armazenamento"]
+        direction TB
+        LocalDisk["💾 Disco Local"]
+        FileSystem["📂 Sistema de Arquivos"]
+        MediaURL["🔗 URL Pública do Arquivo"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        MediaTable[("(media)")]
+        MediaMetaTable[("(media_meta JSONB)")]
+        UsersTable[("(users)")]
+    end
+    
+    %% Fluxo de listagem
+    ListMedia --> ListMediaAPI
+    ListMediaAPI --> AuthCheck
+    AuthCheck -->|OK| PermissionCheck
+    PermissionCheck -->|OK| MediaTable
+    MediaTable -->|Retorna lista| ListMediaAPI
+    ListMediaAPI -->|Exibe galeria| ListMedia
+    
+    %% Fluxo de upload
+    UploadMedia -->|Seleciona arquivo| UploadMediaAPI
+    UploadMediaAPI --> AuthCheck
+    UploadMediaAPI --> PermissionCheck
+    PermissionCheck -->|OK| LocalDisk
+    LocalDisk -->|Salva arquivo| FileSystem
+    FileSystem -->|Gera URL pública| MediaURL
+    MediaURL -->|Retorna metadados| MediaTable
+    MediaTable -->|Insere registro| MediaTable
+    MediaTable -->|201 Criado| UploadMediaAPI
+    UploadMediaAPI -->|Exibe na lista| UploadMedia
+    
+    %% Metadados JSONB
+    UploadMediaAPI -->|Salva meta JSONB| MediaMetaTable
+    
+    %% Fluxo de edição
+    EditMedia --> GetMediaAPI
+    GetMediaAPI --> MediaTable
+    MediaTable -->|Retorna mídia| EditMedia
+    EditMedia -->|Altera metadados| UpdateMediaAPI
+    UpdateMediaAPI --> AuthCheck
+    UpdateMediaAPI --> PermissionCheck
+    PermissionCheck -->|OK| MediaTable
+    MediaTable -->|Atualiza metadados| UpdateMediaAPI
+    UpdateMediaAPI -->|200 OK| EditMedia
+    
+    %% Fluxo de substituição
+    ReplaceMedia -->|Novo arquivo| ReplaceMediaAPI
+    ReplaceMediaAPI --> AuthCheck
+    ReplaceMediaAPI --> PermissionCheck
+    PermissionCheck -->|OK| LocalDisk
+    LocalDisk -->|Substitui arquivo| FileSystem
+    FileSystem -->|Atualiza URL| MediaURL
+    MediaURL -->|Atualiza registro| MediaTable
+    MediaTable -->|200 OK| ReplaceMediaAPI
+    ReplaceMediaAPI -->|Exibe atualizada| ReplaceMedia
+    
+    %% Fluxo de exclusão
+    DeleteMedia --> DeleteMediaAPI
+    DeleteMediaAPI --> AuthCheck
+    DeleteMediaAPI --> PermissionCheck
+    PermissionCheck -->|OK| MediaTable
+    MediaTable -->|Busca caminho do arquivo| MediaTable
+    MediaTable -->|Remove arquivo do disco| LocalDisk
+    LocalDisk -->|Exclui arquivo| FileSystem
+    MediaTable -->|Exclui registro| MediaTable
+    MediaTable -->|200 OK| DeleteMediaAPI
+    DeleteMediaAPI -->|Remove da lista| DeleteMedia
+    
+    %% Seletor de mídia (usado no editor)
+    ContentEditor["✏️ Editor de Conteúdo"]
+    ContentEditor --> MediaPicker
+    MediaPicker --> ListMediaAPI
+    MediaPicker -->|Seleciona mídia| ContentEditor
+    
+    %% Relacionamentos
+    MediaTable -->|uploaded_by| UsersTable
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef storage fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    
+    class ListMedia,UploadMedia,EditMedia,ReplaceMedia,DeleteMedia,MediaPicker,ContentEditor frontend
+    class ListMediaAPI,UploadMediaAPI,GetMediaAPI,UpdateMediaAPI,ReplaceMediaAPI,DeleteMediaAPI,AuthCheck,PermissionCheck api
+    class LocalDisk,FileSystem,MediaURL storage
+    class MediaTable,MediaMetaTable,UsersTable db

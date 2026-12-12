@@ -1,0 +1,556 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Save, Eye, Calendar, Tag, Image, Globe, Shield, AlertTriangle, Clock, Globe as GlobeIcon, Languages, ExternalLink, MessageSquare } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DynamicFields } from '@/components/content/DynamicFields';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { cn, formatDate, slugify } from '@/lib/utils';
+import { PublishScheduler } from '@/components/scheduler/PublishScheduler';
+import { TranslationsTab } from '@/components/i18n/TranslationsTab';
+import { PreviewTokenModal } from '@/components/preview/PreviewTokenModal';
+import { usePreview } from '@/hooks/usePreview';
+import { renderMetaBoxes } from '@/lib/component-registry.tsx';
+import { BlocksEditor } from '@/components/blocks/BlocksEditor';
+import { CollaborativeEditor } from '@/components/blocks/CollaborativeEditor';
+
+interface ContentType {
+  id: string;
+  name: string;
+  slug: string;
+  supports: Record<string, boolean>;
+}
+
+interface Content {
+  id: string;
+  contentTypeId: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  body: Record<string, unknown>;
+  status: 'DRAFT' | 'PUBLISHED' | 'TRASHED' | 'PENDING';
+  seo: Record<string, unknown>;
+  featuredImageId: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+  fields?: Record<string, unknown>;
+  locale: string;
+}
+
+export function ContentEditPage() {
+  const { id, typeId } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const isEditing = !!id;
+
+  // Preview modal state
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+
+  interface FormState {
+    contentTypeId: string;
+    title: string;
+    slug: string;
+    excerpt: string;
+    body: Record<string, unknown>;
+    status: 'DRAFT' | 'PUBLISHED' | 'TRASHED' | 'PENDING';
+    seo: Record<string, unknown> & {
+      title: string;
+      description: string;
+      ogImage: string;
+      ogTitle: string;
+      ogDescription: string;
+      twitterCard: string;
+    };
+    featuredImageId: string;
+    meta: Record<string, unknown>;
+  }
+
+  const [formData, setFormData] = useState<FormState>({
+    contentTypeId: typeId || '',
+    title: '',
+    slug: '',
+    excerpt: '',
+    body: {},
+    status: 'DRAFT',
+    seo: { title: '', description: '', ogImage: '', ogTitle: '', ogDescription: '', twitterCard: 'summary_large_image' },
+    featuredImageId: '',
+    meta: {},
+  });
+
+  const { data: contentTypes } = useQuery({
+    queryKey: ['content-types'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/content/types/list');
+      return response.data as ContentType[];
+    },
+  });
+
+  const { data: content } = useQuery({
+    queryKey: ['content', id],
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/content/${id}`);
+      return response.data as Content;
+    },
+    enabled: isEditing,
+  });
+
+  // Fetch content type to get supports for feature gating
+  const contentTypeId = content?.contentTypeId || typeId || '';
+  const { data: contentType } = useQuery({
+    queryKey: ['content-type', contentTypeId],
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/content-types/${contentTypeId}`);
+      return response.data as ContentType;
+    },
+    enabled: !!contentTypeId,
+  });
+
+  const contentTypeSupports = contentType?.supports || {};
+
+  useEffect(() => {
+    if (content) {
+      setFormData({
+        contentTypeId: content.contentTypeId,
+        title: content.title,
+        slug: content.slug,
+        excerpt: content.excerpt || '',
+        body: content.body,
+        status: content.status,
+        seo: content.seo as FormState['seo'],
+        featuredImageId: content.featuredImageId || '',
+        meta: content.fields ?? {},
+      });
+    } else if (typeId && !isEditing) {
+      setFormData(prev => ({ ...prev, contentTypeId: typeId }));
+    }
+  }, [content, typeId, isEditing]);
+
+  // Auto-generate slug from title
+  useEffect(() => {
+    if (!isEditing && formData.title) {
+      setFormData(prev => ({ ...prev, slug: slugify(prev.title) }));
+    }
+  }, [formData.title, isEditing]);
+
+  const saveMutation = useMutation({
+    mutationFn: (data: typeof formData) => isEditing
+      ? api.put(`/api/v1/content/${id}`, data)
+      : api.post('/api/v1/content', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content'] });
+      toast.success(isEditing ? 'Conteúdo atualizado' : 'Conteúdo criado');
+      navigate('/content');
+    },
+    onError: () => toast.error('Erro ao salvar'),
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: (contentId: string) => api.post(`/api/v1/content/${contentId}/publish`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content'] });
+      toast.success('Publicado com sucesso');
+    },
+    onError: () => toast.error('Erro ao publicar'),
+  });
+
+  const unpublishMutation = useMutation({
+    mutationFn: (contentId: string) => api.post(`/api/v1/content/${contentId}/unpublish`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content'] });
+      toast.success('Despublicado com sucesso');
+    },
+    onError: () => toast.error('Erro ao despublicar'),
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveMutation.mutate(formData);
+  };
+
+  const handlePublish = () => {
+    if (isEditing) {
+      publishMutation.mutate(id!);
+      setFormData(prev => ({ ...prev, status: 'PUBLISHED' }));
+    }
+  };
+
+  const handleUnpublish = () => {
+    if (isEditing) {
+      unpublishMutation.mutate(id!);
+      setFormData(prev => ({ ...prev, status: 'DRAFT' }));
+    }
+  };
+
+  const handleOpenPreview = (url: string) => {
+    window.open(url, '_blank');
+  };
+
+  const handlePreviewClick = () => {
+    if (isEditing) {
+      setShowPreviewModal(true);
+    }
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      {/* Header */}
+      <div className="mb-6">
+        <Link to="/content" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4">
+          <ArrowLeft className="h-4 w-4" />
+          Voltar
+        </Link>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">{isEditing ? 'Editar' : 'Novo'} Conteúdo</h1>
+            <p className="text-muted-foreground">{isEditing ? 'Atualize seu conteúdo' : 'Crie um novo conteúdo'}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {isEditing && formData.status === 'PUBLISHED' && (
+              <Link to={`/${formData.slug}`} target="_blank" className="btn btn-outline">
+                <Eye className="h-4 w-4 mr-2" />
+                Visualizar no site
+              </Link>
+            )}
+            {isEditing && (
+              <Button
+                variant="outline"
+                onClick={handlePreviewClick}
+                className="gap-2"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Preview
+              </Button>
+            )}
+            <Button type="submit" form="content-form" disabled={saveMutation.isPending} className="btn btn-primary">
+              <Save className="h-4 w-4 mr-2" />
+              {saveMutation.isPending ? 'Salvando...' : 'Salvar'}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <form id="content-form" onSubmit={handleSubmit} className="space-y-6">
+        {/* Main Content */}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-6">
+            {/* Title & Slug */}
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Título *</label>
+                    <Input
+                      value={formData.title}
+                      onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder="Digite o título"
+                      required
+                      className="text-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Slug</label>
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-2 bg-muted rounded-lg text-sm text-muted-foreground">/</span>
+                      <Input
+                        value={formData.slug}
+                        onChange={(e) => setFormData(prev => ({ ...prev, slug: slugify(e.target.value) }))}
+                        placeholder="slug-automatico"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Excerpt */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Resumo</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={formData.excerpt}
+                  onChange={(e) => setFormData(prev => ({ ...prev, excerpt: e.target.value }))}
+                  placeholder="Resumo curto do conteúdo (opcional)"
+                  rows={3}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Body / Editor - Collaborative Editing */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Globe className="h-4 w-4" />
+                  Conteúdo (Edição Colaborativa)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <CollaborativeEditor
+                  contentId={id || ''}
+                  content={formData.body as Record<string, unknown>}
+                  onChange={(body) => setFormData((prev) => ({ ...prev, body }))}
+                  user={{
+                    id: 'current-user',
+                    name: 'Usuário Atual',
+                    color: '#2563eb',
+                  }}
+                  enabled={isEditing && (contentTypeSupports.rich_text !== false)}
+                />
+              </CardContent>
+            </Card>
+
+            <DynamicFields
+              contentId={id}
+              value={formData.meta}
+              onChange={(meta) => setFormData((prev) => ({ ...prev, meta }))}
+            />
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Publish Panel */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <span className="p-1 rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">📢</span>
+                  Publicar
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">Status</p>
+                    <p className="text-sm text-muted-foreground">
+                      {formData.status === 'PUBLISHED' ? 'Publicado' : formData.status === 'DRAFT' ? 'Rascunho' : 'Lixeira'}
+                    </p>
+                  </div>
+                  <Badge className={cn(
+                    formData.status === 'PUBLISHED' && 'bg-green-100 text-green-800',
+                    formData.status === 'DRAFT' && 'bg-yellow-100 text-yellow-800',
+                    formData.status === 'TRASHED' && 'bg-red-100 text-red-800'
+                  )}>
+                    {formData.status === 'PUBLISHED' ? 'Publicado' : formData.status === 'DRAFT' ? 'Rascunho' : 'Lixeira'}
+                  </Badge>
+                </div>
+
+                <Separator />
+
+                {(contentTypeSupports.publish !== false) && (
+                  <>
+                    {formData.status === 'PUBLISHED' ? (
+                      <Button variant="outline" onClick={handleUnpublish} disabled={unpublishMutation.isPending} className="w-full">
+                        Despublicar
+                      </Button>
+                    ) : (
+                      <Button onClick={handlePublish} disabled={publishMutation.isPending} className="w-full">
+                        Publicar
+                      </Button>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Scheduling Panel */}
+            {isEditing && (contentTypeSupports.scheduling !== false) && (
+              <PublishScheduler
+                contentId={id!}
+                currentStatus={formData.status}
+                onScheduleChange={(config) => {
+                  // Could store in formData if needed
+                }}
+              />
+            )}
+
+            {/* SEO Panel */}
+            {(contentTypeSupports.seo !== false) && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Globe className="h-4 w-4" />
+                    SEO
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Título SEO</label>
+                    <Input
+                      value={formData.seo.title}
+                      onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, title: e.target.value } }))}
+                      placeholder="Título para buscadores (máx. 60 chars)"
+                      maxLength={60}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Descrição SEO</label>
+                    <Textarea
+                      value={formData.seo.description}
+                      onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, description: e.target.value } }))}
+                      placeholder="Descrição para buscadores (máx. 160 chars)"
+                      maxLength={160}
+                      rows={3}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Imagem Open Graph</label>
+                    <Input
+                      value={formData.seo.ogImage}
+                      onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, ogImage: e.target.value } }))}
+                      placeholder="URL da imagem para compartilhamento"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Featured Image */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Image className="h-4 w-4" />
+                  Imagem Destacada
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors">
+                  <Image className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">Clique ou arraste uma imagem aqui</p>
+                  <Button variant="outline" className="mt-2">Selecionar da Biblioteca</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Categories/Tags */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Tag className="h-4 w-4" />
+                  Categorias e Tags
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Categorias</label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecionar categorias" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="tech">Tecnologia</SelectItem>
+                      <SelectItem value="design">Design</SelectItem>
+                      <SelectItem value="marketing">Marketing</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Tags</label>
+                  <Input placeholder="tag1, tag2, tag3" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Plugin Meta Boxes */}
+            <div className="space-y-4">
+              {renderMetaBoxes('side').map((box, index) => (
+                <div key={`plugin-meta-${index}`}>
+                  {box}
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </div>
+      </form>
+
+      {/* Tabs for Translations (only when editing and supported) */}
+      {isEditing && (contentTypeSupports.translations !== false) && (
+        <div className="mt-6">
+          <Tabs defaultValue="translations" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="translations">
+                <Languages className="h-4 w-4 mr-2" />
+                Traduções
+              </TabsTrigger>
+              {/* Future tabs: revisions, collab, etc. */}
+            </TabsList>
+
+            <TabsContent value="translations" className="pt-4">
+              <TranslationsTab
+                contentId={id!}
+                currentLocale={content?.locale || 'pt-BR'}
+                currentTitle={formData.title}
+                currentBody={formData.body}
+                currentSeo={formData.seo}
+                currentFeaturedImageId={formData.featuredImageId}
+                onNavigateToTranslation={(locale) => {
+                  navigate(`/content/${id}/translate/${locale}`);
+                }}
+              />
+            </TabsContent>
+            {(contentTypeSupports.revisions !== false) && (
+              <TabsContent value="revisions" className="pt-4">
+                <div className="p-4 text-muted-foreground text-sm">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    <span>Revisões de conteúdo</span>
+                  </div>
+                  <p className="text-sm mt-2">
+                    Histórico de revisões será exibido aqui. Cada salvamento automático cria uma revisão que pode ser restaurada posteriormente.
+                  </p>
+                </div>
+              </TabsContent>
+            )}
+            {(contentTypeSupports.comments !== false) && (
+              <TabsContent value="comments" className="pt-4">
+                <div className="p-4 text-muted-foreground text-sm">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    <span>Comentários</span>
+                  </div>
+                  <p className="text-sm mt-2">
+                    Comentários sobre este conteúdo serão exibidos aqui.
+                  </p>
+                </div>
+              </TabsContent>
+            )}
+          </Tabs>
+        </div>
+      )}
+
+      {/* Preview Token Modal */}
+      <PreviewTokenModal
+        contentId={id!}
+        contentTitle={formData.title || 'Novo conteúdo'}
+        isOpen={showPreviewModal}
+        onClose={() => setShowPreviewModal(false)}
+        onOpenPreview={handleOpenPreview}
+      />
+
+      {/* Blocks Editor (only when editing and content type supports blocks) */}
+      {isEditing && (contentTypeSupports.blocks !== false) && (
+        <div className="mt-8">
+          <BlocksEditor
+            contentId={id!}
+            blocks={[]}
+            onBlocksChange={(blocks) => {
+              // Salvar blocos via API quando necessário
+              console.log('Blocos atualizados:', blocks);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

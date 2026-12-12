@@ -1,0 +1,112 @@
+flowchart TD
+    %% Fluxo de Autenticação - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend"]
+        direction TB
+        Start["👤 Usuário acessa /admin/login"]
+        LoginPage["🔐 Exibe página de login"]
+        FillForm["📝 Preenche e-mail e senha"]
+        Submit["📤 Clica em Entrar"]
+        ShowError["❌ Exibe erro de login"]
+        RedirectDashboard["🔄 Redireciona para /admin"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        ReceiveLogin["📨 Recebe POST /api/v1/auth/login"]
+        RateLimit["⚡ Verifica rate limit IP/e-mail"]
+        ValidateCSRF["🛡️ Valida token CSRF"]
+        FindUser["🔍 Busca usuário por e-mail"]
+        VerifyPassword["🔑 Verifica senha (argon2/bcrypt)"]
+        CheckStatus["📋 Verifica status do usuário"]
+        CreateSession["🔐 Cria sessão (access_token + refresh_token)"]
+        SetCookies["🍪 Seta cookies HttpOnly"]
+        ReturnUser["📤 Retorna usuário + sessão"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        Users[("(users)")]
+        Sessions[("(sessions)")]
+        AuditLogs[("(audit_logs)")]
+    end
+    
+    subgraph Logging ["📝 Sistema de Logs"]
+        direction TB
+        LogFile[("(📄 app.log)")]
+        LogError["❌ Log Error"]
+        LogWarn["⚠️ Log Warn"]
+        LogInfo["ℹ️ Log Info"]
+    end
+    
+    %% Fluxo principal
+    Start --> LoginPage
+    LoginPage --> FillForm
+    FillForm --> Submit
+    Submit --> ReceiveLogin
+    
+    ReceiveLogin --> RateLimit
+    RateLimit -->|"Limite excedido"| ShowError
+    RateLimit -->|OK| ValidateCSRF
+    ValidateCSRF -->|Inválido| ShowError
+    ValidateCSRF -->|Válido| FindUser
+    
+    FindUser -->|"Não encontrado"| ShowError
+    FindUser -->|Encontrado| VerifyPassword
+    
+    VerifyPassword -->|"Senha incorreta"| ShowError
+    VerifyPassword -->|"Senha correta"| CheckStatus
+    VerifyPassword -.->|"Argon2 fallback"| LogError
+    LogError -->|"Log: argon2 fallback"| LogFile
+    
+    CheckStatus -->|"Usuário inativo"| ShowError
+    CheckStatus -->|"Usuário ativo"| CreateSession
+    CreateSession --> SetCookies
+    SetCookies --> ReturnUser
+    ReturnUser -->|"Sucesso (cookies HttpOnly)"| RedirectDashboard
+    
+    CreateSession -->|"Log: login success"| LogInfo
+    LogInfo -->|"Log: login success"| LogFile
+    
+    ShowError -.->|"Log: login failed"| LogWarn
+    LogWarn -->|"Log: login failed"| LogFile
+    
+    %% Fluxo de logout
+    LogoutStart["🚪 Usuário clica em Sair"]
+    LogoutRequest["📨 POST /api/v1/auth/logout"]
+    ClearCookies["🍪 Limpa cookies no backend"]
+    LogoutRedirect["🔄 Redireciona para /admin/login"]
+    
+    Dashboard["📊 Dashboard"]
+    Dashboard --> LogoutStart
+    LogoutStart --> LogoutRequest
+    LogoutRequest --> ClearCookies
+    ClearCookies --> LogoutRedirect
+    
+    %% Refresh de token
+    RefreshStart["⏰ Token prestes a expirar (faltando 5 min)"]
+    RefreshRequest["📨 POST /api/v1/auth/refresh"]
+    RefreshLock["🔒 Cross-tab lock"]
+    RefreshToken["🔑 Renova access_token"]
+    RefreshCookies["🍪 Atualiza cookies"]
+    
+    Dashboard -->|"visibilidade muda"| RefreshStart
+    RefreshStart --> RefreshRequest
+    RefreshRequest --> RefreshLock
+    RefreshLock -->|"Outra aba renovando"| RefreshWait["⏳ Espera outra aba"]
+    RefreshLock -->|"Esta aba tem o lock"| RefreshToken
+    RefreshWait --> RefreshToken
+    RefreshToken --> RefreshCookies
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef error fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    classDef logging fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    
+    class Start,LoginPage,FillForm,Submit,ShowError,RedirectDashboard,LogoutStart,LogoutRequest,ClearCookies,LogoutRedirect,RefreshStart,RefreshRequest,RefreshLock,RefreshWait,RefreshToken,RefreshCookies,Dashboard frontend
+    class ReceiveLogin,RateLimit,ValidateCSRF,FindUser,VerifyPassword,CheckStatus,CreateSession,SetCookies,ReturnUser api
+    class Users,Sessions,AuditLogs db
+    class LogFile,LogError,LogWarn,LogInfo logging
+    class ShowError error

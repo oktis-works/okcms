@@ -1,0 +1,114 @@
+flowchart TD
+    %% Fluxo de Plugins - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin"]
+        direction TB
+        ListPlugins["📋 Listar Plugins"]
+        InstallPlugin["📦 Instalar Plugin"]
+        ActivatePlugin["🔄 Ativar Plugin"]
+        DeactivatePlugin["⏸️ Desativar Plugin"]
+        PluginSlots["🎰 Slots do Plugin"]
+        PluginConfig["⚙️ Configurar Plugin"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        GetPluginsAPI["📨 GET /api/v1/plugins"]
+        InstallPluginAPI["📨 POST /api/v1/plugins/install"]
+        ActivatePluginAPI["📨 POST /api/v1/plugins/:id/activate"]
+        DeactivatePluginAPI["📨 POST /api/v1/plugins/:id/deactivate"]
+        GetExtensionsAPI["📨 GET /api/v1/plugins/extensions"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+        CompatCheck["🔍 Verificar compatibilidade versão"]
+        DepCheck["🔗 Verificar dependências"]
+        PluginConfigAPI["📨 GET/PUT /api/v1/plugins/:id/config"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        PluginsTable[("(plugins)")]
+        PluginDepsTable[("(plugin_dependencies)")]
+        PluginSlotsTable[("(plugin_slots)")]
+    end
+    
+    subgraph Runtime ["⚙️ Runtime do Plugin"]
+        direction TB
+        PluginLoader["📦 Plugin Loader"]
+        BundleLoader["📦 Admin Bundle Loader"]
+        SlotRenderer["🎰 Slot Renderer"]
+    end
+    
+    %% Listagem
+    ListPlugins --> GetPluginsAPI
+    GetPluginsAPI --> AuthCheck
+    AuthCheck -->|OK| PermissionCheck
+    PermissionCheck -->|OK| PluginsTable
+    PluginsTable -->|Retorna plugins| GetPluginsAPI
+    GetPluginsAPI -->|Exibe lista| ListPlugins
+    
+    %% Instalação
+    InstallPlugin --> InstallPluginAPI
+    InstallPluginAPI --> AuthCheck
+    InstallPluginAPI --> PermissionCheck
+    PermissionCheck -->|OK| PluginsTable
+    PluginsTable -->|201 Instalado| InstallPluginAPI
+    InstallPluginAPI -->|Atualiza lista| InstallPlugin
+
+    %% Configuração
+    PluginConfig --> PluginConfigAPI
+    PluginConfigAPI --> AuthCheck
+    PluginConfigAPI --> PermissionCheck
+    PermissionCheck -->|OK| PluginsTable
+    PluginsTable -->|Salva config do plugin| PluginConfigAPI
+    PluginConfigAPI -->|Exibe config| PluginConfig
+
+    %% Ativação
+    ActivatePlugin --> ActivatePluginAPI
+    ActivatePluginAPI --> AuthCheck
+    ActivatePluginAPI --> PermissionCheck
+    PermissionCheck -->|OK| CompatCheck
+    CompatCheck -->|"Versão incompatível"| IncompatibleError["❌ Versão incompatível"]
+    CompatCheck -->|"Versão OK"| DepCheck
+    DepCheck -->|"Dependência não satisfeita"| DepError["❌ Dependência não satisfeita"]
+    DepCheck --> PluginDepsTable
+    PluginDepsTable -->|Dependências declaradas| DepCheck
+    DepCheck -->|Dependências OK| PluginsTable
+    PluginsTable -->|Ativa plugin| PluginsTable
+    PluginsTable -->|200 OK| ActivatePluginAPI
+    ActivatePluginAPI -->|Atualiza UI| ActivatePlugin
+    
+    %% Desativação
+    DeactivatePlugin --> DeactivatePluginAPI
+    DeactivatePluginAPI --> AuthCheck
+    DeactivatePluginAPI --> PermissionCheck
+    PermissionCheck -->|OK| PluginsTable
+    PluginsTable -->|Desativa plugin| PluginsTable
+    PluginsTable -->|200 OK| DeactivatePluginAPI
+    DeactivatePluginAPI -->|Atualiza UI| DeactivatePlugin
+    
+    %% Slots (extensões declarativas)
+    PluginSlots --> GetExtensionsAPI
+    GetExtensionsAPI --> AuthCheck
+    AuthCheck -->|OK| PluginSlotsTable
+    PluginSlotsTable -->|Retorna slots declarativos| GetExtensionsAPI
+    GetExtensionsAPI -->|Renderiza slots| PluginSlots
+    
+    %% Runtime
+    PluginLoader -->|Lê manifesto| PluginsTable
+    PluginLoader -->|Valida compatibilidade| CompatCheck
+    BundleLoader -->|Carrega admin-bundle| SlotRenderer
+    SlotRenderer -->|Renderiza componente| Frontend
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef runtime fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef error fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class ListPlugins,InstallPlugin,ActivatePlugin,DeactivatePlugin,PluginSlots,PluginConfig frontend
+    class GetPluginsAPI,InstallPluginAPI,ActivatePluginAPI,DeactivatePluginAPI,PluginConfigAPI,GetExtensionsAPI,AuthCheck,PermissionCheck,CompatCheck,DepCheck api
+    class PluginLoader,BundleLoader,SlotRenderer runtime
+    class PluginsTable,PluginDepsTable,PluginSlotsTable db
+    class IncompatibleError,DepError error

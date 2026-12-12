@@ -1,0 +1,146 @@
+{
+  "audit": {
+    "ignore": [
+      {
+        "id": "GHSA-23hp-3jrh-7fpw",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11 (dependência de argon2). Sem correção disponível compatível."
+      },
+      {
+        "id": "GHSA-5qxq-cgm8-6j7r",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-343g-5v7x-x325",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-9239-v992-p74f",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-r6q2-hw4h-h46w",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-9hmx-4f52-v64x",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-8x88-c5mf-7j5w",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-r292-9mhp-454m",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-9ppj-qmqm-q256",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-qffp-2rhf-9h96",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-wpwg-r92p-fjjh",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-qv2w-fc3h-pm27",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-ffhw-4r4q-5cwv",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-mpg7-vg3p-wc3m",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-7c32-79xj-j3jp",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-83g3-92jg-28cx",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-8qq5-rm4j-mr97",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-mhqm-9wj8-w7r4",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-hqgx-p3r3-2cfg",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-gvrf-jx37-rjv5",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-34x7-hfp2-rc4v",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-w8wr-v893-vjvp",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-gvwx-54wh-qm9j",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-vmf3-w455-68vh",
+        "reason": "tar@6.2.1 bloqueado por @mapbox/node-pre-gyp ^6.1.11."
+      },
+      {
+        "id": "GHSA-5gmw-xhrv-c9v3",
+        "reason": "tinypool@0.8.4 bloqueado por vitest ^1.0.0. Sem versão corrigida compatível."
+      },
+      {
+        "id": "GHSA-85c8-ppgw-ccpr",
+        "reason": "tinypool@0.8.4 bloqueado por vitest ^1.0.0."
+      },
+      {
+        "id": "GHSA-p4f5-76q4-ffq7",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada no npm ainda."
+      },
+      {
+        "id": "GHSA-587h-7wmj-h5pm",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-r825-w8mm-5pxw",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-698v-4r3x-3vcv",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-rq7h-c2jc-7f22",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-v6wh-96g9-6wx3",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-fx2h-pf6j-xcff",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-4w7w-66w2-5vf9",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      },
+      {
+        "id": "GHSA-9jrq-w75r-8gcw",
+        "reason": "vite@5.4.21 - CVE nova de 2026, sem correção publicada."
+      }
+    ]
+  }
+}

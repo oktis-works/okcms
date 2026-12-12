@@ -1,0 +1,22 @@
+{
+  "nav.dashboard": "Dashboard",
+  "nav.content": "Content",
+  "nav.media": "Media",
+  "nav.comments": "Comments",
+  "nav.appearance": "Appearance",
+  "nav.plugins": "Plugins",
+  "nav.users": "Users",
+  "nav.settings": "Settings",
+  "common.save": "Save",
+  "common.cancel": "Cancel",
+  "common.delete": "Delete",
+  "common.edit": "Edit",
+  "common.new": "New",
+  "common.loading": "Loading",
+  "common.error": "Error",
+  "common.success": "Success",
+  "auth.signIn": "Sign in",
+  "auth.signOut": "Sign out",
+  "auth.email": "Email",
+  "auth.password": "Password"
+}

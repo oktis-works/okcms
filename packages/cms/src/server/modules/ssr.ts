@@ -1,0 +1,212 @@
+import { Hono } from 'hono';
+import { renderTheme, resolveTemplateKey } from '../theme-runtime';
+import { buildPageData } from '../page-data';
+import { logger } from '../utils/logger';
+import { getCookie } from '../utils/cookies';
+import { verifyAccessToken, TokenPayload } from '../utils/jwt';
+import { db } from '../db';
+import { users, previewTokens } from '../db/schema';
+import { eq } from 'drizzle-orm';
+
+export const ssrRoutes = new Hono()
+
+  // Preview mode
+  .get('/preview/:token', async (c) => {
+    const token = c.req.param('token');
+    
+    // Validate preview token
+    const tokenData = await db.query.previewTokens.findFirst({
+      where: eq(previewTokens.token, token),
+      with: {
+        content: { columns: { id: true, status: true } },
+        theme: { columns: { id: true, slug: true } },
+      },
+    });
+
+    if (!tokenData || tokenData.expiresAt < new Date()) {
+      return c.html(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Token de Preview Inválido</title>
+        </head>
+        <body style="font-family: system-ui, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center;">
+          <h1>Token de Preview Inválido</h1>
+          <p>O token de preview é inválido ou expirou.</p>
+          <p><a href="/">Voltar ao início</a></p>
+        </body>
+        </html>
+      `, 404);
+    }
+
+    // Mark token as used if not multi-use
+    if (!tokenData.isMultiUse && !tokenData.usedAt) {
+      await db.update(previewTokens)
+        .set({ usedAt: new Date() })
+        .where(eq(previewTokens.id, tokenData.id));
+    }
+
+    // Render with preview token
+    return renderPage(c, '/', { preview: true, previewToken: token });
+  })
+
+  // Catch-all for SSR pages (?preview=<token> or X-Preview-Token header)
+  .get('*', async (c) => {
+    const previewToken = c.req.query('preview') || c.req.header('X-Preview-Token');
+
+    if (previewToken) {
+      const tokenData = await db.query.previewTokens.findFirst({
+        where: eq(previewTokens.token, previewToken),
+      });
+
+      if (tokenData && tokenData.expiresAt > new Date()) {
+        if (!tokenData.isMultiUse && !tokenData.usedAt) {
+          await db.update(previewTokens).set({ usedAt: new Date() }).where(eq(previewTokens.id, tokenData.id));
+        }
+        return renderPage(c, c.req.path, { preview: true, previewToken });
+      }
+    }
+
+    return renderPage(c, c.req.path);
+  });
+
+import type { Context } from 'hono';
+import type { PageData } from '../page-data';
+
+async function renderPage(c: Context, path: string, options: { preview?: boolean; previewToken?: string } = {}): Promise<Response> {
+  const startTime = Date.now();
+  const requestId = c.get('requestId') || crypto.randomUUID();
+
+  try {
+    // Determine locale from path
+    const locale = extractLocaleFromPath(path) || 'pt-BR';
+
+    // Get user if authenticated
+    let user: TokenPayload | null = null;
+    const accessToken = getCookie(c.req, 'access_token');
+    if (accessToken) {
+      user = await verifyAccessToken(accessToken);
+    }
+
+    // Fetch user profile if authenticated
+    let userData = null;
+    if (user) {
+      const dbUser = await db.query.users.findFirst({
+        where: eq(users.id, user.sub),
+        with: {
+          userRoles: {
+            with: {
+              role: {
+                with: {
+                  rolePermissions: { with: { permission: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (dbUser && dbUser.status === 'ACTIVE') {
+        const roles = dbUser.userRoles.map(ur => ur.role.slug);
+        const permissionSet = new Set<string>();
+        for (const ur of dbUser.userRoles) {
+          for (const rp of ur.role.rolePermissions) {
+            permissionSet.add(`${rp.permission.resource}:${rp.permission.action}`);
+          }
+        }
+
+        userData = {
+          id: dbUser.id,
+          email: dbUser.email,
+          name: dbUser.name,
+          avatarUrl: dbUser.avatarUrl,
+          roles,
+          permissions: Array.from(permissionSet),
+        };
+      }
+    }
+
+    // Build page data with preview token
+    const pageData = await buildPageData(path, userData, locale, options.previewToken);
+
+    // Get active theme
+    const activeTheme = await getActiveTheme();
+
+    // Render theme
+    const templateKey = resolveTemplateKey(path, pageData.page);
+    const html = await renderTheme(activeTheme, pageData, templateKey);
+
+    const duration = Date.now() - startTime;
+    logger.info('ssr.render', `SSR render completed`, { path, locale, duration, requestId });
+
+    // Add preview headers
+    const headers: Record<string, string> = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-Request-ID': requestId,
+      'X-Render-Time': `${duration}ms`,
+    };
+
+    if (options.preview) {
+      headers['X-Preview-Mode'] = 'true';
+      headers['X-Preview-Token'] = options.previewToken || '';
+    }
+
+    return c.html(html, 200, headers);
+
+  } catch (error) {
+    const duration = Date.now() - startTime;
+    logger.error('ssr.render', `SSR render failed`, error as Error, { path, duration, requestId });
+
+    // Return error page
+    const errorHtml = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Erro - OkCMS</title>
+        <style>
+          body { font-family: system-ui, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
+          .error { color: #dc2626; }
+        </style>
+      </head>
+      <body>
+        <h1 class="error">Erro ao renderizar a página</h1>
+        <p>Ocorreu um erro interno. Tente novamente mais tarde.</p>
+        <p><small>Request ID: ${requestId}</small></p>
+      </body>
+      </html>
+    `;
+
+    return c.html(errorHtml, 500);
+  }
+}
+
+function extractLocaleFromPath(path: string): string | null {
+  const segments = path.split('/').filter(Boolean);
+  if (segments.length === 0) return null;
+
+  // Check if first segment is a valid locale
+  const possibleLocale = segments[0];
+  // In production, validate against active locales
+  const validLocales = ['pt-BR', 'en', 'es-ES', 'fr-FR', 'de-DE', 'it-IT', 'pt-PT', 'ru-RU', 'zh-CN', 'ja-JP', 'ko-KR', 'ar-SA', 'he-IL', 'fa-IR'];
+  if (validLocales.includes(possibleLocale)) {
+    return possibleLocale;
+  }
+
+  return null;
+}
+
+async function getActiveTheme(): Promise<string> {
+  const theme = await db.query.themes.findFirst({
+    where: eq(themes.status, 'ACTIVE'),
+    columns: { slug: true },
+  });
+
+  return theme?.slug || 'default';
+}
+
+// Import themes schema
+import { themes } from '../db/schema';

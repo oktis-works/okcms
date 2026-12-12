@@ -1,0 +1,431 @@
+import { db } from '../server/db';
+import { 
+  users, roles, permissions, userRoles, rolePermissions,
+  contentTypes, taxonomies, options, locales, themes,
+  fieldTypeExtensions, contentTypeTaxonomy
+} from '../server/db/schema';
+import { hashPassword } from '../server/utils/password';
+import { eq, and } from 'drizzle-orm';
+
+async function seed() {
+  console.log('🌱 Seeding database...');
+
+  try {
+    // 1. Create permissions
+    console.log('  Creating permissions...');
+    const permissionList = [
+      // Content permissions
+      { name: 'Read Content', slug: 'content:read', resource: 'content', action: 'read' },
+      { name: 'Write Content', slug: 'content:write', resource: 'content', action: 'write' },
+      { name: 'Publish Content', slug: 'content:publish', resource: 'content', action: 'publish' },
+      { name: 'Delete Content', slug: 'content:delete', resource: 'content', action: 'delete' },
+      // Media permissions
+      { name: 'Read Media', slug: 'media:read', resource: 'media', action: 'read' },
+      { name: 'Write Media', slug: 'media:write', resource: 'media', action: 'write' },
+      { name: 'Delete Media', slug: 'media:delete', resource: 'media', action: 'delete' },
+      // User permissions
+      { name: 'Read Users', slug: 'users:read', resource: 'users', action: 'read' },
+      { name: 'Write Users', slug: 'users:write', resource: 'users', action: 'write' },
+      { name: 'Delete Users', slug: 'users:delete', resource: 'users', action: 'delete' },
+      // Settings permissions
+      { name: 'Read Settings', slug: 'settings:read', resource: 'settings', action: 'read' },
+      { name: 'Write Settings', slug: 'settings:write', resource: 'settings', action: 'write' },
+      { name: 'Delete Settings', slug: 'settings:delete', resource: 'settings', action: 'delete' },
+      // Theme permissions
+      { name: 'Read Themes', slug: 'themes:read', resource: 'themes', action: 'read' },
+      { name: 'Write Themes', slug: 'themes:write', resource: 'themes', action: 'write' },
+      // Plugin permissions
+      { name: 'Read Plugins', slug: 'plugins:read', resource: 'plugins', action: 'read' },
+      { name: 'Write Plugins', slug: 'plugins:write', resource: 'plugins', action: 'write' },
+      { name: 'Delete Plugins', slug: 'plugins:delete', resource: 'plugins', action: 'delete' },
+      // Webhook permissions
+      { name: 'Read Webhooks', slug: 'webhooks:read', resource: 'webhooks', action: 'read' },
+      { name: 'Write Webhooks', slug: 'webhooks:write', resource: 'webhooks', action: 'write' },
+      { name: 'Delete Webhooks', slug: 'webhooks:delete', resource: 'webhooks', action: 'delete' },
+      // API Key permissions
+      { name: 'Read API Keys', slug: 'api-keys:read', resource: 'api-keys', action: 'read' },
+      { name: 'Write API Keys', slug: 'api-keys:write', resource: 'api-keys', action: 'write' },
+      { name: 'Delete API Keys', slug: 'api-keys:delete', resource: 'api-keys', action: 'delete' },
+      // Comment permissions
+      { name: 'Read Comments', slug: 'comments:read', resource: 'comments', action: 'read' },
+      { name: 'Write Comments', slug: 'comments:write', resource: 'comments', action: 'write' },
+      { name: 'Delete Comments', slug: 'comments:delete', resource: 'comments', action: 'delete' },
+      // Taxonomy permissions
+      { name: 'Read Taxonomies', slug: 'taxonomies:read', resource: 'taxonomies', action: 'read' },
+      { name: 'Write Taxonomies', slug: 'taxonomies:write', resource: 'taxonomies', action: 'write' },
+      { name: 'Delete Taxonomies', slug: 'taxonomies:delete', resource: 'taxonomies', action: 'delete' },
+      // Menu permissions
+      { name: 'Read Menus', slug: 'menus:read', resource: 'menus', action: 'read' },
+      { name: 'Write Menus', slug: 'menus:write', resource: 'menus', action: 'write' },
+      { name: 'Delete Menus', slug: 'menus:delete', resource: 'menus', action: 'delete' },
+      // Audit permissions
+      { name: 'Read Audit Logs', slug: 'audit:read', resource: 'audit', action: 'read' },
+      // i18n permissions
+      { name: 'Read i18n', slug: 'i18n:read', resource: 'i18n', action: 'read' },
+      { name: 'Write i18n', slug: 'i18n:write', resource: 'i18n', action: 'write' },
+      // Field Type permissions
+      { name: 'Read Field Types', slug: 'field-types:read', resource: 'field-types', action: 'read' },
+      { name: 'Write Field Types', slug: 'field-types:write', resource: 'field-types', action: 'write' },
+      { name: 'Delete Field Types', slug: 'field-types:delete', resource: 'field-types', action: 'delete' },
+    ];
+
+    for (const perm of permissionList) {
+      const existing = await db.query.permissions.findFirst({
+        where: eq(permissions.slug, perm.slug),
+      });
+      if (!existing) {
+        await db.insert(permissions).values(perm);
+      }
+    }
+
+    // 2. Create roles
+    console.log('  Creating roles...');
+    
+    // Admin role
+    let adminRole = await db.query.roles.findFirst({
+      where: eq(roles.slug, 'admin'),
+    });
+    if (!adminRole) {
+      [adminRole] = await db.insert(roles).values({
+        name: 'Administrator',
+        slug: 'admin',
+        description: 'Full access to all features',
+        isSystem: true,
+      }).returning();
+    }
+
+    // Editor role
+    let editorRole = await db.query.roles.findFirst({
+      where: eq(roles.slug, 'editor'),
+    });
+    if (!editorRole) {
+      [editorRole] = await db.insert(roles).values({
+        name: 'Editor',
+        slug: 'editor',
+        description: 'Can manage content and media',
+        isSystem: true,
+      }).returning();
+    }
+
+    // Author role
+    let authorRole = await db.query.roles.findFirst({
+      where: eq(roles.slug, 'author'),
+    });
+    if (!authorRole) {
+      [authorRole] = await db.insert(roles).values({
+        name: 'Author',
+        slug: 'author',
+        description: 'Can create and edit own content',
+        isSystem: true,
+      }).returning();
+    }
+
+    // 3. Assign permissions to roles
+    console.log('  Assigning permissions to roles...');
+    const allPermissions = await db.query.permissions.findMany();
+    const allPermissionIds = allPermissions.map(p => p.id);
+
+    // Admin gets all permissions
+    for (const permId of allPermissionIds) {
+      const existing = await db.query.rolePermissions.findFirst({
+        where: and(eq(rolePermissions.roleId, adminRole.id), eq(rolePermissions.permissionId, permId)),
+      });
+      if (!existing) {
+        await db.insert(rolePermissions).values({ roleId: adminRole.id, permissionId: permId });
+      }
+    }
+
+    // Editor gets content, media, comments, taxonomies, menus
+    const editorPerms = allPermissions
+      .filter(p => ['content', 'media', 'comments', 'taxonomies', 'menus', 'settings'].includes(p.resource))
+      .map(p => p.id);
+    for (const permId of editorPerms) {
+      const existing = await db.query.rolePermissions.findFirst({
+        where: and(eq(rolePermissions.roleId, editorRole.id), eq(rolePermissions.permissionId, permId)),
+      });
+      if (!existing) {
+        await db.insert(rolePermissions).values({ roleId: editorRole.id, permissionId: permId });
+      }
+    }
+
+    // Author gets content:read, content:write (own), media:read, media:write (own)
+    const authorPerms = allPermissions
+      .filter(p => ['content:read', 'content:write', 'media:read', 'media:write', 'comments:read'].includes(p.slug))
+      .map(p => p.id);
+    for (const permId of authorPerms) {
+      const existing = await db.query.rolePermissions.findFirst({
+        where: and(eq(rolePermissions.roleId, authorRole.id), eq(rolePermissions.permissionId, permId)),
+      });
+      if (!existing) {
+        await db.insert(rolePermissions).values({ roleId: authorRole.id, permissionId: permId });
+      }
+    }
+
+    // 4. Create admin user
+    console.log('  Creating admin user...');
+    let adminUser = await db.query.users.findFirst({
+      where: eq(users.email, 'admin@okcms.local'),
+    });
+    if (!adminUser) {
+      const passwordHash = await hashPassword('admin123');
+      [adminUser] = await db.insert(users).values({
+        email: 'admin@okcms.local',
+        passwordHash,
+        name: 'Admin User',
+        status: 'ACTIVE',
+        locale: 'pt-BR',
+        timezone: 'UTC',
+      }).returning();
+    }
+
+    // Assign admin role to admin user
+    const existingUserRole = await db.query.userRoles.findFirst({
+      where: and(eq(userRoles.userId, adminUser.id), eq(userRoles.roleId, adminRole.id)),
+    });
+    if (!existingUserRole) {
+      await db.insert(userRoles).values({ userId: adminUser.id, roleId: adminRole.id });
+    }
+
+    // 5. Create default content types
+    console.log('  Creating content types...');
+    
+    // Post type
+    let postType = await db.query.contentTypes.findFirst({
+      where: eq(contentTypes.slug, 'post'),
+    });
+    if (!postType) {
+      [postType] = await db.insert(contentTypes).values({
+        name: 'Post',
+        slug: 'post',
+        pluralLabel: 'Posts',
+        singularLabel: 'Post',
+        hasArchive: true,
+        singleton: false,
+        supports: { title: true, editor: true, excerpt: true, featuredImage: true, seo: true, revisions: true, customFields: true },
+        defaultFields: {},
+        meta: {},
+      }).returning();
+    }
+
+    // Page type
+    let pageType = await db.query.contentTypes.findFirst({
+      where: eq(contentTypes.slug, 'page'),
+    });
+    if (!pageType) {
+      [pageType] = await db.insert(contentTypes).values({
+        name: 'Page',
+        slug: 'page',
+        pluralLabel: 'Pages',
+        singularLabel: 'Page',
+        hasArchive: false,
+        singleton: false,
+        supports: { title: true, editor: true, featuredImage: true, seo: true, revisions: true, customFields: true },
+        defaultFields: {},
+        meta: {},
+      }).returning();
+    }
+
+    // 6. Create default taxonomies
+    console.log('  Creating taxonomies...');
+    
+    let categoryTax = await db.query.taxonomies.findFirst({
+      where: eq(taxonomies.slug, 'category'),
+    });
+    if (!categoryTax) {
+      [categoryTax] = await db.insert(taxonomies).values({
+        name: 'Category',
+        slug: 'category',
+        hierarchical: true,
+        labels: { singular: 'Category', plural: 'Categories' },
+        meta: {},
+      }).returning();
+    }
+
+    let tagTax = await db.query.taxonomies.findFirst({
+      where: eq(taxonomies.slug, 'tag'),
+    });
+    if (!tagTax) {
+      [tagTax] = await db.insert(taxonomies).values({
+        name: 'Tag',
+        slug: 'tag',
+        hierarchical: false,
+        labels: { singular: 'Tag', plural: 'Tags' },
+        meta: {},
+      }).returning();
+    }
+
+    // Attach taxonomies to post type
+    for (const tax of [categoryTax, tagTax]) {
+      const existing = await db.query.contentTypeTaxonomy.findFirst({
+        where: and(eq(contentTypeTaxonomy.contentTypeId, postType.id), eq(contentTypeTaxonomy.taxonomyId, tax.id)),
+      });
+      if (!existing) {
+        await db.insert(contentTypeTaxonomy).values({
+          contentTypeId: postType.id,
+          taxonomyId: tax.id,
+        });
+      }
+    }
+
+    // 7. Create default options
+    console.log('  Creating default options...');
+    const defaultOptions: Array<{
+      optionKey: string;
+      optionValue: unknown;
+      group: string;
+      type: 'string' | 'number' | 'boolean' | 'json' | 'secret';
+      visibility: 'public' | 'admin' | 'secret';
+    }> = [
+      { optionKey: 'site_title', optionValue: 'OkCMS', group: 'general', type: 'string', visibility: 'public' },
+      { optionKey: 'site_tagline', optionValue: 'Headless CMS with Admin SPA, SSR Themes, Plugins, i18n', group: 'general', type: 'string', visibility: 'public' },
+      { optionKey: 'site_url', optionValue: process.env.APP_URL || 'http://localhost:3000', group: 'general', type: 'string', visibility: 'public' },
+      { optionKey: 'admin_url', optionValue: '/admin', group: 'general', type: 'string', visibility: 'admin' },
+      { optionKey: 'default_locale', optionValue: 'pt-BR', group: 'i18n', type: 'string', visibility: 'admin' },
+      { optionKey: 'active_locales', optionValue: ['pt-BR', 'en'], group: 'i18n', type: 'json', visibility: 'admin' },
+      { optionKey: 'locale_in_url', optionValue: true, group: 'i18n', type: 'boolean', visibility: 'admin' },
+      { optionKey: 'timezone', optionValue: 'UTC', group: 'general', type: 'string', visibility: 'admin' },
+      { optionKey: 'date_format', optionValue: 'DD/MM/YYYY', group: 'general', type: 'string', visibility: 'admin' },
+      { optionKey: 'time_format', optionValue: 'HH:mm', group: 'general', type: 'string', visibility: 'admin' },
+      { optionKey: 'posts_per_page', optionValue: 10, group: 'reading', type: 'number', visibility: 'admin' },
+      { optionKey: 'active_theme', optionValue: 'default', group: 'theme', type: 'string', visibility: 'admin' },
+      { optionKey: 'theme_config', optionValue: {}, group: 'theme', type: 'json', visibility: 'admin' },
+      { optionKey: 'home_page_id', optionValue: null, group: 'reading', type: 'json', visibility: 'admin' },
+      { optionKey: 'seo.config', optionValue: { enabled: true, includeLocaleInUrl: true, defaultChangefreq: 'weekly', defaultPriority: 0.5, excludedContentTypes: [], excludedTaxonomies: [], maxUrlsPerSitemap: 50000, pingSearchEngines: true }, group: 'seo', type: 'json', visibility: 'admin' },
+      { optionKey: 'seo.robots', optionValue: { rules: [{ userAgent: '*', allow: ['/'], disallow: ['/admin/', '/api/'] }], sitemap: '' }, group: 'seo', type: 'json', visibility: 'admin' },
+      { optionKey: 'media.storage', optionValue: { driver: 'local', fallback: ['local'], drivers: { local: { path: './storage/media', url: '/storage/media' } } }, group: 'media', type: 'json', visibility: 'secret' },
+    ];
+
+    for (const opt of defaultOptions) {
+      // `null` marks an optional option that is not configured yet; the
+      // column is NOT NULL, so it is simply not persisted.
+      if (opt.optionValue === null) continue;
+
+      const existing = await db.query.options.findFirst({
+        where: eq(options.optionKey, opt.optionKey),
+      });
+      if (!existing) {
+        await db.insert(options).values(opt);
+      }
+    }
+
+    // 8. Initialize locales
+    console.log('  Initializing locales...');
+    const defaultLocales: Array<{
+      code: string;
+      name: string;
+      nativeName: string;
+      direction: 'ltr' | 'rtl';
+      dateFormat: string;
+      timeFormat: string;
+      numberFormat: string;
+      currency: string;
+      isActive: boolean;
+      isRtl: boolean;
+      pluralRules: Record<string, string>;
+    }> = [
+      { code: 'pt-BR', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', direction: 'ltr', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'pt-BR', currency: 'BRL', isActive: true, isRtl: false, pluralRules: { zero: 'nenhum', one: 'um', other: 'outros' } },
+      { code: 'en', name: 'English (US)', nativeName: 'English', direction: 'ltr', dateFormat: 'MM/DD/YYYY', timeFormat: 'hh:mm a', numberFormat: 'en-US', currency: 'USD', isActive: true, isRtl: false, pluralRules: { zero: 'none', one: 'one', other: 'other' } },
+      { code: 'es-ES', name: 'Spanish (Spain)', nativeName: 'Español', direction: 'ltr', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'es-ES', currency: 'EUR', isActive: false, isRtl: false, pluralRules: { zero: 'ninguno', one: 'uno', other: 'otros' } },
+      { code: 'fr-FR', name: 'French (France)', nativeName: 'Français', direction: 'ltr', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'fr-FR', currency: 'EUR', isActive: false, isRtl: false, pluralRules: { zero: 'aucun', one: 'un', other: 'autres' } },
+      { code: 'de-DE', name: 'German (Germany)', nativeName: 'Deutsch', direction: 'ltr', dateFormat: 'DD.MM.YYYY', timeFormat: 'HH:mm', numberFormat: 'de-DE', currency: 'EUR', isActive: false, isRtl: false, pluralRules: { zero: 'keine', one: 'eine', other: 'andere' } },
+      { code: 'it-IT', name: 'Italian (Italy)', nativeName: 'Italiano', direction: 'ltr', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'it-IT', currency: 'EUR', isActive: false, isRtl: false, pluralRules: { zero: 'nessuno', one: 'uno', other: 'altri' } },
+      { code: 'pt-PT', name: 'Portuguese (Portugal)', nativeName: 'Português (Portugal)', direction: 'ltr', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'pt-PT', currency: 'EUR', isActive: false, isRtl: false, pluralRules: { zero: 'nenhum', one: 'um', other: 'outros' } },
+      { code: 'ru-RU', name: 'Russian (Russia)', nativeName: 'Русский', direction: 'ltr', dateFormat: 'DD.MM.YYYY', timeFormat: 'HH:mm', numberFormat: 'ru-RU', currency: 'RUB', isActive: false, isRtl: false, pluralRules: { zero: 'нет', one: 'один', other: 'другие' } },
+      { code: 'zh-CN', name: 'Chinese (Simplified)', nativeName: '中文 (简体)', direction: 'ltr', dateFormat: 'YYYY/MM/DD', timeFormat: 'HH:mm', numberFormat: 'zh-CN', currency: 'CNY', isActive: false, isRtl: false, pluralRules: { other: '其他' } },
+      { code: 'ja-JP', name: 'Japanese (Japan)', nativeName: '日本語', direction: 'ltr', dateFormat: 'YYYY/MM/DD', timeFormat: 'HH:mm', numberFormat: 'ja-JP', currency: 'JPY', isActive: false, isRtl: false, pluralRules: { other: '他' } },
+      { code: 'ko-KR', name: 'Korean (Korea)', nativeName: '한국어', direction: 'ltr', dateFormat: 'YYYY/MM/DD', timeFormat: 'HH:mm', numberFormat: 'ko-KR', currency: 'KRW', isActive: false, isRtl: false, pluralRules: { other: '다른' } },
+      { code: 'ar-SA', name: 'Arabic (Saudi Arabia)', nativeName: 'العربية', direction: 'rtl', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'ar-SA', currency: 'SAR', isActive: false, isRtl: true, pluralRules: { zero: 'لا شيء', one: 'واحد', two: 'اثنان', few: 'بضع', many: 'كثير', other: 'أخرى' } },
+      { code: 'he-IL', name: 'Hebrew (Israel)', nativeName: 'עברית', direction: 'rtl', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm', numberFormat: 'he-IL', currency: 'ILS', isActive: false, isRtl: true, pluralRules: { one: 'אחד', two: 'שניים', other: 'אחרים' } },
+      { code: 'fa-IR', name: 'Persian (Iran)', nativeName: 'فارسی', direction: 'rtl', dateFormat: 'YYYY/MM/DD', timeFormat: 'HH:mm', numberFormat: 'fa-IR', currency: 'IRR', isActive: false, isRtl: true, pluralRules: { zero: 'هیچ', one: 'یک', other: 'دیگر' } },
+    ];
+
+    for (const locale of defaultLocales) {
+      const existing = await db.query.locales.findFirst({
+        where: eq(locales.code, locale.code),
+      });
+      if (!existing) {
+        await db.insert(locales).values(locale);
+      }
+    }
+
+    // 9. Create default theme entry
+    console.log('  Creating default theme entry...');
+    let defaultTheme = await db.query.themes.findFirst({
+      where: eq(themes.slug, 'default'),
+    });
+    if (!defaultTheme) {
+      [defaultTheme] = await db.insert(themes).values({
+        name: 'Default Theme',
+        slug: 'default',
+        status: 'ACTIVE',
+        engine: 'react',
+        config: {},
+        manifest: {},
+        build: {},
+        activatedAt: new Date(),
+      }).returning();
+    }
+
+    // 10. Register core field types
+    console.log('  Registering core field types...');
+    const coreFieldTypes = [
+      { type: 'text', label: 'Text', category: 'basic', icon: 'Type', configSchema: { type: 'object', properties: { placeholder: { type: 'string' }, prepend: { type: 'string' }, append: { type: 'string' } } }, supportsConditions: true },
+      { type: 'textarea', label: 'Textarea', category: 'basic', icon: 'Type', configSchema: { type: 'object', properties: { placeholder: { type: 'string' }, rows: { type: 'number' } } }, supportsConditions: true },
+      { type: 'number', label: 'Number', category: 'basic', icon: 'Hash', configSchema: { type: 'object', properties: { min: { type: 'number' }, max: { type: 'number' }, step: { type: 'number' } } }, supportsConditions: true },
+      { type: 'email', label: 'Email', category: 'basic', icon: 'Mail', configSchema: { type: 'object', properties: { placeholder: { type: 'string' } } }, supportsConditions: true },
+      { type: 'url', label: 'URL', category: 'basic', icon: 'Link', configSchema: { type: 'object', properties: { placeholder: { type: 'string' } } }, supportsConditions: true },
+      { type: 'password', label: 'Password', category: 'basic', icon: 'Lock', configSchema: { type: 'object', properties: { placeholder: { type: 'string' } } }, supportsConditions: false },
+      { type: 'select', label: 'Select', category: 'choice', icon: 'ChevronDown', configSchema: { type: 'object', properties: { choices: { type: 'object', additionalProperties: { type: 'string' } }, allowNull: { type: 'boolean' }, ui: { type: 'string', enum: ['select', 'radio'] } } }, supportsConditions: true },
+      { type: 'multiselect', label: 'Multiselect', category: 'choice', icon: 'CheckSquare', configSchema: { type: 'object', properties: { choices: { type: 'object', additionalProperties: { type: 'string' } }, allowNull: { type: 'boolean' } } }, supportsConditions: true },
+      { type: 'radio', label: 'Radio', category: 'choice', icon: 'Circle', configSchema: { type: 'object', properties: { choices: { type: 'object', additionalProperties: { type: 'string' } }, allowNull: { type: 'boolean' } } }, supportsConditions: true },
+      { type: 'checkbox', label: 'Checkbox', category: 'choice', icon: 'CheckSquare', configSchema: { type: 'object', properties: { label: { type: 'string' } } }, supportsConditions: true },
+      { type: 'true_false', label: 'True/False', category: 'choice', icon: 'ToggleRight', configSchema: { type: 'object', properties: { onLabel: { type: 'string' }, offLabel: { type: 'string' } } }, supportsConditions: true },
+      { type: 'image', label: 'Image', category: 'media', icon: 'Image', configSchema: { type: 'object', properties: { previewSize: { type: 'string' } } }, supportsConditions: false },
+      { type: 'gallery', label: 'Gallery', category: 'media', icon: 'Images', configSchema: { type: 'object', properties: { min: { type: 'number' }, max: { type: 'number' } } }, supportsConditions: false },
+      { type: 'file', label: 'File', category: 'media', icon: 'File', configSchema: { type: 'object', properties: { allowedTypes: { type: 'array', items: { type: 'string' } } } }, supportsConditions: false },
+      { type: 'relationship', label: 'Relationship', category: 'relational', icon: 'Link', configSchema: { type: 'object', properties: { postTypes: { type: 'array', items: { type: 'string' } }, taxonomies: { type: 'array', items: { type: 'string' } }, max: { type: 'number' } } }, supportsConditions: true },
+      { type: 'post_object', label: 'Post Object', category: 'relational', icon: 'FileText', configSchema: { type: 'object', properties: { postTypes: { type: 'array', items: { type: 'string' } } } }, supportsConditions: true },
+      { type: 'page_link', label: 'Page Link', category: 'relational', icon: 'Link', configSchema: { type: 'object', properties: {} }, supportsConditions: true },
+      { type: 'taxonomy_term', label: 'Taxonomy Term', category: 'relational', icon: 'Tag', configSchema: { type: 'object', properties: { taxonomies: { type: 'array', items: { type: 'string' } }, max: { type: 'number' } } }, supportsConditions: true },
+      { type: 'date_picker', label: 'Date Picker', category: 'datetime', icon: 'Calendar', configSchema: { type: 'object', properties: { displayFormat: { type: 'string' }, returnFormat: { type: 'string' } } }, supportsConditions: true },
+      { type: 'date_time_picker', label: 'Date Time Picker', category: 'datetime', icon: 'Clock', configSchema: { type: 'object', properties: { displayFormat: { type: 'string' }, returnFormat: { type: 'string' } } }, supportsConditions: true },
+      { type: 'time_picker', label: 'Time Picker', category: 'datetime', icon: 'Clock', configSchema: { type: 'object', properties: { displayFormat: { type: 'string' }, returnFormat: { type: 'string' } } }, supportsConditions: true },
+      { type: 'color_picker', label: 'Color Picker', category: 'advanced', icon: 'Palette', configSchema: { type: 'object', properties: {} }, supportsConditions: true },
+      { type: 'rich_text', label: 'Rich Text', category: 'advanced', icon: 'FileText', configSchema: { type: 'object', properties: { toolbar: { type: 'string' } } }, supportsConditions: false },
+      { type: 'code', label: 'Code Editor', category: 'advanced', icon: 'Code', configSchema: { type: 'object', properties: { language: { type: 'string' } } }, supportsConditions: false },
+      { type: 'group', label: 'Group', category: 'structural', icon: 'Folder', configSchema: { type: 'object', properties: { subFields: { type: 'array' } } }, supportsConditions: false },
+      { type: 'repeater', label: 'Repeater', category: 'structural', icon: 'Copy', configSchema: { type: 'object', properties: { subFields: { type: 'array' }, minRows: { type: 'number' }, maxRows: { type: 'number' }, layout: { type: 'string', enum: ['table', 'row', 'block'] } } }, supportsConditions: false },
+      { type: 'flexible_content', label: 'Flexible Content', category: 'structural', icon: 'Layout', configSchema: { type: 'object', properties: { layouts: { type: 'object' } } }, supportsConditions: false },
+    ];
+
+    for (const ft of coreFieldTypes) {
+      const existing = await db.query.fieldTypeExtensions.findFirst({
+        where: eq(fieldTypeExtensions.type, ft.type),
+      });
+      if (!existing) {
+        await db.insert(fieldTypeExtensions).values({
+          ...ft,
+          isPluginType: false,
+        });
+      }
+    }
+
+    console.log('✅ Database seeded successfully!');
+    console.log('');
+    console.log('Default admin credentials:');
+    console.log('  Email: admin@okcms.local');
+    console.log('  Password: admin123');
+    console.log('');
+    console.log('⚠️  Please change the default password after first login!');
+
+  } catch (error) {
+    console.error('❌ Seeding failed:', error);
+    process.exit(1);
+  }
+}
+
+if (import.meta.main) {
+  await seed();
+}
+
+export { seed };

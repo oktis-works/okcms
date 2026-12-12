@@ -1,0 +1,68 @@
+flowchart TD
+    %% Fluxo de Configurações (Options) - Proposta CMS
+    
+    subgraph Frontend ["🌐 Frontend Admin"]
+        direction TB
+        ListSettings["📋 Listar Configurações"]
+        EditSettings["✏️ Editar Configurações"]
+        SaveSettings["💾 Salvar em Lote"]
+        ViewHistory["📜 Ver Histórico"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        GetSettingsAPI["📨 GET /api/v1/settings?group="]
+        UpdateSettingsAPI["📨 PUT /api/v1/settings"]
+        AuthCheck["🔐 Verificar autenticação"]
+        PermissionCheck["🛡️ Verificar permissão"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        OptionsTable[("(options JSONB)")]
+        OptionHistoryTable[("(option_history)")]
+        UsersTable[("(users)")]
+    end
+    
+    %% Listagem
+    ListSettings --> GetSettingsAPI
+    GetSettingsAPI --> AuthCheck
+    AuthCheck -->|OK| PermissionCheck
+    PermissionCheck -->|OK| OptionsTable
+    OptionsTable -->|Retorna opções por grupo| GetSettingsAPI
+    GetSettingsAPI -->|Exibe formulário| ListSettings
+    
+    %% Edição e salvamento
+    EditSettings -->|Altera valores| SaveSettings
+    SaveSettings --> UpdateSettingsAPI
+    UpdateSettingsAPI --> AuthCheck
+    UpdateSettingsAPI --> PermissionCheck
+    PermissionCheck -->|OK| OptionsTable
+    
+    %% Atualiza cada opção
+    subgraph UpdateLoop ["🔄 Atualiza cada opção"]
+        direction LR
+        Opt1["opção 1"]
+        Opt2["opção 2"]
+        OptN["opção N"]
+    end
+    
+    OptionsTable -->|Upsert valor JSONB| UpdateLoop
+    UpdateLoop -->|Salva histórico| OptionHistoryTable
+    OptionHistoryTable -->|Registra alteração| UsersTable
+    OptionsTable -->|200 OK| UpdateSettingsAPI
+    UpdateSettingsAPI -->|Confirma salvamento| SaveSettings
+    SaveSettings -->|Atualiza UI| EditSettings
+    
+    %% Histórico
+    ViewHistory --> OptionHistoryTable
+    OptionHistoryTable -->|Exibe alterações| ViewHistory
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    
+    class ListSettings,EditSettings,SaveSettings,ViewHistory frontend
+    class GetSettingsAPI,UpdateSettingsAPI,AuthCheck,PermissionCheck api
+    class OptionsTable,OptionHistoryTable,UsersTable db

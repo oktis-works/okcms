@@ -1,0 +1,60 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "composite": true,
+    "allowImportingTsExtensions": false,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": false,
+    "types": [
+      "bun",
+      "node",
+      "vitest/globals"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "@oktis-works/okcms/*": [
+        "src/*"
+      ],
+      "@/admin/*": [
+        "admin/src/*"
+      ],
+      "@/lib/*": [
+        "admin/src/lib/*"
+      ],
+      "@/components/*": [
+        "admin/src/components/*"
+      ],
+      "@/hooks/*": [
+        "admin/src/hooks/*"
+      ],
+      "@/pages/*": [
+        "admin/src/pages/*"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "admin",
+    "src/admin-sdk",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
+}

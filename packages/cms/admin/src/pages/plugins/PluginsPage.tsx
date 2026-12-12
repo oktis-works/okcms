@@ -1,0 +1,263 @@
+import { useState } from 'react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Check, Download, Upload, Plug, Zap, Puzzle, RotateCcw, Shield, AlertTriangle } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { useConfirm } from '@/hooks/useConfirm';
+
+interface Plugin {
+  id: string;
+  name: string;
+  slug: string;
+  version: string;
+  status: 'INSTALLED' | 'ACTIVE' | 'INACTIVE';
+  enabled: boolean;
+  manifest: Record<string, unknown>;
+  compatibility: Record<string, unknown>;
+  description?: string;
+  isSystem?: boolean;
+  meta: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+  dependencies: Array<{ plugin: string; versionRange: string }>;
+  slots: Array<{ slotName: string; componentId: string; config: Record<string, unknown> }>;
+}
+
+interface PluginListResponse {
+  data: Plugin[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export function PluginsPage() {
+  const [page, setPage] = useState(1);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { confirm } = useConfirm();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['plugins', page],
+    queryFn: async () => {
+      const params = new URLSearchParams({ page: page.toString(), limit: '20' });
+      const response = await api.get(`/api/v1/plugins?${params}`);
+      return response.data as PluginListResponse;
+    },
+  });
+
+  const installMutation = useMutation({
+    mutationFn: (source: string) => api.post('/api/v1/plugins/install', { source }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['plugins'] });
+      toast.success('Plugin instalado');
+    },
+    onError: () => toast.error('Erro ao instalar'),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/activate`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['plugins'] });
+      toast.success('Plugin ativado');
+    },
+    onError: () => toast.error('Erro ao ativar'),
+  });
+
+  const deactivateMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/deactivate`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['plugins'] });
+      toast.success('Plugin desativado');
+    },
+    onError: () => toast.error('Erro ao desativar'),
+  });
+
+  const uninstallMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/plugins/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['plugins'] });
+      toast.success('Plugin desinstalado');
+    },
+    onError: () => toast.error('Erro ao desinstalar'),
+  });
+
+  const buildMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/build`),
+    onSuccess: () => {
+      toast.success('Build iniciado');
+    },
+    onError: () => toast.error('Erro no build'),
+  });
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Plugins</h1>
+          <p className="text-muted-foreground">Gerencie os plugins do seu site</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => { /* TODO: Install modal */ }} className="btn btn-primary">
+            <Plus className="h-4 w-4 mr-2" />
+            Instalar Plugin
+          </Button>
+        </div>
+      </div>
+
+      {/* Plugins List */}
+      <div className="space-y-4">
+        {isLoading ? (
+          Array.from({ length: 5 }).map((_, i) => <PluginCardSkeleton key={i} />)
+        ) : data?.data.map(plugin => (
+          <PluginCard
+            key={plugin.id}
+            plugin={plugin}
+            onActivate={() => activateMutation.mutate(plugin.id)}
+            onDeactivate={() => deactivateMutation.mutate(plugin.id)}
+            onUninstall={() => confirm({
+              title: 'Desinstalar plugin',
+              description: `Tem certeza que deseja desinstalar "${plugin.name}"?`,
+              variant: 'destructive',
+              onConfirm: () => uninstallMutation.mutate(plugin.id),
+            })}
+            onBuild={() => buildMutation.mutate(plugin.id)}
+          />
+        ))}
+      </div>
+
+      {/* Pagination */}
+      {data && data.pagination.totalPages > 1 && (
+        <div className="flex items-center justify-center mt-6 gap-2">
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+            Anterior
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
+            Próximo
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: {
+  plugin: Plugin;
+  onActivate: () => void;
+  onDeactivate: () => void;
+  onUninstall: () => void;
+  onBuild: () => void;
+}) {
+  const isActive = plugin.enabled && plugin.status === 'ACTIVE';
+  const hasIssues = plugin.status === 'INSTALLED' && !plugin.enabled;
+
+  return (
+    <Card className={hasIssues ? 'border-destructive/50' : ''}>
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-primary/10">
+              <Puzzle className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold">{plugin.name}</h3>
+                <Badge variant={plugin.enabled ? 'default' : 'secondary'}>
+                  {plugin.enabled ? 'Ativo' : 'Inativo'}
+                </Badge>
+                {plugin.isSystem && <Badge variant="secondary">Sistema</Badge>}
+              </div>
+              <p className="text-sm text-muted-foreground">{plugin.description || 'Sem descrição'}</p>
+              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
+                <span>v{plugin.version}</span>
+                <span>por {String(plugin.manifest?.author || 'Desconhecido')}</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {plugin.enabled ? (
+                  <DropdownMenuItem onClick={onDeactivate}>
+                    <Plug className="h-4 w-4 mr-2" />
+                    Desativar
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onClick={onActivate}>
+                    <Check className="h-4 w-4 mr-2" />
+                    Ativar
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={onBuild}>
+                  <Zap className="h-4 w-4 mr-2" />
+                  Build Admin
+                </DropdownMenuItem>
+                {!plugin.isSystem && (
+                  <DropdownMenuItem onClick={onUninstall} className="text-destructive">
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Desinstalar
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        {/* Details */}
+        <div className="mt-4 pt-4 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div>
+            <p className="text-muted-foreground">Status</p>
+            <p className="font-medium">{plugin.status}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Dependências</p>
+            <p className="font-medium">{plugin.dependencies?.length || 0}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Slots</p>
+            <p className="font-medium">{plugin.slots?.length || 0}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Atualizado</p>
+            <p className="font-medium">{new Date(plugin.updatedAt).toLocaleDateString()}</p>
+          </div>
+        </div>
+
+        {/* Compatibility Warning */}
+        {Boolean(plugin.compatibility?.cms) && (
+          <div className="mt-4 p-3 rounded-lg bg-yellow-50 border border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+              <span className="text-sm text-yellow-800 dark:text-yellow-200">
+                Compatibilidade: {String(plugin.compatibility.cms)}
+              </span>
+            </div>
+          </div>
+        )}
+      </CardContent>
+      </Card>
+    );
+  }
+function PluginCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-lg bg-muted animate-pulse" />
+          <div className="flex-1 space-y-2">
+            <div className="h-5 bg-muted animate-pulse rounded w-1/3" />
+            <div className="h-4 bg-muted animate-pulse rounded w-1/4" />
+            <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

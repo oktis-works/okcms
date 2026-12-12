@@ -1,0 +1,22 @@
+{
+  "nav.dashboard": "Pannello",
+  "nav.content": "Contenuti",
+  "nav.media": "Media",
+  "nav.comments": "Commenti",
+  "nav.appearance": "Aspetto",
+  "nav.plugins": "Plugin",
+  "nav.users": "Utenti",
+  "nav.settings": "Impostazioni",
+  "common.save": "Salva",
+  "common.cancel": "Annulla",
+  "common.delete": "Elimina",
+  "common.edit": "Modifica",
+  "common.new": "Nuovo",
+  "common.loading": "Caricamento",
+  "common.error": "Errore",
+  "common.success": "Successo",
+  "auth.signIn": "Accedi",
+  "auth.signOut": "Esci",
+  "auth.email": "Email",
+  "auth.password": "Password"
+}

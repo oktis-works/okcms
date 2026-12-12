@@ -1,0 +1,650 @@
+import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
+import { db } from '../db';
+import { content, contentTypes, contentMeta, contentRevisions, users, media } from '../db/schema';
+import { eq, desc, asc, like, or, and, inArray, count, sql } from 'drizzle-orm';
+import { logger } from '../utils/logger';
+import { requirePermission } from '../middleware/auth';
+import { buildPageData } from '../page-data';
+import { emitHook } from '../plugins/hooks';
+
+/** Mirror the `meta` object into `content_meta` rows (one row per key). */
+async function syncContentMeta(
+  contentId: string,
+  contentTypeId: string,
+  meta: Record<string, unknown> | null | undefined
+) {
+  await db.delete(contentMeta).where(eq(contentMeta.contentId, contentId));
+
+  const entries = Object.entries(meta ?? {}).filter(([, value]) => value !== undefined);
+  if (entries.length === 0) return;
+
+  await db.insert(contentMeta).values(
+    entries.map(([metaKey, metaValue]) => ({
+      contentId,
+      contentTypeId,
+      metaKey,
+      metaValue: metaValue as any,
+    }))
+  );
+}
+
+const contentQuerySchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(100).default(20),
+  search: z.string().optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'TRASHED', 'PENDING']).optional(),
+  contentType: z.string().optional(),
+  author: z.string().optional(),
+  sortBy: z.enum(['createdAt', 'updatedAt', 'title', 'publishedAt']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+const contentCreateSchema = z.object({
+  contentTypeId: z.string().uuid(),
+  title: z.string().min(1).max(500),
+  slug: z.string().min(1).max(500).optional(),
+  excerpt: z.string().optional(),
+  body: z.record(z.unknown()).default({}),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'TRASHED', 'PENDING']).default('DRAFT'),
+  seo: z.record(z.unknown()).default({}),
+  featuredImageId: z.string().uuid().optional(),
+  parentId: z.string().uuid().optional(),
+  locale: z.string().default('pt-BR'),
+  meta: z.record(z.unknown()).default({}),
+});
+
+const contentUpdateSchema = contentCreateSchema.partial();
+
+export const contentRoutes = new Hono()
+
+  // GET /api/v1/content - List content
+  .get('/', requirePermission('content:read'), zValidator('query', contentQuerySchema), async (c) => {
+    const { page, limit, search, status, contentType, author, sortBy, sortOrder } = c.req.valid('query');
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+
+    if (search) {
+      conditions.push(or(
+        like(content.title, `%${search}%`),
+        like(content.excerpt || '', `%${search}%`),
+        like(content.slug, `%${search}%`)
+      ));
+    }
+
+    if (status) {
+      conditions.push(eq(content.status, status));
+    }
+
+    if (contentType) {
+      conditions.push(eq(content.contentTypeId, contentType));
+    }
+
+    if (author) {
+      conditions.push(eq(content.authorId, author));
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [items, totalResult] = await Promise.all([
+      db.select({
+        id: content.id,
+        contentTypeId: content.contentTypeId,
+        authorId: content.authorId,
+        parentId: content.parentId,
+        translationOf: content.translationOf,
+        locale: content.locale,
+        title: content.title,
+        slug: content.slug,
+        excerpt: content.excerpt,
+        status: content.status,
+        seo: content.seo,
+        featuredImageId: content.featuredImageId,
+        publishedAt: content.publishedAt,
+        createdAt: content.createdAt,
+        updatedAt: content.updatedAt,
+        contentType: {
+          id: contentTypes.id,
+          name: contentTypes.name,
+          slug: contentTypes.slug,
+        },
+        author: {
+          id: users.id,
+          name: users.name,
+          email: users.email,
+        },
+      })
+      .from(content)
+      .leftJoin(contentTypes, eq(content.contentTypeId, contentTypes.id))
+      .leftJoin(users, eq(content.authorId, users.id))
+      .where(whereClause)
+      .orderBy(sortOrder === 'asc' ? asc(content[sortBy]) : desc(content[sortBy]))
+      .limit(limit)
+      .offset(offset),
+
+      db.select({ count: count() }).from(content).where(whereClause),
+    ]);
+
+    const total = totalResult[0]?.count || 0;
+
+    return c.json({
+      data: items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  })
+
+  // GET /api/v1/content/:id - Get single content
+  .get('/:id', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const item = await db.query.content.findFirst({
+      where: eq(content.id, id),
+      with: {
+        contentType: true,
+        author: {
+          columns: { id: true, name: true, email: true, avatarUrl: true },
+        },
+        featuredImage: true,
+        meta: true,
+        terms: {
+          with: {
+            term: {
+              with: { taxonomy: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!item) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    return c.json({
+      data: {
+        ...item,
+        fields: Object.fromEntries((item.meta ?? []).map((row) => [row.metaKey, row.metaValue])),
+      },
+    });
+  })
+
+  // POST /api/v1/content - Create content
+  .post('/', requirePermission('content:write'), zValidator('json', contentCreateSchema), async (c) => {
+    const data = c.req.valid('json');
+    const user = c.get('user');
+    const requestId = c.get('requestId');
+
+    // Generate slug if not provided
+    let slug = data.slug;
+    if (!slug) {
+      slug = data.title
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+    }
+
+    await emitHook('content.beforeCreate', { data, userId: user.id });
+
+    // Check slug uniqueness within content type
+    const existing = await db.query.content.findFirst({
+      where: and(eq(content.contentTypeId, data.contentTypeId), eq(content.slug, slug)),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Slug already exists for this content type' }, 409);
+    }
+
+    const [newContent] = await db.insert(content).values({
+      ...data,
+      slug,
+      authorId: user.id,
+      body: data.body,
+      seo: data.seo,
+      meta: data.meta,
+      status: data.status,
+    }).returning();
+
+    // Create initial revision
+    await db.insert(contentRevisions).values({
+      contentId: newContent.id,
+      authorId: user.id,
+      title: newContent.title,
+      body: newContent.body,
+      meta: newContent.meta,
+      seo: newContent.seo,
+      status: newContent.status,
+      changeSummary: 'Initial creation',
+    });
+
+    await syncContentMeta(newContent.id, newContent.contentTypeId, data.meta);
+    await emitHook('content.afterCreate', { content: newContent, userId: user.id });
+
+    logger.info('content.created', 'Content created', { contentId: newContent.id, requestId });
+
+    return c.json({ data: newContent }, 201);
+  })
+
+  // PUT /api/v1/content/:id - Update content
+  .put('/:id', requirePermission('content:write'), zValidator('json', contentUpdateSchema), async (c) => {
+    const id = c.req.param('id');
+    const data = c.req.valid('json');
+    const user = c.get('user');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.content.findFirst({
+      where: eq(content.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    // Check slug uniqueness if changed
+    if (data.slug && data.slug !== existing.slug) {
+      const slugConflict = await db.query.content.findFirst({
+        where: and(
+          eq(content.contentTypeId, existing.contentTypeId),
+          eq(content.slug, data.slug)
+        ),
+      });
+
+      if (slugConflict) {
+        return c.json({ error: 'Slug already exists for this content type' }, 409);
+      }
+    }
+
+    const updateData: Record<string, unknown> = { ...data, updatedAt: new Date() };
+
+    // Handle status changes
+    if (data.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
+      updateData.publishedAt = new Date();
+      await emitHook('content.beforePublish', { content: existing, userId: user.id });
+    }
+
+    await emitHook('content.beforeUpdate', { content: existing, data, userId: user.id });
+
+    const [updated] = await db.update(content)
+      .set(updateData)
+      .where(eq(content.id, id))
+      .returning();
+
+    // Create revision
+    await db.insert(contentRevisions).values({
+      contentId: id,
+      authorId: user.id,
+      title: updated.title,
+      body: updated.body,
+      meta: updated.meta,
+      seo: updated.seo,
+      status: updated.status,
+      changeSummary: 'Content updated',
+    });
+
+    if (data.meta !== undefined) {
+      await syncContentMeta(id, updated.contentTypeId, data.meta);
+    }
+
+    await emitHook('content.afterUpdate', { content: updated, userId: user.id });
+    if (data.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
+      await emitHook('content.afterPublish', { content: updated, userId: user.id });
+    }
+
+    logger.info('content.updated', 'Content updated', { contentId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
+  // GET /api/v1/content/:id/translations - List translations of a content item
+  .get('/:id/translations', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const item = await db.query.content.findFirst({ where: eq(content.id, id) });
+    if (!item) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    const rootId = item.translationOf ?? item.id;
+
+    const translations = await db
+      .select({
+        id: content.id,
+        locale: content.locale,
+        title: content.title,
+        slug: content.slug,
+        status: content.status,
+        translationOf: content.translationOf,
+        updatedAt: content.updatedAt,
+      })
+      .from(content)
+      .where(or(eq(content.id, rootId), eq(content.translationOf, rootId)));
+
+    return c.json({ data: translations, rootId });
+  })
+
+  // POST /api/v1/content/:id/translate - Create a translation for this content
+  .post('/:id/translate', requirePermission('content:write'), zValidator('json', z.object({
+    locale: z.string().min(2).max(10),
+    title: z.string().optional(),
+    slug: z.string().optional(),
+  })), async (c) => {
+    const id = c.req.param('id');
+    const { locale, title, slug } = c.req.valid('json');
+    const user = c.get('user');
+
+    const source = await db.query.content.findFirst({ where: eq(content.id, id) });
+    if (!source) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    if (source.locale === locale) {
+      return c.json({ error: 'Source content already uses this locale' }, 400);
+    }
+
+    const rootId = source.translationOf ?? source.id;
+
+    const existing = await db.query.content.findFirst({
+      where: and(eq(content.translationOf, rootId), eq(content.locale, locale)),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Translation for this locale already exists' }, 409);
+    }
+
+    const [translation] = await db.insert(content).values({
+      contentTypeId: source.contentTypeId,
+      authorId: user.id,
+      translationOf: rootId,
+      locale,
+      title: title || source.title,
+      slug: slug || `${source.slug}-${locale.toLowerCase()}`,
+      excerpt: source.excerpt,
+      body: source.body,
+      status: 'DRAFT',
+      seo: source.seo,
+      featuredImageId: source.featuredImageId,
+      meta: source.meta,
+    }).returning();
+
+    await syncContentMeta(translation.id, translation.contentTypeId, source.meta as Record<string, unknown>);
+    await emitHook('content.afterTranslate', {
+      source,
+      translation,
+      userId: user.id,
+    });
+
+    return c.json({ data: translation }, 201);
+  })
+
+  // POST /api/v1/content/:id/publish - Publish content
+  .post('/:id/publish', requirePermission('content:publish'), async (c) => {
+    const id = c.req.param('id');
+    const user = c.get('user');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.content.findFirst({
+      where: eq(content.id, id),
+      with: {
+        contentType: true,
+      },
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    // Check if content type supports publishing
+    const supports = existing.contentType?.supports as Record<string, any> | undefined;
+    if (supports?.publish === false) {
+      return c.json({ error: 'Publishing is not supported for this content type' }, 400);
+    }
+
+    if (existing.status === 'PUBLISHED') {
+      return c.json({ error: 'Content already published' }, 400);
+    }
+
+    const [updated] = await db.update(content)
+      .set({ status: 'PUBLISHED', publishedAt: new Date(), updatedAt: new Date() })
+      .where(eq(content.id, id))
+      .returning();
+
+    // Create revision
+    await db.insert(contentRevisions).values({
+      contentId: id,
+      authorId: user.id,
+      title: updated.title,
+      body: updated.body,
+      meta: updated.meta,
+      seo: updated.seo,
+      status: 'PUBLISHED',
+      changeSummary: 'Content published',
+    });
+
+    await emitHook('content.afterPublish', { content: updated, userId: user.id });
+
+    logger.info('content.published', 'Content published', { contentId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
+  // POST /api/v1/content/:id/unpublish - Unpublish content
+  .post('/:id/unpublish', requirePermission('content:publish'), async (c) => {
+    const id = c.req.param('id');
+    const user = c.get('user');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.content.findFirst({
+      where: eq(content.id, id),
+      with: {
+        contentType: true,
+      },
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    // Check if content type supports unpublishing
+    const supports = existing.contentType?.supports as Record<string, any> | undefined;
+    if (supports?.publish === false) {
+      return c.json({ error: 'Unpublishing is not supported for this content type' }, 400);
+    }
+
+    if (existing.status !== 'PUBLISHED') {
+      return c.json({ error: 'Content is not published' }, 400);
+    }
+
+    const [updated] = await db.update(content)
+      .set({ status: 'DRAFT', publishedAt: null, updatedAt: new Date() })
+      .where(eq(content.id, id))
+      .returning();
+
+    // Create revision
+    await db.insert(contentRevisions).values({
+      contentId: id,
+      authorId: user.id,
+      title: updated.title,
+      body: updated.body,
+      meta: updated.meta,
+      seo: updated.seo,
+      status: 'DRAFT',
+      changeSummary: 'Content unpublished',
+    });
+
+    await emitHook('content.afterUnpublish', { content: updated, userId: user.id });
+
+    logger.info('content.unpublished', 'Content unpublished', { contentId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
+  // DELETE /api/v1/content/:id - Move to trash
+  .delete('/:id', requirePermission('content:delete'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.content.findFirst({
+      where: eq(content.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    await emitHook('content.beforeDelete', { content: existing });
+
+    if (existing.status === 'TRASHED') {
+      // Permanent delete
+      await db.delete(content).where(eq(content.id, id));
+      await emitHook('content.afterDelete', { content: existing });
+      logger.info('content.deleted_permanent', 'Content permanently deleted', { contentId: id, requestId });
+      return c.json({ success: true });
+    }
+
+    // Soft delete - move to trash
+    await db.update(content)
+      .set({ status: 'TRASHED', updatedAt: new Date() })
+      .where(eq(content.id, id));
+
+    logger.info('content.trashed', 'Content moved to trash', { contentId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
+  // GET /api/v1/content-types - List content types
+  .get('/types/list', requirePermission('content:read'), async (c) => {
+    const types = await db.select().from(contentTypes).orderBy(asc(contentTypes.name));
+    return c.json({ data: types });
+  })
+
+  // GET /api/v1/content-types/:id - Get content type
+  .get('/types/:id', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+    const type = await db.query.contentTypes.findFirst({
+      where: eq(contentTypes.id, id),
+    });
+
+    if (!type) {
+      return c.json({ error: 'Content type not found' }, 404);
+    }
+
+    return c.json({ data: type });
+  })
+
+  // POST /api/v1/content-types - Create content type
+  .post('/types', requirePermission('content:write'), zValidator('json', z.object({
+    name: z.string().min(1).max(100),
+    slug: z.string().min(1).max(100),
+    pluralLabel: z.string().optional(),
+    singularLabel: z.string().optional(),
+    hasArchive: z.boolean().default(false),
+    singleton: z.boolean().default(false),
+    supports: z.record(z.unknown()).default({}),
+    defaultFields: z.record(z.unknown()).default({}),
+    meta: z.record(z.unknown()).default({}),
+  })), async (c) => {
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.contentTypes.findFirst({
+      where: or(eq(contentTypes.name, data.name), eq(contentTypes.slug, data.slug)),
+    });
+
+    if (existing) {
+      return c.json({ error: 'Content type with this name or slug already exists' }, 409);
+    }
+
+    const [newType] = await db.insert(contentTypes).values(data).returning();
+
+    logger.info('content_type.created', 'Content type created', { typeId: newType.id, requestId });
+
+    return c.json({ data: newType }, 201);
+  })
+
+  // PUT /api/v1/content-types/:id - Update content type
+  .put('/types/:id', requirePermission('content:write'), zValidator('json', z.object({
+    name: z.string().min(1).max(100).optional(),
+    slug: z.string().min(1).max(100).optional(),
+    pluralLabel: z.string().optional(),
+    singularLabel: z.string().optional(),
+    hasArchive: z.boolean().optional(),
+    singleton: z.boolean().optional(),
+    supports: z.record(z.unknown()).optional(),
+    defaultFields: z.record(z.unknown()).optional(),
+    meta: z.record(z.unknown()).optional(),
+  })), async (c) => {
+    const id = c.req.param('id');
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.contentTypes.findFirst({
+      where: eq(contentTypes.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content type not found' }, 404);
+    }
+
+    // Check uniqueness
+    if (data.name || data.slug) {
+      const conflict = await db.query.contentTypes.findFirst({
+        where: and(
+          or(
+            data.name ? eq(contentTypes.name, data.name) : sql`false`,
+            data.slug ? eq(contentTypes.slug, data.slug) : sql`false`
+          ),
+          sql`${contentTypes.id} != ${id}`
+        ),
+      });
+
+      if (conflict) {
+        return c.json({ error: 'Content type with this name or slug already exists' }, 409);
+      }
+    }
+
+    const [updated] = await db.update(contentTypes)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(contentTypes.id, id))
+      .returning();
+
+    logger.info('content_type.updated', 'Content type updated', { typeId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
+  // DELETE /api/v1/content-types/:id - Delete content type
+  .delete('/types/:id', requirePermission('content:delete'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.contentTypes.findFirst({
+      where: eq(contentTypes.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content type not found' }, 404);
+    }
+
+    // Check if content type has content
+    const contentCount = await db.select({ count: count() })
+      .from(content)
+      .where(eq(content.contentTypeId, id));
+
+    if (contentCount[0].count > 0) {
+      return c.json({ error: 'Cannot delete content type with existing content' }, 400);
+    }
+
+    await db.delete(contentTypes).where(eq(contentTypes.id, id));
+
+    logger.info('content_type.deleted', 'Content type deleted', { typeId: id, requestId });
+
+    return c.json({ success: true });
+  });

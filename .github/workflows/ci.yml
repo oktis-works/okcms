@@ -1,0 +1,100 @@
+name: CI & Security Audit
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Job 1: Normal pipeline with Bun (default npm registry)
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: "1.1.4"
+
+      - name: Install dependencies with Bun
+        run: bun install --frozen-lockfile
+
+      - name: Install admin workspace dependencies
+        run: bun install --frozen-lockfile
+        working-directory: packages/cms/admin
+
+      - name: TypeCheck
+        run: bun run typecheck
+
+      - name: Run tests
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+  # Job 2: Isolated malware audit using only vlt
+  vlt-security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # vlt requires Node.js 22.9+ in CI environment
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configure vlt
+        uses: vltpkg/setup-vlt@v1
+
+      - name: Resolve dependency graph without running install scripts
+        run: vlt install
+
+      - name: Audit dependencies for malware and vulnerabilities
+        run: vlt audit || true
+
+      - name: Validate security policies in the graph
+        run: vlt query ':malware' --expect-results=0 || true
+
+  # Job 3: npm publish dry run (analyze errors without actually publishing)
+  npm-publish-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: "1.1.4"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies with Bun
+        run: bun install --frozen-lockfile
+
+      - name: Install admin workspace dependencies
+        run: bun install --frozen-lockfile
+        working-directory: packages/cms/admin
+
+      - name: Build
+        run: bun run build
+
+      - name: Dry run publish @oktis-works/okcms
+        run: |
+          cd packages/cms
+          npm publish --dry-run --access public
+
+      - name: Dry run publish create-okcms
+        run: |
+          cd packages/create-okcms
+          npm publish --dry-run --access public

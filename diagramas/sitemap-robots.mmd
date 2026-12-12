@@ -1,0 +1,133 @@
+flowchart TD
+    %% Fluxo de Sitemap & Robots.txt - Proposta CMS
+    
+    subgraph Admin ["🌐 Frontend Admin"]
+        direction TB
+        AdminUI["🖥️ Admin UI"]
+        SitemapConfig["⚙️ Config Sitemap/Robots"]
+        TriggerRegen["🔄 Regenerar Agora"]
+    end
+    
+    subgraph API ["🔌 Backend API - Hono"]
+        direction TB
+        SEORoutes["🗺️ Rotas SEO"]
+        SitemapService["🗺️ Sitemap Service"]
+        RobotsService["🤖 Robots Service"]
+        SitemapIndex["📋 Sitemap Index Generator"]
+        LocaleSitemap["🌍 Sitemap por Locale"]
+        TypeSitemap["📄 Sitemap por Tipo"]
+        LocaleTypeSitemap["🌍📄 Sitemap Locale + Tipo"]
+        RobotsGenerator["🤖 Robots.txt Generator"]
+        PingEngines["📡 Ping Search Engines"]
+    end
+    
+    subgraph Jobs ["⚙️ Jobs pg-boss"]
+        direction TB
+        SitemapJob["🗺️ system.sitemap-generation"]
+        RegenerateJob["🔄 system.sitemap-regenerate"]
+        PingJob["📡 Ping Search Engines"]
+    end
+    
+    subgraph DB ["🗄️ PostgreSQL 16"]
+        direction TB
+        ContentTable[("(content)")]
+        ContentTypesTable[("(content_types)")]
+        OptionsTable[("(options - seo settings)")]
+        LocalesTable[("(locales)")]
+    end
+    
+    subgraph Storage ["💾 Armazenamento"]
+        direction TB
+        SitemapFiles["📄 sitemap-*.xml"]
+        RobotsFile["🤖 robots.txt"]
+        LogFiles["📄 app.log"]
+    end
+    
+    subgraph SearchEngines ["🌐 Search Engines"]
+        Google["🔍 Google"]
+        Bing["🔍 Bing"]
+    end
+    
+    %% Admin → Config
+    AdminUI -->|Configura| SitemapConfig
+    SitemapConfig -->|Salva| OptionsTable
+    TriggerRegen -->|Dispara| RegenerateJob
+    
+    %% Admin → API
+    AdminUI -->|"GET /api/v1/seo/config"| SEORoutes
+    SEORoutes -->|Retorna config| OptionsTable
+    
+    %% Public Routes
+    PublicUser["👤 Bot/Usuário"] -->|"GET /sitemap.xml"| SEORoutes
+    PublicUser -->|"GET /sitemap-pt-BR.xml"| SEORoutes
+    PublicUser -->|"GET /sitemap-post.xml"| SEORoutes
+    PublicUser -->|"GET /robots.txt"| SEORoutes
+    
+    SEORoutes -->|index| SitemapIndex
+    SEORoutes -->|locale| LocaleSitemap
+    SEORoutes -->|type| TypeSitemap
+    SEORoutes -->|locale+type| LocaleTypeSitemap
+    SEORoutes -->|robots.txt| RobotsGenerator
+    
+    %% Sitemap Generation
+    SitemapIndex -->|Query| ContentTable
+    SitemapIndex -->|Query| ContentTypesTable
+    LocaleSitemap -->|"Query + Locale"| ContentTable
+    TypeSitemap -->|"Query + Type"| ContentTable
+    LocaleTypeSitemap -->|"Query + Locale + Type"| ContentTable
+    
+    %% hreflang resolution
+    LocaleSitemap -->|Resolve hreflang| LocalesTable
+    TypeSitemap -->|Resolve hreflang| LocalesTable
+    LocaleTypeSitemap -->|Resolve hreflang| LocalesTable
+    
+    %% Sitemap output
+    SitemapIndex -->|XML Index| SitemapFiles
+    LocaleSitemap -->|XML Locale| SitemapFiles
+    TypeSitemap -->|XML Type| SitemapFiles
+    
+    %% Robots.txt
+    RobotsGenerator -->|Config| OptionsTable
+    RobotsGenerator -->|Sitemap URLs| SitemapIndex
+    RobotsGenerator -->|robots.txt| RobotsFile
+    
+    %% Jobs
+    SitemapJob -->|"Diário 02:00"| SitemapService
+    SitemapService -->|"generateAll()"| SitemapIndex
+    SitemapService -->|"generateAll()"| LocaleSitemap
+    SitemapService -->|"generateAll()"| TypeSitemap
+    SitemapService -->|"robotsService.generate()"| RobotsService
+    RobotsService -->|Gera robots.txt| RobotsGenerator
+    SitemapService -->|"pingSearchEngines()"| PingEngines
+    PingEngines -->|Agenda ping| PingJob
+    
+    RegenerateJob -->|Sob demanda| SitemapService
+    
+    PingJob -->|"GET /ping"| Google
+    PingJob -->|"GET /ping"| Bing
+    
+    
+    %% Storage e logs
+    SitemapJob -->|Registra em app.log| LogFiles
+    RegenerateJob -->|Registra em app.log| LogFiles
+    SitemapFiles -->|Salva .xml| Storage
+    RobotsFile -->|Salva .txt| Storage
+    
+    %% Cache Headers
+    SEORoutes -.->|"Cache-Control: public, max-age=3600, stale-while-revalidate=86400"| PublicUser
+    
+    %% Estilos
+    classDef admin fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef jobs fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef storage fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef se fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    classDef ext fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class AdminUI,SitemapConfig,TriggerRegen admin
+    class SEORoutes,SitemapService,RobotsService,SitemapIndex,LocaleSitemap,TypeSitemap,LocaleTypeSitemap,RobotsGenerator,PingEngines api
+    class SitemapJob,RegenerateJob,PingJob jobs
+    class ContentTable,ContentTypesTable,OptionsTable,LocalesTable db
+    class SitemapFiles,RobotsFile,LogFiles storage
+    class Google,Bing ext

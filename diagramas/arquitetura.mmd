@@ -1,0 +1,211 @@
+flowchart TB
+    %% Arquitetura do Sistema - Proposta CMS
+    
+    %% Usuário
+    U["👤 Usuário / Administrador"]
+    
+    %% Navegador
+    subgraph Browser ["🌐 Navegador do Usuário"]
+        direction TB
+        AdminSPA["📱 Admin SPA - React + Shadcn UI + Tailwind + Vite"]
+        PublicSite["🌐 Site Público - Tema Ativo"]
+    end
+    
+    %% Processo único do CMS
+    subgraph CMSProcess ["🖥️ Processo Único do CMS - Node.js"]
+        direction TB
+        
+        subgraph APILayer ["🔌 Camada da API - Hono"]
+            direction LR
+            Auth["🔐 Auth"]
+            Content["📄 Conteúdo"]
+            Media["📁 Mídia"]
+            Users["👥 Usuários"]
+            Settings["⚙️ Configurações"]
+            Themes["🎨 Temas"]
+            Plugins["🔌 Plugins"]
+            Webhooks["🪝 Webhooks"]
+            APIKeys["🔑 API Keys"]
+            Comments["💬 Comentários"]
+            Taxonomy["🏷️ Taxonomia"]
+            Menus["📋 Menus"]
+            Audit["📋 Auditoria"]
+            I18n["🌍 i18n (14 Locales + RTL)"]
+            SEO["🗺️ SEO (Sitemap + Robots.txt)"]
+        end
+        
+        subgraph StaticLayer ["📄 Arquivos Estáticos"]
+            AdminAssets["📦 Admin Assets /admin/assets/*"]
+            AdminHTML["📄 Admin HTML /admin/index.html"]
+            Favicon["🏷️ Favicon /favicon.ico"]
+            ThemeAssets["🎨 Theme Assets /themes/*"]
+        end
+        
+        subgraph SSRLayer ["🎭 SSR Dual-Mode (Dev/Prod)"]
+            direction TB
+            SSRDev["🔧 Dev: okcms dev"]
+            ViteAdmin["📱 Vite Admin :3001"]
+            ViteThemeSSR["🎨 Vite Theme SSR :3002"]
+            HonoProxy["🔀 Hono Reverse Proxy"]
+            VirtualEntry["📦 virtual:theme-entry-server"]
+            
+            SSRProd["🏭 Prod: okcms start"]
+            DistAdmin["📦 dist/admin/"]
+            DistTheme["🎨 dist/themes/{theme}/"]
+            HonoStatic["📂 Hono Static Files"]
+            DiskEntry["💾 import[dist/themes/{theme}/server/entry.js]"]
+            
+            Runtime["⚙️ renderTheme() Runtime Unificado"]
+            HonoRouter["🛣️ Hono Router"]
+        end
+        
+        subgraph JobsLayer ["⚙️ Jobs - pg-boss in-process"]
+            ContentJobs["📄 Content Jobs"]
+            MediaJobs["📁 Media Jobs"]
+            BuildJobs["🔨 Build Jobs"]
+            DeployJobs["🚀 Deploy Jobs"]
+            WebhookJobs["🪝 Webhook Jobs"]
+            SystemJobs["🔧 System Jobs"]
+            PluginJobs["🔌 Plugin Jobs"]
+            MailJobs["📧 Mail Jobs"]
+            CleanupJobs["🧹 Cleanup Jobs"]
+            SitemapJobs["🗺️ Sitemap Generation"]
+            MigrationJobs["🔄 Migration Jobs (media.migrate)"]
+        end
+        
+        subgraph MiddlewareLayer ["🛡️ Middleware"]
+            Trace["🔍 Trace"]
+            CORS["🌍 CORS"]
+            Logger["📝 Logger (File .log)"]
+            PrettyJSON["📦 Pretty JSON"]
+            RateLimit["⚡ Rate Limit"]
+            CSRF["🛡️ CSRF"]
+            AuditMW["📋 Audit Middleware"]
+            AuthGuard["🔐 Auth Guard"]
+        end
+    end
+    
+    %% Banco de dados
+    subgraph Database ["🗄️ PostgreSQL 16"]
+        direction TB
+        UsersTable[("(users)")]
+        RolesTable[("(roles)")]
+        ContentTable[("(content)")]
+        ContentMetaTable[("(content_meta JSONB)")]
+        ContentTypesTable[("(content_types)")]
+        TaxonomiesTable[("(taxonomies)")]
+        TaxonomyTermsTable[("(taxonomy_terms)")]
+        OptionsTable[("(options JSONB)")]
+        ThemesTable[("(themes)")]
+        PluginsTable[("(plugins)")]
+        MediaTable[("(media)")]
+        CommentsTable[("(comments)")]
+        MenusTable[("(menus)")]
+        MenuItemsTable[("(menu_items)")]
+        WebhooksTable[("(webhooks)")]
+        APIKeysTable[("(api_keys)")]
+        SessionsTable[("(sessions)")]
+        AuditLogsTable[("(audit_logs)")]
+    end
+    
+    %% Armazenamento de arquivos
+    subgraph Storage ["📁 Armazenamento de Arquivos"]
+        LocalDisk["💾 Disco Local"]
+        MediaFiles["📂 Arquivos de Mídia"]
+        ThemeBuilds["🏗️ Builds de Tema"]
+        LogFiles["📄 Log Files (.log)"]
+        
+        subgraph StorageDrivers ["☁️ Storage Drivers"]
+            LocalDriver["💾 Local Driver"]
+            S3Driver["☁️ S3 Driver"]
+            R2Driver["☁️ R2 Driver"]
+            MinIODriver["🔧 MinIO Driver"]
+            GCSDriver["☁️ GCS Driver"]
+            AzureDriver["☁️ Azure Blob"]
+            B2Driver["☁️ Backblaze B2"]
+            WasabiDriver["☁️ Wasabi Driver"]
+            SpacesDriver["☁️ DigitalOcean Spaces"]
+        end
+    end
+    
+    %% Conexões
+    U -->|"Acessa /admin"| AdminSPA
+    U -->|"Acessa /"| PublicSite
+    
+    AdminSPA <-->|"HTTP + Cookies + CSRF"| APILayer
+    PublicSite -->|HTTP| APILayer
+    
+    APILayer --> MiddlewareLayer
+    MiddlewareLayer -->|"Valida e processa"| APILayer
+    
+    APILayer -->|"Queries SQL + JSONB"| Database
+    Database -->|Retorna dados| APILayer
+    
+    APILayer -->|Enfileira| JobsLayer
+    JobsLayer -->|Processa| JobsLayer
+    JobsLayer -->|"Lê/grava"| Database
+    JobsLayer -->|Grava arquivos| Storage
+    JobsLayer -->|Gera sitemap| SitemapJobs
+    SitemapJobs -->|Lê conteúdo| Database
+    SitemapJobs -->|Escreve .xml| Storage
+    
+    Storage -->|Armazena| MediaFiles
+    Storage -->|Armazena| ThemeBuilds
+    
+    %% SSR Dual-Mode connections
+    PublicSite -->|"HTTP SSR"| SSRLayer
+    SSRDev -->|"Vite Dev Server"| ViteAdmin
+    SSRDev -->|"Vite SSR Dev"| ViteThemeSSR
+    ViteAdmin -->|"Proxy /admin/*"| HonoProxy
+    ViteThemeSSR -->|"Proxy /themes/*"| HonoProxy
+    HonoProxy -->|"import virtual"| VirtualEntry
+    
+    SSRProd -->|"vite build"| DistAdmin
+    SSRProd -->|"vite build"| DistTheme
+    DistAdmin -->|"Static /admin/*"| HonoStatic
+    DistTheme -->|"Static /themes/*"| HonoStatic
+    DistTheme -->|Import dinâmico| DiskEntry
+    
+    VirtualEntry -->|Dev| Runtime
+    DiskEntry -->|Prod| Runtime
+    Runtime -->|"app.get[*]"| HonoRouter
+    HonoRouter -->|"HTML SSR"| PublicSite
+    
+    StaticLayer -->|Serve arquivos| AdminSPA
+    StaticLayer -->|Serve arquivos| PublicSite
+    
+    Logger -->|Escreve .log| LogFiles
+    LogFiles -->|Rotação/Retenção| LocalDisk
+    
+    MediaFiles -->|Usa| LocalDriver
+    MediaFiles -.->|Configurável| S3Driver
+    MediaFiles -.->|Configurável| R2Driver
+    MediaFiles -.->|Configurável| MinIODriver
+    MediaFiles -.->|Configurável| GCSDriver
+    MediaFiles -.->|Configurável| AzureDriver
+    MediaFiles -.->|Configurável| B2Driver
+    MediaFiles -.->|Configurável| WasabiDriver
+    MediaFiles -.->|Configurável| SpacesDriver
+    
+    MigrationJobs -->|Migra arquivos| StorageDrivers
+    
+    %% Estilos
+    classDef browser fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef cms fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef storage fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef driver fill:#e0e7ff,stroke:#3730a3,stroke-width:2px,stroke-dasharray: 5 5
+    classDef ssr fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    classDef ssrdev fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef ssrprod fill:#e3f2fd,stroke:#0d47a1,stroke-width:2px
+    classDef job fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    
+    class AdminSPA,PublicSite browser
+    class APILayer,StaticLayer,JobsLayer,MiddlewareLayer,Logger cms
+    class UsersTable,RolesTable,ContentTable,ContentMetaTable,ContentTypesTable,TaxonomiesTable,TaxonomyTermsTable,OptionsTable,ThemesTable,PluginsTable,MediaTable,CommentsTable,MenusTable,MenuItemsTable,WebhooksTable,APIKeysTable,SessionsTable,AuditLogsTable db
+    class LocalDisk,MediaFiles,ThemeBuilds,LogFiles storage
+    class LocalDriver,S3Driver,R2Driver,MinIODriver,GCSDriver,AzureDriver,B2Driver,WasabiDriver,SpacesDriver driver
+    class SSRDev,ViteAdmin,ViteThemeSSR,HonoProxy,VirtualEntry ssrdev
+    class SSRProd,DistAdmin,DistTheme,HonoStatic,DiskEntry ssrprod
+    class Runtime,HonoRouter ssr
+    class SitemapJobs,MigrationJobs job

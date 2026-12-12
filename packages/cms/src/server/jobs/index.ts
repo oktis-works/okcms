@@ -1,0 +1,528 @@
+import pgBoss from 'pg-boss';
+import type { PoolClient } from 'pg';
+import { logger } from '../utils/logger';
+import { storageService } from '../services/storage';
+import { db, pool } from '../db';
+import { content, media, contentSchedules, webhooks, sessions, auditLogs, webhookLogs } from '../db/schema';
+import { eq, and, sql } from 'drizzle-orm';
+import { promises as fs } from 'fs';
+import { join } from 'path';
+
+async function collectFiles(driver: string) {
+  const files: Array<{ key: string; size: number; contentType: string }> = [];
+  for await (const file of storageService.list('', driver)) {
+    files.push({ key: file.key, size: file.size, contentType: file.contentType });
+  }
+  return files;
+}
+
+interface JobPayload {
+  contentId?: string;
+  scheduleId?: string;
+  from?: string;
+  toDriver?: string;
+  batchSize?: number;
+  dryRun?: boolean;
+  keep?: number;
+  mediaId?: string;
+  theme?: string;
+  plugin?: string;
+  deploymentId?: string;
+  webhookId?: string;
+  event?: string;
+  webhookPayload?: unknown;
+  to?: string;
+  subject?: string;
+  html?: string;
+  text?: string;
+  [key: string]: unknown;
+}
+
+interface JobDefinition {
+  schedule: string | null;
+  handler: (payload: JobPayload) => Promise<void>;
+}
+
+export const jobs: Record<string, JobDefinition> = {
+  // Content jobs
+  'content.publish': {
+    schedule: '* * * * *', // Every minute
+    handler: async (payload: JobPayload) => {
+      if (payload.contentId) {
+        // Publish specific content
+        await db.update(content)
+          .set({ status: 'PUBLISHED', publishedAt: new Date(), updatedAt: new Date() })
+          .where(eq(content.id, payload.contentId));
+      } else {
+        // Publish all scheduled content
+        const now = new Date();
+        await db.update(content)
+          .set({ status: 'PUBLISHED', publishedAt: now, updatedAt: now })
+          .where(sql`${content.status} = 'DRAFT' AND ${content.publishedAt} IS NOT NULL AND ${content.publishedAt} <= ${now}`);
+      }
+    },
+  },
+
+  'content.unpublish': {
+    schedule: '* * * * *',
+    handler: async (payload: JobPayload) => {
+      if (payload.contentId) {
+        await db.update(content)
+          .set({ status: 'DRAFT', publishedAt: null, updatedAt: new Date() })
+          .where(eq(content.id, payload.contentId));
+      }
+    },
+  },
+
+  'content.scheduled-action': {
+    schedule: null, // Triggered by scheduling system
+    handler: async (payload: JobPayload) => {
+      const { scheduleId, contentId, action } = payload as { scheduleId: string; contentId: string; action: 'publish' | 'unpublish' };
+      
+      // Update schedule status to processing
+      await db.update(contentSchedules)
+        .set({ status: 'processing', lastAttemptAt: new Date(), attempts: sql`${contentSchedules.attempts} + 1` })
+        .where(eq(contentSchedules.id, scheduleId));
+
+      try {
+        const contentItem = await db.query.content.findFirst({
+          where: eq(content.id, contentId),
+        });
+
+        if (!contentItem) {
+          throw new Error('Content not found');
+        }
+
+        if (action === 'publish') {
+          if (contentItem.status === 'PUBLISHED') {
+            throw new Error('Content already published');
+          }
+          await db.update(content)
+            .set({ status: 'PUBLISHED', publishedAt: new Date(), updatedAt: new Date() })
+            .where(eq(content.id, contentId));
+        } else if (action === 'unpublish') {
+          if (contentItem.status !== 'PUBLISHED') {
+            throw new Error('Content is not published');
+          }
+          await db.update(content)
+            .set({ status: 'DRAFT', publishedAt: null, updatedAt: new Date() })
+            .where(eq(content.id, contentId));
+        }
+
+        // Mark schedule as completed
+        await db.update(contentSchedules)
+          .set({ status: 'completed', updatedAt: new Date() })
+          .where(eq(contentSchedules.id, scheduleId));
+
+        logger.info('jobs.content.scheduled_action', `Content ${action}ed via schedule`, { scheduleId, contentId, action });
+      } catch (error) {
+        const errorMessage = (error as Error).message;
+        
+        // Update schedule with error
+        await db.update(contentSchedules)
+          .set({ 
+            status: 'failed', 
+            errorMessage,
+            updatedAt: new Date() 
+          })
+          .where(eq(contentSchedules.id, scheduleId));
+
+        logger.error('jobs.content.scheduled_action', `Failed to ${action} content`, error as Error, { scheduleId, contentId, action, errorMsg: errorMessage });
+      }
+    },
+  },
+
+  'content.cleanup-revisions': {
+    schedule: '0 3 * * *', // Daily at 3 AM
+    handler: async (payload: JobPayload) => {
+      const keep = (payload.keep as number) ?? 100;
+      const result = await db.execute(sql`
+        DELETE FROM content_revisions
+        WHERE id IN (
+          SELECT id FROM (
+            SELECT id, ROW_NUMBER() OVER (PARTITION BY content_id ORDER BY created_at DESC) AS rn
+            FROM content_revisions
+          ) ranked
+          WHERE rn > ${keep}
+        )
+      `);
+      logger.info('jobs.content.cleanup_revisions', 'Old revisions removed', { keep, rowCount: result.rowCount });
+    },
+  },
+
+  // Media jobs
+  'media.migrate': {
+    schedule: null, // Manual only
+    handler: async (payload: JobPayload) => {
+      const { from, to, batchSize = 100, dryRun = false } = payload as { from: string; to: string; batchSize?: number; dryRun?: boolean };
+      logger.info('jobs.media.migrate', 'Starting media migration', { from, to, batchSize, dryRun });
+
+      if (!storageService.hasDriver(from) || !storageService.hasDriver(to)) {
+        throw new Error(`Unknown storage driver(s): ${from} -> ${to}`);
+      }
+
+      let migrated = 0;
+      let failed = 0;
+
+      for (const file of await collectFiles(from)) {
+        try {
+          if (dryRun) {
+            migrated++;
+            continue;
+          }
+
+          const stream = await storageService.get(file.key, from);
+          if (!stream) {
+            failed++;
+            continue;
+          }
+
+          const result = await storageService.put({
+            key: file.key,
+            stream,
+            contentType: file.contentType,
+          }, to);
+
+          if (result.success) migrated++;
+          else failed++;
+        } catch (error) {
+          failed++;
+          logger.warn('jobs.media.migrate', 'File migration failed', {
+            key: file.key,
+            error: (error as Error).message,
+          });
+        }
+      }
+
+      logger.info('jobs.media.migrate', 'Media migration finished', { from, to, migrated, failed, dryRun });
+    },
+  },
+
+  'media.generate-thumbnails': {
+    schedule: null,
+    handler: async (payload: JobPayload) => {
+      // Generate thumbnails for uploaded images
+      logger.info('jobs.media.generate_thumbnails', 'Generating thumbnails', { mediaId: (payload.mediaId as string) || undefined });
+    },
+  },
+
+  'media.cleanup-orphans': {
+    schedule: '0 4 * * 0', // Weekly on Sunday at 4 AM
+    handler: async () => {
+      const rows = await db.select({ id: media.id, filePath: media.filePath }).from(media);
+      let removed = 0;
+
+      for (const row of rows) {
+        const exists = await storageService.exists(row.filePath).catch(() => true);
+        if (!exists) {
+          await db.delete(media).where(eq(media.id, row.id));
+          removed++;
+        }
+      }
+
+      logger.info('jobs.media.cleanup_orphans', 'Orphaned media records removed', { removed, scanned: rows.length });
+    },
+  },
+
+  // Build jobs
+  'theme.build': {
+    schedule: null,
+    handler: async (payload: JobPayload) => {
+      logger.info('jobs.theme.build', 'Building theme', { theme: (payload.theme as string) });
+      // Trigger theme build
+    },
+  },
+
+  'plugin.build': {
+    schedule: null,
+    handler: async (payload: JobPayload) => {
+      logger.info('jobs.plugin.build', 'Building plugin', { plugin: (payload.plugin as string) });
+    },
+  },
+
+  // Deploy jobs
+  'deploy.preview': {
+    schedule: null,
+    handler: async (payload: JobPayload) => {
+      logger.info('jobs.deploy.preview', 'Deploying preview', { deploymentId: (payload.deploymentId as string) });
+    },
+  },
+
+  // Webhook jobs
+  'webhook.send': {
+    schedule: null,
+    handler: async (payload: JobPayload) => {
+      const { webhookId, event, webhookPayload } = payload as { webhookId: string; event: string; webhookPayload: unknown };
+      
+      const webhook = await db.query.webhooks.findFirst({
+        where: eq(webhooks.id, webhookId),
+      });
+
+      if (!webhook || !webhook.active) return;
+
+      const events = webhook.events as string[];
+      if (!events.includes(event)) return;
+
+      // Send webhook with retry logic
+      await sendWebhook(webhook, event, webhookPayload);
+    },
+  },
+
+  // System jobs
+  'system.sitemap-generation': {
+    schedule: '0 2 * * *', // Daily at 2 AM
+    handler: async () => {
+      const { generateSitemaps } = await import('../modules/seo');
+      await generateSitemaps();
+      logger.info('jobs.system.sitemap_generation', 'Sitemaps generated');
+    },
+  },
+
+  'system.sitemap-regenerate': {
+    schedule: null,
+    handler: async () => {
+      const { generateSitemaps } = await import('../modules/seo');
+      await generateSitemaps();
+      logger.info('jobs.system.sitemap_regenerate', 'Sitemaps regenerated on demand');
+    },
+  },
+
+  'system.cleanup-sessions': {
+    schedule: '0 * * * *', // Hourly
+    handler: async () => {
+      // Clean up expired sessions
+      await db.delete(sessions).where(sql`${sessions.expiresAt} < NOW()`);
+      logger.info('jobs.system.cleanup_sessions', 'Cleaned up expired sessions');
+    },
+  },
+
+  'system.cleanup-audit-logs': {
+    schedule: '0 5 * * 0', // Weekly on Sunday at 5 AM
+    handler: async () => {
+      // Keep audit logs for 90 days
+      const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+      await db.delete(auditLogs).where(sql`${auditLogs.createdAt} < ${cutoff}`);
+      logger.info('jobs.system.cleanup_audit_logs', 'Cleaned up old audit logs');
+    },
+  },
+
+  // Plugin jobs (empty by default, plugins register their own)
+  // Mail jobs
+  'mail.send': {
+    schedule: null,
+    handler: async (payload: JobPayload) => {
+      const { to, subject, html, text } = payload as { to: string; subject: string; html: string; text?: string };
+      const { sendMail } = await import('../services/mailer');
+      await sendMail({ to, subject, html, text });
+    },
+  },
+
+  'mail.retry-failed': {
+    schedule: '*/15 * * * *', // Every 15 minutes
+    handler: async () => {
+      // Retry failed emails
+      logger.info('jobs.mail.retry_failed', 'Retrying failed emails');
+    },
+  },
+};
+
+async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string, payload: unknown) {
+  const { url, authType, authConfig } = webhook;
+  const maxRetries = 3;
+  const retryDelay = 1000; // 1 second base delay
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      let headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'OkCMS-Webhook/1.0',
+        'X-Webhook-Event': event,
+        'X-Webhook-Delivery': crypto.randomUUID(),
+      };
+
+      // Apply authentication
+      const authConfig = webhook.authConfig as Record<string, unknown> | undefined;
+      switch (webhook.authType) {
+        case 'bearer':
+          if (authConfig?.['token']) {
+            headers['Authorization'] = `Bearer ${authConfig['token'] as string}`;
+          }
+          break;
+        case 'basic':
+          if (authConfig?.['username'] && authConfig?.['password']) {
+            const credentials = btoa(`${authConfig['username'] as string}:${authConfig['password'] as string}`);
+            headers['Authorization'] = `Basic ${credentials}`;
+          }
+          break;
+        case 'api_key':
+          if (authConfig?.['key'] && authConfig?.['header']) {
+            headers[authConfig['header'] as string] = authConfig['key'] as string;
+          }
+          break;
+        case 'hmac_sha256':
+          if (authConfig?.['secret']) {
+            const encoder = new TextEncoder();
+            const key = await crypto.subtle.importKey(
+              'raw',
+              encoder.encode(authConfig['secret'] as string),
+              { name: 'HMAC', hash: 'SHA-256' },
+              false,
+              ['sign']
+            );
+            const signature = await crypto.subtle.sign(
+              'HMAC',
+              key,
+              encoder.encode(JSON.stringify(payload))
+            );
+            headers['X-Webhook-Signature'] = 'sha256=' + btoa(String.fromCharCode(...new Uint8Array(signature)));
+          }
+          break;
+      }
+
+      const response = await fetch(webhook.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ event, payload, timestamp: new Date().toISOString() }),
+      });
+
+      await db.insert(webhookLogs).values({
+        webhookId: webhook.id,
+        event,
+        statusCode: response.status,
+        responseBody: await response.text().catch(() => ''),
+        errorMessage: response.ok ? null : `HTTP ${response.status}`,
+      });
+
+      if (response.ok) {
+        logger.info('webhook.sent', 'Webhook delivered successfully', { webhookId: webhook.id, event, attempt });
+        return;
+      }
+
+      logger.warn('webhook.retry', 'Webhook delivery failed, retrying', { 
+        webhookId: webhook.id, 
+        event, 
+        attempt, 
+        status: response.status 
+      });
+
+      if (attempt < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, retryDelay * attempt));
+      }
+    } catch (error) {
+      logger.error('webhook.error', 'Webhook delivery error', error as Error, { webhookId: webhook.id, event, attempt });
+      
+      if (attempt === 3) {
+        await db.insert(webhookLogs).values({
+          webhookId: webhook.id,
+          event,
+          statusCode: 0,
+          responseBody: '',
+          errorMessage: (error as Error).message,
+        });
+      }
+    }
+  }
+
+  throw new Error('Webhook delivery failed after all retries');
+}
+
+let boss: pgBoss | null = null;
+let schedulerLock: PoolClient | null = null;
+
+export async function startJobs(): Promise<void> {
+  if (boss) return;
+
+  try {
+    // Try to acquire advisory lock to ensure only one scheduler instance runs
+    const client = await pool.connect();
+    try {
+      const lockResult = await client.query('SELECT pg_try_advisory_lock(123456789) as acquired');
+      if (!lockResult.rows[0]?.acquired) {
+        logger.info('jobs.scheduler', 'Another instance holds the scheduler lock, skipping');
+        return;
+      }
+      schedulerLock = client;
+    } catch {
+      client.release();
+      throw new Error('Failed to acquire scheduler lock');
+    }
+
+    const dbUrl = process.env.DATABASE_URL;
+    if (!dbUrl) throw new Error('DATABASE_URL is required');
+    boss = new pgBoss(dbUrl);
+
+    await boss.start();
+
+    // Register all jobs
+    for (const [name, definition] of Object.entries(jobs)) {
+      if (definition.schedule) {
+        await boss.schedule(name, definition.schedule, async () => {
+          try {
+            logger.debug('jobs.execute', `Executing scheduled job: ${name}`);
+            await definition.handler({});
+          } catch (error) {
+            logger.error('jobs.execute', `Scheduled job ${name} failed`, error as Error);
+          }
+        });
+      }
+    }
+
+    logger.info('jobs.started', 'Job scheduler started', { jobCount: Object.keys(jobs).length });
+  } catch (error) {
+    logger.fatal('jobs.start', 'Failed to start job scheduler', error as Error);
+    throw error;
+  }
+}
+
+export async function stopJobs(): Promise<void> {
+  if (schedulerLock) {
+    try {
+      await schedulerLock.query('SELECT pg_advisory_unlock(123456789)');
+    } catch {
+      // Ignore unlock errors
+    }
+    schedulerLock.release();
+    schedulerLock = null;
+  }
+
+  if (boss) {
+    await boss.stop();
+    boss = null;
+  }
+
+  logger.info('jobs.stopped', 'Job scheduler stopped');
+}
+
+export async function queueJobLater(name: string, payload: JobPayload, delayMs: number): Promise<void> {
+  if (!boss) {
+    logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
+    return;
+  }
+
+  await boss.send(name, payload, { startAfter: delayMs, retryLimit: 3, retryDelay: 5000, retryBackoff: true });
+  logger.debug('jobs.queued', `Job queued for later execution`, { name, delayMs });
+}
+
+export async function queueJob(name: string, payload: JobPayload): Promise<void> {
+  if (!boss) {
+    logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
+    return;
+  }
+
+  await boss.send(name, payload, { retryLimit: 3, retryDelay: 5000, retryBackoff: true });
+  logger.debug('jobs.queued', `Job queued for immediate execution`, { name });
+}
+
+export async function cancelJob(name: string, jobId: string): Promise<void> {
+  if (!boss) {
+    logger.warn('jobs.cancel', 'Job scheduler not running, cannot cancel job', { name, jobId });
+    return;
+  }
+
+  try {
+    await boss.cancel([jobId]);
+    logger.debug('jobs.cancelled', `Job cancelled`, { name, jobId });
+  } catch (error) {
+    logger.error('jobs.cancel_failed', `Failed to cancel job`, error as Error, { name, jobId });
+  }
+}

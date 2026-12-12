@@ -1,0 +1,50 @@
+# {{projectName}}
+
+{{description}}
+
+Projeto OkCMS criado a partir do template.
+
+## Requisitos
+
+- [Bun](https://bun.sh) 1.1+
+- PostgreSQL 15+
+
+## Começando
+
+```bash
+# 1. Configure o ambiente
+cp .env.example .env
+
+# 2. Instale dependências (já feito pelo create-okcms, se você não usou --skip-install)
+bun install
+
+# 3. Crie as tabelas e os dados iniciais
+bun run migrate
+bun run db:seed
+
+# 4. Compile o tema e suba o servidor
+bun run theme:build
+bun run dev
+```
+
+- Site: http://localhost:3000
+- Admin: http://localhost:3000/admin
+
+## Estrutura
+
+```
+okcms.config.ts      Configuração do projeto
+themes/default/      Tema inicial (React SSR)
+storage/media/       Uploads locais
+```
+
+## Scripts
+
+| Script | Descrição |
+| --- | --- |
+| `bun run dev` | Servidor de desenvolvimento |
+| `bun run build` | Build de produção (admin + tema) |
+| `bun run start` | Executa o build de produção |
+| `bun run migrate` | Aplica as migrations do banco |
+| `bun run db:seed` | Cria admin e dados iniciais |
+| `bun run theme:build` | Compila o tema |

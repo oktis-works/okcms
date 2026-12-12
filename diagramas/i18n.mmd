@@ -1,0 +1,113 @@
+flowchart TD
+    %% Fluxo de Internacionalização (i18n) - Proposta CMS
+    
+    subgraph Frontend [🌐 Frontend Admin / Site Público]
+        direction TB
+        User["👤 Usuário"]
+        LocaleSelector["🌐 Seletor de Idioma (Admin Bar)"]
+        Page["📄 Página / Componente"]
+        RTLElements["↔️ Elementos RTL/LTR"]
+    end
+    
+    subgraph I18nCore ["🌍 Núcleo i18n"]
+        direction TB
+        LocaleDetector["🔍 Detector de Locale"]
+        LocaleStore["💾 Locale Store (React Context + Cookie)"]
+        TranslationLoader["📦 Carregador de Traduções (Lazy + Cache)"]
+        RTLDetector["↔️ Detector RTL/LTR"]
+        Formatter["🔢 Formatador Regional (Intl API)"]
+    end
+    
+    subgraph API ["🔌 Backend API"]
+        direction TB
+        I18nRoutes["🌍 /api/v1/i18n/*"]
+        GetLocales["📨 GET /locales"]
+        GetTranslations["📨 GET /translations/:locale"]
+        GetLocaleConfig["📨 GET /config"]
+        SetUserLocale["📨 POST /user/locale"]
+    end
+    
+    subgraph DB ["🗄️ Banco de Dados"]
+        direction TB
+        OptionsTable[("(options - locale config)")]
+        UsersTable[("(users - locale)")]
+        ContentTable[("(content - locale + translation_of)")]
+    end
+    
+    subgraph Assets ["📦 Assets Estáticos"]
+        direction TB
+        LocaleFiles["📂 /admin/assets/i18n/{locale}.json"]
+        ThemeLocaleFiles["🎨 /themes/{theme}/locales/{locale}.json"]
+        PluginLocaleFiles["🔌 /plugins/{plugin}/locales/{locale}.json"]
+    end
+    
+    %% Detecção inicial
+    User -->|Acessa /admin| LocaleDetector
+    LocaleDetector -->|1. URL ?lang=| LocaleSelector
+    LocaleDetector -->|2. Cookie okcms_locale| LocaleStore
+    LocaleDetector -->|3. Accept-Language| LocaleStore
+    LocaleDetector -->|4. Config default_locale| OptionsTable
+    LocaleDetector -->|5. Fallback en| LocaleStore
+    
+    %% Armazenamento e troca
+    LocaleStore -->|Salva locale| Cookie["🍪 okcms_locale (1 ano)"]
+    LocaleStore -->|Atualiza URL| URL["🔗 /pt-BR/... ou /admin"]
+    LocaleSelector -->|Usuário troca| LocaleStore
+    LocaleStore -->|Notifica| TranslationLoader
+    
+    %% Carregamento de traduções
+    TranslationLoader -->|Busca locale| LocaleFiles
+    TranslationLoader -->|Carrega JSON| TranslationCache["💾 Cache em Memória"]
+    TranslationCache -->|Retorna traduções| Page
+    
+    %% RTL Detection
+    LocaleStore -->|Verifica locale| RTLDetector
+    RTLDetector -->|ar-SA, he-IL, fa-IR| RTL["📍 direction: rtl"]
+    RTLDetector -->|outros| LTR["📍 direction: ltr"]
+    RTL -->|Aplica no HTML| HTMLElement["html dir=rtl"]
+    LTR -->|Aplica no HTML| HTMLElement2["html dir=ltr"]
+    
+    %% CSS Logical Properties
+    RTLElements -->|Usa propriedades lógicas| CSSLogical["margin-inline-start, text-align: start, inset-inline-end"]
+    CSSLogical -->|Funciona em ambos| LayoutCorreto["✅ Layout correto LTR/RTL"]
+    
+    %% Formatação Regional
+    Page -->|Datas, números, moeda| Formatter
+    Formatter -->|Intl.DateTimeFormat| DateFormat["📅 DD/MM/YYYY vs MM/DD/YYYY"]
+    Formatter -->|Intl.NumberFormat| NumberFormat["🔢 1.234,56 vs 1,234.56"]
+    Formatter -->|Intl.PluralRules| PluralRules["📝 zero/one/two/few/many/other"]
+    
+    %% API
+    Page -->|Carrega traduções| GetTranslations
+    GetTranslations -->|Retorna JSON| LocaleFiles
+    User -->|Troca idioma no Admin| SetUserLocale
+    SetUserLocale -->|Salva locale na conta| UsersTable
+    
+    %% Conteúdo multilíngue
+    ContentTable -->|locale + translation_of| ContentTable
+    ContentTable -->|URL com locale| URLLocale["/pt-BR/blog/post"]
+    
+    %% Configuração
+    I18nRoutes --> GetLocales
+    I18nRoutes --> GetTranslations
+    I18nRoutes --> GetLocaleConfig
+    GetLocaleConfig --> OptionsTable
+    
+    %% Theme/Plugin locales
+    ThemeLocaleFiles -->|Carregado pelo tema| Page
+    PluginLocaleFiles -->|Carregado pelo plugin| Page
+    
+    %% Estilos
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef core fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef assets fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef rtl fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class User,LocaleSelector,Page,RTLElements frontend
+    class LocaleDetector,LocaleStore,TranslationLoader,RTLDetector,Formatter,TranslationCache,Cookie,URL,RTLDetector,RTL,LTR,HTMLElement,HTMLElement2,CSSLogical,LayoutCorreto,Formatter,DateFormat,NumberFormat,PluralRules core
+    class I18nRoutes,GetLocales,GetTranslations,GetLocaleConfig,SetUserLocale api
+    class OptionsTable,UsersTable,ContentTable db
+    class LocaleFiles,ThemeLocaleFiles,PluginLocaleFiles assets
+    class RTL,RTLElements,CSSLogical,LayoutCorreto rtl

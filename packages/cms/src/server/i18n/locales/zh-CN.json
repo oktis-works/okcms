@@ -1,0 +1,22 @@
+{
+  "nav.dashboard": "仪表盘",
+  "nav.content": "内容",
+  "nav.media": "媒体",
+  "nav.comments": "评论",
+  "nav.appearance": "外观",
+  "nav.plugins": "插件",
+  "nav.users": "用户",
+  "nav.settings": "设置",
+  "common.save": "保存",
+  "common.cancel": "取消",
+  "common.delete": "删除",
+  "common.edit": "编辑",
+  "common.new": "新建",
+  "common.loading": "加载中",
+  "common.error": "错误",
+  "common.success": "成功",
+  "auth.signIn": "登录",
+  "auth.signOut": "退出",
+  "auth.email": "邮箱",
+  "auth.password": "密码"
+}
