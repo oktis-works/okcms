@@ -1693,15 +1693,15 @@
     "semantic_hash": ""
   },
   "FUNCIONALIDADES.md": {
-    "mtime": 1797097602.259814,
-    "seen": 1797099524.3763187,
-    "ast_hash": "ef18b3e23407f35d3b39b37b6c0b156a",
+    "mtime": 1797101312.24676,
+    "seen": 1797101355.4725177,
+    "ast_hash": "4c081402db00209657662126ef82accc",
     "semantic_hash": ""
   },
   "PLUGIN.md": {
-    "mtime": 1797098143.4596581,
-    "seen": 1797099524.3763204,
-    "ast_hash": "f6608abc690713eada70310cc632dd06",
+    "mtime": 1797101274.534768,
+    "seen": 1797101355.47252,
+    "ast_hash": "83fb95ea0328a0ae34ebc9236c20c2d4",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1711,9 +1711,9 @@
     "semantic_hash": ""
   },
   "THEME.md": {
-    "mtime": 1797098110.099666,
-    "seen": 1797099524.376323,
-    "ast_hash": "0309d863f80d2b747c33eb818423fcf8",
+    "mtime": 1797101296.7027633,
+    "seen": 1797101355.4725504,
+    "ast_hash": "617bd28a59dd3b80e1f1883b5a72db93",
     "semantic_hash": ""
   },
   "VERSIONING.md": {

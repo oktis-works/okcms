@@ -68,7 +68,7 @@ flowchart TD
         Jobs["⚙️ Jobs pg-boss in-process"]
     end
     
-    %% Fluxo de requisição
+    %% Fluxo de requisição - Admin
     U -->|"1. Acessa /admin"| Login
     Login -->|"2. POST /api/v1/auth/login"| APIClient
     APIClient --> fetch
@@ -77,12 +77,44 @@ flowchart TD
     fetch -->|"3. HTTP POST"| HTTP
     HTTP -->|"4. Requisição"| Backend
     
-    %% Comunicação detalhada
+    %% Comunicação detalhada - Admin
     APIClient <-->|"5. Requisições autenticadas GET/POST/PUT/DELETE + Cookies + CSRF"| Router
     Router -->|"6. Middleware chain"| AuthMiddleware
     AuthMiddleware -->|"7. Valida sessão"| CSRFMiddleware
     CSRFMiddleware -->|"8. Valida token CSRF"| RateLimitMiddleware
     RateLimitMiddleware -->|"9. Aplica rate limit"| Router
+    
+    %% Fluxo de requisição - Cliente Público
+    subgraph ClientePublico ["🌐 Cliente Público - Site Público"]
+        direction TB
+        LoginCliente["🔐 Página de Login (/customer/login)"]
+        CadastroCliente["📝 Página de Cadastro (/customer/register)"]
+        MinhaConta["👤 Página da Minha Conta"]
+        MeusPedidos["📦 Página de Meus Pedidos"]
+        Carrinho["🛒 Página do Carrinho"]
+        Favoritos["❤️ Página de Favoritos"]
+        
+        LoginCliente --> CadastroCliente
+        LoginCliente --> MinhaConta
+        CadastroCliente --> LoginCliente
+        MinhaConta --> MeusPedidos
+        MinhaConta --> Carrinho
+        MinhaConta --> Favoritos
+    end
+    
+    %% Comunicação detalhada - Cliente Público
+    ClientePublico <-->|"10. Requisições GET/POST/PUT/DELETE + Cookies"| Router
+    Router -->|"11. Middleware chain (customerAuthMiddleware)"| AuthMiddleware
+    AuthMiddleware -->|"12. Valida sessão de cliente"| RateLimitMiddleware
+    RateLimitMiddleware -->|"13. Aplica rate limit"| Router
+    
+    %% Rotas específicas do cliente
+    Router -->|"14. /customer/login"| AuthRoutes
+    Router -->|"15. /customer/register"| AuthRoutes
+    Router -->|"16. /customer/forgot-password"| AuthRoutes
+    Router -->|"17. /customer/reset-password"| AuthRoutes
+    Router -->|"18. /customer/logout"| AuthRoutes
+    Router -->|"19. /customer/refresh"| AuthRoutes
     
     %% Rotas específicas
     Router -->|"10. /api/v1/auth/login"| AuthRoutes
@@ -134,8 +166,10 @@ flowchart TD
     classDef backend fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
     classDef comm fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef cliente fill:#e1f5fe,stroke:#01579b,stroke-width:2px,stroke-dasharray: 5 5
     
     class Login,Dashboard,ContentEditor,MediaLibrary,Settings,ThemePanel,PluginsPanel,UsersPanel,CommentsPanel,WebhooksPanel,APIKeysPanel frontend
     class Router,AuthMiddleware,CSRFMiddleware,RateLimitMiddleware,AuthRoutes,ContentRoutes,MediaRoutes,UsersRoutes,SettingsRoutes,ThemesRoutes,PluginsRoutes,WebhooksRoutes,APIKeysRoutes,CommentsRoutes,TaxonomyRoutes,MenusRoutes,AuditRoutes,I18nRoutes,SEORoutes,StaticRoutes backend
     class DB db
     class HTTP,Cookies,Headers,APIClient,fetch comm
+    class LoginCliente,CadastroCliente,MinhaConta,MeusPedidos,Carrinho,Favoritos cliente
