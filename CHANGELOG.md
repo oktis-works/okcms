@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-12
+
+### Added
+- CLI: `okcms create:theme <name>` command to scaffold a new theme skeleton
+- CLI: `okcms create:plugin <name>` command to scaffold a new plugin skeleton (alias `okcms theme:create`, `okcms plugin:create`)
+- Scaffold template: `plugin:build`, `plugin:install`, `plugin:activate`, `plugin:deactivate`, `theme:create`, `plugin:create` scripts
+- Scaffold template: `theme:dev`, `typecheck` scripts
+- Scaffold template README: complete script reference table
+
+### Changed
+- Scaffold template package.json: added plugin and theme scaffolding commands
+
 ## [2.0.0] - 2026-12-12
 
 ### Added
