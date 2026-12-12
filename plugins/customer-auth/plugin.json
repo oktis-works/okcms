@@ -1,0 +1,40 @@
+{
+  "name": "Customer Auth",
+  "slug": "customer-auth",
+  "version": "1.0.0",
+  "description": "Customer authentication for public themes (login, register, refresh, logout, password reset)",
+  "author": "OkCMS Team",
+  "type": "plugin",
+  "compatibility": {
+    "cms": "^1.0.0 || ^2.0.0"
+  },
+  "permissions": [
+    "content:read"
+  ],
+  "entrypoints": {
+    "server": "src/server/index.ts",
+    "admin": "src/admin/index.ts"
+  },
+  "fieldTypes": [],
+  "admin": {
+    "sidebar": {
+      "label": "Customer Auth",
+      "icon": "user",
+      "position": 50,
+      "pages": []
+    },
+    "dashboardWidgets": [],
+    "metaBoxes": [],
+    "columns": {},
+    "actionLinks": [],
+    "editors": []
+  },
+  "hooks": {},
+  "jobs": [],
+  "webhooks": {
+    "events": [],
+    "defaultUrl": ""
+  },
+  "dependencies": [],
+  "locales": ["pt-BR", "en"]
+}

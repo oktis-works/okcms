@@ -90,7 +90,7 @@ export async function devTheme(theme: string, port: string): Promise<void> {
 
   app.get('*', async (c) => {
     const path = c.req.path;
-    const pageData = await buildPageData(path, null, 'pt-BR');
+    const pageData = await buildPageData(path, null, null, 'pt-BR');
     const mod = await vite.ssrLoadModule('/src/entry-server.tsx');
 
     const templateKey = resolveTemplateKey(path, pageData.page);

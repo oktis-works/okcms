@@ -3,6 +3,7 @@ import { content, contentTypes, contentMeta, menuItems, options, locales, fieldT
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
 import { loadTranslationCatalog } from './modules/i18n';
+import { CustomerUser } from './modules/public-routes';
 
 export interface PageData {
   locale: string;
@@ -12,6 +13,7 @@ export interface PageData {
   menus: MenuData[];
   blocks: BlockData[];
   user: UserData | null;
+  customer: CustomerUser | null;
   translations: TranslationMap;
   seo: SeoData;
   isPreview: boolean;
@@ -145,6 +147,7 @@ export interface SeoData {
 export async function buildPageData(
   path: string,
   user: UserData | null,
+  customer: CustomerUser | null,
   locale: string = 'pt-BR',
   previewToken?: string
 ): Promise<PageData> {
@@ -223,6 +226,7 @@ export async function buildPageData(
     menus: menusData,
     blocks: await getBlocksForPage(page?.id),
     user: userData,
+    customer,
     translations: translationsData,
     seo: seoData,
     isPreview,

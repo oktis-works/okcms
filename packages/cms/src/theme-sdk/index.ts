@@ -6,10 +6,23 @@ export interface ThemePageData {
   menus: MenuData[];
   blocks: BlockData[];
   user: UserData | null;
+  customer: CustomerUser | null;
   translations: TranslationMap;
   seo: SeoData;
   isPreview: boolean;
   isDraft: boolean;
+}
+
+// Customer user type for theme frontend
+export interface CustomerUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  locale: string;
+  timezone: string;
+  roles: string[];
+  permissions: string[];
 }
 
 export interface SiteSettings {

@@ -849,10 +849,10 @@
     "semantic_hash": ""
   },
   "packages/cms/src/plugin-sdk/index.ts": {
-    "mtime": 1797097602.431814,
-    "seen": 1797099524.3760495,
-    "ast_hash": "9547636e5a5fc3f898b7b07dc96488a2",
-    "semantic_hash": "9547636e5a5fc3f898b7b07dc96488a2"
+    "mtime": 1797100915.9988806,
+    "seen": 1797100957.6370866,
+    "ast_hash": "c68a1da73c7a3f78c40b97edccc82415",
+    "semantic_hash": ""
   },
   "packages/cms/src/scripts/activate-plugin.ts": {
     "mtime": 1797097602.431814,
@@ -885,10 +885,10 @@
     "semantic_hash": ""
   },
   "packages/cms/src/scripts/dev-theme.ts": {
-    "mtime": 1797097602.4358141,
-    "seen": 1797099524.3760622,
-    "ast_hash": "e124a50ceeb3d1ccd7d65530768cff97",
-    "semantic_hash": "e124a50ceeb3d1ccd7d65530768cff97"
+    "mtime": 1797100887.0828893,
+    "seen": 1797100957.637379,
+    "ast_hash": "8fffcec640a7c8956843cd03ced5f7bd",
+    "semantic_hash": ""
   },
   "packages/cms/src/scripts/install-plugin.ts": {
     "mtime": 1797097602.4358141,
@@ -933,9 +933,9 @@
     "semantic_hash": "4170bb08532455852322ae90b8d0c4e0"
   },
   "packages/cms/src/server/db/schema.ts": {
-    "mtime": 1797097602.439814,
-    "seen": 1797099524.376135,
-    "ast_hash": "86a2f680bd3862de1f9109768cd6305f",
+    "mtime": 1797100909.2428825,
+    "seen": 1797100957.6400328,
+    "ast_hash": "2fa17b203fb229f1ddc5cf7afa5332db",
     "semantic_hash": ""
   },
   "packages/cms/src/server/email-templates/render.ts": {
@@ -1041,9 +1041,9 @@
     "ast_empty": true
   },
   "packages/cms/src/server/index.ts": {
-    "mtime": 1797097602.447814,
-    "seen": 1797099524.3761594,
-    "ast_hash": "514073257349f5195afe4e8e1b9e5d61",
+    "mtime": 1797100938.2348747,
+    "seen": 1797100957.6407464,
+    "ast_hash": "47444167f7a0dfea42907d0870025fe7",
     "semantic_hash": ""
   },
   "packages/cms/src/server/jobs/index.ts": {
@@ -1089,8 +1089,8 @@
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/api.ts": {
-    "mtime": 1797097602.4518142,
-    "seen": 1797099524.3761706,
+    "mtime": 1797100668.2309463,
+    "seen": 1797100957.6411278,
     "ast_hash": "067bffe1d7ff3868ee349893fa88be78",
     "semantic_hash": ""
   },
@@ -1215,9 +1215,9 @@
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/ssr.ts": {
-    "mtime": 1797097602.463814,
-    "seen": 1797099524.3762028,
-    "ast_hash": "94cf8b13b76e55f1ad31e664e7b0dd41",
+    "mtime": 1797100834.8909059,
+    "seen": 1797100957.642005,
+    "ast_hash": "db51b44b2f7d9811f094a80731fb3af1",
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/static.ts": {
@@ -1257,9 +1257,9 @@
     "semantic_hash": ""
   },
   "packages/cms/src/server/page-data.ts": {
-    "mtime": 1797097602.463814,
-    "seen": 1797099524.376213,
-    "ast_hash": "b5ca32cbe03848bccc4a203b63d84825",
+    "mtime": 1797100831.014907,
+    "seen": 1797100957.6423364,
+    "ast_hash": "6aaf0d11573c3c883dd3dd6e5034d8eb",
     "semantic_hash": ""
   },
   "packages/cms/src/server/plugins/hooks.test.ts": {
@@ -1269,10 +1269,10 @@
     "semantic_hash": "69bdb29521a0ea1f58d3b5ce33609257"
   },
   "packages/cms/src/server/plugins/hooks.ts": {
-    "mtime": 1797097602.467814,
-    "seen": 1797099524.3762162,
-    "ast_hash": "577dea849b8f5669ad6ee1c570716cd8",
-    "semantic_hash": "577dea849b8f5669ad6ee1c570716cd8"
+    "mtime": 1797100784.4589179,
+    "seen": 1797100957.642381,
+    "ast_hash": "b24379fc2c9331632ff307f300cc310a",
+    "semantic_hash": ""
   },
   "packages/cms/src/server/plugins/loader.ts": {
     "mtime": 1797097602.467814,
@@ -1383,10 +1383,10 @@
     "semantic_hash": ""
   },
   "packages/cms/src/theme-sdk/index.ts": {
-    "mtime": 1797097602.479814,
-    "seen": 1797099524.376245,
-    "ast_hash": "4e8458170b3bdd59f007192e874c140b",
-    "semantic_hash": "4e8458170b3bdd59f007192e874c140b"
+    "mtime": 1797100839.2029045,
+    "seen": 1797100957.643209,
+    "ast_hash": "4d50f5089c8df0f140d0ed277b32e129",
+    "semantic_hash": ""
   },
   "packages/cms/themes/default/locales/en.json": {
     "mtime": 1797097602.483814,
@@ -2110,6 +2110,66 @@
     "mtime": 1797099013.2794204,
     "seen": 1797099524.3761287,
     "ast_hash": "b21ade66ce17a505952e212bcab26432",
+    "semantic_hash": ""
+  },
+  "packages/cms/src/server/modules/public-routes.ts": {
+    "mtime": 1797100868.2868946,
+    "seen": 1797100957.6417892,
+    "ast_hash": "13194f23ab804d32aba97b084ea1fb48",
+    "semantic_hash": ""
+  },
+  "plugins/customer-auth/plugin.json": {
+    "mtime": 1797100679.8429434,
+    "seen": 1797100957.6448731,
+    "ast_hash": "9a786c71b55e0aa19307f937d0b6d506",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/blog/PLUGIN.md": {
+    "mtime": 1797099970.3071465,
+    "seen": 1797100957.6456316,
+    "ast_hash": "189421924eb29c7c774b0813db519fa9",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/blog/THEME.md": {
+    "mtime": 1797099970.3151464,
+    "seen": 1797100957.6456769,
+    "ast_hash": "9ff3dbf55fc218f43b7b596417c54b64",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/default/PLUGIN.md": {
+    "mtime": 1797099925.3951592,
+    "seen": 1797100957.6456783,
+    "ast_hash": "189421924eb29c7c774b0813db519fa9",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/default/THEME.md": {
+    "mtime": 1797099960.8591485,
+    "seen": 1797100957.6457233,
+    "ast_hash": "9ff3dbf55fc218f43b7b596417c54b64",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/ecommerce/PLUGIN.md": {
+    "mtime": 1797099970.3111465,
+    "seen": 1797100957.6457253,
+    "ast_hash": "189421924eb29c7c774b0813db519fa9",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/ecommerce/THEME.md": {
+    "mtime": 1797099970.3151464,
+    "seen": 1797100957.6457694,
+    "ast_hash": "9ff3dbf55fc218f43b7b596417c54b64",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/minimal/PLUGIN.md": {
+    "mtime": 1797099970.3111465,
+    "seen": 1797100957.645771,
+    "ast_hash": "189421924eb29c7c774b0813db519fa9",
+    "semantic_hash": ""
+  },
+  "packages/create-okcms/src/templates/minimal/THEME.md": {
+    "mtime": 1797099970.3191464,
+    "seen": 1797100957.6458576,
+    "ast_hash": "9ff3dbf55fc218f43b7b596417c54b64",
     "semantic_hash": ""
   }
 }
