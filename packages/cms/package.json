@@ -11,7 +11,7 @@
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "okcms": "./dist/cli/index.js"
+    "okcms": "dist/cli/index.js"
   },
   "exports": {
     ".": {
