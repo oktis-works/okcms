@@ -1,0 +1,6 @@
+{
+  "{{slug}}": {
+    "name": "{{pluginName}}",
+    "description": "Plugin {{pluginName}}"
+  }
+}

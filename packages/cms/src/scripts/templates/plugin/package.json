@@ -1,0 +1,15 @@
+{
+  "name": "@oktis-works/plugin-{{slug}}",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plugin {{pluginName}} para OkCMS",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite dev"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}

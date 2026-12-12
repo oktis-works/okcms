@@ -54,6 +54,7 @@
     "admin",
     "src/admin-sdk",
     "**/*.test.ts",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "src/scripts/templates/**"
   ]
 }
