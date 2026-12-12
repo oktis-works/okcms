@@ -2,6 +2,10 @@
   "name": "@oktis-works/okcms",
   "version": "1.0.11",
   "description": "OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oktis-works/okcms.git"
+  },
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",

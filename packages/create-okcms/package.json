@@ -2,6 +2,10 @@
   "name": "create-okcms",
   "version": "1.0.11",
   "description": "Scaffolding CLI for OkCMS projects",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oktis-works/okcms.git"
+  },
   "type": "module",
   "bin": {
     "create-okcms": "./bin/create-okcms.js"

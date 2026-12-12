@@ -43,6 +43,10 @@ jobs:
           node-version: "22"
           registry-url: https://registry.npmjs.org
 
+      # Trusted publishing (OIDC) exige npm >= 11.5.1; o npm do Node 22 é 10.x
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+
       - name: Install dependencies with Bun
         run: bun install --frozen-lockfile
 
