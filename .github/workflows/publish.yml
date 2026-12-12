@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     if: github.repository == 'oktis-works/okcms'
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Verifica se ja existe release (primeira publicacao apenas)
+      - name: Check if release already exists (first publish only)
         id: check_release
         run: |
           EXISTING=$(gh release list --limit 1 --json tagName -q '.[].tagName' 2>/dev/null || echo "")
@@ -28,23 +28,27 @@ jobs:
             echo "release_exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Skip se ja existe release
+      - name: Skip if release already exists
         if: steps.check_release.outputs.release_exists == 'true'
-        run: echo "Release ja existe. Publicacao ignorada." && exit 0
+        run: echo "Release already exists. Publish skipped." && exit 0
 
-      - name: Setup Bun
+      - name: Set up Bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: "1.1.4"
 
-      - name: Setup Node
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           registry-url: https://registry.npmjs.org
 
-      - name: Install dependencies
+      - name: Install dependencies with Bun
         run: bun install --frozen-lockfile
+
+      - name: Install admin workspace dependencies
+        run: bun install --frozen-lockfile
+        working-directory: packages/cms/admin
 
       - name: Build
         run: bun run build
@@ -62,7 +66,7 @@ jobs:
           cd packages/create-okcms
           npm publish --access public --provenance
 
-      - name: Criar release no GitHub (primeira publicacao)
+      - name: Create GitHub Release (first publish)
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v1.0.0
