@@ -63,11 +63,21 @@ jobs:
       - name: Publish Core (@oktis-works/okcms)
         run: |
           cd packages/cms
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@oktis-works/okcms@$VERSION" version >/dev/null 2>&1; then
+            echo "@oktis-works/okcms@$VERSION já está no registry, pulando"
+            exit 0
+          fi
           npm publish --access public --provenance
 
       - name: Publish CLI (create-okcms)
         run: |
           cd packages/create-okcms
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "create-okcms@$VERSION" version >/dev/null 2>&1; then
+            echo "create-okcms@$VERSION já está no registry, pulando"
+            exit 0
+          fi
           npm publish --access public --provenance
 
       - name: Create GitHub Release (first publish)
