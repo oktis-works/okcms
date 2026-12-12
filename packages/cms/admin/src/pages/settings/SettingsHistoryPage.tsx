@@ -48,12 +48,12 @@ export function SettingsHistoryPage() {
   const loadHistory = async () => {
     try {
       setLoading(true);
-      // Primeiro, buscar a option pelo key para obter o ID
+      // First fetch the option by key to get its ID
       const optionResp = await api.get(`/api/v1/settings/${optionKey}`);
       const optionData = optionResp.data.data;
       setOption(optionData);
 
-      // Depois, buscar o histórico
+      // Then load the history
       const historyResp = await api.get(`/api/v1/settings/history/${optionKey}`);
       setHistory(historyResp.data.data);
     } catch (err) {

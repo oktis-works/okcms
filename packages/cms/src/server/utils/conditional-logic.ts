@@ -28,8 +28,8 @@ function toArray(value: unknown): unknown[] {
 }
 
 /**
- * Avalia uma condição de conditional logic no servidor.
- * Usado para validar/submeter dados de conteúdo antes de salvar.
+ * Evaluates a conditional logic condition on the server.
+ * Used to validate/submit content data before saving.
  */
 export function evaluateCondition(fieldValue: unknown, operator: string, conditionValue: unknown): boolean {
   const numField = coerceNumber(fieldValue);
@@ -86,8 +86,8 @@ export function evaluateCondition(fieldValue: unknown, operator: string, conditi
 }
 
 /**
- * Valida que um conjunto de valores de campos satisfaz toda a conditionalLogic declarada.
- * Retorna true quando todas as regras são satisfeitas (AND entre regras).
+ * Validates that a set of field values satisfies every declared conditionalLogic.
+ * Returns true when all rules pass (AND between rules).
  */
 export function validateConditionalLogic(
   logic: ConditionalLogic[] | undefined | null,

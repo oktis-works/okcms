@@ -5,9 +5,9 @@ interface BlockRendererProps {
 }
 
 /**
- * Registro de renderização de blocos por tipo.
- * Cada tipo de bloco (hero, cta, gallery, text, image) tem seu próprio componente.
- * Para adicionar um novo tipo de bloco, crie o componente e adicione o case abaixo.
+ * Block rendering registry by type.
+ * Each block type (hero, cta, gallery, text, image) has its own component.
+ * To add a new block type, create the component and add a case below.
  */
 export function BlockRenderer({ block }: BlockRendererProps) {
   switch (block.type) {
@@ -32,7 +32,7 @@ export function BlockRenderer({ block }: BlockRendererProps) {
   }
 }
 
-// ---------------- Tipos de conteúdo por bloco ----------------
+// ---------------- Content types per block ----------------
 
 interface HeroContent {
   title?: string;

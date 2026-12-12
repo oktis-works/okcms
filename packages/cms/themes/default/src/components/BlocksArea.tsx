@@ -5,7 +5,7 @@ interface BlocksAreaProps {
 }
 
 /**
- * Renderiza todos os blocos de uma página usando o BlockRenderer adequado por tipo.
+ * Renders every page block through the BlockRenderer for its type.
  */
 export function BlocksArea({ blocks }: BlocksAreaProps) {
   if (blocks.length === 0) return null;

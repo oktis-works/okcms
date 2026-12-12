@@ -548,7 +548,7 @@ export const apiKeyLogs = pgTable('api_key_logs', {
   apiKeyIdx: index('idx_api_key_logs_key').on(table.apiKeyId),
 }));
 
-// Blocks (reutilizáveis em temas)
+// Blocks (reusable across themes)
 export const blocks = pgTable('blocks', {
   id: uuid('id').primaryKey().defaultRandom(),
   contentId: uuid('content_id').notNull().references(() => content.id, { onDelete: 'cascade' }),

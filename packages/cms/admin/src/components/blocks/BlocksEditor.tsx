@@ -45,7 +45,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
   }, [blocks]);
 
   useEffect(() => {
-    // Carregar tipos de blocos disponíveis (viria de uma API de field type extensions)
+    // Load available block types (would come from a field type extensions API)
     setBlockTypes([
       { type: 'hero', label: 'Hero Section', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'subtitle', label: 'Subtítulo', type: 'textarea' }, { name: 'ctaText', label: 'Texto do Botão', type: 'text' }, { name: 'ctaLink', label: 'Link', type: 'url' }] },
       { type: 'cta', label: 'Call to Action', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'text', label: 'Texto', type: 'textarea' }, { name: 'buttonText', label: 'Texto do Botão', type: 'text' }, { name: 'buttonLink', label: 'Link', type: 'url' }] },
@@ -224,7 +224,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                 </div>
               </div>
 
-              {/* Campos do bloco (simplificado) */}
+              {/* Block fields (simplified) */}
               <div className="space-y-2">
                 {block.content && Object.entries(block.content).map(([key, value]) => (
                   <div key={key} className="flex items-start gap-2">

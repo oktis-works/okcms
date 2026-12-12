@@ -28,7 +28,7 @@ const blockReorderSchema = z.object({
 
 export const blocksRoutes = new Hono()
 
-  // GET /api/v1/blocks?contentId=xxx - Listar blocos de um conteúdo
+  // GET /api/v1/blocks?contentId=xxx - List blocks for a piece of content
   .get('/', requirePermission('content:read'), zValidator('query', z.object({
     contentId: z.string().uuid(),
   })), async (c) => {
