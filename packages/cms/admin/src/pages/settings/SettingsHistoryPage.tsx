@@ -11,6 +11,7 @@ import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+import { tr } from '@/lib/translate';
 interface OptionHistoryEntry {
   id: string;
   optionId: string;
@@ -57,7 +58,7 @@ export function SettingsHistoryPage() {
       const historyResp = await api.get(`/api/v1/settings/history/${optionKey}`);
       setHistory(historyResp.data.data);
     } catch (err) {
-      setError('Falha ao carregar histórico de configurações');
+      setError(tr('Failed to load settings history'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -84,9 +85,9 @@ export function SettingsHistoryPage() {
         <Card>
           <CardContent className="p-8 text-center">
             <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
-            <CardTitle>{error || 'Configuração não encontrada'}</CardTitle>
+            <CardTitle>{error || 'Configuration not found'}</CardTitle>
             <Button onClick={() => navigate(-1)} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+              <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back')}
             </Button>
           </CardContent>
         </Card>
@@ -99,9 +100,9 @@ export function SettingsHistoryPage() {
       <div className="flex items-center justify-between">
         <div>
           <CardHeader>
-            <CardTitle>Histórico de Alterações</CardTitle>
+            <CardTitle>{tr('Change history')}</CardTitle>
             <CardDescription>
-              Configuração: <span className="font-mono text-sm">{option.optionKey}</span>
+              {tr('Configuration:')} <span className="font-mono text-sm">{option.optionKey}</span>
             </CardDescription>
           </CardHeader>
         </div>
@@ -110,7 +111,7 @@ export function SettingsHistoryPage() {
             onClick={() => navigate('/settings')}
             variant="outline"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar às Configurações
+            <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back to settings')}
           </Button>
         </div>
       </div>
@@ -127,17 +128,17 @@ export function SettingsHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Alterado em</TableHead>
-                  <TableHead>Usuário</TableHead>
+                  <TableHead>{tr('Alterado em')}</TableHead>
+                  <TableHead>User</TableHead>
                   <TableHead>Valor {t('common.previous')}</TableHead>
-                  <TableHead>Valor Novo</TableHead>
+                  <TableHead>{tr('Valor New')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      Nenhuma alteração registrada
+                      {tr('No changes recorded')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -170,7 +171,7 @@ export function SettingsHistoryPage() {
       {history.length > 0 && (
         <div className="flex justify-end">
           <Badge variant="outline">
-            {history.length} alteração{history.length !== 1 ? 's' : ''} registrada{history.length !== 1 ? 's' : ''}
+            {history.length} change{history.length !== 1 ? 's' : ''} recorded{history.length !== 1 ? 's' : ''}
           </Badge>
         </div>
       )}

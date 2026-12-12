@@ -35,8 +35,8 @@ export function Footer({ site }: FooterProps) {
             <h4 className="text-sm font-semibold mb-4">Produto</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><a href="/features" className="hover:text-foreground transition-colors">Funcionalidades</a></li>
-              <li><a href="/pricing" className="hover:text-foreground transition-colors">Preços</a></li>
-              <li><a href="/docs" className="hover:text-foreground transition-colors">Documentação</a></li>
+              <li><a href="/pricing" className="hover:text-foreground transition-colors">Pricing</a></li>
+              <li><a href="/docs" className="hover:text-foreground transition-colors">Documentation</a></li>
               <li><a href="/changelog" className="hover:text-foreground transition-colors">Changelog</a></li>
             </ul>
           </nav>
@@ -57,13 +57,13 @@ export function Footer({ site }: FooterProps) {
               <li><a href="/privacy" className="hover:text-foreground transition-colors">Privacidade</a></li>
               <li><a href="/terms" className="hover:text-foreground transition-colors">Termos</a></li>
               <li><a href="/cookies" className="hover:text-foreground transition-colors">Cookies</a></li>
-              <li><a href="/license" className="hover:text-foreground transition-colors">Licença</a></li>
+              <li><a href="/license" className="hover:text-foreground transition-colors">License</a></li>
             </ul>
           </nav>
         </div>
 
         <div className="mt-8 border-t pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; {currentYear} {site.title}. Todos os direitos reservados.</p>
+          <p>&copy; {currentYear} {site.title}. All os direitos reservados.</p>
           <p className="mt-1">Desenvolvido com ❤️ pela equipe OkCMS</p>
         </div>
       </div>

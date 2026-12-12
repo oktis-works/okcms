@@ -38,7 +38,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   const confirm = useCallback((next: ConfirmOptions | string) => {
     const normalized: ConfirmOptions = typeof next === 'string'
-      ? { title: 'Confirmar', message: next }
+      ? { title: 'Confirm', message: next }
       : next;
 
     setOptions(normalized);
@@ -82,13 +82,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </DialogHeader>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => finish(false)}>
-                {options.cancelLabel ?? 'Cancelar'}
+                {options.cancelLabel ?? 'Cancel'}
               </Button>
               <Button
                 variant={options.variant === 'destructive' || options.destructive ? 'destructive' : 'default'}
                 onClick={() => finish(true)}
               >
-                {options.confirmLabel ?? 'Confirmar'}
+                {options.confirmLabel ?? 'Confirm'}
               </Button>
             </DialogFooter>
           </DialogContent>

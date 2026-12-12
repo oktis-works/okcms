@@ -281,8 +281,8 @@ export const schedulingRoutes = new Hono()
         await createNotification({
           userId: contentItem.authorId,
           type: 'content.schedule_retry',
-          title: `Agendamento reenfileirado: ${contentItem.title}`,
-          body: 'A ação agendada falhou e foi reenfileirada para uma nova tentativa.',
+          title: 'notifications.scheduleRetry',
+          body: JSON.stringify({ title: contentItem.title }),
           entityType: 'content',
           entityId: existing.contentId,
         });

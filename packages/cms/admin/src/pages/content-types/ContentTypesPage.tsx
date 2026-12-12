@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface ContentType {
   id: string;
   name: string;
@@ -74,19 +75,19 @@ export function ContentTypesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content-types'] });
-      toast.success(editing ? 'Tipo atualizado' : 'Tipo criado');
+      toast.success(editing ? 'Type atualizado' : 'Type criado');
       closeForm();
     },
-    onError: () => toast.error('Erro ao salvar tipo de conteúdo'),
+    onError: () => toast.error(tr('Failed to save content type')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/content/types/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content-types'] });
-      toast.success('Tipo excluído');
+      toast.success(tr('Type deleted'));
     },
-    onError: () => toast.error('Não foi possível excluir (pode haver conteúdo vinculado)'),
+    onError: () => toast.error(tr('Could not delete (linked content may exist)')),
   });
 
   function closeForm() {
@@ -198,7 +199,7 @@ export function ContentTypesPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Editar Tipo' : 'Novo Tipo de Conteúdo'}</DialogTitle>
+            <DialogTitle>{editing ? 'Edit Type' : 'New Content type'}</DialogTitle>
           </DialogHeader>
 
           <form
@@ -210,7 +211,7 @@ export function ContentTypesPage() {
             >
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="ct-name">Nome</Label>
+                  <Label htmlFor="ct-name">Name</Label>
                   <Input
                     id="ct-name"
                     value={form.name}
@@ -228,7 +229,7 @@ export function ContentTypesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ct-singular">Rótulo singular</Label>
+                  <Label htmlFor="ct-singular">{tr('Singular label')}</Label>
                   <Input
                     id="ct-singular"
                     value={form.singularLabel}
@@ -236,7 +237,7 @@ export function ContentTypesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ct-plural">Rótulo plural</Label>
+                  <Label htmlFor="ct-plural">{tr('Plural label')}</Label>
                   <Input
                     id="ct-plural"
                     value={form.pluralLabel}
@@ -251,7 +252,7 @@ export function ContentTypesPage() {
                     checked={form.hasArchive}
                     onCheckedChange={(checked) => setForm({ ...form, hasArchive: checked })}
                   />
-                  Possui arquivo/listagem
+                  {tr('Possui file/listagem')}
                 </label>
                 <label className="flex items-center gap-2 text-sm">
                   <Switch
@@ -267,7 +268,7 @@ export function ContentTypesPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? 'Salvando…' : 'Salvar'}
+                  {saveMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </div>
             </form>

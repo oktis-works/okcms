@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 
+import { tr } from '@/lib/translate';
 export interface TranslationLocale {
   locale: string;
   localeName: string;
@@ -41,9 +42,9 @@ export function useTranslations(contentId?: string) {
       api.post(`/api/v1/i18n/content/${contentId}/translate`, { locale, copyContent, syncNonTranslatable }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success('Tradução criada');
+      toast.success(tr('Translation criada'));
     },
-    onError: () => toast.error('Erro ao criar tradução'),
+    onError: () => toast.error(tr('Failed to create tradução')),
   });
 
   const updateMutation = useMutation({
@@ -51,9 +52,9 @@ export function useTranslations(contentId?: string) {
       api.put(`/api/v1/i18n/content/${contentId}/translations/${locale}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success('Tradução atualizada');
+      toast.success(tr('Translation atualizada'));
     },
-    onError: () => toast.error('Erro ao atualizar tradução'),
+    onError: () => toast.error(tr('Failed to update tradução')),
   });
 
   const deleteMutation = useMutation({
@@ -61,9 +62,9 @@ export function useTranslations(contentId?: string) {
       api.delete(`/api/v1/i18n/content/${contentId}/translations/${locale}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success('Tradução removida');
+      toast.success(tr('Translation removida'));
     },
-    onError: () => toast.error('Erro ao remover tradução'),
+    onError: () => toast.error(tr('Failed to remove tradução')),
   });
 
   return {
@@ -81,13 +82,13 @@ export function useTranslations(contentId?: string) {
 }
 
 export const SUPPORTED_LOCALES = [
-  { code: 'pt-BR', name: 'Português (Brasil)', nativeName: 'Português (Brasil)', flag: '🇧🇷', direction: 'ltr' as const },
+  { code: 'pt-BR', name: 'Portuguese (Brazil)', nativeName: 'Portuguese (Brazil)', flag: '🇧🇷', direction: 'ltr' as const },
   { code: 'en', name: 'English (US)', nativeName: 'English', flag: '🇺🇸', direction: 'ltr' as const },
   { code: 'es-ES', name: 'Spanish (Spain)', nativeName: 'Español', flag: '🇪🇸', direction: 'ltr' as const },
   { code: 'fr-FR', name: 'French (France)', nativeName: 'Français', flag: '🇫🇷', direction: 'ltr' as const },
   { code: 'de-DE', name: 'German (Germany)', nativeName: 'Deutsch', flag: '🇩🇪', direction: 'ltr' as const },
   { code: 'it-IT', name: 'Italian (Italy)', nativeName: 'Italiano', flag: '🇮🇹', direction: 'ltr' as const },
-  { code: 'pt-PT', name: 'Portuguese (Portugal)', nativeName: 'Português (Portugal)', flag: '🇵🇹', direction: 'ltr' as const },
+  { code: 'pt-PT', name: 'Portuguese (Portugal)', nativeName: 'Portuguese (Portugal)', flag: '🇵🇹', direction: 'ltr' as const },
   { code: 'ru-RU', name: 'Russian (Russia)', nativeName: 'Русский', flag: '🇷🇺', direction: 'ltr' as const },
   { code: 'zh-CN', name: 'Chinese (Simplified)', nativeName: '中文 (简体)', flag: '🇨🇳', direction: 'ltr' as const },
   { code: 'ja-JP', name: 'Japanese (Japan)', nativeName: '日本語', flag: '🇯🇵', direction: 'ltr' as const },

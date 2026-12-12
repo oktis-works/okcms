@@ -14,6 +14,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useConfirm } from '@/hooks/useConfirm';
 import { cn, formatRelativeTime } from '@/lib/utils';
 
+import { tr } from '@/lib/translate';
 interface MediaItem {
   id: string;
   filename: string;
@@ -75,18 +76,18 @@ export function MediaLibraryPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['media'] });
-      toast.success('Upload concluído');
+      toast.success(tr('Upload completed'));
     },
-    onError: () => toast.error('Erro no upload'),
+    onError: () => toast.error(tr('Error no upload')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/media/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['media'] });
-      toast.success('Mídia excluída');
+      toast.success(tr('Media deleted'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,13 +118,13 @@ export function MediaLibraryPage() {
     >
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Biblioteca de Mídia</h1>
-          <p className="text-muted-foreground">Gerencie suas imagens, vídeos e documentos</p>
+          <h1 className="text-3xl font-bold">{tr('Biblioteca Media')}</h1>
+          <p className="text-muted-foreground">{tr('Manage your images, videos and documents')}</p>
         </div>
         <div className="flex items-center gap-2">
           <label className="btn btn-outline cursor-pointer">
             <Upload className="h-4 w-4 mr-2" />
-            Adicionar Arquivos
+            {tr('Add Files')}
             <input type="file" multiple onChange={handleFileSelect} className="hidden" accept="image/*,video/*,audio/*,application/pdf" />
           </label>
         </div>
@@ -140,13 +141,13 @@ export function MediaLibraryPage() {
       >
         <input type="file" multiple onChange={handleFileSelect} className="hidden" id="file-upload" accept="image/*,video/*,audio/*,application/pdf" />
         <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-        <p className="text-lg font-medium mb-2">Arraste arquivos aqui ou clique para selecionar</p>
-        <p className="text-sm text-muted-foreground">Suporta: imagens, vídeos, áudios, PDFs</p>
+        <p className="text-lg font-medium mb-2">{tr('Arraste files aqui ou clique para selecionar')}</p>
+        <p className="text-sm text-muted-foreground">{tr('Supports images, videos, audio and PDFs')}</p>
         <Button variant="outline" className="mt-4" onClick={() => document.getElementById('file-upload')?.click()}>
-          Selecionar arquivos
+          {tr('Select files')}
         </Button>
         {uploadMutation.isPending && (
-          <div className="mt-4 text-sm text-primary">Enviando {Array.isArray(uploadMutation.variables) ? uploadMutation.variables.length : 1} arquivo(s)...</div>
+          <div className="mt-4 text-sm text-primary">Enviando {Array.isArray(uploadMutation.variables) ? uploadMutation.variables.length : 1} file(s)...</div>
         )}
       </div>
 
@@ -157,7 +158,7 @@ export function MediaLibraryPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar arquivos..."
+                placeholder={tr('Search files...')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -170,9 +171,9 @@ export function MediaLibraryPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="image/">Imagens</SelectItem>
-                <SelectItem value="video/">Vídeos</SelectItem>
-                <SelectItem value="audio/">Áudios</SelectItem>
+                <SelectItem value="image/">Images</SelectItem>
+                <SelectItem value="video/">Videos</SelectItem>
+                <SelectItem value="audio/">{tr('Áudios')}</SelectItem>
                 <SelectItem value="application/pdf">PDFs</SelectItem>
               </SelectContent>
             </Select>
@@ -199,11 +200,11 @@ export function MediaLibraryPage() {
           ) : data?.data.length === 0 ? (
             <div className="py-16 text-center">
               <Image className="mx-auto h-16 w-16 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">Nenhuma mídia encontrada</h3>
-              <p className="text-muted-foreground mb-4">Faça upload do seu primeiro arquivo</p>
+              <h3 className="text-lg font-medium mb-2">{tr('No media found')}</h3>
+              <p className="text-muted-foreground mb-4">{tr('Upload your first file')}</p>
               <Button onClick={() => document.getElementById('file-upload')?.click()}>
                 <Upload className="h-4 w-4 mr-2" />
-                Fazer Upload
+                {tr('Fazer Upload')}
               </Button>
             </div>
           ) : (
@@ -219,7 +220,7 @@ export function MediaLibraryPage() {
                   <Table className="w-full">
                     <TableHeader>
                       <TableRow className="border-b border-border">
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Arquivo</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">File</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Tamanho</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.publishedAt')}</TableHead>
@@ -261,7 +262,7 @@ export function MediaLibraryPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Mostrando {(page - 1) * (viewMode === 'grid' ? 40 : 20) + 1} a {Math.min(page * (viewMode === 'grid' ? 40 : 20), data.pagination.total)} de {data.pagination.total}
+                    Showing {(page - 1) * (viewMode === 'grid' ? 40 : 20) + 1} a {Math.min(page * (viewMode === 'grid' ? 40 : 20), data.pagination.total)} de {data.pagination.total}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>

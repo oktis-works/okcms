@@ -17,12 +17,12 @@ export const emailTemplatesRoutes = new Hono()
   .get('/:name', requirePermission('settings:read'), async (c) => {
     const name = c.req.param('name');
     if (!isValidTemplateName(name)) {
-      return c.json({ error: 'Nome de template inválido' }, 400);
+      return c.json({ error: 'Invalid template name' }, 400);
     }
     const source = getTemplateSource(name);
 
     if (!source) {
-      return c.json({ error: 'Template não encontrado' }, 404);
+      return c.json({ error: 'Template not found' }, 404);
     }
 
     return c.json({ data: { name, source } });
@@ -37,7 +37,7 @@ export const emailTemplatesRoutes = new Hono()
     const requestId = c.get('requestId');
 
     if (!isValidTemplateName(name)) {
-      return c.json({ error: 'Nome de template inválido' }, 400);
+      return c.json({ error: 'Invalid template name' }, 400);
     }
 
     try {
@@ -45,8 +45,8 @@ export const emailTemplatesRoutes = new Hono()
       logger.info('email-templates.updated', 'Template atualizado', { templateName: name, requestId });
       return c.json({ success: true, name });
     } catch (error) {
-      logger.error('email-templates.update_failed', 'Falha ao salvar template', error as Error, { templateName: name, requestId });
-      return c.json({ error: 'Falha ao salvar template' }, 500);
+      logger.error('email-templates.update_failed', 'Failed to save template', error as Error, { templateName: name, requestId });
+      return c.json({ error: 'Failed to save template' }, 500);
     }
   })
 
@@ -56,18 +56,18 @@ export const emailTemplatesRoutes = new Hono()
     const requestId = c.get('requestId');
 
     if (!isValidTemplateName(name)) {
-      return c.json({ error: 'Nome de template inválido' }, 400);
+      return c.json({ error: 'Invalid template name' }, 400);
     }
 
     try {
       const deleted = deleteTemplate(name);
       if (!deleted) {
-        return c.json({ error: 'Template não encontrado' }, 404);
+        return c.json({ error: 'Template not found' }, 404);
       }
       logger.info('email-templates.deleted', 'Template deleted', { templateName: name, requestId });
       return c.json({ success: true, name });
     } catch (error) {
       logger.error('email-templates.delete_failed', 'Failed to delete template', error as Error, { templateName: name, requestId });
-      return c.json({ error: 'Falha ao excluir template' }, 500);
+      return c.json({ error: 'Failed to delete template' }, 500);
     }
   });

@@ -8,6 +8,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { tr } from '@/lib/translate';
 import {
   Sheet,
   SheetContent,
@@ -70,7 +71,7 @@ export function Layout() {
           'fixed inset-y-0 left-0 z-40 hidden bg-card border-r transition-all duration-200 lg:block',
           collapsed ? 'w-16' : 'w-64'
         )}
-        aria-label="Sidebar"
+        aria-label={tr('Sidebar')}
       >
         <SidebarContent
           collapsed={collapsed}
@@ -87,8 +88,8 @@ export function Layout() {
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="sr-only">
-            <SheetTitle>Menu de navegação</SheetTitle>
-            <SheetDescription>Navegação principal do admin</SheetDescription>
+            <SheetTitle>{tr('Navigation menu')}</SheetTitle>
+            <SheetDescription>{tr('Admin main navigation')}</SheetDescription>
           </SheetHeader>
           <SidebarContent
             collapsed={false}
@@ -129,7 +130,7 @@ function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, set
       <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
         {!collapsed && (
           <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-            OkCMS
+            {tr('OkCMS')}
           </NavLink>
         )}
         {onToggleCollapsed && (
@@ -145,7 +146,7 @@ function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, set
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={tr('Main navigation')}>
         {navigation.map((item) => (
           <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
         ))}

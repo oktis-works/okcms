@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface ContentItem {
   id: string;
   title: string;
@@ -57,16 +58,16 @@ export function RevisionsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['revisions', selected?.id] });
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success('Revisão restaurada');
+      toast.success(tr('Revision restaurada'));
     },
-    onError: () => toast.error('Erro ao restaurar revisão'),
+    onError: () => toast.error(tr('Failed to restore revision')),
   });
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Revisões</h1>
-        <p className="text-muted-foreground">Histórico de alterações por conteúdo, com restauração.</p>
+        <h1 className="text-2xl font-bold">Revisions</h1>
+        <p className="text-muted-foreground">{tr('Change history per content item, with restore.')}</p>
       </div>
 
       <Card>
@@ -99,7 +100,7 @@ export function RevisionsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        Ver revisões
+                        {tr('View revisions')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -114,19 +115,19 @@ export function RevisionsPage() {
         {selected && (
         <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Revisões de “{selected.title}”</DialogTitle>
-            <DialogDescription>As mais recentes aparecem primeiro.</DialogDescription>
+            <DialogTitle>Revisions de “{selected.title}”</DialogTitle>
+            <DialogDescription>{tr('As mais recentes aparecem primeiro.')}</DialogDescription>
           </DialogHeader>
 
           {!revisions || revisions.data.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma revisão registrada.</p>
+              <p className="text-sm text-muted-foreground">{tr('No revisions recorded.')}</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Quando</TableHead>
                     <TableHead>{t('common.author')}</TableHead>
-                    <TableHead>Resumo</TableHead>
+                    <TableHead>Excerpt</TableHead>
                     <TableHead>{t('common.status')}</TableHead>
                     <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
@@ -144,8 +145,8 @@ export function RevisionsPage() {
                           size="sm"
                           onClick={() =>
                             confirm({
-                              title: 'Restaurar revisão',
-                              description: 'O conteúdo atual será substituído por esta revisão.',
+                              title: 'Restore revision',
+                              description: 'O content atual será substituído por esta revision.',
                               onConfirm: () => restoreMutation.mutate(revision.id),
                             })
                           }

@@ -3,46 +3,47 @@ import { cn } from '@/lib/utils';
 import { ChevronDown, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Settings, Database, Palette, Package, Webhook, Key, History, CalendarClock, Users2 } from 'lucide-react';
 import { renderSidebarSlots } from '@/lib/component-registry.tsx';
 
+import { tr } from '@/lib/translate';
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Conteúdo', href: '/content', icon: FileText, children: [
-    { name: 'Todos', href: '/content' },
-    { name: 'Tipos de Conteúdo', href: '/content-types' },
-    { name: 'Traduções', href: '/translations' },
-    { name: 'Revisões', href: '/revisions' },
-    { name: 'Adicionar Novo', href: '/content/create' },
-    { name: 'Categorias', href: '/taxonomies?type=category' },
+  { name: 'Content', href: '/content', icon: FileText, children: [
+    { name: 'All', href: '/content' },
+    { name: 'Types Content', href: '/content-types' },
+    { name: 'Translations', href: '/translations' },
+    { name: 'Revisions', href: '/revisions' },
+    { name: 'Add New', href: '/content/create' },
+    { name: 'Categories', href: '/taxonomies?type=category' },
     { name: 'Tags', href: '/taxonomies?type=tag' },
   ]},
-  { name: 'Mídia', href: '/media', icon: ImageIcon },
-  { name: 'Comentários', href: '/comments', icon: MessageSquare },
-  { name: 'Usuários', href: '/users', icon: Users, children: [
-    { name: 'Todos', href: '/users' },
-    { name: 'Papéis', href: '/roles' },
+  { name: 'Media', href: '/media', icon: ImageIcon },
+  { name: 'Comments', href: '/comments', icon: MessageSquare },
+  { name: 'Users', href: '/users', icon: Users, children: [
+    { name: 'All', href: '/users' },
+    { name: 'Roles', href: '/roles' },
   ]},
-  { name: 'Taxonomias', href: '/taxonomies', icon: Tags },
+  { name: 'Taxonomies', href: '/taxonomies', icon: Tags },
   { name: 'Menus', href: '/menus', icon: List },
-  { name: 'Grupos de Campos', href: '/field-groups', icon: Database },
-  { name: 'Agendamentos', href: '/scheduling', icon: CalendarClock, children: [
+  { name: 'Groups Fields', href: '/field-groups', icon: Database },
+  { name: 'Schedules', href: '/scheduling', icon: CalendarClock, children: [
     { name: 'Lista', href: '/scheduling/list' },
-    { name: 'Novo Agendamento', href: '/content/create' },
+    { name: 'New Schedule', href: '/content/create' },
   ]},
-  { name: 'Configurações', href: '/settings', icon: Settings, children: [
+  { name: 'Settings', href: '/settings', icon: Settings, children: [
     { name: 'Geral', href: '/settings?tab=general' },
-    { name: 'Mídia', href: '/settings?tab=media' },
+    { name: 'Media', href: '/settings?tab=media' },
     { name: 'SEO', href: '/settings?tab=seo' },
-    { name: 'Histórico de Alterações', href: '/settings/history' },
+    { name: 'Change history', href: '/settings/history' },
     { name: 'Templates de E-mail', href: '/settings/email-templates' },
   ]},
-  { name: 'Temas', href: '/themes', icon: Palette, children: [
+  { name: 'Themes', href: '/themes', icon: Palette, children: [
     { name: 'Lista', href: '/themes' },
-    { name: 'Histórico de Configuração', href: '/themes/history' },
+    { name: 'Configuration history', href: '/themes/history' },
   ]},
   { name: 'Plugins', href: '/plugins', icon: Package },
   { name: 'Webhooks', href: '/webhooks', icon: Webhook },
   { name: 'API Keys', href: '/api-keys', icon: Key },
-  { name: 'Logs de Auditoria', href: '/audit-logs', icon: History },
-  { name: 'Colaboração', href: '/collaboration', icon: Users2 },
+  { name: 'Logs de Audit', href: '/audit-logs', icon: History },
+  { name: 'Collaboration', href: '/collaboration', icon: Users2 },
 ];
 
 type NavigationItem = (typeof navigation)[number];
@@ -53,7 +54,7 @@ export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   const pluginSidebarItems = renderSidebarSlots();
 
   return (
-    <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
+    <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={tr('Main navigation')}>
       {navigation.map((item) => (
         <NavItem key={item.name} item={item} location={location} collapsed={collapsed} />
       ))}

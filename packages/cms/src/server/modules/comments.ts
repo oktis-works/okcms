@@ -114,7 +114,7 @@ export const commentsRoutes = new Hono()
     const [created] = await db.insert(comments).values({
       contentId: data.contentId,
       authorId: user.id,
-      authorName: data.authorName ?? user.name ?? 'Anônimo',
+      authorName: data.authorName ?? user.name ?? 'Anonymous',
       authorEmail: data.authorEmail ?? user.email,
       content: data.content,
       status: 'PENDING',
@@ -135,8 +135,8 @@ export const commentsRoutes = new Hono()
           .map((moderator) => createNotification({
             userId: moderator.id,
             type: 'comment.pending',
-            title: `Novo comentário aguardando moderação: ${contentItem.title}`,
-            body: `${created.authorName}: ${created.content.slice(0, 140)}`,
+            title: 'notifications.commentPending',
+            body: JSON.stringify({ title: contentItem.title, author: created.authorName, excerpt: created.content.slice(0, 140) }),
             entityType: 'comment',
             entityId: created.id,
           }))
@@ -221,8 +221,8 @@ export const commentsRoutes = new Hono()
       await createNotification({
         userId: contentItem.authorId,
         type: 'comment.approved',
-        title: `Comentário aprovado: ${contentItem.title}`,
-        body: `Um comentário de ${existing.authorName} foi aprovado.`,
+        title: 'notifications.commentApproved',
+        body: JSON.stringify({ title: contentItem.title, author: existing.authorName }),
         entityType: 'comment',
         entityId: id,
       });

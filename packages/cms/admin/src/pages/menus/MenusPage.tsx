@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface Menu {
   id: string;
   name: string;
@@ -156,7 +157,7 @@ function MenuItemRow({
             className="h-8 w-8 p-0"
             onClick={() => onMove(-1, item.id)}
             disabled={position === 0}
-            aria-label="Mover para cima"
+            aria-label={tr('Mover para cima')}
           >
             <ArrowUp className="h-4 w-4" />
           </Button>
@@ -166,7 +167,7 @@ function MenuItemRow({
             className="h-8 w-8 p-0"
             onClick={() => onMove(1, item.id)}
             disabled={position === siblingsCount - 1}
-            aria-label="Mover para baixo"
+            aria-label={tr('Mover para baixo')}
           >
             <ArrowDown className="h-4 w-4" />
           </Button>
@@ -268,10 +269,10 @@ export function MenusPage() {
       api.post('/api/v1/menus', data),
     onSuccess: () => {
       invalidateMenus();
-      toast.success('Menu criado');
+      toast.success(tr('Menu criado'));
       closeMenuModal();
     },
-    onError: () => toast.error('Erro ao criar'),
+    onError: () => toast.error(tr('Failed to create')),
   });
 
   const updateMenuMutation = useMutation({
@@ -280,10 +281,10 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateMenus();
       invalidateItems();
-      toast.success('Menu atualizado');
+      toast.success(tr('Menu atualizado'));
       closeMenuModal();
     },
-    onError: () => toast.error('Erro ao atualizar'),
+    onError: () => toast.error(tr('Failed to update')),
   });
 
   const deleteMenuMutation = useMutation({
@@ -291,9 +292,9 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateMenus();
       setSelectedMenu(null);
-      toast.success('Menu excluído');
+      toast.success(tr('Menu deleted'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
   const createItemMutation = useMutation({
@@ -301,10 +302,10 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateItems();
       invalidateMenus();
-      toast.success('Item adicionado');
+      toast.success(tr('Item adicionado'));
       closeItemModal();
     },
-    onError: () => toast.error('Erro ao adicionar item'),
+    onError: () => toast.error(tr('Failed to add item')),
   });
 
   const updateItemMutation = useMutation({
@@ -312,10 +313,10 @@ export function MenusPage() {
       api.put(`/api/v1/menus/${selectedMenu}/items/${itemId}`, data),
     onSuccess: () => {
       invalidateItems();
-      toast.success('Item atualizado');
+      toast.success(tr('Item atualizado'));
       closeItemModal();
     },
-    onError: () => toast.error('Erro ao atualizar item'),
+    onError: () => toast.error(tr('Failed to update item')),
   });
 
   const deleteItemMutation = useMutation({
@@ -323,9 +324,9 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateItems();
       invalidateMenus();
-      toast.success('Item removido');
+      toast.success(tr('Item removido'));
     },
-    onError: () => toast.error('Erro ao remover item'),
+    onError: () => toast.error(tr('Failed to remove item')),
   });
 
   const reorderMutation = useMutation({
@@ -333,9 +334,9 @@ export function MenusPage() {
       api.post(`/api/v1/menus/${selectedMenu}/reorder`, { items: payload }),
     onSuccess: () => {
       invalidateItems();
-      toast.success('Ordem atualizada');
+      toast.success(tr('Ordem atualizada'));
     },
-    onError: () => toast.error('Erro ao reordenar'),
+    onError: () => toast.error(tr('Failed to reorder')),
   });
 
   function openCreateMenu() {
@@ -418,8 +419,8 @@ export function MenusPage() {
 
   const handleDeleteItem = (item: MenuItem) => {
     confirm({
-      title: 'Remover item',
-      description: `Remover "${item.label}" do menu? Os itens filhos também serão removidos.`,
+      title: 'Remove item',
+      description: `Remove "${item.label}" do menu? Child items will also be removed.`,
       variant: 'destructive',
       onConfirm: () => deleteItemMutation.mutate(item.id),
     });
@@ -446,11 +447,11 @@ export function MenusPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Menus</h1>
-          <p className="text-muted-foreground">Gerencie os menus de navegação</p>
+          <p className="text-muted-foreground">{tr('Manage navigation menus')}</p>
         </div>
         <Button onClick={openCreateMenu} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          Novo Menu
+          {tr('New Menu')}
         </Button>
       </div>
 
@@ -463,7 +464,7 @@ export function MenusPage() {
                 <MenuIcon className="h-5 w-5" />
                 Menus ({menusData?.pagination.total || 0})
               </span>
-              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label="Novo menu">
+              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label={tr('New menu')}>
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -471,7 +472,7 @@ export function MenusPage() {
           <CardContent className="p-0">
             <div className="p-4 border-b">
               <Input
-                placeholder="Buscar..."
+                placeholder={tr('Search...')}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -528,8 +529,8 @@ export function MenusPage() {
                               className="text-destructive"
                               onClick={() =>
                                 confirm({
-                                  title: 'Excluir menu',
-                                  description: `Tem certeza que deseja excluir "${menu.name}"?`,
+                                  title: 'Delete menu',
+                                  description: `Are you sure you want to delete "${menu.name}"?`,
                                   variant: 'destructive',
                                   onConfirm: () => deleteMenuMutation.mutate(menu.id),
                                 })
@@ -545,7 +546,7 @@ export function MenusPage() {
                   </div>
                 ))
               ) : (
-                <p className="p-4 text-sm text-muted-foreground">Nenhum menu criado</p>
+                <p className="p-4 text-sm text-muted-foreground">{tr('No menu criado')}</p>
               )}
             </div>
           </CardContent>
@@ -559,16 +560,16 @@ export function MenusPage() {
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2">
                     <MenuIcon className="h-5 w-5" />
-                    {selectedMenuData?.name ?? 'Itens do Menu'}
+                    {selectedMenuData?.name ?? 'Items do Menu'}
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={() => selectedMenuData && openEditMenu(selectedMenuData)}>
                       <Edit className="h-4 w-4 mr-2" />
-                      Editar menu
+                      {tr('Edit menu')}
                     </Button>
                     <Button onClick={() => openCreateItem()}>
                       <Plus className="h-4 w-4 mr-2" />
-                      Adicionar Item
+                      {tr('Add Item')}
                     </Button>
                   </div>
                 </div>
@@ -576,7 +577,7 @@ export function MenusPage() {
               <CardContent>
                 {items.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-6 text-center">
-                    Este menu ainda não tem itens
+                    {tr('This menu has no items yet')}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -597,7 +598,7 @@ export function MenusPage() {
             </>
           ) : (
             <CardContent className="p-10 text-center text-muted-foreground">
-              Selecione um menu para gerenciar seus itens
+              {tr('Select um menu para gerenciar seus itens')}
             </CardContent>
           )}
         </Card>
@@ -607,11 +608,11 @@ export function MenusPage() {
       <Dialog open={menuModalOpen} onOpenChange={(open) => { if (!open) closeMenuModal(); }}>
         <DialogContent className="max-w-lg p-0 gap-0">
           <DialogHeader className="p-6 border-b">
-            <DialogTitle>{editingMenu ? 'Editar Menu' : 'Novo Menu'}</DialogTitle>
+            <DialogTitle>{editingMenu ? 'Edit Menu' : 'New Menu'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleMenuSubmit} className="p-6 space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="menu-name">Nome</Label>
+                <Label htmlFor="menu-name">Name</Label>
                 <Input
                   id="menu-name"
                   value={menuForm.name}
@@ -629,12 +630,12 @@ export function MenusPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="menu-location">Localização</Label>
+                <Label htmlFor="menu-location">Location</Label>
                 <Input
                   id="menu-location"
                   value={menuForm.location}
                   onChange={(event) => setMenuForm({ ...menuForm, location: event.target.value })}
-                  placeholder="primary, footer..."
+                  placeholder={tr('primary, footer...')}
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -642,7 +643,7 @@ export function MenusPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createMenuMutation.isPending || updateMenuMutation.isPending}>
-                  {createMenuMutation.isPending || updateMenuMutation.isPending ? 'Salvando…' : 'Salvar'}
+                  {createMenuMutation.isPending || updateMenuMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </div>
           </form>
@@ -653,12 +654,12 @@ export function MenusPage() {
       <Dialog open={itemModalOpen} onOpenChange={(open) => { if (!open) closeItemModal(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingItem ? 'Editar Item' : 'Novo Item'}</DialogTitle>
-            <DialogDescription>Defina rótulo, destino e posição do item no menu.</DialogDescription>
+            <DialogTitle>{editingItem ? 'Edit Item' : 'New Item'}</DialogTitle>
+            <DialogDescription>{tr('Set the label, destination and position of the menu item.')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleItemSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="item-label">Rótulo</Label>
+                <Label htmlFor="item-label">Label</Label>
                 <Input
                   id="item-label"
                   value={itemForm.label}
@@ -667,7 +668,7 @@ export function MenusPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Tipo</Label>
+                <Label>Type</Label>
                 <Select
                   value={itemForm.itemType}
                   onValueChange={(value) =>
@@ -678,26 +679,26 @@ export function MenusPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="custom">Link personalizado</SelectItem>
-                    <SelectItem value="home">Página inicial</SelectItem>
-                    <SelectItem value="page">Página</SelectItem>
+                    <SelectItem value="custom">{tr('Link personalizado')}</SelectItem>
+                    <SelectItem value="home">{tr('Page inicial')}</SelectItem>
+                    <SelectItem value="page">Page</SelectItem>
                     <SelectItem value="post">Post</SelectItem>
-                    <SelectItem value="content">Conteúdo</SelectItem>
-                    <SelectItem value="archive">Arquivo</SelectItem>
-                    <SelectItem value="taxonomy">Taxonomia</SelectItem>
+                    <SelectItem value="content">Content</SelectItem>
+                    <SelectItem value="archive">File</SelectItem>
+                    <SelectItem value="taxonomy">Taxonomy</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {CONTENT_ITEM_TYPES.includes(itemForm.itemType) ? (
                 <div className="space-y-2">
-                  <Label>Conteúdo</Label>
+                  <Label>Content</Label>
                   <Select
                     value={itemForm.contentId}
                     onValueChange={(value) => setItemForm({ ...itemForm, contentId: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione um conteúdo" />
+                      <SelectValue placeholder={tr('Select content')} />
                     </SelectTrigger>
                     <SelectContent>
                       {contentOptions.map((option) => (
@@ -717,13 +718,13 @@ export function MenusPage() {
                     id="item-url"
                     value={itemForm.url}
                     onChange={(event) => setItemForm({ ...itemForm, url: event.target.value })}
-                    placeholder="/caminho"
+                    placeholder={tr('/caminho')}
                   />
                 </div>
               ) : null}
 
               <div className="space-y-2">
-                <Label>Item pai</Label>
+                <Label>{tr('Item pai')}</Label>
                 <Select
                   value={itemForm.parentId || 'root'}
                   onValueChange={(value) =>
@@ -734,7 +735,7 @@ export function MenusPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="root">Nenhum (nível superior)</SelectItem>
+                    <SelectItem value="root">None (top level)</SelectItem>
                     {parentOptions.map((option) => (
                       <SelectItem key={option.id} value={option.id}>
                         {option.label}
@@ -749,7 +750,7 @@ export function MenusPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createItemMutation.isPending || updateItemMutation.isPending}>
-                  {createItemMutation.isPending || updateItemMutation.isPending ? 'Salvando…' : 'Salvar'}
+                  {createItemMutation.isPending || updateItemMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </div>
           </form>

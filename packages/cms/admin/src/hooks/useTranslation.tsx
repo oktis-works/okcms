@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
+import { setTranslationCatalog } from '@/lib/translate';
 
 interface TranslationContextType {
   locale: string;
@@ -35,6 +36,7 @@ export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { chi
       if (response.ok) {
         const data = await response.json();
         setTranslations(data);
+        setTranslationCatalog(data);
       }
     } catch {
       // Ignore errors, fallback to default

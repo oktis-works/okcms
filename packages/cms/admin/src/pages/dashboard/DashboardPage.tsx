@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { renderDashboardWidgets } from '@/lib/component-registry.tsx';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface DashboardStats {
   users: number;
   posts: number;
@@ -25,17 +26,17 @@ export function DashboardPage() {
   });
 
   const statsCards = [
-    { name: 'Usuários', value: stats?.users || 0, icon: Users, color: 'bg-blue-500', change: '+12%', changeType: 'up' },
+    { name: 'Users', value: stats?.users || 0, icon: Users, color: 'bg-blue-500', change: '+12%', changeType: 'up' },
     { name: 'Posts', value: stats?.posts || 0, icon: FileText, color: 'bg-green-500', change: '+5%', changeType: 'up' },
-    { name: 'Mídia', value: stats?.media || 0, icon: ImageIcon, color: 'bg-purple-500', change: '+23%', changeType: 'up' },
-    { name: 'Comentários', value: stats?.comments || 0, icon: MessageSquare, color: 'bg-orange-500', change: '-3%', changeType: 'down' },
+    { name: 'Media', value: stats?.media || 0, icon: ImageIcon, color: 'bg-purple-500', change: '+23%', changeType: 'up' },
+    { name: 'Comments', value: stats?.comments || 0, icon: MessageSquare, color: 'bg-orange-500', change: '-3%', changeType: 'down' },
   ];
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">Visão geral do seu site</p>
+        <p className="text-muted-foreground">{tr('Overview of your site')}</p>
       </div>
 
       {/* Stats Cards */}
@@ -51,7 +52,7 @@ export function DashboardPage() {
             <CardContent>
               <div className="text-2xl font-bold">{stat.value.toLocaleString()}</div>
               <p className={cn('text-xs mt-1', stat.changeType === 'up' ? 'text-green-600' : 'text-red-600')}>
-                {stat.change} vs mês anterior
+                {stat.change} vs previous month
               </p>
             </CardContent>
           </Card>
@@ -71,19 +72,19 @@ export function DashboardPage() {
           <CardContent className="space-y-3">
             <a href="/content/create" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <FileText className="h-5 w-5 text-muted-foreground" />
-              <span>Novo Post</span>
+              <span>{tr('New Post')}</span>
             </a>
             <a href="/content/create?type=page" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <FileText className="h-5 w-5 text-muted-foreground" />
-              <span>Nova Página</span>
+              <span>{tr('New Page')}</span>
             </a>
             <a href="/media" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <ImageIcon className="h-5 w-5 text-muted-foreground" />
-              <span>Upload de Mídia</span>
+              <span>{tr('Upload Media')}</span>
             </a>
             <Link to="/users" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <Users className="h-5 w-5 text-muted-foreground" />
-              <span>Novo Usuário</span>
+              <span>{tr('New User')}</span>
             </Link>
           </CardContent>
         </Card>
@@ -93,13 +94,13 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <span className="p-1 rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">📋</span>
-              Atividade Recente
+              {tr('Atividade Recente')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <ActivityItem action="Post publicado" item='&quot;Como criar um blog com OkCMS&quot;' user="Admin" time="5 min atr&aacute;s" />
-              <ActivityItem action="Novo usu&aacute;rio cadastrado" item="Jo&atilde;o Silva" user="Sistema" time="1 hora atr&aacute;s" />
+              <ActivityItem action="Post publicado" item='&quot;Como create um blog com OkCMS&quot;' user="Admin" time="5 min atr&aacute;s" />
+              <ActivityItem action="New usu&aacute;rio cadastrado" item="Jo&atilde;o Silva" user="Sistema" time="1 hora atr&aacute;s" />
               <ActivityItem action="Coment&aacute;rio aprovado" item='&quot;Excelente artigo!&quot;' user="Editor" time="2 horas atr&aacute;s" />
               <ActivityItem action="M&iacute;dia enviada" item="hero-image.jpg" user="Admin" time="3 horas atr&aacute;s" />
               <ActivityItem action="Plugin ativado" item="SEO Optimizer" user="Admin" time="1 dia atr&aacute;s" />

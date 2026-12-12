@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { cn, formatRelativeTime } from '@/lib/utils';
+import { tr } from '@/lib/translate';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { useTheme } from '@/components/providers/ThemeProvider';
@@ -163,7 +164,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                   notifications.map((notification) => (
                     <NotificationItem
                       key={notification.id}
-                      title={notification.title}
+                      title={tr(notification.title, notificationParams(notification.body))}
                       time={formatRelativeTime(notification.createdAt)}
                       unread={!notification.readAt}
                     />
@@ -178,6 +179,16 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
       </div>
     </header>
   );
+}
+
+function notificationParams(body: string | null): Record<string, string> {
+  if (!body) return {};
+  try {
+    const parsed = JSON.parse(body);
+    return typeof parsed === 'object' && parsed !== null ? parsed : {};
+  } catch {
+    return { error: body };
+  }
 }
 
 function NotificationItem({ title, time, unread }: { title: string; time: string; unread?: boolean }) {

@@ -30,12 +30,12 @@ export const ssrRoutes = new Hono()
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Token de Preview Inválido</title>
+          <title>Invalid preview token</title>
         </head>
         <body style="font-family: system-ui, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center;">
-          <h1>Token de Preview Inválido</h1>
-          <p>O token de preview é inválido ou expirou.</p>
-          <p><a href="/">Voltar ao início</a></p>
+          <h1>Invalid preview token</h1>
+          <p>The preview token is invalid or expired.</p>
+          <p><a href="/">Back to home</a></p>
         </body>
         </html>
       `, 404);
@@ -166,14 +166,14 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Erro - OkCMS</title>
+        <title>Error - OkCMS</title>
         <style>
           body { font-family: system-ui, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
           .error { color: #dc2626; }
         </style>
       </head>
       <body>
-        <h1 class="error">Erro ao renderizar a página</h1>
+        <h1 class="error">Error rendering the page</h1>
         <p>Ocorreu um erro interno. Tente novamente mais tarde.</p>
         <p><small>Request ID: ${requestId}</small></p>
       </body>

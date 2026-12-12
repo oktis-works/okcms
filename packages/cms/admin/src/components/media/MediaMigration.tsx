@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 
+import { tr } from '@/lib/translate';
 interface DriverInfo {
   driver: string;
   success: boolean;
@@ -76,7 +77,7 @@ export function MediaMigration() {
       setDefaultDriver(response.data.default);
       setFallbackOrder(response.data.fallback);
     } catch {
-      toast.error('Erro ao carregar drivers de armazenamento');
+      toast.error(tr('Failed to load drivers de armazenamento'));
     }
   }, [toast]);
 
@@ -102,12 +103,12 @@ export function MediaMigration() {
         if (job.state === 'completed') {
           setMigrationState({ status: 'completed', migrated, failed, total });
           setJobId(null);
-          toast.success('Migração concluída');
+          toast.success(tr('Migration completed'));
         } else if (job.state === 'cancelled') {
           setMigrationState({ status: 'cancelled', migrated, failed, total });
           setJobId(null);
         } else if (job.state === 'failed') {
-          setMigrationState({ status: 'failed', migrated, failed, total, error: 'O job de migração falhou' });
+          setMigrationState({ status: 'failed', migrated, failed, total, error: 'The migration job failed' });
           setJobId(null);
         } else {
           setMigrationState({
@@ -122,7 +123,7 @@ export function MediaMigration() {
         setMigrationState((prev) => ({
           ...prev,
           status: 'failed',
-          error: 'Não foi possível consultar o status da migração',
+          error: 'Could not check migration status',
         }));
         setJobId(null);
       }
@@ -139,11 +140,11 @@ export function MediaMigration() {
 
   const handleMigrate = async () => {
     if (!formData.from || !formData.to) {
-      toast.error('Selecione os drivers de origem e destino');
+      toast.error(tr('Select os drivers de origem e destino'));
       return;
     }
     if (formData.from === formData.to) {
-      toast.error('Origem e destino devem ser diferentes');
+      toast.error(tr('Origem e destino devem ser diferentes'));
       return;
     }
 
@@ -160,23 +161,23 @@ export function MediaMigration() {
           migrated: 0,
           failed: 0,
           total: 0,
-          error: 'O scheduler de jobs não está ativo neste servidor',
+          error: 'The job scheduler is not active on this server',
         });
-        toast.error('Scheduler de jobs não está ativo');
+        toast.error(tr('Job scheduler is not active'));
         return;
       }
 
       setJobId(startedJobId);
-      toast.success(response.data.message || 'Migração enfileirada');
+      toast.success(response.data.message || 'Migration queued');
     } catch {
       setMigrationState({
         status: 'failed',
         migrated: 0,
         failed: 0,
         total: 0,
-        error: 'Falha ao iniciar a migração',
+        error: 'Failed to start migration',
       });
-      toast.error('Erro ao iniciar migração');
+      toast.error(tr('Error starting migration'));
     } finally {
       setIsStarting(false);
     }
@@ -189,9 +190,9 @@ export function MediaMigration() {
       await api.delete(`/api/v1/media/migrate/${jobId}`);
       setMigrationState((prev) => ({ ...prev, status: 'cancelled' }));
       setJobId(null);
-      toast.info('Migração cancelada');
+      toast.info(tr('Migration cancelled'));
     } catch {
-      toast.error('Erro ao cancelar migração');
+      toast.error(tr('Failed to cancel migration'));
     }
   };
 
@@ -221,13 +222,13 @@ export function MediaMigration() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ArrowRight className="h-5 w-5" />
-          Migração de Arquivos
+          {tr('File migration')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Driver Status */}
         <div>
-          <h4 className="font-medium mb-3">Drivers configurados</h4>
+          <h4 className="font-medium mb-3">{tr('Drivers configurados')}</h4>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {drivers.map((driver) => (
               <div
@@ -244,14 +245,14 @@ export function MediaMigration() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium capitalize">{driver.driver}</p>
                   <p className="text-sm text-muted-foreground">
-                    {driver.driver === defaultDriver ? 'Driver padrão' : 'Disponível'}
+                    {driver.driver === defaultDriver ? 'Default driver' : 'Available'}
                     {!driver.success && driver.error && (
                       <span className="text-red-600"> · {driver.error}</span>
                     )}
                   </p>
                 </div>
                 {driver.driver === defaultDriver && (
-                  <Badge className="bg-primary text-primary-foreground">Padrão</Badge>
+                  <Badge className="bg-primary text-primary-foreground">Default</Badge>
                 )}
               </div>
             ))}
@@ -267,22 +268,22 @@ export function MediaMigration() {
 
         {/* Migration Form */}
         <div>
-          <h4 className="font-medium mb-3">Nova migração</h4>
+          <h4 className="font-medium mb-3">{tr('New migration')}</h4>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="fromDriver">Driver de origem</Label>
+              <Label htmlFor="fromDriver">{tr('Driver de origem')}</Label>
               <Select
                 value={formData.from}
                 onValueChange={(value) => setFormData((prev) => ({ ...prev, from: value }))}
                 disabled={isRunning}
               >
                 <SelectTrigger id="fromDriver">
-                  <SelectValue placeholder="Selecionar driver de origem" />
+                  <SelectValue placeholder={tr('Select driver de origem')} />
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.map((driver) => (
                     <SelectItem key={driver.driver} value={driver.driver}>
-                      {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(padrão)'}
+                      {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(default)'}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -290,19 +291,19 @@ export function MediaMigration() {
             </div>
 
             <div>
-              <Label htmlFor="toDriver">Driver de destino</Label>
+              <Label htmlFor="toDriver">{tr('Driver de destino')}</Label>
               <Select
                 value={formData.to}
                 onValueChange={(value) => setFormData((prev) => ({ ...prev, to: value }))}
                 disabled={isRunning}
               >
                 <SelectTrigger id="toDriver">
-                  <SelectValue placeholder="Selecionar driver de destino" />
+                  <SelectValue placeholder={tr('Select driver de destino')} />
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.filter((driver) => driver.driver !== formData.from).map((driver) => (
                     <SelectItem key={driver.driver} value={driver.driver}>
-                      {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(padrão)'}
+                      {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(default)'}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -310,7 +311,7 @@ export function MediaMigration() {
             </div>
 
             <div>
-              <Label htmlFor="batchSize">Tamanho do lote</Label>
+              <Label htmlFor="batchSize">{tr('Tamanho do lote')}</Label>
               <Input
                 id="batchSize"
                 type="number"
@@ -334,7 +335,7 @@ export function MediaMigration() {
                 disabled={isRunning}
               />
               <Label htmlFor="dryRun" className="text-sm">
-                Simulação (dry-run) - não move arquivos, apenas conta
+                Simulation (dry-run) - does not move files, only counts
               </Label>
             </div>
           </div>
@@ -353,13 +354,13 @@ export function MediaMigration() {
               ) : (
                 <>
                   <ArrowRight className="h-4 w-4 mr-2" />
-                  {formData.dryRun ? 'Simular migração' : 'Iniciar migração'}
+                  {formData.dryRun ? 'Simulate migration' : 'Start migration'}
                 </>
               )}
             </Button>
             {isRunning && (
               <Button variant="outline" onClick={handleCancelMigration}>
-                Cancelar
+                {tr('Cancel')}
               </Button>
             )}
           </div>
@@ -379,7 +380,7 @@ export function MediaMigration() {
               </div>
               <span className="text-sm text-muted-foreground">
                 {migrationState.total > 0
-                  ? `${processed}/${migrationState.total} arquivos`
+                  ? `${processed}/${migrationState.total} files`
                   : 'Calculando total...'}
                 {migrationState.failed > 0 && (
                   <span className="ml-2 text-red-600">({migrationState.failed} falharam)</span>
@@ -388,20 +389,20 @@ export function MediaMigration() {
             </div>
             <Progress value={progress} className="h-3" />
             {migrationState.error && (
-              <p className="text-sm text-red-600">Erro: {migrationState.error}</p>
+              <p className="text-sm text-red-600">Error: {migrationState.error}</p>
             )}
           </div>
         )}
 
         {/* Help text */}
         <div className="p-4 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-          <p className="font-medium mb-2">Como funciona:</p>
+          <p className="font-medium mb-2">{tr('Como funciona:')}</p>
           <ul className="list-disc list-inside space-y-1">
-            <li>Selecione o driver de origem (onde os arquivos estão agora) e o de destino</li>
-            <li>O processo move arquivo por arquivo, mantendo a estrutura de pastas</li>
-            <li>Use <strong>dry-run</strong> para testar sem mover arquivos reais</li>
-            <li>O progresso é consultado a partir do job em execução no servidor</li>
-            <li>Após a migração, o driver de destino passa a ser usado para novos uploads</li>
+            <li>Select the source driver (where files are now) and the destination</li>
+            <li>{tr('O processo move file por file, mantendo a estrutura de pastas')}</li>
+            <li>{tr('Use')} <strong>{tr('dry-run')}</strong> {tr('para test sem mover files reais')}</li>
+            <li>{tr('Progress is read from the job running on the server')}</li>
+            <li>{tr('After migration, the destination driver is used for new uploads')}</li>
           </ul>
         </div>
       </CardContent>

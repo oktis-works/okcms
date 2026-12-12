@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useQuery } from '@tanstack/react-query';
 
+import { tr } from '@/lib/translate';
 interface Block {
   id: string;
   name: string;
@@ -131,9 +132,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
       setLocalBlocks(saved);
       setDeletedIds([]);
       onBlocksChange(saved);
-      toast.success('Blocos salvos com sucesso');
+      toast.success(tr('Blocks saved successfully'));
     } catch (error) {
-      toast.error('Erro ao salvar blocos');
+      toast.error(tr('Failed to save blocks'));
       console.error(error);
     }
   };
@@ -144,7 +145,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="h-4 w-4" />
-            Blocos de Conteúdo
+            {tr('Content blocks')}
           </CardTitle>
         </CardHeader>
         {isAdding ? (
@@ -154,7 +155,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               onValueChange={(v) => addBlock(v)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Adicionar bloco..." />
+                <SelectValue placeholder={tr('Add block...')} />
               </SelectTrigger>
               <SelectContent>
                 {blockTypes.map(bt => (
@@ -165,7 +166,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm" onClick={() => setIsAdding(false)}>
-              Cancelar
+              {tr('Cancel')}
             </Button>
           </div>
         ) : (
@@ -174,10 +175,10 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
             size="sm"
             onClick={() => setIsAdding(true)}
             disabled={isLoadingBlockTypes || blockTypes.length === 0}
-            title={blockTypes.length === 0 ? 'Nenhum tipo de bloco registrado' : undefined}
+            title={blockTypes.length === 0 ? 'No tipo de bloco registrado' : undefined}
           >
             <Plus className="h-4 w-4 mr-1" />
-            Adicionar Bloco
+            {tr('Add block')}
           </Button>
         )}
       </div>
@@ -267,9 +268,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                 ))}
                 {editingId === block.id && (
                   <div className="flex items-start gap-2 pt-2">
-                    <span className="text-xs text-muted-foreground w-24">Novo campo:</span>
+                    <span className="text-xs text-muted-foreground w-24">{tr('New field:')}</span>
                     <Input
-                      placeholder="nome do campo"
+                      placeholder={tr('nome do campo')}
                       className="text-xs flex-1"
                       value={newFieldKey}
                       onChange={(e) => setNewFieldKey(e.target.value)}
@@ -286,7 +287,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                         setNewFieldKey('');
                       }}
                     >
-                      Adicionar
+                      {tr('Add')}
                     </Button>
                   </div>
                 )}
@@ -298,7 +299,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
 
       <div className="flex justify-end pt-4">
         <Button onClick={saveBlocks} disabled={localBlocks.length === 0}>
-          Salvar Blocos
+          {tr('Save blocks')}
         </Button>
       </div>
     </div>

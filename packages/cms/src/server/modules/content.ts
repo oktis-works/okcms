@@ -2,12 +2,13 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, users } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, users, webhooks } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
 import { emitHook } from '../plugins/hooks';
+import { queueJob } from '../jobs';
 import { createNotification } from '../utils/notifications';
 
 /** Mirror the `meta` object into `content_meta` rows (one row per key). */
@@ -29,6 +30,25 @@ async function syncContentMeta(
       metaValue: metaValue as any,
     }))
   );
+}
+
+/**
+ * Enfileira disparo de webhook para todos os webhooks ativos inscritos no evento.
+ *
+ * Conecta os eventos de conteúdo (FUNCIONALIDADES.md §13 / diagramas/webhooks.mmd)
+ * ao job `webhook.send` (jobs/index.ts:290), que já entrega com retry, auth e logs.
+ */
+async function fireContentWebhooks(event: string, content: unknown) {
+  const activeWebhooks = await db.select().from(webhooks).where(eq(webhooks.active, true));
+  for (const wh of activeWebhooks) {
+    const events = (wh.events as string[]) ?? [];
+    if (!events.includes(event)) continue;
+    await queueJob('webhook.send', {
+      webhookId: wh.id,
+      event,
+      webhookPayload: { content },
+    });
+  }
 }
 
 const contentQuerySchema = z.object({
@@ -243,6 +263,7 @@ export const contentRoutes = new Hono()
     await syncContentMeta(newContent.id, newContent.contentTypeId, data.meta);
     await syncContentTerms(newContent.id, termIds);
     await emitHook('content.afterCreate', { content: newContent, userId: user.id });
+    await fireContentWebhooks('content.created', newContent);
 
     logger.info('content.created', 'Content created', { contentId: newContent.id, requestId });
 
@@ -313,8 +334,10 @@ export const contentRoutes = new Hono()
     await syncContentTerms(id, termIds);
 
     await emitHook('content.afterUpdate', { content: updated, userId: user.id });
+    await fireContentWebhooks('content.updated', updated);
     if (data.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
       await emitHook('content.afterPublish', { content: updated, userId: user.id });
+      await fireContentWebhooks('content.published', updated);
     }
 
     logger.info('content.updated', 'Content updated', { contentId: id, requestId });
@@ -399,6 +422,7 @@ export const contentRoutes = new Hono()
       translation,
       userId: user.id,
     });
+    await fireContentWebhooks('content.translated', translation);
 
     return c.json({ data: translation }, 201);
   })
@@ -448,13 +472,14 @@ export const contentRoutes = new Hono()
     });
 
     await emitHook('content.afterPublish', { content: updated, userId: user.id });
+    await fireContentWebhooks('content.published', updated);
 
     if (updated.authorId && updated.authorId !== user.id) {
       await createNotification({
         userId: updated.authorId,
         type: 'content.published',
-        title: `Conteúdo publicado: ${updated.title}`,
-        body: 'Um conteúdo de sua autoria foi publicado.',
+        title: 'notifications.contentPublished',
+        body: JSON.stringify({ title: updated.title }),
         entityType: 'content',
         entityId: updated.id,
       });
@@ -510,6 +535,7 @@ export const contentRoutes = new Hono()
     });
 
     await emitHook('content.afterUnpublish', { content: updated, userId: user.id });
+    await fireContentWebhooks('content.unpublished', updated);
 
     logger.info('content.unpublished', 'Content unpublished', { contentId: id, requestId });
 
@@ -535,6 +561,7 @@ export const contentRoutes = new Hono()
       // Permanent delete
       await db.delete(content).where(eq(content.id, id));
       await emitHook('content.afterDelete', { content: existing });
+      await fireContentWebhooks('content.deleted', existing);
       logger.info('content.deleted_permanent', 'Content permanently deleted', { contentId: id, requestId });
       return c.json({ success: true });
     }
@@ -544,6 +571,7 @@ export const contentRoutes = new Hono()
       .set({ status: 'TRASHED', updatedAt: new Date() })
       .where(eq(content.id, id));
 
+    await fireContentWebhooks('content.trashed', existing);
     logger.info('content.trashed', 'Content moved to trash', { contentId: id, requestId });
 
     return c.json({ success: true });

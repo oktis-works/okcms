@@ -377,7 +377,7 @@ export const mediaRoutes = new Hono()
     return c.json({
       success: true,
       jobId,
-      message: 'Migração enfileirada. Acompanhe o progresso abaixo.',
+      message: 'Migration queued. Track the progress below.',
     });
   })
 

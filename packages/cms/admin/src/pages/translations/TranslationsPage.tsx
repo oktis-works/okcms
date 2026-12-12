@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface ContentItem {
   id: string;
   title: string;
@@ -62,18 +63,18 @@ export function TranslationsPage() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', selected?.id] });
-      toast.success('Tradução criada como rascunho');
+      toast.success(tr('Translation criada como rascunho'));
       setLocale('');
       setTitle('');
     },
-    onError: () => toast.error('Erro ao criar tradução (verifique se o idioma já existe)'),
+    onError: () => toast.error(tr('Failed to create translation (check whether the locale already exists)')),
   });
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Traduções</h1>
-        <p className="text-muted-foreground">Gerencie as versões do mesmo conteúdo em outros idiomas.</p>
+        <h1 className="text-2xl font-bold">Translations</h1>
+        <p className="text-muted-foreground">{tr('Manage versions of the same content in other languages.')}</p>
       </div>
 
       <Card>
@@ -106,7 +107,7 @@ export function TranslationsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        Traduções
+                        {tr('Translations')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -121,7 +122,7 @@ export function TranslationsPage() {
         {selected && (
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Traduções de “{selected.title}”</DialogTitle>
+            <DialogTitle>Translations de “{selected.title}”</DialogTitle>
             <DialogDescription>Idioma original: {selected.locale}</DialogDescription>
           </DialogHeader>
 
@@ -157,7 +158,7 @@ export function TranslationsPage() {
                   id="tr-locale"
                   value={locale}
                   onChange={(e) => setLocale(e.target.value)}
-                  placeholder="en"
+                  placeholder={tr('en')}
                   required
                 />
               </div>
@@ -167,12 +168,12 @@ export function TranslationsPage() {
                   id="tr-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Deixe vazio para copiar o original"
+                  placeholder={tr('Deixe vazio para copiar o original')}
                 />
               </div>
               <Button type="submit" disabled={createMutation.isPending || !locale}>
                 <Plus className="h-4 w-4 mr-2" />
-                Nova tradução
+                {tr('New translation')}
               </Button>
             </form>
         </DialogContent>

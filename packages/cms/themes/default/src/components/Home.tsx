@@ -41,15 +41,15 @@ export function Home({ page, blocks, locale, isRTL }: HomeProps) {
   const hero = page?.body?.hero as HomeProps['page']['body']['hero'] || {
     title: 'OkCMS — Headless CMS Moderno',
     subtitle: 'API-first, React Admin SPA, SSR Themes, Plugins, i18n com 14 locales e RTL. Feito para desenvolvedores.',
-    ctaText: 'Começar agora',
+    ctaText: 'Get started',
     ctaLink: '/docs',
   };
 
   const features = page?.body?.features as HomeProps['page']['body']['features'] || [
-    { icon: 'Sparkles', title: 'Admin SPA React', description: 'Interface moderna com Shadcn UI, Tailwind, TipTap editor e Field Types flexíveis.' },
-    { icon: 'Zap', title: 'SSR Dual-Mode', description: 'Mesmo código no dev (Vite HMR) e produção (build estático + import dinâmico).' },
-    { icon: 'Globe', title: 'i18n Nativo', description: '14 locales incluindo 3 RTL (árabe, hebraico, persa). CSS Logical Properties + Intl API.' },
-    { icon: 'Shield', title: 'Sistema de Plugins', description: 'Arquitetura declarativa com admin bundles isolados, slots e Field Types customizados.' },
+    { icon: 'Sparkles', title: 'Admin SPA React', description: 'Modern interface with Shadcn UI, Tailwind, TipTap editor and flexible Field Types.' },
+    { icon: 'Zap', title: 'SSR Dual-Mode', description: 'Same code in dev (Vite HMR) and production (static build + dynamic import).' },
+    { icon: 'Globe', title: 'Native i18n', description: '14 locales including 3 RTL (Arabic, Hebrew, Persian). CSS Logical Properties + Intl API.' },
+    { icon: 'Shield', title: 'Sistema Plugins', description: 'Arquitetura declarativa com admin bundles isolados, slots e Field Types customizados.' },
   ];
 
   const posts = page?.body?.posts as HomeProps['page']['body']['posts'] || [];
@@ -112,9 +112,9 @@ export function Home({ page, blocks, locale, isRTL }: HomeProps) {
       <section className="py-20 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Tudo que você precisa</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Everything you need</h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              Funcionalidades poderosas para criar sites incríveis, sem complexidade desnecessária.
+              Powerful features to create amazing sites without unnecessary complexity.
             </p>
           </div>
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -141,7 +141,7 @@ export function Home({ page, blocks, locale, isRTL }: HomeProps) {
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h2 className="text-3xl font-bold">Posts Recentes</h2>
-                <p className="text-muted-foreground">Últimas publicações do blog</p>
+                <p className="text-muted-foreground">Latest blog posts</p>
               </div>
               <a href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
                 Ver todos

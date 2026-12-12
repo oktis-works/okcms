@@ -1,5 +1,5 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks } from './db/schema';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
 
@@ -463,6 +463,72 @@ interface FieldTypeGroup {
   fields: FieldTypeGroupField[];
 }
 
+/**
+ * Resolves the value a location rule compares against, in the public SSR context.
+ *
+ * Unlike the admin resolver (field-groups.ts:resolveRuleValue), there is no
+ * authenticated user here, so `user_role` and `template` cannot match and return
+ * `null`. Every other rule type is resolved against the current `page`.
+ */
+async function resolveRuleValueSSR(
+  rule: { param: string; operator: string; value: string },
+  page: ContentPage,
+): Promise<string | null> {
+  switch (rule.param) {
+    case 'content_type':
+      return page.contentTypeSlug;
+    case 'content_slug':
+      return page.slug;
+    case 'post_status':
+      return page.status.toLowerCase();
+    case 'taxonomy': {
+      const [match] = await db
+        .select({ slug: taxonomies.slug })
+        .from(contentTerms)
+        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+        .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
+        .where(
+          and(
+            eq(contentTerms.contentId, page.id),
+            eq(taxonomies.slug, rule.value),
+          ),
+        )
+        .limit(1);
+      return match?.slug ?? null;
+    }
+    case 'term': {
+      const [match] = await db
+        .select({ slug: taxonomyTerms.slug })
+        .from(contentTerms)
+        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+        .where(
+          and(
+            eq(contentTerms.contentId, page.id),
+            eq(taxonomyTerms.slug, rule.value),
+          ),
+        )
+        .limit(1);
+      return match?.slug ?? null;
+    }
+    case 'user_role':
+      // No authenticated user in the public SSR context.
+      return null;
+    case 'template':
+      // Templates belong to the active theme, not to the content record.
+      return null;
+    case 'block': {
+      const [match] = await db
+        .select({ name: blocks.name })
+        .from(blocks)
+        .where(and(eq(blocks.contentId, page.id), eq(blocks.name, rule.value)))
+        .limit(1);
+      return match?.name ?? null;
+    }
+    default:
+      return null;
+  }
+}
+
 async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<FieldTypeGroup[]> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
@@ -478,21 +544,7 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Fiel
       let groupMatches = false;
 
       for (const rule of ruleGroup) {
-        let value: string | null = null;
-
-        switch (rule.param) {
-          case 'content_type':
-            value = page.contentTypeSlug;
-            break;
-          case 'content_slug':
-            value = page.slug;
-            break;
-          case 'post_status':
-            value = page.status.toLowerCase();
-            break;
-          // Add more rule types as needed
-        }
-
+        const value = await resolveRuleValueSSR(rule, page);
         if (value !== null) {
           const ruleMatches = rule.operator === 'eq' ? value === rule.value : value !== rule.value;
           if (ruleMatches) {

@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 
+import { tr } from '@/lib/translate';
 const STAT_CARD_COLORS = {
   blue: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
   green: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400',
@@ -108,8 +109,8 @@ export function AuditLogsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Logs de Auditoria</h1>
-          <p className="text-muted-foreground">Monitore todas as atividades do sistema</p>
+          <h1 className="text-3xl font-bold">{tr('Logs de Audit')}</h1>
+          <p className="text-muted-foreground">{tr('Monitore todas as atividades do sistema')}</p>
         </div>
       </div>
 
@@ -118,11 +119,11 @@ export function AuditLogsPage() {
         <TabsList>
           <TabsTrigger value="stats">
             <BarChart2 className="h-4 w-4 mr-2" />
-            Estatísticas
+            {tr('Statistics')}
           </TabsTrigger>
           <TabsTrigger value="logs">
             <Shield className="h-4 w-4 mr-2" />
-            Logs
+            {tr('Logs')}
           </TabsTrigger>
         </TabsList>
 
@@ -132,10 +133,10 @@ export function AuditLogsPage() {
             <>
               {/* Summary Cards */}
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Total de Logs" value={statsData.total.toLocaleString()} icon={Shield} color="blue" />
-                <StatCard title="Últimas 24h" value={statsData.last24h.toLocaleString()} icon={Clock} color="green" />
-                <StatCard title="Última Semana" value={statsData.lastWeek.toLocaleString()} icon={Calendar} color="purple" />
-                <StatCard title="Último Mês" value={statsData.lastMonth.toLocaleString()} icon={TrendingUp} color="orange" />
+                <StatCard title={tr('Total de Logs')} value={statsData.total.toLocaleString()} icon={Shield} color="blue" />
+                <StatCard title={tr('Last 24h')} value={statsData.last24h.toLocaleString()} icon={Clock} color="green" />
+                <StatCard title={tr('Last week')} value={statsData.lastWeek.toLocaleString()} icon={Calendar} color="purple" />
+                <StatCard title={tr('Last month')} value={statsData.lastMonth.toLocaleString()} icon={TrendingUp} color="orange" />
               </div>
 
               {/* Charts */}
@@ -166,7 +167,7 @@ export function AuditLogsPage() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Entidades Mais Afetadas</CardTitle>
+                    <CardTitle>{tr('Entidades Mais Afetadas')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -190,7 +191,7 @@ export function AuditLogsPage() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Usuários Mais Ativos</CardTitle>
+                    <CardTitle>{tr('Users Mais Ativos')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -203,7 +204,7 @@ export function AuditLogsPage() {
                               <p className="text-xs text-muted-foreground">{item.user.email}</p>
                             </div>
                           </div>
-                          <span className="text-sm font-medium">{item.count} ações</span>
+                          <span className="text-sm font-medium">{item.count} actions</span>
                         </div>
                       ))}
                     </div>
@@ -223,7 +224,7 @@ export function AuditLogsPage() {
                 <div className="relative flex-1 min-w-[250px]">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Buscar logs..."
+                    placeholder={tr('Search logs...')}
                     value={search}
                     onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                     onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -232,28 +233,28 @@ export function AuditLogsPage() {
                 </div>
                 <Select value={entityType} onValueChange={setEntityType}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Entidade" />
+                    <SelectValue placeholder={tr('Entidade')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todas</SelectItem>
+                    <SelectItem value="">All</SelectItem>
                     <SelectItem value="content">{t('nav.content')}</SelectItem>
-                    <SelectItem value="user">Usuário</SelectItem>
-                    <SelectItem value="media">Mídia</SelectItem>
-                    <SelectItem value="settings">Configurações</SelectItem>
-                    <SelectItem value="theme">Temas</SelectItem>
+                    <SelectItem value="user">User</SelectItem>
+                    <SelectItem value="media">Media</SelectItem>
+                    <SelectItem value="settings">Settings</SelectItem>
+                    <SelectItem value="theme">Themes</SelectItem>
                     <SelectItem value="plugin">Plugins</SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={action} onValueChange={setAction}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Ação" />
+                    <SelectValue placeholder={tr('Action')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todas</SelectItem>
-                    <SelectItem value="POST">Criar</SelectItem>
-                    <SelectItem value="PUT">Atualizar</SelectItem>
+                    <SelectItem value="">All</SelectItem>
+                    <SelectItem value="POST">Create</SelectItem>
+                    <SelectItem value="PUT">Update</SelectItem>
                     <SelectItem value="DELETE">{t('common.delete')}</SelectItem>
-                    <SelectItem value="PATCH">Publicar/Despublicar</SelectItem>
+                    <SelectItem value="PATCH">{tr('Publish/Unpublish')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className="flex gap-2">
@@ -282,10 +283,10 @@ export function AuditLogsPage() {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-[50px]">{t('common.number')}</TableHead>
-                        <TableHead>Ação</TableHead>
+                        <TableHead>Action</TableHead>
                         <TableHead>Entidade</TableHead>
                         <TableHead className="hidden md:table-cell">ID</TableHead>
-                        <TableHead>Usuário</TableHead>
+                        <TableHead>User</TableHead>
                         <TableHead className="hidden lg:table-cell">IP</TableHead>
                         <TableHead>{t('common.publishedAt')}</TableHead>
                         <TableHead className="w-[100px]">Detalhes</TableHead>
@@ -350,7 +351,7 @@ export function AuditLogsPage() {
                   {/* Pagination */}
                   <div className={`flex items-center justify-between p-4 border-t ${data && data.pagination.totalPages > 1 ? '' : 'hidden'}`}>
                     <p className="text-sm text-muted-foreground">
-                      Mostrando {(page - 1) * 50 + 1} a {Math.min(page * 50, data?.pagination?.total || 0)} de {data?.pagination?.total || 0}
+                      Showing {(page - 1) * 50 + 1} a {Math.min(page * 50, data?.pagination?.total || 0)} de {data?.pagination?.total || 0}
                     </p>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
@@ -372,7 +373,7 @@ export function AuditLogsPage() {
         {selectedLog && (
         <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{t('common.view')} Log de Auditoria</DialogTitle>
+            <DialogTitle>{t('common.view')} Log de Audit</DialogTitle>
             <DialogDescription>ID: {selectedLog.id}</DialogDescription>
           </DialogHeader>
 
@@ -403,7 +404,7 @@ export function AuditLogsPage() {
                   <p>{formatDate(selectedLog.createdAt)}</p>
                 </div>
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-muted-foreground">Request ID</label>
+                  <label className="text-sm font-medium text-muted-foreground">{tr('Request ID')}</label>
                   <p className="font-mono text-xs break-all">{selectedLog.requestId || '—'}</p>
                 </div>
               </div>
@@ -416,7 +417,7 @@ export function AuditLogsPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">User Agent</label>
+                <label className="text-sm font-medium text-muted-foreground">{tr('User Agent')}</label>
                 <pre className="mt-2 p-4 bg-muted/50 rounded-lg text-xs overflow-auto max-h-32">
                   {selectedLog.userAgent || '—'}
                 </pre>

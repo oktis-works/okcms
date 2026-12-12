@@ -83,7 +83,7 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
 export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<boolean> {
   return sendMail({
     to,
-    subject: 'Redefinição de senha — OkCMS',
+    subject: 'Password reset — OkCMS',
     templateName: 'password-reset',
     templateData: {
       resetUrl,
@@ -92,6 +92,6 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
       lang: 'pt-BR',
       ttlMinutes: 60,
     },
-    text: `Você solicitou a redefinição de senha. Acesse: ${resetUrl} (válido por 60 minutos). Se não foi você, ignore este e-mail.`,
+    text: `You requested a password reset. Acesse: ${resetUrl} (valid for 60 minutes). If this was not you, ignore this email.`,
   });
 }

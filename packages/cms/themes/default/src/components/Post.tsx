@@ -203,7 +203,7 @@ function NotFound() {
   return (
     <div className="flex h-[60vh] items-center justify-center text-center">
       <h1 className="text-6xl font-bold">404</h1>
-      <p className="mt-4 text-xl text-muted-foreground">Post não encontrado</p>
+      <p className="mt-4 text-xl text-muted-foreground">Post not found</p>
     </div>
   );
 }

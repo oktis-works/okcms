@@ -11,13 +11,14 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 const registerSchema = z.object({
-  name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
-  email: z.string().email('Email inválido'),
-  password: z.string().min(8, 'Senha deve ter pelo menos 8 caracteres'),
+  name: z.string().min(2, 'Name deve ter pelo menos 2 caracteres'),
+  email: z.string().email('Invalid email'),
+  password: z.string().min(8, 'Password deve ter pelo menos 8 caracteres'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'Senhas não coincidem',
+  message: 'Passwords do not match',
   path: ['confirmPassword'],
 });
 
@@ -42,9 +43,9 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await registerUser({ name: data.name, email: data.email, password: data.password });
-      toast({ title: 'Sucesso', description: 'Conta criada com sucesso', variant: 'success' });
+      toast({ title: 'Success', description: 'Conta criada successfully', variant: 'success' });
     } catch (error) {
-      toast({ title: 'Erro', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -54,17 +55,17 @@ export function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Criar Conta</CardTitle>
-          <CardDescription>Registre-se para acessar o OkCMS</CardDescription>
+          <CardTitle className="text-2xl font-bold">{tr('Create account')}</CardTitle>
+          <CardDescription>{tr('Registre-se para acessar o OkCMS')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Nome</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Seu nome"
+                placeholder={tr('Seu nome')}
                 {...register('name')}
                 disabled={isSubmitting}
               />
@@ -76,7 +77,7 @@ export function RegisterPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="seu@email.com"
+                placeholder={tr('seu@email.com')}
                 {...register('email')}
                 disabled={isSubmitting}
               />
@@ -84,7 +85,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -107,7 +108,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">{t('common.confirm')} Senha</Label>
+              <Label htmlFor="confirmPassword">{t('common.confirm')} Password</Label>
               <Input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
@@ -122,17 +123,17 @@ export function RegisterPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Criando conta...
+                  {tr('Criando conta...')}
                 </>
               ) : (
-                'Criar Conta'
+                'Create account'
               )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="text-center">
           <p className="text-sm text-muted-foreground">
-            Já tem conta? <a href="/admin/login" className="text-primary hover:underline ml-1">Entrar</a>
+            {tr('Already have an account?')} <a href="/admin/login" className="text-primary hover:underline ml-1">{tr('Sign in')}</a>
           </p>
         </CardFooter>
       </Card>

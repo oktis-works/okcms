@@ -122,7 +122,7 @@ function GalleryBlock({ content }: { content: GalleryContent }) {
           ))}
           {images.length === 0 && (
             <div className="col-span-3 flex items-center justify-center h-48 rounded-xl border border-dashed bg-muted/50 text-muted-foreground text-sm">
-              Sem imagens configuradas
+              No images configured
             </div>
           )}
         </div>
@@ -211,7 +211,7 @@ function ImageBlock({ content }: { content: ImageContent }) {
   return (
     <figure className="py-16 mx-auto max-w-3xl px-4">
       <div className="rounded-xl overflow-hidden border bg-background">
-        <img src={content.image} alt={content.caption ?? 'Imagem'} className="w-full h-auto block" />
+        <img src={content.image} alt={content.caption ?? 'Image'} className="w-full h-auto block" />
       </div>
       {content.caption && (
         <figcaption className="mt-2 text-sm text-muted-foreground text-center">{content.caption}</figcaption>

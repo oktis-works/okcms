@@ -18,6 +18,13 @@ Rules:
 - Write every code comment in English, including TODO/FIXME notes, JSDoc and inline explanations.
 - User-facing copy (UI strings, translations, docs) keeps the language conventions of each file or product.
 
+## Code language
+
+- All code must be written in English: comments, identifiers, log messages, API errors, seed data, tests and hardcoded UI copy.
+- The only exception is user-facing copy that goes through the translation system (`t()` keys and the locale files under `i18n`/`locales`), which is rendered in the language the user selects.
+- Do not hardcode Portuguese (or any non-English) text in components, routes, jobs or scripts. Add a translation key when the text is user-facing, or write it in English otherwise.
+- To audit without rescanning: `grep -rniE "[áàâãéêíóôõúüç]" src admin/src themes/default/src --include=*.ts --include=*.tsx | grep -vE "i18n|translations|locales"` and `grep -rnwE "Salvar|Cancelar|Excluir|Adicionar|Remover|Buscar|Publicar|Despublicar|Conteúdo|Usuário|Comentário|Título|Descrição|Criar|Novo|Nova|Nenhum|Configurações|Agendamento|Falha|Sucesso|Carregando|Selecionar|Voltar|Atualizar" src admin/src themes/default/src --include=*.ts --include=*.tsx`.
+
 ## Git identity
 
 - Always author commits with the GitHub identity configured for this project (`git config user.name` / `git config user.email`), never with a CLI tool, agent or third-party bot identity.

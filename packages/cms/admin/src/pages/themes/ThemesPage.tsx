@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface Theme {
   id: string;
   name: string;
@@ -57,36 +58,36 @@ export function ThemesPage() {
     mutationFn: () => api.post('/api/v1/themes/sync'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['themes'] });
-      toast.success('Temas sincronizados');
+      toast.success(tr('Themes sincronizados'));
     },
-    onError: () => toast.error('Erro ao sincronizar'),
+    onError: () => toast.error(tr('Error ao sincronizar')),
   });
 
   const activateMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/themes/${id}/activate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['themes'] });
-      toast.success('Tema ativado');
+      toast.success(tr('Theme ativado'));
     },
-    onError: () => toast.error('Erro ao ativar'),
+    onError: () => toast.error(tr('Error ao ativar')),
   });
 
   const deactivateMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/themes/${id}/deactivate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['themes'] });
-      toast.success('Tema desativado');
+      toast.success(tr('Theme desativado'));
     },
-    onError: () => toast.error('Erro ao desativar'),
+    onError: () => toast.error(tr('Error ao desativar')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/themes/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['themes'] });
-      toast.success('Tema removido');
+      toast.success(tr('Theme removido'));
     },
-    onError: () => toast.error('Erro ao remover'),
+    onError: () => toast.error(tr('Failed to remove')),
   });
 
   const exportMutation = useMutation({
@@ -99,9 +100,9 @@ export function ThemesPage() {
       a.download = `${data.data.config?.slug || 'theme'}-config.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Configuração exportada');
+      toast.success(tr('Configuration exported'));
     },
-    onError: () => toast.error('Erro ao exportar'),
+    onError: () => toast.error(tr('Error ao exportar')),
   });
 
   const importMutation = useMutation({
@@ -111,7 +112,7 @@ export function ThemesPage() {
       queryClient.invalidateQueries({ queryKey: ['themes'] });
       queryClient.invalidateQueries({ queryKey: ['theme-config-history'] });
     },
-    onError: () => toast.error('Erro ao salvar configuração'),
+    onError: () => toast.error(tr('Failed to save configuration')),
   });
 
   const previewMutation = useMutation({
@@ -119,7 +120,7 @@ export function ThemesPage() {
     onSuccess: (data) => {
       window.open(data.data.url, '_blank');
     },
-    onError: () => toast.error('Erro ao gerar preview'),
+    onError: () => toast.error(tr('Failed to generate preview')),
   });
 
   const openConfig = async (theme: Theme) => {
@@ -131,7 +132,7 @@ export function ThemesPage() {
       const response = await api.get(`/api/v1/themes/${theme.id}/config/export`);
       setConfigText(JSON.stringify(response.data.config ?? {}, null, 2));
     } catch {
-      setConfigError('Não foi possível carregar a configuração do tema');
+      setConfigError(tr('Could not load theme configuration'));
     } finally {
       setConfigLoading(false);
     }
@@ -143,11 +144,11 @@ export function ThemesPage() {
     try {
       parsed = JSON.parse(configText || '{}');
     } catch {
-      setConfigError('JSON inválido: corrija a sintaxe antes de salvar');
+      setConfigError(tr('Invalid JSON: fix the syntax before saving'));
       return;
     }
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      setConfigError('A configuração deve ser um objeto JSON');
+      setConfigError(tr('Configuration must be a JSON object'));
       return;
     }
     setConfigError(null);
@@ -155,7 +156,7 @@ export function ThemesPage() {
       { id: configTheme.id, config: parsed as Record<string, unknown> },
       {
         onSuccess: () => {
-          toast.success('Configuração salva');
+          toast.success(tr('Configuration saved'));
           setConfigTheme(null);
           setConfigText('');
         },
@@ -167,15 +168,15 @@ export function ThemesPage() {
     try {
       const parsed = JSON.parse(await file.text());
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        toast.error('O arquivo deve conter um objeto JSON');
+        toast.error(tr('O file deve conter um objeto JSON'));
         return;
       }
       importMutation.mutate(
         { id: theme.id, config: parsed as Record<string, unknown> },
-        { onSuccess: () => toast.success('Configuração importada') }
+        { onSuccess: () => toast.success(tr('Configuration imported')) }
       );
     } catch {
-      toast.error('Arquivo JSON inválido');
+      toast.error(tr('Invalid JSON file'));
     }
   };
 
@@ -183,13 +184,13 @@ export function ThemesPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Temas</h1>
-          <p className="text-muted-foreground">Gerencie os temas do seu site</p>
+          <h1 className="text-3xl font-bold">Themes</h1>
+          <p className="text-muted-foreground">{tr('Gerencie os themes do seu site')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => syncMutation.mutate()} disabled={syncMutation.isPending}>
             <RotateCcw className="h-4 w-4 mr-2" />
-            Sincronizar
+            {tr('Sincronizar')}
           </Button>
         </div>
       </div>
@@ -207,8 +208,8 @@ export function ThemesPage() {
             onActivate={() => activateMutation.mutate(theme.id)}
             onDeactivate={() => deactivateMutation.mutate(theme.id)}
             onDelete={() => confirm({
-              title: 'Remover tema',
-              description: `Tem certeza que deseja remover "${theme.name}"?`,
+              title: 'Remove theme',
+              description: `Are you sure you want to remove "${theme.name}"?`,
               variant: 'destructive',
               onConfirm: () => deleteMutation.mutate(theme.id),
             })}
@@ -225,12 +226,12 @@ export function ThemesPage() {
         {configTheme && (
         <DialogContent className="max-w-3xl p-0 gap-0">
           <DialogHeader className="p-6 border-b">
-            <DialogTitle>Configuração do tema</DialogTitle>
+            <DialogTitle>{tr('Theme configuration')}</DialogTitle>
             <DialogDescription>{configTheme.name} ({configTheme.slug})</DialogDescription>
           </DialogHeader>
             <div className="p-6 space-y-3 overflow-y-auto">
               {configLoading ? (
-                <p className="text-sm text-muted-foreground">Carregando configuração…</p>
+                <p className="text-sm text-muted-foreground">{tr('Loading configuration…')}</p>
               ) : (
                 <>
                   <Textarea
@@ -242,7 +243,7 @@ export function ThemesPage() {
                   />
                   {configError && <p className="text-sm text-destructive">{configError}</p>}
                   <p className="text-xs text-muted-foreground">
-                    Alterações geram um snapshot no histórico de configuração do tema.
+                    {tr('Changes create a snapshot in the theme configuration history.')}
                   </p>
                 </>
               )}
@@ -255,7 +256,7 @@ export function ThemesPage() {
                 onClick={saveConfig}
                 disabled={configLoading || importMutation.isPending}
               >
-                {importMutation.isPending ? 'Salvando…' : 'Salvar configuração'}
+                {importMutation.isPending ? 'Saving...' : 'Save configuration'}
               </Button>
             </div>
         </DialogContent>
@@ -305,7 +306,7 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
           )}
           {isActive && (
             <div className="absolute top-2 right-2">
-              <Badge className="bg-primary text-primary-foreground">Ativo</Badge>
+              <Badge className="bg-primary text-primary-foreground">Active</Badge>
             </div>
           )}
         </div>
@@ -317,30 +318,30 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
               <p className="text-xs text-muted-foreground">v{theme.version || '1.0.0'} • {theme.engine}</p>
             </div>
             <Badge variant={isActive ? 'default' : 'secondary'}>
-              {isActive ? 'Ativo' : theme.status}
+              {isActive ? 'Active' : theme.status}
             </Badge>
           </div>
 
           <div className="flex items-center gap-2 pt-2 border-t">
             <Button variant="outline" size="sm" onClick={onPreview} className="flex-1">
               <Eye className="h-4 w-4 mr-1" />
-              Preview
+              {tr('Preview')}
             </Button>
             <Button variant="outline" size="sm" onClick={onConfig} className="flex-1">
               <Settings className="h-4 w-4 mr-1" />
-              Config
+              {tr('Config')}
             </Button>
           </div>
 
           <div className="flex items-center gap-2">
             {isActive ? (
               <Button variant="outline" size="sm" onClick={onDeactivate} className="flex-1">
-                Desativar
+                {tr('Desativar')}
               </Button>
             ) : (
               <Button size="sm" onClick={onActivate} className="flex-1">
                 <Check className="h-4 w-4 mr-1" />
-                Ativar
+                {tr('Ativar')}
               </Button>
             )}
             <DropdownMenu>
@@ -352,15 +353,15 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onExport}>
                   <Download className="h-4 w-4 mr-2" />
-                  Exportar Config
+                  {tr('Exportar Config')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setImportOpen(true)}>
                   <Upload className="h-4 w-4 mr-2" />
-                  Importar Config
+                  {tr('Importar Config')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onDelete} className="text-destructive">
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Remover
+                  {tr('Remove')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -370,12 +371,11 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
         <Dialog open={importOpen} onOpenChange={setImportOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Importar configuração</DialogTitle>
+              <DialogTitle>{tr('Import configuration')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Selecione um arquivo JSON exportado deste tema. A configuração atual será
-                  registrada no histórico antes de ser substituída.
+                  {tr('Select a JSON file exported from this theme. The current configuration will be recorded in history before being replaced.')}
                 </p>
                 <input
                   type="file"
@@ -386,7 +386,7 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
               </div>
               <div className="p-6 border-t flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setImportOpen(false)}>
-                  Cancelar
+                  {tr('Cancel')}
                 </Button>
                 <Button
                   disabled={!importFile}
@@ -397,7 +397,7 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
                     setImportOpen(false);
                   }}
                 >
-                  Importar
+                  {tr('Importar')}
                 </Button>
             </div>
           </DialogContent>

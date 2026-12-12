@@ -14,6 +14,7 @@ import {
 import { api } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
 
+import { tr } from '@/lib/translate';
 export type SlotName =
   | 'sidebar'
   | 'dashboardWidget'
@@ -116,7 +117,7 @@ export function getAllAdminComponents(): Record<string, ComponentType<Record<str
 
 /**
  * Plugin admin bundles are emitted by scripts/build-plugin.ts as
- * `dist/plugins/<slug>/admin/index.js` and served from `/plugins/<slug>/admin/index.js`.
+ * `dist/plugins/<slug>{tr('/admin/index.js` and served from `/plugins/')}<slug>/admin/index.js`.
  * Loading is deduplicated per slug so a re-render never injects a second script.
  */
 const loadedBundles = new Set<string>();
@@ -139,7 +140,7 @@ function loadPluginAdminBundle(slug: string): Promise<void> {
     script.dataset.okcmsPluginBundle = slug;
     script.onload = () => resolve();
     script.onerror = () =>
-      reject(new Error(`Falha ao carregar o bundle admin do plugin "${slug}"`));
+      reject(new Error(`Failed to load the plugin admin bundle "${slug}"`));
     document.head.appendChild(script);
   })
     .then(() => {
@@ -349,8 +350,8 @@ function PluginSlotFallback({
       <div>Componente: {componentId}</div>
       <div className="text-xs mt-2">
         {bundleFailed
-          ? 'O bundle admin do plugin não pôde ser carregado. Recompile o plugin (Plugins → Build).'
-          : 'O plugin não registrou este componente via registerAdminComponents().'}
+          ? 'The plugin admin bundle could not be loaded. Rebuild the plugin (Plugins → Build).'
+          : 'The plugin did not register this component via registerAdminComponents().'}
       </div>
     </div>
   );
@@ -362,7 +363,7 @@ export function renderSidebarSlots(): ReactNode[] {
   if (isLoading) {
     return [
       <div key="loading" className="p-2 text-center text-xs text-muted-foreground">
-        Carregando...
+        {tr('Loading...')}
       </div>,
     ];
   }
@@ -437,7 +438,7 @@ class SlotErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(
-      `Erro ao renderizar o componente ${this.props.componentId} do plugin ${this.props.pluginSlug}:`,
+      `Failed to render component ${this.props.componentId} from plugin ${this.props.pluginSlug}:`,
       error,
       info.componentStack
     );
@@ -447,9 +448,9 @@ class SlotErrorBoundary extends Component<
     if (this.state.error) {
       return (
         <Alert variant="destructive">
-          <AlertTitle>Erro ao renderizar componente do plugin</AlertTitle>
+          <AlertTitle>{tr('Error ao renderizar componente from plugin')}</AlertTitle>
           <AlertDescription>
-            O componente {this.props.componentId} do plugin {this.props.pluginSlug} falhou: {this.state.error.message}
+            Component {this.props.componentId} from plugin {this.props.pluginSlug} falhou: {this.state.error.message}
           </AlertDescription>
         </Alert>
       );

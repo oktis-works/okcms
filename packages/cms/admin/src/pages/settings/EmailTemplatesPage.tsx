@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Edit2, Trash2, FileText, Plus } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 interface EmailTemplate {
   name: string;
 }
@@ -53,7 +54,7 @@ export function EmailTemplatesPage() {
       const response = await api.get('/api/v1/email-templates');
       setTemplates(response.data.data);
     } catch (err) {
-      setError('Falha ao carregar templates de e-mail');
+      setError(tr('Failed to load email templates'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -70,7 +71,7 @@ export function EmailTemplatesPage() {
       const response = await api.get(`/api/v1/email-templates/${name}`);
       setEditor({ name: response.data.data.name, source: response.data.data.source, isNew: false });
     } catch (err) {
-      setError(`Falha ao carregar o template "${name}"`);
+      setError(`Failed to load template "${name}"`);
       console.error(err);
     }
   };
@@ -85,7 +86,7 @@ export function EmailTemplatesPage() {
       setEditor(null);
       await loadTemplates();
     } catch (err) {
-      setError(`Falha ao salvar o template "${editor.name}"`);
+      setError(`Failed to save template "${editor.name}"`);
       console.error(err);
     } finally {
       setIsSaving(false);
@@ -94,8 +95,8 @@ export function EmailTemplatesPage() {
 
   const deleteTemplate = (name: string) => {
     confirm({
-      title: 'Excluir template',
-      description: `Tem certeza que deseja excluir o template "${name}"? O arquivo será removido do tema.`,
+      title: 'Delete template',
+      description: `Are you sure you want to delete o template "${name}"? The file will be removed from the theme.`,
       variant: 'destructive',
       onConfirm: () => {
         void (async () => {
@@ -104,7 +105,7 @@ export function EmailTemplatesPage() {
             await api.delete(`/api/v1/email-templates/${name}`);
             await loadTemplates();
           } catch (err) {
-            setError(`Falha ao excluir o template "${name}"`);
+            setError(`Failed to delete template "${name}"`);
             console.error(err);
           }
         })();
@@ -128,7 +129,7 @@ export function EmailTemplatesPage() {
             <FileText className="h-8 w-8 text-muted-foreground mx-auto" />
             <CardTitle>{error}</CardTitle>
             <Button variant="outline" onClick={() => void loadTemplates()}>
-              Tentar novamente
+              {tr('Tentar novamente')}
             </Button>
           </CardContent>
         </Card>
@@ -140,35 +141,35 @@ export function EmailTemplatesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Templates de E-mail</h1>
+          <h1 className="text-3xl font-bold">{tr('Templates de E-mail')}</h1>
           <p className="text-muted-foreground">
-            Gerencie templates de e-mail transacionais (reset de senha, boas-vindas, notificações)
+            Manage transactional email templates (password reset, welcome, notifications)
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={openNewTemplate}>
           <Plus className="h-4 w-4 mr-1" />
-          Novo Template
+          {tr('New Template')}
         </Button>
       </div>
 
       {error && (
         <Alert variant="destructive">
-          <AlertTitle>Erro</AlertTitle>
+          <AlertTitle>Error</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Templates Disponíveis</CardTitle>
+          <CardTitle>{tr('Available templates')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Arquivo</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>File</TableHead>
                   <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -176,7 +177,7 @@ export function EmailTemplatesPage() {
                 {templates.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      Nenhum template encontrado
+                      {tr('No templates found')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -226,25 +227,25 @@ export function EmailTemplatesPage() {
         {editor && (
           <DialogContent className="max-w-3xl">
             <DialogHeader>
-              <DialogTitle>{editor.isNew ? 'Novo Template' : `Editar ${editor.name}`}</DialogTitle>
+              <DialogTitle>{editor.isNew ? 'New Template' : `Edit ${editor.name}`}</DialogTitle>
             </DialogHeader>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="template-name">Nome do arquivo</Label>
+                <Label htmlFor="template-name">{tr('Name do file')}</Label>
                 <Input
                   id="template-name"
                   value={editor.name}
                   disabled={!editor.isNew}
-                  placeholder="welcome, password-reset..."
+                  placeholder={tr('welcome, password-reset...')}
                   onChange={(event) => setEditor({ ...editor, name: event.target.value })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Será salvo como <code>{editor.name || 'nome'}.hbs</code>
+                  {tr('Will be saved as')} <code>{editor.name || 'nome'}.hbs</code>
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="template-source">Conteúdo (Handlebars)</Label>
+                <Label htmlFor="template-source">Content (Handlebars)</Label>
                 <Textarea
                   id="template-source"
                   value={editor.source}
@@ -264,7 +265,7 @@ export function EmailTemplatesPage() {
                 onClick={() => void saveTemplate()}
                 disabled={isSaving || !editor.name.trim() || !editor.source.trim()}
               >
-                {isSaving ? 'Salvando…' : 'Salvar'}
+                {isSaving ? 'Saving...' : 'Save'}
               </Button>
             </DialogFooter>
           </DialogContent>

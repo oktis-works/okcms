@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface Taxonomy {
   id: string;
   name: string;
@@ -95,11 +96,11 @@ export function TaxonomiesPage() {
     mutationFn: (data: typeof taxonomyForm) => api.post('/api/v1/taxonomies', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success('Taxonomia criada');
+      toast.success(tr('Taxonomy criada'));
       setShowCreateTaxonomy(false);
       setTaxonomyForm(emptyTaxonomyForm);
     },
-    onError: () => toast.error('Erro ao criar'),
+    onError: () => toast.error(tr('Failed to create')),
   });
 
   const deleteTaxonomyMutation = useMutation({
@@ -107,9 +108,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
       setSelectedTaxonomy(null);
-      toast.success('Taxonomia excluída');
+      toast.success(tr('Taxonomy deleted'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
   const createTermMutation = useMutation({
@@ -118,10 +119,10 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success('Termo criado');
+      toast.success(tr('Termo criado'));
       closeTermModal();
     },
-    onError: () => toast.error('Erro ao criar termo'),
+    onError: () => toast.error(tr('Failed to create termo')),
   });
 
   const updateTermMutation = useMutation({
@@ -129,10 +130,10 @@ export function TaxonomiesPage() {
       api.put(`/api/v1/taxonomies/${selectedTaxonomy}/terms/${termId}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
-      toast.success('Termo atualizado');
+      toast.success(tr('Termo atualizado'));
       closeTermModal();
     },
-    onError: () => toast.error('Erro ao atualizar termo'),
+    onError: () => toast.error(tr('Failed to update termo')),
   });
 
   const deleteTermMutation = useMutation({
@@ -140,9 +141,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success('Termo excluído');
+      toast.success(tr('Term deleted'));
     },
-    onError: () => toast.error('Erro ao excluir termo'),
+    onError: () => toast.error(tr('Failed to delete termo')),
   });
 
   function openCreateTerm() {
@@ -199,13 +200,13 @@ export function TaxonomiesPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Taxonomias</h1>
-          <p className="text-muted-foreground">Categorias, tags e taxonomias personalizadas</p>
+          <h1 className="text-3xl font-bold">Taxonomies</h1>
+          <p className="text-muted-foreground">{tr('Categories, tags e taxonomias personalizadas')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={() => setShowCreateTaxonomy(true)} className="btn btn-primary">
             <Plus className="h-4 w-4 mr-2" />
-            Nova Taxonomia
+            {tr('New Taxonomy')}
           </Button>
         </div>
       </div>
@@ -216,8 +217,8 @@ export function TaxonomiesPage() {
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               <Tag className="h-5 w-5" />
-              Taxonomias ({taxonomiesData?.pagination.total || 0})
-              <Button variant="ghost" size="sm" onClick={() => setShowCreateTaxonomy(true)} aria-label="Nova taxonomia">
+              Taxonomies ({taxonomiesData?.pagination.total || 0})
+              <Button variant="ghost" size="sm" onClick={() => setShowCreateTaxonomy(true)} aria-label={tr('New taxonomia')}>
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -225,7 +226,7 @@ export function TaxonomiesPage() {
           <CardContent className="p-0">
             <div className="p-4 border-b">
               <Input
-                placeholder="Buscar..."
+                placeholder={tr('Search...')}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -260,7 +261,7 @@ export function TaxonomiesPage() {
                   </button>
                 ))
               ) : (
-                <p className="p-4 text-sm text-muted-foreground">Nenhuma taxonomia criada</p>
+                <p className="p-4 text-sm text-muted-foreground">{tr('No taxonomia criada')}</p>
               )}
             </div>
           </CardContent>
@@ -281,19 +282,19 @@ export function TaxonomiesPage() {
                       variant="outline"
                       onClick={() =>
                         confirm({
-                          title: 'Excluir taxonomia',
-                          description: `Excluir "${selectedTaxonomyData?.name ?? ''}" e todos os seus termos?`,
+                          title: 'Delete taxonomia',
+                          description: `Delete "${selectedTaxonomyData?.name ?? ''}" e todos os seus terms?`,
                           variant: 'destructive',
                           onConfirm: () => deleteTaxonomyMutation.mutate(selectedTaxonomy),
                         })
                       }
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
-                      Excluir taxonomia
+                      {tr('Delete taxonomia')}
                     </Button>
                     <Button onClick={openCreateTerm}>
                       <Plus className="h-4 w-4 mr-2" />
-                      Novo Termo
+                      {tr('New Termo')}
                     </Button>
                   </div>
                 </div>
@@ -303,10 +304,10 @@ export function TaxonomiesPage() {
                   <Table className="w-full">
                     <TableHeader>
                       <TableRow className="border-b border-border">
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Nome</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Name</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground">Slug</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Pai</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Conteúdos</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Content</TableHead>
                         <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -314,7 +315,7 @@ export function TaxonomiesPage() {
                       {terms.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
-                            Nenhum termo nesta taxonomia
+                            {tr('No termo nesta taxonomia')}
                           </TableCell>
                         </TableRow>
                       ) : (
@@ -326,8 +327,8 @@ export function TaxonomiesPage() {
                             onEdit={openEditTerm}
                             onDelete={(target) =>
                               confirm({
-                                title: 'Excluir termo',
-                                description: `Excluir "${target.name}"?`,
+                                title: 'Delete termo',
+                                description: `Delete "${target.name}"?`,
                                 variant: 'destructive',
                                 onConfirm: () => deleteTermMutation.mutate(target.id),
                               })
@@ -342,7 +343,7 @@ export function TaxonomiesPage() {
             </>
           ) : (
             <CardContent className="p-10 text-center text-muted-foreground">
-              Selecione uma taxonomia para gerenciar seus termos
+              {tr('Select uma taxonomia para gerenciar seus terms')}
             </CardContent>
           )}
         </Card>
@@ -352,11 +353,11 @@ export function TaxonomiesPage() {
       <Dialog open={showCreateTaxonomy} onOpenChange={setShowCreateTaxonomy}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Nova Taxonomia</DialogTitle>
+            <DialogTitle>{tr('New Taxonomy')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleTaxonomySubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="tax-name">Nome</Label>
+                <Label htmlFor="tax-name">Name</Label>
                 <Input
                   id="tax-name"
                   value={taxonomyForm.name}
@@ -378,14 +379,14 @@ export function TaxonomiesPage() {
                   checked={taxonomyForm.hierarchical}
                   onCheckedChange={(checked) => setTaxonomyForm({ ...taxonomyForm, hierarchical: checked === true })}
                 />
-                Hierárquica (permite termos pai/filho)
+                Hierarchical (allows parent/child terms)
               </label>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => setShowCreateTaxonomy(false)}>
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createTaxonomyMutation.isPending}>
-                  {createTaxonomyMutation.isPending ? 'Salvando…' : 'Salvar'}
+                  {createTaxonomyMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </div>
           </form>
@@ -396,11 +397,11 @@ export function TaxonomiesPage() {
       <Dialog open={showTermModal} onOpenChange={(open) => { if (!open) closeTermModal(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingTerm ? 'Editar Termo' : 'Novo Termo'}</DialogTitle>
+            <DialogTitle>{editingTerm ? 'Edit Termo' : 'New Termo'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleTermSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="term-name">Nome</Label>
+                <Label htmlFor="term-name">Name</Label>
                 <Input
                   id="term-name"
                   value={termForm.name}
@@ -418,7 +419,7 @@ export function TaxonomiesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="term-description">Descrição</Label>
+                <Label htmlFor="term-description">Description</Label>
                 <Input
                   id="term-description"
                   value={termForm.description}
@@ -426,7 +427,7 @@ export function TaxonomiesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Termo pai</Label>
+                <Label>{tr('Termo pai')}</Label>
                 <Select
                   value={termForm.parentId || 'root'}
                   onValueChange={(value) =>
@@ -437,7 +438,7 @@ export function TaxonomiesPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="root">Nenhum (nível superior)</SelectItem>
+                    <SelectItem value="root">None (top level)</SelectItem>
                     {parentOptions.map((term) => (
                       <SelectItem key={term.id} value={term.id}>
                         {term.name}
@@ -451,7 +452,7 @@ export function TaxonomiesPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createTermMutation.isPending || updateTermMutation.isPending}>
-                  {createTermMutation.isPending || updateTermMutation.isPending ? 'Salvando…' : 'Salvar'}
+                  {createTermMutation.isPending || updateTermMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </div>
           </form>

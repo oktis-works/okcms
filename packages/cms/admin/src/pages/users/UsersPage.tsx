@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface User {
   id: string;
   email: string;
@@ -66,9 +67,9 @@ export function UsersPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/users/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Usuário excluído');
+      toast.success(tr('User deleted'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
   const toggleStatusMutation = useMutation({
@@ -76,9 +77,9 @@ export function UsersPage() {
       api.put(`/api/v1/users/${id}`, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Status atualizado');
+      toast.success(tr('Status atualizado'));
     },
-    onError: () => toast.error('Erro ao atualizar status'),
+    onError: () => toast.error(tr('Failed to update status')),
   });
 
   const [showForm, setShowForm] = useState(false);
@@ -106,10 +107,10 @@ export function UsersPage() {
       api.post('/api/v1/users', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Usuário criado');
+      toast.success(tr('User criado'));
       closeForm();
     },
-    onError: () => toast.error('Erro ao criar usuário'),
+    onError: () => toast.error(tr('Failed to create user')),
   });
 
   const updateUserMutation = useMutation({
@@ -117,10 +118,10 @@ export function UsersPage() {
       api.put(`/api/v1/users/${id}`, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('Usuário atualizado');
+      toast.success(tr('User atualizado'));
       closeForm();
     },
-    onError: () => toast.error('Erro ao atualizar usuário'),
+    onError: () => toast.error(tr('Failed to update user')),
   });
 
   const openCreate = () => {
@@ -162,7 +163,7 @@ export function UsersPage() {
       });
     } else {
       if (form.password.length < 8) {
-        toast.error('A senha deve ter pelo menos 8 caracteres');
+        toast.error(tr('A senha deve ter pelo menos 8 caracteres'));
         return;
       }
       createUserMutation.mutate({
@@ -179,12 +180,12 @@ export function UsersPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Usuários</h1>
-          <p className="text-muted-foreground">Gerencie os usuários do sistema</p>
+          <h1 className="text-3xl font-bold">Users</h1>
+          <p className="text-muted-foreground">{tr('Manage system users')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          Adicionar Usuário
+          {tr('Add User')}
         </Button>
       </div>
 
@@ -195,7 +196,7 @@ export function UsersPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar usuários..."
+                placeholder={tr('Search users...')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -208,8 +209,8 @@ export function UsersPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="ACTIVE">Ativo</SelectItem>
-                <SelectItem value="INACTIVE">Inativo</SelectItem>
+                <SelectItem value="ACTIVE">Active</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -230,11 +231,11 @@ export function UsersPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[50px]">{t('common.number')}</TableHead>
-                    <TableHead>Usuário</TableHead>
+                    <TableHead>User</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead className="hidden md:table-cell">Papéis</TableHead>
+                    <TableHead className="hidden md:table-cell">Roles</TableHead>
                     <TableHead>{t('common.status')}</TableHead>
-                    <TableHead className="hidden lg:table-cell">Último Login</TableHead>
+                    <TableHead className="hidden lg:table-cell">{tr('Last login')}</TableHead>
                     <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -269,7 +270,7 @@ export function UsersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge className={user.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                          {user.status === 'ACTIVE' ? 'Ativo' : 'Inativo'}
+                          {user.status === 'ACTIVE' ? 'Active' : 'Inactive'}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell text-muted-foreground">
@@ -288,9 +289,9 @@ export function UsersPage() {
                               {t('common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(user.email); toast.success('Email copiado'); }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(user.email); toast.success(tr('Email copiado')); }}>
                                 <Mail className="h-4 w-4 mr-2" />
-                                Copiar Email
+                                {tr('Copy Email')}
                               </a>
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => toggleStatusMutation.mutate({ id: user.id, status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })} disabled={toggleStatusMutation.isPending}>
@@ -298,8 +299,8 @@ export function UsersPage() {
                               {user.status === 'ACTIVE' ? 'Desativar' : 'Ativar'}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => confirm({
-                              title: 'Excluir usuário',
-                              description: `Tem certeza que deseja excluir "${user.name || user.email}"? Esta ação não pode ser desfeita.`,
+                              title: 'Delete user',
+                              description: `Are you sure you want to delete "${user.name || user.email}"? This action cannot be undone.`,
                               variant: 'destructive',
                               onConfirm: () => deleteMutation.mutate(user.id),
                             })} className="text-destructive">
@@ -318,7 +319,7 @@ export function UsersPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Mostrando {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total} usuários
+                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total} users
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
@@ -338,11 +339,11 @@ export function UsersPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingUser ? 'Editar Usuário' : 'Novo Usuário'}</DialogTitle>
+            <DialogTitle>{editingUser ? 'Edit User' : 'New User'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleUserSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="user-name">Nome</Label>
+                <Label htmlFor="user-name">Name</Label>
                 <Input
                   id="user-name"
                   value={form.name}
@@ -350,7 +351,7 @@ export function UsersPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="user-email">Email *</Label>
+                <Label htmlFor="user-email">{tr('Email *')}</Label>
                 <Input
                   id="user-email"
                   type="email"
@@ -361,7 +362,7 @@ export function UsersPage() {
               </div>
               {!editingUser && (
                 <div className="space-y-2">
-                  <Label htmlFor="user-password">Senha *</Label>
+                  <Label htmlFor="user-password">{tr('Password *')}</Label>
                   <Input
                     id="user-password"
                     type="password"
@@ -382,16 +383,16 @@ export function UsersPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ACTIVE">Ativo</SelectItem>
-                    <SelectItem value="INACTIVE">Inativo</SelectItem>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Papéis</Label>
+                <Label>Roles</Label>
                 <div className="flex flex-wrap gap-3 border rounded-lg p-3">
                   {availableRoles.length === 0 ? (
-                    <span className="text-sm text-muted-foreground">Nenhum papel disponível</span>
+                    <span className="text-sm text-muted-foreground">{tr('No role available')}</span>
                   ) : (
                     availableRoles.map((role) => (
                       <label key={role.id} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -417,7 +418,7 @@ export function UsersPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createUserMutation.isPending || updateUserMutation.isPending}>
-                  {createUserMutation.isPending || updateUserMutation.isPending ? 'Salvando…' : 'Salvar'}
+                  {createUserMutation.isPending || updateUserMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
               </div>
           </form>

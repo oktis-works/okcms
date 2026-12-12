@@ -68,21 +68,21 @@ export function Header({ menus, user }: HeaderProps) {
               {userMenuOpen && (
                 <div className="absolute right-0 mt-2 w-48 rounded-md border bg-popover p-1 shadow-lg animate-slide-in-from-top">
                   <div className="px-3 py-2 border-b">
-                    <p className="text-sm font-medium">{user.name || 'Usuário'}</p>
+                    <p className="text-sm font-medium">{user.name || 'User'}</p>
                     <p className="text-xs text-muted-foreground">{user.email}</p>
                   </div>
                   <a href="/admin" className="block px-3 py-2 text-sm hover:bg-accent rounded">
                     Painel Admin
                   </a>
                   <a href="/admin/profile" className="block px-3 py-2 text-sm hover:bg-accent rounded">
-                    Perfil
+                    Profile
                   </a>
                   <hr className="my-1" />
                   <a 
                     href="/api/v1/auth/logout" 
                     className="block px-3 py-2 text-sm text-destructive hover:bg-accent rounded"
                   >
-                    Sair
+                    Sign out
                   </a>
                 </div>
               )}

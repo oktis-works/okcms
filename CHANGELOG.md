@@ -7,31 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-12
+
 ### Added
-- Initial project structure and monorepo setup
-- Core CMS with authentication, content, media, taxonomy, menus, users, settings
-- Admin SPA with React 18, Vite, Tailwind, Shadcn UI
-- SSR Dual-Mode themes with 6 templates
-- i18n with 14 locales (3 RTL)
-- Plugin system with admin bundles
-- Storage drivers with fallback chain
-- SEO sitemap/robots generation
-- CLI scaffolding (create-okcms)
+- Notifications: schedule success/failure and comment approval alerts
+- Dynamic block types with persisted notifications
+- Email template editor (Handlebars)
+- Admin: mobile sidebar in Sheet, standardized Alert banners
+- Admin: completed pending flows + shadcn/ui Dialog
 
 ### Changed
-- N/A
-
-### Deprecated
-- N/A
-
-### Removed
-- N/A
+- Admin: complete shadcn/ui adoption
+- Admin: all modals migrated to shadcn/ui Dialog
+- Commits and comments enforced in English
 
 ### Fixed
-- N/A
+- CI: Bun 1.4.5 for build to support parseEnv utility
+- Admin: wired dead actions found in placeholder sweep
 
-### Security
-- N/A
+## [1.0.11] - 2026-12-11
+
+### Added
+- Release 1.0.11: sync all packages to version 1.0.11
+- CI: GitHub release uses published version instead of fixed v1.0.0
+- CI: dry run validates both packages before real publish
+- CI: publish via trusted publishing without npm token
+- CI: skip publish of already existing version
+- Complete outdated dependencies report
+- vlt.io integration in CI and Dependabot
+- vlt security audit no longer blocks CI on transitive vulnerabilities
+- vlt.config.json ignoring unfixable vulnerabilities
+- Fix security vulnerabilities reported by vlt
+
+### Changed
+- sync-version.mjs: fix double packages path resolution
+- sync-version.mjs: resolve root from script dir
+- sync-version.mjs: TypeScript type annotation in .mjs file
+- bun.lock and workflows synced for Bun 1.1.4
+
+### Fixed
+- CI: install admin workspace dependencies before build
+- CI: vlt-security-audit no longer blocks CI on transitive vulnerabilities
+- Publish: missing admin workspace install before build
+- Remove bunfig.toml that breaks bun install on CI
+- CI in English and registry fix
 
 ## [1.0.0] - 2026-12-10
 

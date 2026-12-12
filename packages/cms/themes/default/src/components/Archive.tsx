@@ -37,7 +37,7 @@ export function Archive({ page, blocks, locale, isRTL }: ArchiveProps) {
     totalItems: posts.length,
   };
 
-  const archiveTitle = page?.body?.archiveTitle || 'Arquivo';
+  const archiveTitle = page?.body?.archiveTitle || 'File';
   const archiveDescription = page?.body?.archiveDescription || '';
 
   return (
@@ -171,8 +171,8 @@ export function Archive({ page, blocks, locale, isRTL }: ArchiveProps) {
       ) : (
         <div className="text-center py-16">
           <div className="mx-auto max-w-md">
-            <h2 className="text-2xl font-semibold mb-2">Nenhum post encontrado</h2>
-            <p className="text-muted-foreground">Não há posts publicados neste arquivo.</p>
+            <h2 className="text-2xl font-semibold mb-2">No post encontrado</h2>
+            <p className="text-muted-foreground">No posts published in this archive.</p>
           </div>
         </div>
       )}

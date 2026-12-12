@@ -11,9 +11,10 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
+  email: z.string().email('Invalid email'),
+  password: z.string().min(6, 'Password deve ter pelo menos 6 caracteres'),
   remember: z.boolean().optional(),
 });
 
@@ -40,9 +41,9 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(data.email, data.password, data.remember);
-      toast({ title: 'Sucesso', description: 'Login realizado com sucesso', variant: 'success' });
+      toast({ title: 'Success', description: 'Login realizado successfully', variant: 'success' });
     } catch (error) {
-      toast({ title: 'Erro', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -52,8 +53,8 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Entrar no OkCMS</CardTitle>
-          <CardDescription>Faça login para acessar o painel administrativo</CardDescription>
+          <CardTitle className="text-2xl font-bold">{tr('Sign in no OkCMS')}</CardTitle>
+          <CardDescription>{tr('Sign in to access the admin panel')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -63,7 +64,7 @@ export function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="admin@okcms.local"
+                  placeholder={tr('admin@okcms.local')}
                   {...register('email')}
                   disabled={isSubmitting}
                 />
@@ -78,9 +79,9 @@ export function LoginPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between">
-                <Label htmlFor="password">Senha</Label>
+                <Label htmlFor="password">Password</Label>
                 <a href="/admin/forgot-password" className="text-sm text-primary hover:underline">
-                  Esqueceu a senha?
+                  {tr('Forgot password?')}
                 </a>
               </div>
               <div className="relative">
@@ -112,7 +113,7 @@ export function LoginPage() {
                   checked={watch('remember')}
                   onCheckedChange={(checked) => setValue('remember', checked === true)}
                 />
-                <span className="text-sm">Lembrar-me</span>
+                <span className="text-sm">{tr('Lembrar-me')}</span>
               </label>
             </div>
 
@@ -120,17 +121,17 @@ export function LoginPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Entrando...
+                  {tr('Entrando...')}
                 </>
               ) : (
-                'Entrar'
+                'Sign in'
               )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="text-center">
           <p className="text-sm text-muted-foreground">
-            Versão 1.0.0
+            {tr('Version 1.0.0')}
           </p>
         </CardFooter>
       </Card>

@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate } from '@/lib/utils';
 
+import { tr } from '@/lib/translate';
 interface Content {
   id: string;
   title: string;
@@ -62,27 +63,27 @@ export function ContentListPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/content/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success('Conteúdo movido para lixeira');
+      toast.success(tr('Content moved to trash'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
   const publishMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/content/${id}/publish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success('Publicado com sucesso');
+      toast.success(tr('Published successfully'));
     },
-    onError: () => toast.error('Erro ao publicar'),
+    onError: () => toast.error(tr('Failed to publish')),
   });
 
   const unpublishMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/content/${id}/unpublish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success('Despublicado com sucesso');
+      toast.success(tr('Unpublished successfully'));
     },
-    onError: () => toast.error('Erro ao despublicar'),
+    onError: () => toast.error(tr('Failed to unpublish')),
   });
 
   const statusStyles: Record<string, string> = {
@@ -138,7 +139,7 @@ export function ContentListPage() {
               <SelectContent>
                 <SelectItem value="">{t('common.selectAll')}</SelectItem>
                 <SelectItem value="post">Post</SelectItem>
-                <SelectItem value="page">Página</SelectItem>
+                <SelectItem value="page">Page</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setContentType(''); setPage(1); }}>
@@ -184,7 +185,7 @@ export function ContentListPage() {
                       <TableCell className="hidden lg:table-cell">{item.author.name || '—'}</TableCell>
                       <TableCell>
                         <Badge className={statusStyles[item.status]}>
-                          {item.status === 'PUBLISHED' ? 'Publicado' : item.status === 'DRAFT' ? 'Rascunho' : item.status === 'TRASHED' ? 'Lixeira' : 'Pendente'}
+                          {item.status === 'PUBLISHED' ? 'Published' : item.status === 'DRAFT' ? 'Draft' : item.status === 'TRASHED' ? 'Trash' : 'Pending'}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell text-muted-foreground">
@@ -211,7 +212,7 @@ export function ContentListPage() {
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success('Slug copiado'); }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success(tr('Slug copiado')); }}>
                                 <Copy className="h-4 w-4 mr-2" />
                                 {t('common.copy')}
                               </a>
@@ -250,7 +251,7 @@ export function ContentListPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Mostrando {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total} resultados
+                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total} results
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>

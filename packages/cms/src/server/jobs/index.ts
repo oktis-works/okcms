@@ -120,8 +120,8 @@ export const jobs: Record<string, JobDefinition> = {
             await createNotification({
               userId: contentItem.authorId,
               type: 'content.schedule_completed',
-              title: `Agendamento concluído: ${contentItem.title}`,
-              body: `A ação agendada de ${action === 'publish' ? 'publicação' : 'despublicação'} foi executada com sucesso.`,
+              title: 'notifications.scheduleCompleted',
+              body: JSON.stringify({ title: contentItem.title, action }),
               entityType: 'content',
               entityId: contentId,
             });
@@ -153,8 +153,8 @@ export const jobs: Record<string, JobDefinition> = {
             await createNotification({
               userId: failedContent.authorId,
               type: 'content.schedule_failed',
-              title: `Falha ao agendar ${action === 'publish' ? 'publicação' : 'despublicação'}: ${failedContent.title}`,
-              body: errorMessage,
+              title: 'notifications.scheduleFailed',
+              body: JSON.stringify({ title: failedContent.title, action, error: errorMessage }),
               entityType: 'content',
               entityId: contentId,
             });

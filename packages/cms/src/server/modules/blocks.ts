@@ -50,19 +50,19 @@ export const blocksRoutes = new Hono()
     return c.json({ data: items });
   })
 
-  // POST /api/v1/blocks - Criar bloco
+  // POST /api/v1/blocks - Create bloco
   .post('/', requirePermission('content:write'), zValidator('json', blockSchema), async (c) => {
     const data = c.req.valid('json');
     const requestId = c.get('requestId');
 
     const [newBlock] = await db.insert(blocks).values(data).returning();
 
-    logger.info('blocks.created', 'Bloco criado', { blockId: newBlock.id, contentId: data.contentId ? undefined : undefined, requestId });
+    logger.info('blocks.created', 'Block criado', { blockId: newBlock.id, contentId: data.contentId ? undefined : undefined, requestId });
 
     return c.json({ data: newBlock }, 201);
   })
 
-  // PUT /api/v1/blocks/:id - Atualizar bloco
+  // PUT /api/v1/blocks/:id - Update bloco
   .put('/:id', requirePermission('content:write'), zValidator('json', blockUpdateSchema), async (c) => {
     const id = c.req.param('id');
     const data = c.req.valid('json');
@@ -72,7 +72,7 @@ export const blocksRoutes = new Hono()
     });
 
     if (!existing) {
-      return c.json({ error: 'Bloco não encontrado' }, 404);
+      return c.json({ error: 'Block not found' }, 404);
     }
 
     const [updated] = await db.update(blocks)
@@ -80,12 +80,12 @@ export const blocksRoutes = new Hono()
       .where(eq(blocks.id, id))
       .returning();
 
-    logger.info('blocks.updated', 'Bloco atualizado', { blockId: id, requestId: c.get('requestId') });
+    logger.info('blocks.updated', 'Block atualizado', { blockId: id, requestId: c.get('requestId') });
 
     return c.json({ data: updated });
   })
 
-  // DELETE /api/v1/blocks/:id - Remover bloco
+  // DELETE /api/v1/blocks/:id - Remove bloco
   .delete('/:id', requirePermission('content:write'), async (c) => {
     const id = c.req.param('id');
 
@@ -94,12 +94,12 @@ export const blocksRoutes = new Hono()
     });
 
     if (!existing) {
-      return c.json({ error: 'Bloco não encontrado' }, 404);
+      return c.json({ error: 'Block not found' }, 404);
     }
 
     await db.delete(blocks).where(eq(blocks.id, id));
 
-    logger.info('blocks.deleted', 'Bloco removido', { blockId: id, requestId: c.get('requestId') });
+    logger.info('blocks.deleted', 'Block removido', { blockId: id, requestId: c.get('requestId') });
 
     return c.json({ success: true });
   })
@@ -114,7 +114,7 @@ export const blocksRoutes = new Hono()
         .where(eq(blocks.id, blockUpdate.id));
     }
 
-    logger.info('blocks.reordered', 'Blocos reordenados', { count: blockUpdates.length, requestId: c.get('requestId') });
+    logger.info('blocks.reordered', 'Blocks reordenados', { count: blockUpdates.length, requestId: c.get('requestId') });
 
     return c.json({ success: true });
   });

@@ -17,6 +17,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate } from '@/lib/utils';
 
+import { tr } from '@/lib/translate';
 interface Webhook {
   id: string;
   name: string;
@@ -99,36 +100,36 @@ export function WebhooksPage() {
     mutationFn: (data: WebhookFormState) => api.post('/api/v1/webhooks', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success('Webhook criado');
+      toast.success(tr('Webhook criado'));
     },
-    onError: () => toast.error('Erro ao criar'),
+    onError: () => toast.error(tr('Failed to create')),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: WebhookFormState }) => api.put(`/api/v1/webhooks/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success('Webhook atualizado');
+      toast.success(tr('Webhook atualizado'));
     },
-    onError: () => toast.error('Erro ao atualizar'),
+    onError: () => toast.error(tr('Failed to update')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/webhooks/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success('Webhook excluído');
+      toast.success(tr('Webhook deleted'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
   const testMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/webhooks/${id}/test`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhook-logs'] });
-      toast.success('Teste enviado');
+      toast.success(tr('Teste enviado'));
     },
-    onError: () => toast.error('Erro no teste'),
+    onError: () => toast.error(tr('Test failed')),
   });
 
   const openCreate = () => {
@@ -176,11 +177,11 @@ export function WebhooksPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Webhooks</h1>
-          <p className="text-muted-foreground">Configure webhooks para integrações externas</p>
+          <p className="text-muted-foreground">{tr('Configure webhooks for external integrations')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          Novo Webhook
+          {tr('New Webhook')}
         </Button>
       </div>
 
@@ -191,7 +192,7 @@ export function WebhooksPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="Buscar webhooks..."
+          placeholder={tr('Search webhooks...')}
           className="max-w-sm"
         />
       </div>
@@ -200,25 +201,25 @@ export function WebhooksPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editingId ? 'Editar Webhook' : 'Criar Webhook'}</DialogTitle>
+            <DialogTitle>{editingId ? 'Edit Webhook' : 'Create Webhook'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-1">Nome *</label>
+                <label className="block text-sm font-medium mb-1">{tr('Name *')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Ex: Notificação Slack"
+                  placeholder={tr('Ex: Notification Slack')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">URL *</label>
+                <label className="block text-sm font-medium mb-1">{tr('URL *')}</label>
                 <Input
                   type="url"
                   value={formData.url}
                   onChange={e => setFormData(prev => ({ ...prev, url: e.target.value }))}
-                  placeholder="https://example.com/webhook"
+                  placeholder={tr('https://example.com/webhook')}
                   required
                 />
               </div>
@@ -242,23 +243,23 @@ export function WebhooksPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Autenticação</label>
+                <label className="block text-sm font-medium mb-1">Authentication</label>
                 <Select value={formData.authType} onValueChange={v => setFormData(prev => ({ ...prev, authType: v as Webhook['authType'] }))}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Nenhuma</SelectItem>
-                    <SelectItem value="bearer">Bearer Token</SelectItem>
-                    <SelectItem value="basic">Basic Auth</SelectItem>
-                    <SelectItem value="api_key">API Key</SelectItem>
-                    <SelectItem value="hmac_sha256">HMAC SHA256</SelectItem>
+                    <SelectItem value="none">No</SelectItem>
+                    <SelectItem value="bearer">{tr('Bearer Token')}</SelectItem>
+                    <SelectItem value="basic">{tr('Basic Auth')}</SelectItem>
+                    <SelectItem value="api_key">{tr('API Key')}</SelectItem>
+                    <SelectItem value="hmac_sha256">{tr('HMAC SHA256')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {formData.authType !== 'none' && (
                 <div>
-                  <label className="block text-sm font-medium mb-1">Configuração de Auth (JSON)</label>
+                  <label className="block text-sm font-medium mb-1">Configuration de Auth (JSON)</label>
                   <Textarea
                     value={JSON.stringify(formData.authConfig, null, 2)}
                     onChange={e => {
@@ -268,7 +269,7 @@ export function WebhooksPage() {
                         // keep the previous config while the JSON is incomplete
                       }
                     }}
-                    placeholder='{ "token": "seu-token" }'
+                    placeholder={tr('{ "token": "seu-token" }')}
                     rows={4}
                     className="font-mono text-sm"
                   />
@@ -277,7 +278,7 @@ export function WebhooksPage() {
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={isSaving}>
-                  {isSaving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Criar Webhook'}
+                  {isSaving ? 'Saving...' : editingId ? 'Save changes' : 'Create Webhook'}
                 </Button>
               </div>
           </form>
@@ -296,7 +297,7 @@ export function WebhooksPage() {
         ) : data?.data.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center text-muted-foreground">
-              Nenhum webhook configurado
+              {tr('No webhook configurado')}
             </CardContent>
           </Card>
         ) : data?.data.map(webhook => (
@@ -306,8 +307,8 @@ export function WebhooksPage() {
             onTest={() => testMutation.mutate(webhook.id)}
             onEdit={() => openEdit(webhook)}
             onDelete={() => confirm({
-              title: 'Excluir webhook',
-              description: `Tem certeza que deseja excluir "${webhook.name}"?`,
+              title: 'Delete webhook',
+              description: `Are you sure you want to delete "${webhook.name}"?`,
               variant: 'destructive',
               onConfirm: () => deleteMutation.mutate(webhook.id),
             })}
@@ -344,21 +345,21 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-3xl p-0 gap-0">
         <DialogHeader className="p-6 border-b">
-          <DialogTitle>Logs de entrega</DialogTitle>
+          <DialogTitle>{tr('Logs de entrega')}</DialogTitle>
           <DialogDescription>{webhook.name} — {webhook.url}</DialogDescription>
         </DialogHeader>
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando logs…</p>
+            <p className="text-sm text-muted-foreground">{tr('Loading logs…')}</p>
           ) : isError ? (
-            <p className="text-sm text-destructive">Não foi possível carregar os logs deste webhook</p>
+            <p className="text-sm text-destructive">{tr('Could not load os logs deste webhook')}</p>
           ) : data && data.data.length > 0 ? (
             data.data.map(log => (
               <div key={log.id} className="border rounded-lg p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Badge variant={log.errorMessage ? 'destructive' : log.statusCode && log.statusCode < 400 ? 'default' : 'secondary'}>
-                      {log.errorMessage ? 'Erro' : log.statusCode ?? 'Sem resposta'}
+                      {log.errorMessage ? 'Error' : log.statusCode ?? 'Sem resposta'}
                     </Badge>
                     <code className="text-xs">{log.event}</code>
                   </div>
@@ -375,11 +376,11 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma entrega registrada para este webhook</p>
+            <p className="text-sm text-muted-foreground">{tr('No entrega recorded para este webhook')}</p>
           )}
         </div>
         <DialogFooter className="p-6 border-t">
-          <Button variant="outline" onClick={onClose}>Fechar</Button>
+          <Button variant="outline" onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -406,7 +407,7 @@ function WebhookCard({ webhook, onTest, onEdit, onDelete, onLogs }: {
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{webhook.name}</h3>
                 <Badge variant={webhook.active ? 'default' : 'secondary'}>
-                  {webhook.active ? 'Ativo' : 'Inativo'}
+                  {webhook.active ? 'Active' : 'Inactive'}
                 </Badge>
                 <Badge variant="secondary">{webhook.authType}</Badge>
               </div>
@@ -431,11 +432,11 @@ function WebhookCard({ webhook, onTest, onEdit, onDelete, onLogs }: {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onTest}>
                   <Send className="h-4 w-4 mr-2" />
-                  Testar
+                  {tr('Test')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onLogs}>
                   <Eye className="h-4 w-4 mr-2" />
-                  Ver Logs
+                  {tr('Ver Logs')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onEdit}>
                   <Edit className="h-4 w-4 mr-2" />

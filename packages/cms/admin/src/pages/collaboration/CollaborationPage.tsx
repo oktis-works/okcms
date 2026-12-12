@@ -13,6 +13,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useToast } from '@/hooks/useToast';
 import { ptBR } from 'date-fns/locale';
 
+import { tr } from '@/lib/translate';
 interface CollaborationSession {
   contentId: string;
   contentTitle: string;
@@ -42,7 +43,7 @@ export function CollaborationPage() {
       const response = await api.get('/collaboration/sessions');
       setSessions(response.data);
     } catch (err) {
-      setError('Falha ao carregar sessões de colaboração');
+      setError(tr('Failed to load collaboration sessions'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -51,8 +52,8 @@ export function CollaborationPage() {
 
   const terminateSession = async (contentId: string) => {
     const confirmed = await confirm({
-      title: 'Encerrar sessão',
-      description: 'Tem certeza que deseja encerrar esta sessão de colaboração?',
+      title: 'End session',
+      description: 'Are you sure you want to end this collaboration session?',
       variant: 'destructive',
     });
     if (!confirmed) return;
@@ -61,7 +62,7 @@ export function CollaborationPage() {
       await api.post(`/collaboration/sessions/${contentId}/terminate`);
       await fetchSessions();
     } catch (err) {
-      toast.error('Falha ao encerrar sessão');
+      toast.error(tr('Failed to end session'));
       console.error(err);
     }
   };
@@ -78,11 +79,11 @@ export function CollaborationPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Colaboração em Tempo Real</h1>
-          <p className="text-muted-foreground">Gerencie sessões de edição colaborativa ativas</p>
+          <h1 className="text-3xl font-bold">{tr('Real-time collaboration')}</h1>
+          <p className="text-muted-foreground">{tr('Manage active collaborative editing sessions')}</p>
         </div>
         <Button onClick={refreshSessions} disabled={loading} variant="outline">
-          <RefreshCw className="h-4 w-4 mr-2" /> Atualizar
+          <RefreshCw className="h-4 w-4 mr-2" /> {tr('Update')}
         </Button>
       </div>
 
@@ -94,7 +95,7 @@ export function CollaborationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Sessões Ativas</CardTitle>
+          <CardTitle>{tr('Active sessions')}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -104,8 +105,8 @@ export function CollaborationPage() {
           ) : sessions.length === 0 ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">Nenhuma sessão ativa</h3>
-              <p className="text-muted-foreground">As sessões de colaboração aparecerão aqui quando usuários estiverem editando conteúdo juntos.</p>
+              <h3 className="text-lg font-medium mb-2">{tr('No active session')}</h3>
+              <p className="text-muted-foreground">{tr('Collaboration sessions will appear here when users edit content together.')}</p>
             </div>
           ) : (
             <ScrollArea className="max-h-[600px]">
@@ -114,9 +115,9 @@ export function CollaborationPage() {
                   <TableRow>
                     <TableHead>{t('nav.content')}</TableHead>
                     <TableHead>{t('common.type')}</TableHead>
-                    <TableHead className="text-center">Usuários</TableHead>
-                    <TableHead>Iniciada</TableHead>
-                    <TableHead>Última Atividade</TableHead>
+                    <TableHead className="text-center">Users</TableHead>
+                    <TableHead>Started</TableHead>
+                    <TableHead>{tr('Last activity')}</TableHead>
                     <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -176,7 +177,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total de Sessões</p>
+                <p className="text-sm font-medium text-muted-foreground">{tr('Total sessions')}</p>
                 <p className="text-3xl font-bold">{sessions.length}</p>
               </div>
               <Users className="h-12 w-12 text-muted-foreground" />
@@ -187,7 +188,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Usuários Editando</p>
+                <p className="text-sm font-medium text-muted-foreground">{tr('Users editing')}</p>
                 <p className="text-3xl font-bold">
                   {sessions.reduce((sum, s) => sum + s.activeUsers, 0)}
                 </p>
@@ -200,7 +201,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Tipos de {t('nav.content')}</p>
+                <p className="text-sm font-medium text-muted-foreground">Content types {t('nav.content')}</p>
                 <p className="text-3xl font-bold">
                   {new Set(sessions.map(s => s.contentType)).size}
                 </p>
