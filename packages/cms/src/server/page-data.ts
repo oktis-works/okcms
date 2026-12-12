@@ -2,6 +2,7 @@ import { db } from './db';
 import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
+import { loadTranslationCatalog } from './modules/i18n';
 
 export interface PageData {
   locale: string;
@@ -199,12 +200,14 @@ export async function buildPageData(
   }
 
   // 4. Fetch auxiliary data in parallel
-  const [menusData, siteSettings, translationsData, userData] = await Promise.all([
+  const [menusData, siteSettings, userData] = await Promise.all([
     getMenusForFrontend(),
     getSiteSettings(),
-    getTranslations(locale),
     user ? getUserProfile(user.id) : Promise.resolve(null),
   ]);
+
+  // 5. Load translations with active theme (and plugin locales)
+  const translationsData = await getTranslations(locale, siteSettings.theme);
 
   // Build SEO data with preview/draft awareness
   const seoData = buildSeoData(page, siteSettings, path);
@@ -687,37 +690,8 @@ async function getSiteSettings(): Promise<SiteSettings> {
   };
 }
 
-async function getTranslations(locale: string): Promise<TranslationMap> {
-  const { readFile } = await import('fs/promises');
-  const { resolve } = await import('path');
-
-  const candidates = [
-    resolve(process.cwd(), 'src/server/i18n/locales', `${locale}.json`),
-    resolve(process.cwd(), 'themes', 'default', 'locales', `${locale}.json`),
-  ];
-
-  const merged: TranslationMap = {};
-
-  for (const path of candidates) {
-    try {
-      const content = JSON.parse(await readFile(path, 'utf-8')) as Record<string, unknown>;
-      const flatten = (input: Record<string, unknown>, prefix = ''): void => {
-        for (const [key, value] of Object.entries(input)) {
-          const fullKey = prefix ? `${prefix}.${key}` : key;
-          if (value && typeof value === 'object' && !Array.isArray(value)) {
-            flatten(value as Record<string, unknown>, fullKey);
-          } else {
-            merged[fullKey] = String(value);
-          }
-        }
-      };
-      flatten(content);
-    } catch {
-      // Catalog missing for this locale is fine.
-    }
-  }
-
-  return merged;
+async function getTranslations(locale: string, themeName: string = 'default'): Promise<TranslationMap> {
+  return loadTranslationCatalog(locale, themeName);
 }
 
 async function getUserProfile(userId: string): Promise<UserData | null> {
