@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, MoreHorizontal, Edit, Trash2, Tag, X } from 'lucide-react';
+import { Plus, MoreHorizontal, Edit, Trash2, Tag } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -345,16 +346,12 @@ export function TaxonomiesPage() {
       </div>
 
       {/* Taxonomy Modal */}
-      {showCreateTaxonomy && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Nova Taxonomia</h2>
-              <Button variant="ghost" size="sm" onClick={() => setShowCreateTaxonomy(false)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <form onSubmit={handleTaxonomySubmit} className="p-6 space-y-4">
+      <Dialog open={showCreateTaxonomy} onOpenChange={setShowCreateTaxonomy}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Nova Taxonomia</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleTaxonomySubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="tax-name">Nome</Label>
                 <Input
@@ -390,22 +387,17 @@ export function TaxonomiesPage() {
                   {createTaxonomyMutation.isPending ? 'Salvando…' : 'Salvar'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Term Modal */}
-      {showTermModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{editingTerm ? 'Editar Termo' : 'Novo Termo'}</h2>
-              <Button variant="ghost" size="sm" onClick={closeTermModal}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <form onSubmit={handleTermSubmit} className="p-6 space-y-4">
+      <Dialog open={showTermModal} onOpenChange={(open) => { if (!open) closeTermModal(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingTerm ? 'Editar Termo' : 'Novo Termo'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleTermSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="term-name">Nome</Label>
                 <Input
@@ -461,10 +453,9 @@ export function TaxonomiesPage() {
                   {createTermMutation.isPending || updateTermMutation.isPending ? 'Salvando…' : 'Salvar'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Pagination */}
       {taxonomiesData && taxonomiesData.pagination.totalPages > 1 && (

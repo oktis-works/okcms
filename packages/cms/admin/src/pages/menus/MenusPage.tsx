@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, MoreHorizontal, Edit, Trash2, ChevronDown, ChevronRight, GripVertical, Link as LinkIcon, Home, FileText, List, Tag, Menu as MenuIcon, X, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, MoreHorizontal, Edit, Trash2, ChevronDown, ChevronRight, GripVertical, Link as LinkIcon, Home, FileText, List, Tag, Menu as MenuIcon, ArrowUp, ArrowDown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -602,16 +603,12 @@ export function MenusPage() {
       </div>
 
       {/* Menu Modal */}
-      {menuModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{editingMenu ? 'Editar Menu' : 'Novo Menu'}</h2>
-              <Button variant="ghost" size="sm" onClick={closeMenuModal}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <form onSubmit={handleMenuSubmit} className="p-6 space-y-4">
+      <Dialog open={menuModalOpen} onOpenChange={(open) => { if (!open) closeMenuModal(); }}>
+        <DialogContent className="max-w-lg p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>{editingMenu ? 'Editar Menu' : 'Novo Menu'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleMenuSubmit} className="p-6 space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="menu-name">Nome</Label>
                 <Input
@@ -647,22 +644,18 @@ export function MenusPage() {
                   {createMenuMutation.isPending || updateMenuMutation.isPending ? 'Salvando…' : 'Salvar'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Menu Item Modal */}
-      {itemModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{editingItem ? 'Editar Item' : 'Novo Item'}</h2>
-              <Button variant="ghost" size="sm" onClick={closeItemModal}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <form onSubmit={handleItemSubmit} className="p-6 space-y-4">
+      <Dialog open={itemModalOpen} onOpenChange={(open) => { if (!open) closeItemModal(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Editar Item' : 'Novo Item'}</DialogTitle>
+            <DialogDescription>Defina rótulo, destino e posição do item no menu.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleItemSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="item-label">Rótulo</Label>
                 <Input
@@ -758,10 +751,9 @@ export function MenusPage() {
                   {createItemMutation.isPending || updateItemMutation.isPending ? 'Salvando…' : 'Salvar'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Pagination */}
       {menusData && menusData.pagination.totalPages > 1 && (

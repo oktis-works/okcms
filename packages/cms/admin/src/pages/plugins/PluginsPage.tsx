@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, X, Loader2 } from 'lucide-react';
+import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, Loader2 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -164,17 +165,13 @@ export function PluginsPage() {
       )}
 
       {/* Install Modal */}
-      {showInstallModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-background p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">{t('plugins.install')}</h2>
-              <Button variant="ghost" size="icon" onClick={() => setShowInstallModal(false)}>
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            
-            <div className="space-y-4">
+      <Dialog open={showInstallModal} onOpenChange={setShowInstallModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('plugins.install')}</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
               <div>
                 <Label htmlFor="source">{t('plugins.installSource')}</Label>
                 <Input
@@ -221,10 +218,9 @@ export function PluginsPage() {
                   )}
                 </Button>
               </div>
-            </div>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

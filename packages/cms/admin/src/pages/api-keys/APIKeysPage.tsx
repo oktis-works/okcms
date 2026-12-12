@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -111,13 +112,12 @@ export function APIKeysPage() {
       </div>
 
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-md w-full">
-            <div className="p-6 border-b">
-              <h2 className="text-xl font-bold">Criar Nova API Key</h2>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-md p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>Criar Nova API Key</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Nome *</label>
                 <Input
@@ -151,10 +151,9 @@ export function APIKeysPage() {
                   {createMutation.isPending ? 'Criando...' : 'Criar API Key'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* API Keys List */}
       <div className="space-y-4">

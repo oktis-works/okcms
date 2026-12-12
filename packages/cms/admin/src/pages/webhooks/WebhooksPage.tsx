@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Plus, MoreHorizontal, Edit, Trash2, Wifi, Send, Eye, X } from 'lucide-react';
+import { Plus, MoreHorizontal, Edit, Trash2, Wifi, Send, Eye } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -193,16 +194,12 @@ export function WebhooksPage() {
       </div>
 
       {/* Create / Edit Webhook Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-xl font-bold">{editingId ? 'Editar Webhook' : 'Criar Webhook'}</h2>
-              <Button variant="ghost" size="sm" onClick={closeForm}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+      <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Editar Webhook' : 'Criar Webhook'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label className="block text-sm font-medium mb-1">Nome *</label>
                 <Input
@@ -281,10 +278,9 @@ export function WebhooksPage() {
                   {isSaving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Criar Webhook'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Webhook Logs Modal */}
       {logsWebhook && (
@@ -343,18 +339,13 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-background rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
-        <div className="p-6 border-b flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Logs de entrega</h2>
-            <p className="text-sm text-muted-foreground">{webhook.name} — {webhook.url}</p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="p-6 overflow-y-auto space-y-3">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-3xl p-0 gap-0">
+        <DialogHeader className="p-6 border-b">
+          <DialogTitle>Logs de entrega</DialogTitle>
+          <DialogDescription>{webhook.name} — {webhook.url}</DialogDescription>
+        </DialogHeader>
+        <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Carregando logs…</p>
           ) : isError ? (
@@ -385,11 +376,11 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
             <p className="text-sm text-muted-foreground">Nenhuma entrega registrada para este webhook</p>
           )}
         </div>
-        <div className="p-6 border-t flex justify-end">
+        <DialogFooter className="p-6 border-t">
           <Button variant="outline" onClick={onClose}>Fechar</Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { MoreHorizontal, Trash2, Check, Download, Upload, Eye, Palette, Settings, RotateCcw, X } from 'lucide-react';
+import { MoreHorizontal, Trash2, Check, Download, Upload, Eye, Palette, Settings, RotateCcw } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -218,20 +219,13 @@ export function ThemesPage() {
       </div>
 
       {/* Theme Config Modal */}
-      {configTheme && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
-            <div className="p-6 border-b flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold">Configuração do tema</h2>
-                <p className="text-sm text-muted-foreground">
-                  {configTheme.name} ({configTheme.slug})
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setConfigTheme(null)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+      <Dialog open={!!configTheme} onOpenChange={(open) => { if (!open) setConfigTheme(null); }}>
+        {configTheme && (
+        <DialogContent className="max-w-3xl p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>Configuração do tema</DialogTitle>
+            <DialogDescription>{configTheme.name} ({configTheme.slug})</DialogDescription>
+          </DialogHeader>
             <div className="p-6 space-y-3 overflow-y-auto">
               {configLoading ? (
                 <p className="text-sm text-muted-foreground">Carregando configuração…</p>
@@ -262,9 +256,9 @@ export function ThemesPage() {
                 {importMutation.isPending ? 'Salvando…' : 'Salvar configuração'}
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+        )}
+      </Dialog>
 
       {/* Pagination */}
       {data && data.pagination.totalPages > 1 && (
@@ -371,16 +365,12 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
           </div>
         </CardContent>
 
-        {importOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-            <div className="bg-background rounded-lg shadow-xl max-w-md w-full">
-              <div className="p-6 border-b flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Importar configuração</h2>
-                <Button variant="ghost" size="sm" onClick={() => setImportOpen(false)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="p-6 space-y-4">
+        <Dialog open={importOpen} onOpenChange={setImportOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Importar configuração</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
                   Selecione um arquivo JSON exportado deste tema. A configuração atual será
                   registrada no histórico antes de ser substituída.
@@ -407,10 +397,9 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
                 >
                   Importar
                 </Button>
-              </div>
             </div>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
       </div>
     </Card>
   );

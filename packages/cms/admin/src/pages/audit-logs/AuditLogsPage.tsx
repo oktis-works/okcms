@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from 'react';
-import { Search, MoreHorizontal, Calendar, Clock, Shield, Eye, TrendingUp, BarChart2, X } from 'lucide-react';
+import { Search, MoreHorizontal, Calendar, Clock, Shield, Eye, TrendingUp, BarChart2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -367,20 +368,15 @@ export function AuditLogsPage() {
         </TabsContent>
       </Tabs>
 
-      {selectedLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-3xl rounded-lg bg-background p-6 shadow-xl max-h-[80vh] overflow-auto">
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <h2 className="text-xl font-semibold">{t('common.view')} Log de Auditoria</h2>
-                <p className="text-sm text-muted-foreground">ID: {selectedLog.id}</p>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setSelectedLog(null)}>
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
+      <Dialog open={!!selectedLog} onOpenChange={(open) => { if (!open) setSelectedLog(null); }}>
+        {selectedLog && (
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{t('common.view')} Log de Auditoria</DialogTitle>
+            <DialogDescription>ID: {selectedLog.id}</DialogDescription>
+          </DialogHeader>
 
-            <div className="space-y-6">
+          <div className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">{t('common.action')}</label>
@@ -427,14 +423,14 @@ export function AuditLogsPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end">
+            <DialogFooter>
               <Button variant="outline" onClick={() => setSelectedLog(null)}>
                 {t('common.close')}
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogFooter>
+        </DialogContent>
+        )}
+      </Dialog>
 
     </div>
   );

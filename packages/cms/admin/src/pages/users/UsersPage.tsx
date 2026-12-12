@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, User, Mail, X } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, User, Mail } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/utils';
@@ -333,16 +334,12 @@ export function UsersPage() {
         </CardContent>
       </Card>
 
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{editingUser ? 'Editar Usuário' : 'Novo Usuário'}</h2>
-              <Button variant="ghost" size="sm" onClick={closeForm}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <form onSubmit={handleUserSubmit} className="p-6 space-y-4">
+      <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingUser ? 'Editar Usuário' : 'Novo Usuário'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUserSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="user-name">Nome</Label>
                 <Input
@@ -424,10 +421,9 @@ export function UsersPage() {
                   {createUserMutation.isPending || updateUserMutation.isPending ? 'Salvando…' : 'Salvar'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

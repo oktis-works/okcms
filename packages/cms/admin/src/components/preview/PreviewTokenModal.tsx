@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Copy, ExternalLink, Clock, AlertCircle, Check } from 'lucide-react';
+import { Copy, ExternalLink, Clock, AlertCircle, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { usePreview, PreviewToken } from '@/hooks/usePreview';
 
@@ -85,21 +86,15 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
     return <span className="text-xs text-green-600 flex items-center gap-1"><Clock className="h-3 w-3" /> {formatExpiry(token.expiresAt)}</span>;
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="w-full max-w-2xl bg-background rounded-lg shadow-xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <CardTitle className="flex items-center gap-2">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-2xl p-0 gap-0">
+        <DialogHeader className="p-4 border-b">
+          <DialogTitle className="flex items-center gap-2">
             <ExternalLink className="h-5 w-5" />
             Preview do Conteúdo
-          </CardTitle>
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="h-5 w-5" />
-          </Button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
         <div className="p-4 max-h-[70vh] overflow-y-auto">
           {generatedUrl && (
@@ -246,7 +241,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
             </Card>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
