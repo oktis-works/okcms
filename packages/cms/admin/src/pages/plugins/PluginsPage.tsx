@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, Loader2 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -332,11 +333,11 @@ function PluginCardSkeleton() {
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-lg bg-muted animate-pulse" />
+          <Skeleton className="h-12 w-12 rounded-lg" />
           <div className="flex-1 space-y-2">
-            <div className="h-5 bg-muted animate-pulse rounded w-1/3" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/4" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
+            <Skeleton className="h-5 w-1/3" />
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-4 w-1/2" />
           </div>
         </div>
       </CardContent>

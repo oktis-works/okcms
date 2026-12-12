@@ -154,20 +154,16 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                     { value: 'range', label: 'Intervalo', desc: 'Publicar + Despublicar' },
                     { value: 'recurring', label: 'Recorrente', desc: 'Repetir periodicamente' },
                   ].map(({ value, label, desc }) => (
-                    <button
+                    <Button
                       key={value}
                       type="button"
+                      variant={config.mode === value ? 'default' : 'outline'}
                       onClick={() => handleModeChange(value as ScheduleConfig['mode'])}
-                      className={cn(
-                        'p-3 rounded-lg border-2 text-left transition-all',
-                        config.mode === value
-                          ? 'border-primary bg-primary/5'
-                          : 'border-input hover:border-primary/50'
-                      )}
+                      className="h-auto p-3 flex-col items-start justify-start text-left whitespace-normal"
                     >
                       <div className="font-medium">{label}</div>
-                      <div className="text-xs text-muted-foreground">{desc}</div>
-                    </button>
+                      <div className={cn('text-xs', config.mode === value ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{desc}</div>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -248,19 +244,15 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                       <Label>Dias da semana</Label>
                       <div className="flex gap-2 flex-wrap">
                         {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((day, idx) => (
-                          <button
+                          <Button
                             key={day}
                             type="button"
+                            size="sm"
+                            variant={config.recurrence?.daysOfWeek?.includes(idx) ? 'default' : 'outline'}
                             onClick={() => handleDaysOfWeekChange(idx)}
-                            className={cn(
-                              'px-3 py-1.5 rounded border text-sm transition-colors',
-                              config.recurrence?.daysOfWeek?.includes(idx)
-                                ? 'bg-primary text-primary-foreground border-primary'
-                                : 'border-input hover:bg-accent'
-                            )}
                           >
                             {day}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>

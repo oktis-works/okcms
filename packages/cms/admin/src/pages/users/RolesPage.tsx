@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -212,16 +213,15 @@ export function RolesPage() {
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {perms.map(perm => (
                           <label key={perm.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={formData.permissionIds.includes(perm.id)}
-                              onChange={e => setFormData(prev => ({
+                              onCheckedChange={(checked) => setFormData(prev => ({
                                 ...prev,
-                                permissionIds: e.target.checked
+                                permissionIds: checked
                                   ? [...prev.permissionIds, perm.id]
                                   : prev.permissionIds.filter(id => id !== perm.id)
                               }))}
-                              className="rounded border-input" />
+                            />
                             <span className="capitalize">{perm.action}</span>
                           </label>
                         ))}

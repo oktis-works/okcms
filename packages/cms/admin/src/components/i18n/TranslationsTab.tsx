@@ -5,6 +5,7 @@ import { CheckCircle, Circle, Copy, Edit, Globe, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 
 import { cn } from '@/lib/utils';
 import { useTranslations, SUPPORTED_LOCALES } from '@/hooks/useTranslations';
@@ -86,20 +87,16 @@ export function TranslationsTab({
           {/* Options */}
           <div className="flex flex-wrap gap-4 p-3 border rounded-lg">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={copyContent}
-                onChange={e => setCopyContent(e.target.checked)}
-                className="rounded border-input"
+                onCheckedChange={(checked) => setCopyContent(checked === true)}
               />
               <span>Copiar conteúdo do idioma original</span>
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={syncNonTranslatable}
-                onChange={e => setSyncNonTranslatable(e.target.checked)}
-                className="rounded border-input"
+                onCheckedChange={(checked) => setSyncNonTranslatable(checked === true)}
               />
               <span>Sincronizar campos não traduzíveis (imagem, SEO técnico)</span>
             </label>

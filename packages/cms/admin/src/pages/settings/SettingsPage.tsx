@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Save, Globe, Image, Shield, Search, Languages } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -398,12 +399,10 @@ export function SettingsPage() {
                       const active = Array.isArray(settings.active_locales) ? settings.active_locales : ['pt-BR', 'en'];
                       return (
                         <label key={code} className="flex items-center gap-2 text-sm">
-                          <input
-                            type="checkbox"
-                            className="rounded border-input"
+                          <Checkbox
                             checked={active.includes(code)}
-                            onChange={(e) => {
-                              const next = e.target.checked
+                            onCheckedChange={(checked) => {
+                              const next = checked
                                 ? [...active, code]
                                 : active.filter((item) => item !== code);
                               handleChange('active_locales', next);

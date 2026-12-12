@@ -13,6 +13,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -323,41 +325,41 @@ export function FieldGroupsPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left p-4 font-medium text-muted-foreground">Grupo</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Chave</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Posição</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Campos</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden xl:table-cell">Regras</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</th>
-                      <th className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow className="border-b border-border">
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">Grupo</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Chave</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Posição</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Campos</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden xl:table-cell">Regras</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
+                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {data?.data.map(group => (
-                      <tr key={group.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
-                        <td className="p-4">
+                      <TableRow key={group.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                        <TableCell className="p-4">
                           <div className="font-medium">{group.name}</div>
                           <div className="text-sm text-muted-foreground">{group.slug}</div>
-                        </td>
-                        <td className="p-4 hidden md:table-cell"><code>{group.key}</code></td>
-                        <td className="p-4 hidden lg:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden md:table-cell"><code>{group.key}</code></TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell">
                           <Badge variant="secondary">{group.position}</Badge>
-                        </td>
-                        <td className="p-4 hidden lg:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell">
                           <span className="text-sm text-muted-foreground">{group.fields.length} campos</span>
-                        </td>
-                        <td className="p-4 hidden xl:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden xl:table-cell">
                           <span className="text-sm text-muted-foreground">{group.locationRules.length} grupo(s) de regras</span>
-                        </td>
-                        <td className="p-4">
+                        </TableCell>
+                        <TableCell className="p-4">
                           <Badge variant={group.active ? 'default' : 'secondary'}>
                             {group.active ? 'Ativo' : 'Inativo'}
                           </Badge>
-                        </td>
-                        <td className="p-4 text-right">
+                        </TableCell>
+                        <TableCell className="p-4 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" className="h-8 w-8 p-0">
@@ -388,11 +390,11 @@ export function FieldGroupsPage() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
 
                 {/* Pagination */}
                 {data && data.pagination.totalPages > 1 && (
@@ -426,30 +428,30 @@ export function FieldGroupsPage() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left p-4 font-medium text-muted-foreground">Categoria</th>
-                  <th className="text-left p-4 font-medium text-muted-foreground">{t('common.type')}</th>
-                  <th className="text-left p-4 font-medium text-muted-foreground">Label</th>
-                  <th className="text-left p-4 font-medium text-muted-foreground">Ícone</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full">
+              <TableHeader>
+                <TableRow className="border-b border-border">
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">Categoria</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.type')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">Label</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">Ícone</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {Object.entries(fieldTypesData?.grouped || {}).flatMap(([category, types]) =>
                   types.map((type, i) => (
-                    <tr key={type.type} className="border-b border-border/50">
-                      <td className="p-4">{i === 0 ? <span className="font-medium capitalize">{category}</span> : ''}</td>
-                      <td className="p-4"><code>{type.type}</code></td>
-                      <td className="p-4">{type.label}</td>
-                      <td className="p-4">
+                    <TableRow key={type.type} className="border-b border-border/50">
+                      <TableCell className="p-4">{i === 0 ? <span className="font-medium capitalize">{category}</span> : ''}</TableCell>
+                      <TableCell className="p-4"><code>{type.type}</code></TableCell>
+                      <TableCell className="p-4">{type.label}</TableCell>
+                      <TableCell className="p-4">
                         <span className="text-lg">{type.icon || '—'}</span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
@@ -520,11 +522,9 @@ export function FieldGroupsPage() {
                   </Select>
                 </div>
                 <label className="flex items-center gap-2 text-sm self-end pb-2">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={formData.active}
-                    onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-                    className="rounded border-input"
+                    onCheckedChange={(checked) => setFormData({ ...formData, active: checked === true })}
                   />
                   Ativo
                 </label>
@@ -566,11 +566,9 @@ export function FieldGroupsPage() {
                           </SelectContent>
                         </Select>
                         <label className="flex items-center gap-1 text-xs whitespace-nowrap">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={field.required}
-                            onChange={(e) => updateField(index, { required: e.target.checked })}
-                            className="rounded border-input"
+                            onCheckedChange={(checked) => updateField(index, { required: checked === true })}
                           />
                           Obrig.
                         </label>

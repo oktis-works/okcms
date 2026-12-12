@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -481,9 +482,9 @@ export function MenusPage() {
             <div className="divide-y">
               {menusLoading ? (
                 Array.from({ length: 5 }).map((_, index) => (
-                  <div key={index} className="p-4 animate-pulse">
-                    <div className="h-5 bg-muted rounded w-1/3" />
-                    <div className="h-4 bg-muted rounded w-1/4 mt-2" />
+                  <div key={index} className="p-4 space-y-2">
+                    <Skeleton className="h-5 w-1/3" />
+                    <Skeleton className="h-4 w-1/4" />
                   </div>
                 ))
               ) : menusData && menusData.data.length > 0 ? (

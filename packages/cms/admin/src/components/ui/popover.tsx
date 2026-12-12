@@ -1,73 +1,33 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { forwardRef, type ReactNode } from 'react';
+import * as PopoverPrimitive from '@radix-ui/react-popover';
 
-interface PopoverProps {
-  children: ReactNode;
-  className?: string;
-}
+import { cn } from '@/lib/utils';
 
-export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
-  ({ children, className, ...props }, ref) => {
-    return (
-      <div ref={ref} className={cn('relative inline-block', className)} {...props}>
-        {children}
-      </div>
-    );
-  }
-);
-Popover.displayName = 'Popover';
+const Popover = PopoverPrimitive.Root;
 
-interface PopoverTriggerProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: ReactNode;
-  asChild?: boolean;
-}
+const PopoverTrigger = PopoverPrimitive.Trigger;
 
-export const PopoverTrigger = forwardRef<HTMLDivElement, PopoverTriggerProps>(
-  ({ children, asChild, ...props }, ref) => {
-    if (asChild && React.isValidElement(children)) {
-      const child = children as React.ReactElement<Record<string, unknown>>;
-      return React.cloneElement(child, { ...props, ...child.props, ref } as Record<string, unknown>);
-    }
-    return (
-      <div ref={ref} {...props}>
-        {children}
-      </div>
-    );
-  }
-);
-PopoverTrigger.displayName = 'PopoverTrigger';
+const PopoverAnchor = PopoverPrimitive.Anchor;
 
-interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
-  className?: string;
-  side?: 'top' | 'right' | 'bottom' | 'left';
-  align?: 'start' | 'center' | 'end';
-}
+const PopoverContent = React.forwardRef<
+  React.ElementRef<typeof PopoverPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
+>(({ className, align = 'center', sideOffset = 4, ...props }, ref) => (
+  <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Content
+      ref={ref}
+      align={align}
+      sideOffset={sideOffset}
+      className={cn(
+        'z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none',
+        className
+      )}
+      {...props}
+    />
+  </PopoverPrimitive.Portal>
+));
+PopoverContent.displayName = PopoverPrimitive.Content.displayName;
 
-export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
-  ({ className, side = 'bottom', align = 'center', children, ...props }, ref) => {
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          'absolute z-50 w-64 origin-center rounded-md bg-popover p-4 text-popover-foreground shadow-md',
-          side === 'top' && 'bottom-full left-1/2 -translate-x-1/2 mb-2',
-          side === 'bottom' && 'top-full left-1/2 -translate-x-1/2 mt-2',
-          side === 'left' && 'right-full top-1/2 -translate-y-1/2 mr-2',
-          side === 'right' && 'left-full top-1/2 -translate-y-1/2 ml-2',
-          align === 'start' && (side === 'top' || side === 'bottom') && 'left-0 -translate-x-0',
-          align === 'end' && (side === 'top' || side === 'bottom') && 'right-0 -translate-x-0',
-          align === 'start' && (side === 'left' || side === 'right') && 'top-0 -translate-y-0',
-          align === 'end' && (side === 'left' || side === 'right') && 'bottom-0 -translate-y-0',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    );
-  }
-);
-PopoverContent.displayName = 'PopoverContent';
+export { Popover, PopoverTrigger, PopoverContent, PopoverAnchor };

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
+import { Textarea } from '@/components/ui/textarea';
 
 interface CollaborativeEditorProps {
   contentId: string;
@@ -105,9 +106,9 @@ export function CollaborativeEditor({
       </div>
 
       <div className="relative">
-        <textarea
+        <Textarea
           ref={editorRef}
-          className="min-h-[400px] w-full p-4 font-mono text-sm bg-gray-50 border rounded-lg"
+          className="min-h-[400px] p-4 font-mono text-sm bg-gray-50"
           value={contentString}
           onChange={() => {
             const text = editorRef.current?.value || '';

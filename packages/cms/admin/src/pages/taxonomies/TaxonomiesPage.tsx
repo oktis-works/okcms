@@ -4,6 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -233,9 +236,9 @@ export function TaxonomiesPage() {
             <div className="divide-y">
               {taxonomiesLoading ? (
                 Array.from({ length: 5 }).map((_, index) => (
-                  <div key={index} className="p-4 animate-pulse">
-                    <div className="h-5 bg-muted rounded w-1/3" />
-                    <div className="h-4 bg-muted rounded w-1/4 mt-2" />
+                  <div key={index} className="p-4 space-y-2">
+                    <Skeleton className="h-5 w-1/3" />
+                    <Skeleton className="h-4 w-1/4" />
                   </div>
                 ))
               ) : taxonomiesData && taxonomiesData.data.length > 0 ? (
@@ -297,23 +300,23 @@ export function TaxonomiesPage() {
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left p-4 font-medium text-muted-foreground">Nome</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground">Slug</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Pai</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Conteúdos</th>
-                        <th className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className="w-full">
+                    <TableHeader>
+                      <TableRow className="border-b border-border">
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Nome</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Slug</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Pai</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Conteúdos</TableHead>
+                        <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {terms.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
+                        <TableRow>
+                          <TableCell colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
                             Nenhum termo nesta taxonomia
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ) : (
                         terms.map((term) => (
                           <TermRow
@@ -332,8 +335,8 @@ export function TaxonomiesPage() {
                           />
                         ))
                       )}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </CardContent>
             </>
@@ -371,11 +374,9 @@ export function TaxonomiesPage() {
                 />
               </div>
               <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={taxonomyForm.hierarchical}
-                  onChange={(event) => setTaxonomyForm({ ...taxonomyForm, hierarchical: event.target.checked })}
-                  className="rounded border-input"
+                  onCheckedChange={(checked) => setTaxonomyForm({ ...taxonomyForm, hierarchical: checked === true })}
                 />
                 Hierárquica (permite termos pai/filho)
               </label>
@@ -492,25 +493,25 @@ function TermRow({
   const parent = term.parentId ? terms.find((candidate) => candidate.id === term.parentId) : null;
 
   return (
-    <tr className="border-b border-border/50 hover:bg-accent/50 transition-colors">
-      <td className="p-4">
+    <TableRow className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+      <TableCell className="p-4">
         <div className="font-medium">{term.name}</div>
         {term.description && (
           <div className="text-sm text-muted-foreground">{term.description}</div>
         )}
-      </td>
-      <td className="p-4"><code className="text-sm">{term.slug}</code></td>
-      <td className="p-4 hidden md:table-cell">
+      </TableCell>
+      <TableCell className="p-4"><code className="text-sm">{term.slug}</code></TableCell>
+      <TableCell className="p-4 hidden md:table-cell">
         {parent ? (
           <span className="text-sm text-muted-foreground">{parent.name}</span>
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         )}
-      </td>
-      <td className="p-4 hidden lg:table-cell">
+      </TableCell>
+      <TableCell className="p-4 hidden lg:table-cell">
         <Badge variant="secondary">{term._count?.content || 0}</Badge>
-      </td>
-      <td className="p-4 text-right">
+      </TableCell>
+      <TableCell className="p-4 text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -528,7 +529,7 @@ function TermRow({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

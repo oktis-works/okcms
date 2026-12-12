@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search, MoreHorizontal, Trash2, Check, Flag } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -131,22 +132,22 @@ export function CommentsPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left p-4 font-medium text-muted-foreground">Comentário</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.author')}</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('nav.content')}</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Post</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.publishedAt')}</th>
-                      <th className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow className="border-b border-border">
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">Comentário</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.author')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('nav.content')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Post</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.publishedAt')}</TableHead>
+                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {data?.data.map(comment => (
-                      <tr key={comment.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
-                        <td className="p-4">
+                      <TableRow key={comment.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                        <TableCell className="p-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                               {comment.authorName?.[0]?.toUpperCase() || '?'}
@@ -156,18 +157,18 @@ export function CommentsPage() {
                               <p className="text-xs text-muted-foreground">{comment.authorEmail}</p>
                             </div>
                           </div>
-                        </td>
-                        <td className="p-4 hidden md:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden md:table-cell">
                           {comment.author ? (
                             <p className="text-sm">{comment.author.name || comment.author.email}</p>
                           ) : (
                             <p className="text-sm text-muted-foreground">Anônimo</p>
                           )}
-                        </td>
-                        <td className="p-4 hidden lg:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell">
                           <p className="text-sm line-clamp-2 max-w-[300px]">{comment.body || comment.excerpt || '—'}</p>
-                        </td>
-                        <td className="p-4">
+                        </TableCell>
+                        <TableCell className="p-4">
                           <Badge className={
                             comment.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
                             comment.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
@@ -178,16 +179,16 @@ export function CommentsPage() {
                              comment.status === 'PENDING' ? 'Pendente' :
                              comment.status === 'SPAM' ? 'Spam' : 'Lixeira'}
                           </Badge>
-                        </td>
-                        <td className="p-4 hidden md:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden md:table-cell">
                           <Link to={`/content/edit/${comment.content.id}`} className="text-sm font-medium hover:underline">
                             {comment.content.title}
                           </Link>
-                        </td>
-                        <td className="p-4 hidden lg:table-cell text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell text-muted-foreground">
                           {formatRelativeTime(comment.createdAt)}
-                        </td>
-                        <td className="p-4 text-right">
+                        </TableCell>
+                        <TableCell className="p-4 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" className="h-8 w-8 p-0">
@@ -218,11 +219,11 @@ export function CommentsPage() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
               {/* Pagination */}

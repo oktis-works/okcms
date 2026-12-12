@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Upload, Search, MoreHorizontal, Download, Trash2, Image, FileText, Video, Music, Copy } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -214,20 +215,20 @@ export function MediaLibraryPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left p-4 font-medium text-muted-foreground">Arquivo</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Tamanho</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.publishedAt')}</th>
-                        <th className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className="w-full">
+                    <TableHeader>
+                      <TableRow className="border-b border-border">
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Arquivo</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Tamanho</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.publishedAt')}</TableHead>
+                        <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {data!.data.map(item => (
-                        <tr key={item.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
-                          <td className="p-4">
+                        <TableRow key={item.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                          <TableCell className="p-4">
                             <div className="flex items-center gap-3">
                               <MimeIcon mimeType={item.mimeType} className="h-10 w-10 text-muted-foreground" />
                               <div>
@@ -235,23 +236,23 @@ export function MediaLibraryPage() {
                                 <p className="text-sm text-muted-foreground">{item.mimeType}</p>
                               </div>
                             </div>
-                          </td>
-                          <td className="p-4 hidden md:table-cell">
+                          </TableCell>
+                          <TableCell className="p-4 hidden md:table-cell">
                             <Badge variant="secondary">{item.mimeType.split('/')[0]}</Badge>
-                          </td>
-                          <td className="p-4 hidden lg:table-cell text-muted-foreground">
+                          </TableCell>
+                          <TableCell className="p-4 hidden lg:table-cell text-muted-foreground">
                             {(item.sizeBytes / 1024 / 1024).toFixed(2)} MB
-                          </td>
-                          <td className="p-4 hidden md:table-cell text-muted-foreground">
+                          </TableCell>
+                          <TableCell className="p-4 hidden md:table-cell text-muted-foreground">
                             {formatRelativeTime(item.createdAt)}
-                          </td>
-                          <td className="p-4 text-right">
+                          </TableCell>
+                          <TableCell className="p-4 text-right">
                             <MediaActions item={item} onDelete={deleteMutation.mutate} />
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
 

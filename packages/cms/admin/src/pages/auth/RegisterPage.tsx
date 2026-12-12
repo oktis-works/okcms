@@ -93,13 +93,15 @@ export function RegisterPage() {
                   {...register('password')}
                   disabled={isSubmitting}
                 />
-                <button
+                <Button
                   type="button"
-                  className="absolute right-3 top-10 text-gray-400 hover:text-gray-600"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-8 h-8 w-8 text-muted-foreground hover:text-foreground"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                </Button>
               </div>
               {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
             </div>

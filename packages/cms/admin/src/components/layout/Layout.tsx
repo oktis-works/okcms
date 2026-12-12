@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 
 const navigation = [
   { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
@@ -71,13 +73,15 @@ export function Layout() {
                 OkCMS
               </NavLink>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setCollapsed(!collapsed)}
-              className={cn('p-2 rounded-lg hover:bg-accent transition-colors', collapsed && 'mx-auto')}
+              className={cn(collapsed && 'mx-auto')}
               aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
             >
               <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
-            </button>
+            </Button>
           </div>
 
           <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
@@ -95,20 +99,23 @@ export function Layout() {
             )}
             {collapsed && (
               <div className="flex flex-col items-center gap-2">
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setLocale(locale === 'pt-BR' ? 'en' : 'pt-BR')}
-                  className="p-2 rounded-lg hover:bg-accent transition-colors text-xs"
+                  className="text-xs"
                   title={t('header.language')}
                 >
                   {locale === 'pt-BR' ? 'EN' : 'PT'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={logout}
-                  className="p-2 rounded-lg hover:bg-accent transition-colors"
                   title={t('header.logout')}
                 >
                   <LogOut className="h-5 w-5" />
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -190,17 +197,18 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
 
 function LocaleSelector({ locale, setLocale, t }: { locale: string; setLocale: (l: string) => Promise<void> | void; t: (key: string) => string }) {
   return (
-    <select
-      value={locale}
-      onChange={(e) => void setLocale(e.target.value)}
-      className="w-full px-3 py-2 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
-    >
-      {LOCALES.map((l) => (
-        <option key={l.code} value={l.code}>
-          {t(`locale.${l.code}`)}
-        </option>
-      ))}
-    </select>
+    <Select value={locale} onValueChange={(value) => void setLocale(value)}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {LOCALES.map((l) => (
+          <SelectItem key={l.code} value={l.code}>
+            {t(`locale.${l.code}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -226,13 +234,15 @@ function UserMenu({ user, onLogout, t }: { user: UserMenuUser | null; onLogout: 
         <p className="text-sm font-medium truncate">{user.name || t('common.unknown')}</p>
         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
       </div>
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => void onLogout()}
-        className="p-1.5 rounded-lg hover:bg-accent transition-colors text-muted-foreground"
+        className="h-8 w-8 text-muted-foreground"
         title={t('header.logout')}
       >
         <LogOut className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }

@@ -4,6 +4,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -224,16 +227,15 @@ export function WebhooksPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto border rounded-lg p-4">
                   {availableEvents.map(event => (
                     <label key={event} className="flex items-center gap-2 text-sm cursor-pointer">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={formData.events.includes(event)}
-                        onChange={e => setFormData(prev => ({
+                        onCheckedChange={(checked) => setFormData(prev => ({
                           ...prev,
-                          events: e.target.checked
+                          events: checked
                             ? [...prev.events, event]
                             : prev.events.filter(item => item !== event)
                         }))}
-                        className="rounded border-input" />
+                      />
                       <span>{event}</span>
                     </label>
                   ))}
@@ -257,7 +259,7 @@ export function WebhooksPage() {
               {formData.authType !== 'none' && (
                 <div>
                   <label className="block text-sm font-medium mb-1">Configuração de Auth (JSON)</label>
-                  <textarea
+                  <Textarea
                     value={JSON.stringify(formData.authConfig, null, 2)}
                     onChange={e => {
                       try {
@@ -268,7 +270,7 @@ export function WebhooksPage() {
                     }}
                     placeholder='{ "token": "seu-token" }'
                     rows={4}
-                    className="w-full p-2 border border-input bg-background rounded-lg font-mono text-sm"
+                    className="font-mono text-sm"
                   />
                 </div>
               )}
@@ -457,11 +459,11 @@ function WebhookCardSkeleton() {
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-lg bg-muted animate-pulse" />
+          <Skeleton className="h-12 w-12 rounded-lg" />
           <div className="flex-1 space-y-2">
-            <div className="h-5 bg-muted animate-pulse rounded w-1/3" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/4" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
+            <Skeleton className="h-5 w-1/3" />
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-4 w-1/2" />
           </div>
         </div>
       </CardContent>

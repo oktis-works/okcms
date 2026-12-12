@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -394,18 +395,16 @@ export function UsersPage() {
                   ) : (
                     availableRoles.map((role) => (
                       <label key={role.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={form.roleIds.includes(role.id)}
-                          onChange={(event) =>
+                          onCheckedChange={(checked) =>
                             setForm((prev) => ({
                               ...prev,
-                              roleIds: event.target.checked
+                              roleIds: checked
                                 ? [...prev.roleIds, role.id]
                                 : prev.roleIds.filter((id) => id !== role.id),
                             }))
                           }
-                          className="rounded border-input"
                         />
                         {role.name}
                       </label>

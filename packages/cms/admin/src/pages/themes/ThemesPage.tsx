@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { MoreHorizontal, Trash2, Check, Download, Upload, Eye, Palette, Settings, RotateCcw } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -231,12 +233,12 @@ export function ThemesPage() {
                 <p className="text-sm text-muted-foreground">Carregando configuração…</p>
               ) : (
                 <>
-                  <textarea
+                  <Textarea
                     value={configText}
                     onChange={(e) => setConfigText(e.target.value)}
                     rows={18}
                     spellCheck={false}
-                    className="w-full p-3 border border-input bg-background rounded-lg font-mono text-sm"
+                    className="font-mono text-sm"
                   />
                   {configError && <p className="text-sm text-destructive">{configError}</p>}
                   <p className="text-xs text-muted-foreground">
@@ -408,13 +410,13 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
 function ThemeCardSkeleton() {
   return (
     <Card>
-      <div className="aspect-video bg-muted animate-pulse rounded-t-lg" />
+      <Skeleton className="aspect-video rounded-t-lg" />
       <CardContent className="p-4 space-y-3">
-        <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-        <div className="h-3 bg-muted animate-pulse rounded w-1/2" />
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-3 w-1/2" />
         <div className="flex gap-2">
-          <div className="h-8 bg-muted animate-pulse rounded flex-1" />
-          <div className="h-8 bg-muted animate-pulse rounded w-20" />
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 w-20" />
         </div>
       </CardContent>
     </Card>
