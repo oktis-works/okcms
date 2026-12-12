@@ -1,40 +1,40 @@
 flowchart TB
-    %% Arquitetura do Sistema - Proposta CMS
+    %% System Architecture - OkCMS
     
-    %% Usuário
-    U["👤 Usuário / Administrador"]
+    %% User
+    U["👤 User / Administrator"]
     
-    %% Navegador
-    subgraph Browser ["🌐 Navegador do Usuário"]
+    %% Browser
+    subgraph Browser ["🌐 User's Browser"]
         direction TB
         AdminSPA["📱 Admin SPA - React + Shadcn UI + Tailwind + Vite"]
-        PublicSite["🌐 Site Público - Tema Ativo"]
+        PublicSite["🌐 Public Site - Active Theme"]
     end
     
-    %% Processo único do CMS
-    subgraph CMSProcess ["🖥️ Processo Único do CMS - Node.js"]
+    %% Single CMS process
+    subgraph CMSProcess ["🖥️ Single CMS Process - Node.js"]
         direction TB
         
-        subgraph APILayer ["🔌 Camada da API - Hono"]
+        subgraph APILayer ["🔌 API Layer - Hono"]
             direction LR
             Auth["🔐 Auth"]
-            Content["📄 Conteúdo"]
-            Media["📁 Mídia"]
-            Users["👥 Usuários"]
-            Settings["⚙️ Configurações"]
-            Themes["🎨 Temas"]
+            Content["📄 Content"]
+            Media["📁 Media"]
+            Users["👥 Users"]
+            Settings["⚙️ Settings"]
+            Themes["🎨 Themes"]
             Plugins["🔌 Plugins"]
             Webhooks["🪝 Webhooks"]
             APIKeys["🔑 API Keys"]
-            Comments["💬 Comentários"]
-            Taxonomy["🏷️ Taxonomia"]
+            Comments["💬 Comments"]
+            Taxonomy["🏷️ Taxonomy"]
             Menus["📋 Menus"]
-            Audit["📋 Auditoria"]
+            Audit["📋 Audit"]
             I18n["🌍 i18n (14 Locales + RTL)"]
             SEO["🗺️ SEO (Sitemap + Robots.txt)"]
         end
         
-        subgraph StaticLayer ["📄 Arquivos Estáticos"]
+        subgraph StaticLayer ["📄 Static Files"]
             AdminAssets["📦 Admin Assets /admin/assets/*"]
             AdminHTML["📄 Admin HTML /admin/index.html"]
             Favicon["🏷️ Favicon /favicon.ico"]
@@ -55,7 +55,7 @@ flowchart TB
             HonoStatic["📂 Hono Static Files"]
             DiskEntry["💾 import[dist/themes/{theme}/server/entry.js]"]
             
-            Runtime["⚙️ renderTheme() Runtime Unificado"]
+            Runtime["⚙️ renderTheme() Unified Runtime"]
             HonoRouter["🛣️ Hono Router"]
         end
         
@@ -85,7 +85,7 @@ flowchart TB
         end
     end
     
-    %% Banco de dados
+    %% Database
     subgraph Database ["🗄️ PostgreSQL 16"]
         direction TB
         UsersTable[("(users)")]
@@ -108,11 +108,11 @@ flowchart TB
         AuditLogsTable[("(audit_logs)")]
     end
     
-    %% Armazenamento de arquivos
-    subgraph Storage ["📁 Armazenamento de Arquivos"]
-        LocalDisk["💾 Disco Local"]
-        MediaFiles["📂 Arquivos de Mídia"]
-        ThemeBuilds["🏗️ Builds de Tema"]
+    %% File storage
+    subgraph Storage ["📁 File Storage"]
+        LocalDisk["💾 Local Disk"]
+        MediaFiles["📂 Media Files"]
+        ThemeBuilds["🏗️ Theme Builds"]
         LogFiles["📄 Log Files (.log)"]
         
         subgraph StorageDrivers ["☁️ Storage Drivers"]
@@ -128,29 +128,29 @@ flowchart TB
         end
     end
     
-    %% Conexões
-    U -->|"Acessa /admin"| AdminSPA
-    U -->|"Acessa /"| PublicSite
+    %% Connections
+    U -->|"Accesses /admin"| AdminSPA
+    U -->|"Accesses /"| PublicSite
     
     AdminSPA <-->|"HTTP + Cookies + CSRF"| APILayer
     PublicSite -->|HTTP| APILayer
     
     APILayer --> MiddlewareLayer
-    MiddlewareLayer -->|"Valida e processa"| APILayer
+    MiddlewareLayer -->|"Validates and processes"| APILayer
     
-    APILayer -->|"Queries SQL + JSONB"| Database
-    Database -->|Retorna dados| APILayer
+    APILayer -->|"SQL Queries + JSONB"| Database
+    Database -->|Returns data| APILayer
     
-    APILayer -->|Enfileira| JobsLayer
-    JobsLayer -->|Processa| JobsLayer
-    JobsLayer -->|"Lê/grava"| Database
-    JobsLayer -->|Grava arquivos| Storage
-    JobsLayer -->|Gera sitemap| SitemapJobs
-    SitemapJobs -->|Lê conteúdo| Database
-    SitemapJobs -->|Escreve .xml| Storage
+    APILayer -->|Queues| JobsLayer
+    JobsLayer -->|Processes| JobsLayer
+    JobsLayer -->|"Reads/writes"| Database
+    JobsLayer -->|Writes files| Storage
+    JobsLayer -->|Generates sitemap| SitemapJobs
+    SitemapJobs -->|Reads content| Database
+    SitemapJobs -->|Writes .xml| Storage
     
-    Storage -->|Armazena| MediaFiles
-    Storage -->|Armazena| ThemeBuilds
+    Storage -->|Stores| MediaFiles
+    Storage -->|Stores| ThemeBuilds
     
     %% SSR Dual-Mode connections
     PublicSite -->|"HTTP SSR"| SSRLayer
@@ -164,32 +164,32 @@ flowchart TB
     SSRProd -->|"vite build"| DistTheme
     DistAdmin -->|"Static /admin/*"| HonoStatic
     DistTheme -->|"Static /themes/*"| HonoStatic
-    DistTheme -->|Import dinâmico| DiskEntry
+    DistTheme -->|Dynamic import| DiskEntry
     
     VirtualEntry -->|Dev| Runtime
     DiskEntry -->|Prod| Runtime
     Runtime -->|"app.get[*]"| HonoRouter
     HonoRouter -->|"HTML SSR"| PublicSite
     
-    StaticLayer -->|Serve arquivos| AdminSPA
-    StaticLayer -->|Serve arquivos| PublicSite
+    StaticLayer -->|Serve files| AdminSPA
+    StaticLayer -->|Serve files| PublicSite
     
-    Logger -->|Escreve .log| LogFiles
-    LogFiles -->|Rotação/Retenção| LocalDisk
+    Logger -->|Writes .log| LogFiles
+    LogFiles -->|Rotation/Retention| LocalDisk
     
-    MediaFiles -->|Usa| LocalDriver
-    MediaFiles -.->|Configurável| S3Driver
-    MediaFiles -.->|Configurável| R2Driver
-    MediaFiles -.->|Configurável| MinIODriver
-    MediaFiles -.->|Configurável| GCSDriver
-    MediaFiles -.->|Configurável| AzureDriver
-    MediaFiles -.->|Configurável| B2Driver
-    MediaFiles -.->|Configurável| WasabiDriver
-    MediaFiles -.->|Configurável| SpacesDriver
+    MediaFiles -->|Uses| LocalDriver
+    MediaFiles -.->|Configurable| S3Driver
+    MediaFiles -.->|Configurable| R2Driver
+    MediaFiles -.->|Configurable| MinIODriver
+    MediaFiles -.->|Configurable| GCSDriver
+    MediaFiles -.->|Configurable| AzureDriver
+    MediaFiles -.->|Configurable| B2Driver
+    MediaFiles -.->|Configurable| WasabiDriver
+    MediaFiles -.->|Configurable| SpacesDriver
     
-    MigrationJobs -->|Migra arquivos| StorageDrivers
+    MigrationJobs -->|Migrates files| StorageDrivers
     
-    %% Estilos
+    %% Styles
     classDef browser fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef cms fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px

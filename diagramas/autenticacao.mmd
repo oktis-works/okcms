@@ -1,37 +1,37 @@
 flowchart TD
-    %% Fluxo de Autenticação - Proposta CMS
+    %% Authentication Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend"]
         direction TB
-        Start["👤 Usuário acessa /admin/login"]
-        LoginPage["🔐 Exibe página de login"]
-        FillForm["📝 Preenche e-mail e senha"]
-        Submit["📤 Clica em Entrar"]
-        ShowError["❌ Exibe erro de login"]
-        RedirectDashboard["🔄 Redireciona para /admin"]
+        Start["👤 User accesses /admin/login"]
+        LoginPage["🔐 Displays login page"]
+        FillForm["📝 Fills email and password"]
+        Submit["📤 Clicks Enter"]
+        ShowError["❌ Displays login error"]
+        RedirectDashboard["🔄 Redirects to /admin"]
     end
     
     subgraph API ["🔌 Backend API"]
         direction TB
-        ReceiveLogin["📨 Recebe POST /api/v1/auth/login"]
-        RateLimit["⚡ Verifica rate limit IP/e-mail"]
-        ValidateCSRF["🛡️ Valida token CSRF"]
-        FindUser["🔍 Busca usuário por e-mail"]
-        VerifyPassword["🔑 Verifica senha (argon2/bcrypt)"]
-        CheckStatus["📋 Verifica status do usuário"]
-        CreateSession["🔐 Cria sessão (access_token + refresh_token)"]
-        SetCookies["🍪 Seta cookies HttpOnly"]
-        ReturnUser["📤 Retorna usuário + sessão"]
+        ReceiveLogin["📨 Receives POST /api/v1/auth/login"]
+        RateLimit["⚡ Checks rate limit IP/email"]
+        ValidateCSRF["🛡️ Validates CSRF token"]
+        FindUser["🔍 Searches user by email"]
+        VerifyPassword["🔑 Verifies password (argon2/bcrypt)"]
+        CheckStatus["📋 Checks user status"]
+        CreateSession["🔐 Creates session (access_token + refresh_token)"]
+        SetCookies["🍪 Sets HttpOnly cookies"]
+        ReturnUser["📤 Returns user + session"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         Users[("(users)")]
         Sessions[("(sessions)")]
         AuditLogs[("(audit_logs)")]
     end
     
-    subgraph Logging ["📝 Sistema de Logs"]
+    subgraph Logging ["📝 Logging System"]
         direction TB
         LogFile[("(📄 app.log)")]
         LogError["❌ Log Error"]
@@ -39,31 +39,31 @@ flowchart TD
         LogInfo["ℹ️ Log Info"]
     end
     
-    %% Fluxo principal
+    %% Main flow
     Start --> LoginPage
     LoginPage --> FillForm
     FillForm --> Submit
     Submit --> ReceiveLogin
     
     ReceiveLogin --> RateLimit
-    RateLimit -->|"Limite excedido"| ShowError
+    RateLimit -->|"Limit exceeded"| ShowError
     RateLimit -->|OK| ValidateCSRF
-    ValidateCSRF -->|Inválido| ShowError
-    ValidateCSRF -->|Válido| FindUser
+    ValidateCSRF -->|Invalid| ShowError
+    ValidateCSRF -->|Valid| FindUser
     
-    FindUser -->|"Não encontrado"| ShowError
-    FindUser -->|Encontrado| VerifyPassword
+    FindUser -->|"Not found"| ShowError
+    FindUser -->|Found| VerifyPassword
     
-    VerifyPassword -->|"Senha incorreta"| ShowError
-    VerifyPassword -->|"Senha correta"| CheckStatus
+    VerifyPassword -->|"Incorrect password"| ShowError
+    VerifyPassword -->|"Correct password"| CheckStatus
     VerifyPassword -.->|"Argon2 fallback"| LogError
     LogError -->|"Log: argon2 fallback"| LogFile
     
-    CheckStatus -->|"Usuário inativo"| ShowError
-    CheckStatus -->|"Usuário ativo"| CreateSession
+    CheckStatus -->|"Inactive user"| ShowError
+    CheckStatus -->|"Active user"| CreateSession
     CreateSession --> SetCookies
     SetCookies --> ReturnUser
-    ReturnUser -->|"Sucesso (cookies HttpOnly)"| RedirectDashboard
+    ReturnUser -->|"Success (HttpOnly cookies)"| RedirectDashboard
     
     CreateSession -->|"Log: login success"| LogInfo
     LogInfo -->|"Log: login success"| LogFile
@@ -71,11 +71,11 @@ flowchart TD
     ShowError -.->|"Log: login failed"| LogWarn
     LogWarn -->|"Log: login failed"| LogFile
     
-    %% Fluxo de logout
-    LogoutStart["🚪 Usuário clica em Sair"]
+    %% Logout flow
+    LogoutStart["🚪 User clicks Sign out"]
     LogoutRequest["📨 POST /api/v1/auth/logout"]
-    ClearCookies["🍪 Limpa cookies no backend"]
-    LogoutRedirect["🔄 Redireciona para /admin/login"]
+    ClearCookies["🍪 Clears cookies on backend"]
+    LogoutRedirect["🔄 Redirects to /admin/login"]
     
     Dashboard["📊 Dashboard"]
     Dashboard --> LogoutStart
@@ -83,44 +83,44 @@ flowchart TD
     LogoutRequest --> ClearCookies
     ClearCookies --> LogoutRedirect
     
-    %% Refresh de token
-    RefreshStart["⏰ Token prestes a expirar (faltando 5 min)"]
+    %% Token refresh
+    RefreshStart["⏰ Token about to expire (5 min remaining)"]
     RefreshRequest["📨 POST /api/v1/auth/refresh"]
     RefreshLock["🔒 Cross-tab lock"]
-    RefreshToken["🔑 Renova access_token"]
-    RefreshCookies["🍪 Atualiza cookies"]
+    RefreshToken["🔑 Renews access_token"]
+    RefreshCookies["🍪 Updates cookies"]
     
-    Dashboard -->|"visibilidade muda"| RefreshStart
+    Dashboard -->|"visibility changes"| RefreshStart
     RefreshStart --> RefreshRequest
     RefreshRequest --> RefreshLock
-    RefreshLock -->|"Outra aba renovando"| RefreshWait["⏳ Espera outra aba"]
-    RefreshLock -->|"Esta aba tem o lock"| RefreshToken
+    RefreshLock -->|"Another tab renewing"| RefreshWait["⏳ Waits for another tab"]
+    RefreshLock -->|"This tab has the lock"| RefreshToken
     RefreshWait --> RefreshToken
     RefreshToken --> RefreshCookies
     
-    %% Fluxo de Autenticação de Cliente (Público)
-    subgraph FrontendCliente ["🌐 Frontend - Cliente Público"]
+    %% Public Client Authentication Flow
+    subgraph FrontendCliente ["🌐 Frontend - Public Client"]
         direction TB
-        LoginPageC["🔐 Exibe página de login (/customer/login)"]
-        FillFormC["📝 Preenche e-mail e senha"]
-        SubmitC["📤 Clica em Entrar"]
-        ShowErrorC["❌ Exibe erro de login"]
-        RedirectHomeC["🔄 Redireciona para /"]
+        LoginPageC["🔐 Displays login page (/customer/login)"]
+        FillFormC["📝 Fills email and password"]
+        SubmitC["📤 Clicks Enter"]
+        ShowErrorC["❌ Displays login error"]
+        RedirectHomeC["🔄 Redirects to /"]
         
-        RegisterPageC["📝 Exibe página de cadastro (/customer/register)"]
-        FillFormC2["📝 Preenche e-mail, senha e nome"]
-        SubmitC2["📤 Clica em Cadastrar"]
+        RegisterPageC["📝 Displays registration page (/customer/register)"]
+        FillFormC2["📝 Fills email, password and name"]
+        SubmitC2["📤 Clicks Register"]
         
-        ForgotPageC["🔑 Exibe página de esqueci a senha"]
-        ForgotFormC["📝 Preenche e-mail"]
-        ForgotSubmitC["📤 Clica em Recuperar"]
+        ForgotPageC["🔑 Displays forgot password page"]
+        ForgotFormC["📝 Fills email"]
+        ForgotSubmitC["📤 Clicks Recover"]
         
-        ResetPageC["🔑 Exibe página de nova senha (/customer/reset-password)"]
-        ResetFormC["📝 Preenche nova senha"]
-        ResetSubmitC["📤 Clica em Redefinir"]
+        ResetPageC["🔑 Displays new password page (/customer/reset-password)"]
+        ResetFormC["📝 Fills new password"]
+        ResetSubmitC["📤 Clicks Reset"]
     end
     
-    subgraph APICliente ["🔌 Backend API - Cliente Público"]
+    subgraph APICliente ["🔌 Backend API - Public Client"]
         direction TB
         LoginClient["📨 POST /customer/login"]
         RegisterClient["📨 POST /customer/register"]
@@ -128,16 +128,16 @@ flowchart TD
         ResetClient["📨 POST /customer/reset-password"]
         LogoutClient["📨 POST /customer/logout"]
         RefreshClient["📨 POST /customer/refresh"]
-        ValidateCustomer["🔑 Valida sessão de cliente (customerAuthMiddleware)"]
+        ValidateCustomer["🔑 Validates client session (customerAuthMiddleware)"]
     end
     
-    %% Conexões do cliente
+    %% Client connections
     LoginPageC --> FillFormC
     FillFormC --> SubmitC
     SubmitC --> LoginClient
     LoginClient --> ValidateCustomer
-    ValidateCustomer -->|"Inválido"| ShowErrorC
-    ValidateCustomer -->|"Válido"| CreateSession
+    ValidateCustomer -->|"Invalid"| ShowErrorC
+    ValidateCustomer -->|"Valid"| CreateSession
     CreateSession --> SetCookies
     SetCookies --> RedirectHomeC
     
@@ -157,22 +157,22 @@ flowchart TD
     ResetClient --> SetCookies
     ResetClient --> RedirectHomeC
     
-    LogoutStartC["🚪 Usuário clica em Sair (cliente)"]
+    LogoutStartC["🚪 User clicks Sign out (client)"]
     LogoutRequestC["📨 POST /customer/logout"]
-    ClearCookiesC["🍪 Limpa cookies no backend"]
-    LogoutRedirectC["🔄 Redireciona para /"]
+    ClearCookiesC["🍪 Clears cookies on backend"]
+    LogoutRedirectC["🔄 Redirects to /"]
     
     LogoutStartC --> LogoutRequestC
     LogoutRequestC --> ClearCookiesC
     ClearCookiesC --> LogoutRedirectC
     
-    %% Conexão com DB e Logging existentes
+    %% Connection to existing DB and Logging
     LoginClient --> Users
     RegisterClient --> Users
     ResetClient --> Users
     ClearCookiesC --> Sessions
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px

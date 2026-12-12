@@ -1,21 +1,21 @@
 flowchart TD
-    %% Fluxo de Internacionalização (i18n) - Proposta CMS
+    %% Internationalization (i18n) Flow - OkCMS
     
-    subgraph Frontend [🌐 Frontend Admin / Site Público]
+    subgraph Frontend ["🌐 Frontend Admin / Public Site"]
         direction TB
-        User["👤 Usuário"]
-        LocaleSelector["🌐 Seletor de Idioma (Admin Bar)"]
-        Page["📄 Página / Componente"]
-        RTLElements["↔️ Elementos RTL/LTR"]
+        User["👤 User"]
+        LocaleSelector["🌐 Language Selector (Admin Bar)"]
+        Page["📄 Page / Component"]
+        RTLElements["↔️ RTL/LTR Elements"]
     end
     
-    subgraph I18nCore ["🌍 Núcleo i18n"]
+    subgraph I18nCore ["🌍 i18n Core"]
         direction TB
-        LocaleDetector["🔍 Detector de Locale"]
+        LocaleDetector["🔍 Locale Detector"]
         LocaleStore["💾 Locale Store (React Context + Cookie)"]
-        TranslationLoader["📦 Carregador de Traduções (Lazy + Cache)"]
-        RTLDetector["↔️ Detector RTL/LTR"]
-        Formatter["🔢 Formatador Regional (Intl API)"]
+        TranslationLoader["📦 Translation Loader (Lazy + Cache)"]
+        RTLDetector["↔️ RTL/LTR Detector"]
+        Formatter["🔢 Regional Formatter (Intl API)"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -27,77 +27,77 @@ flowchart TD
         SetUserLocale["📨 POST /user/locale"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         OptionsTable[("(options - locale config)")]
         UsersTable[("(users - locale)")]
         ContentTable[("(content - locale + translation_of)")]
     end
     
-    subgraph Assets ["📦 Assets Estáticos"]
+    subgraph Assets ["📦 Static Assets"]
         direction TB
         LocaleFiles["📂 /admin/assets/i18n/{locale}.json"]
         ThemeLocaleFiles["🎨 /themes/{theme}/locales/{locale}.json"]
         PluginLocaleFiles["🔌 /plugins/{plugin}/locales/{locale}.json"]
     end
     
-    %% Detecção inicial
-    User -->|Acessa /admin| LocaleDetector
+    %% Initial detection
+    User -->|Accesses /admin| LocaleDetector
     LocaleDetector -->|1. URL ?lang=| LocaleSelector
     LocaleDetector -->|2. Cookie okcms_locale| LocaleStore
     LocaleDetector -->|3. Accept-Language| LocaleStore
     LocaleDetector -->|4. Config default_locale| OptionsTable
     LocaleDetector -->|5. Fallback en| LocaleStore
     
-    %% Armazenamento e troca
-    LocaleStore -->|Salva locale| Cookie["🍪 okcms_locale (1 ano)"]
-    LocaleStore -->|Atualiza URL| URL["🔗 /pt-BR/... ou /admin"]
-    LocaleSelector -->|Usuário troca| LocaleStore
-    LocaleStore -->|Notifica| TranslationLoader
+    %% Storage and swap
+    LocaleStore -->|Saves locale| Cookie["🍪 okcms_locale (1 year)"]
+    LocaleStore -->|Updates URL| URL["🔗 /pt-BR/... or /admin"]
+    LocaleSelector -->|User changes| LocaleStore
+    LocaleStore -->|Notifies| TranslationLoader
     
-    %% Carregamento de traduções
-    TranslationLoader -->|Busca locale| LocaleFiles
-    TranslationLoader -->|Carrega JSON| TranslationCache["💾 Cache em Memória"]
-    TranslationCache -->|Retorna traduções| Page
+    %% Translation loading
+    TranslationLoader -->|Searches locale| LocaleFiles
+    TranslationLoader -->|Loads JSON| TranslationCache["💾 Memory Cache"]
+    TranslationCache -->|Returns translations| Page
     
     %% RTL Detection
-    LocaleStore -->|Verifica locale| RTLDetector
+    LocaleStore -->|Checks locale| RTLDetector
     RTLDetector -->|ar-SA, he-IL, fa-IR| RTL["📍 direction: rtl"]
-    RTLDetector -->|outros| LTR["📍 direction: ltr"]
-    RTL -->|Aplica no HTML| HTMLElement["html dir=rtl"]
-    LTR -->|Aplica no HTML| HTMLElement2["html dir=ltr"]
+    RTLDetector -->|others| LTR["📍 direction: ltr"]
+    RTL -->|Applies to HTML| HTMLElement["html dir=rtl"]
+    LTR -->|Applies to HTML| HTMLElement2["html dir=ltr"]
     
     %% CSS Logical Properties
-    RTLElements -->|Usa propriedades lógicas| CSSLogical["margin-inline-start, text-align: start, inset-inline-end"]
-    CSSLogical -->|Funciona em ambos| LayoutCorreto["✅ Layout correto LTR/RTL"]
+    RTLElements -->|Uses logical properties| CSSLogical["margin-inline-start, text-align: start, inset-inline-end"]
+    CSSLogical -->|Works in both| LayoutCorreto["✅ Correct LTR/RTL layout"]
     
-    %% Formatação Regional
-    Page -->|Datas, números, moeda| Formatter
+    %% Regional Formatting
+    Page -->|Dates, numbers, currency| Formatter
     Formatter -->|Intl.DateTimeFormat| DateFormat["📅 DD/MM/YYYY vs MM/DD/YYYY"]
     Formatter -->|Intl.NumberFormat| NumberFormat["🔢 1.234,56 vs 1,234.56"]
     Formatter -->|Intl.PluralRules| PluralRules["📝 zero/one/two/few/many/other"]
     
     %% API
-    Page -->|Carrega traduções| GetTranslations
-    GetTranslations -->|Retorna JSON| LocaleFiles
-    User -->|Troca idioma no Admin| SetUserLocale
-    SetUserLocale -->|Salva locale na conta| UsersTable
+    Page -->|Loads translations| GetTranslations
+    GetTranslations -->|Returns JSON| LocaleFiles
+    User -->|Changes language in Admin| SetUserLocale
+    SetUserLocale -->|Saves locale to account| UsersTable
     
-    %% Conteúdo multilíngue
+    %% Multilingual content
     ContentTable -->|locale + translation_of| ContentTable
-    ContentTable -->|URL com locale| URLLocale["/pt-BR/blog/post"]
+    ContentTable -->|URL with locale| URLLocale["/pt-BR/blog/post"]
     
-    %% Configuração
+    %% Configuration
     I18nRoutes --> GetLocales
     I18nRoutes --> GetTranslations
     I18nRoutes --> GetLocaleConfig
     GetLocaleConfig --> OptionsTable
     
     %% Theme/Plugin locales
-    ThemeLocaleFiles -->|Carregado pelo tema| Page
-    PluginLocaleFiles -->|Carregado pelo plugin| Page
+    ThemeLocaleFiles -->|Loaded by theme| Page
+    PluginLocaleFiles -->|Loaded by plugin| Page
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef core fill:#fff8e1,stroke:#f57f17,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px

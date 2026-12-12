@@ -1,22 +1,22 @@
 flowchart TD
-    %% Fluxo de Sitemap & Robots.txt - Proposta CMS
+    %% Sitemap & Robots.txt Flow - OkCMS
     
     subgraph Admin ["🌐 Frontend Admin"]
         direction TB
         AdminUI["🖥️ Admin UI"]
-        SitemapConfig["⚙️ Config Sitemap/Robots"]
-        TriggerRegen["🔄 Regenerar Agora"]
+        SitemapConfig["⚙️ Sitemap/Robots Config"]
+        TriggerRegen["🔄 Regenerate Now"]
     end
     
     subgraph API ["🔌 Backend API - Hono"]
         direction TB
-        SEORoutes["🗺️ Rotas SEO"]
+        SEORoutes["🗺️ SEO Routes"]
         SitemapService["🗺️ Sitemap Service"]
         RobotsService["🤖 Robots Service"]
         SitemapIndex["📋 Sitemap Index Generator"]
-        LocaleSitemap["🌍 Sitemap por Locale"]
-        TypeSitemap["📄 Sitemap por Tipo"]
-        LocaleTypeSitemap["🌍📄 Sitemap Locale + Tipo"]
+        LocaleSitemap["🌍 Sitemap per Locale"]
+        TypeSitemap["📄 Sitemap per Type"]
+        LocaleTypeSitemap["🌍📄 Sitemap Locale + Type"]
         RobotsGenerator["🤖 Robots.txt Generator"]
         PingEngines["📡 Ping Search Engines"]
     end
@@ -36,7 +36,7 @@ flowchart TD
         LocalesTable[("(locales)")]
     end
     
-    subgraph Storage ["💾 Armazenamento"]
+    subgraph Storage ["💾 Storage"]
         direction TB
         SitemapFiles["📄 sitemap-*.xml"]
         RobotsFile["🤖 robots.txt"]
@@ -49,16 +49,16 @@ flowchart TD
     end
     
     %% Admin → Config
-    AdminUI -->|Configura| SitemapConfig
-    SitemapConfig -->|Salva| OptionsTable
-    TriggerRegen -->|Dispara| RegenerateJob
+    AdminUI -->|Configures| SitemapConfig
+    SitemapConfig -->|Saves| OptionsTable
+    TriggerRegen -->|Triggers| RegenerateJob
     
     %% Admin → API
     AdminUI -->|"GET /api/v1/seo/config"| SEORoutes
-    SEORoutes -->|Retorna config| OptionsTable
+    SEORoutes -->|Returns config| OptionsTable
     
     %% Public Routes
-    PublicUser["👤 Bot/Usuário"] -->|"GET /sitemap.xml"| SEORoutes
+    PublicUser["👤 Bot/User"] -->|"GET /sitemap.xml"| SEORoutes
     PublicUser -->|"GET /sitemap-pt-BR.xml"| SEORoutes
     PublicUser -->|"GET /sitemap-post.xml"| SEORoutes
     PublicUser -->|"GET /robots.txt"| SEORoutes
@@ -92,31 +92,31 @@ flowchart TD
     RobotsGenerator -->|robots.txt| RobotsFile
     
     %% Jobs
-    SitemapJob -->|"Diário 02:00"| SitemapService
+    SitemapJob -->|"Daily 02:00"| SitemapService
     SitemapService -->|"generateAll()"| SitemapIndex
     SitemapService -->|"generateAll()"| LocaleSitemap
     SitemapService -->|"generateAll()"| TypeSitemap
     SitemapService -->|"robotsService.generate()"| RobotsService
-    RobotsService -->|Gera robots.txt| RobotsGenerator
+    RobotsService -->|Generates robots.txt| RobotsGenerator
     SitemapService -->|"pingSearchEngines()"| PingEngines
-    PingEngines -->|Agenda ping| PingJob
+    PingEngines -->|Schedules ping| PingJob
     
-    RegenerateJob -->|Sob demanda| SitemapService
+    RegenerateJob -->|On demand| SitemapService
     
     PingJob -->|"GET /ping"| Google
     PingJob -->|"GET /ping"| Bing
     
     
-    %% Storage e logs
-    SitemapJob -->|Registra em app.log| LogFiles
-    RegenerateJob -->|Registra em app.log| LogFiles
-    SitemapFiles -->|Salva .xml| Storage
-    RobotsFile -->|Salva .txt| Storage
+    %% Storage and logs
+    SitemapJob -->|Logs to app.log| LogFiles
+    RegenerateJob -->|Logs to app.log| LogFiles
+    SitemapFiles -->|Saves .xml| Storage
+    RobotsFile -->|Saves .txt| Storage
     
     %% Cache Headers
     SEORoutes -.->|"Cache-Control: public, max-age=3600, stale-while-revalidate=86400"| PublicUser
     
-    %% Estilos
+    %% Styles
     classDef admin fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef jobs fill:#f3e5f5,stroke:#4a148c,stroke-width:2px

@@ -1,72 +1,75 @@
-# PLUGIN.md — Guia Completo de Desenvolvimento de Plugins
+# PLUGIN.md — Complete Plugin Development Guide
 
 > **Stack:** TypeScript + Vite + Manifest JSON + Admin Bundles
-> **Arquitetura:** Declarativa + Runtime Isolado
-> **Instalação:** `okcms plugin:install` ou `npm install`
+> **Architecture:** Declarative + Isolated Runtime
+> **Installation:** `okcms plugin:install` or `npm install`
 
 ---
 
-## 1. Conceitos Fundamentais
+## 1. Fundamental Concepts
 
-### O que é um Plugin
-Um plugin **estende** o CMS de forma declarativa. Não modifica o core. Registra capacidades via manifesto e opcionalmente fornece:
-- **Field Types** — novos tipos de campo para Field Type Groups
-- **Admin Components** — UI no Admin (sidebar, dashboard, meta boxes, etc.)
-- **Server Logic** — rotas API, hooks, jobs, webhooks
-- **Theme** — pode ser um tema completo (`type: "theme"`)
+### What is a Plugin
+A plugin **extends** the CMS declaratively. It does not modify the core. It registers capabilities via manifest and optionally provides:
+- **Field Types** — new field types for Field Type Groups
+- **Admin Components** — UI in Admin (sidebar, dashboard, meta boxes, etc.)
+- **Server Logic** — API routes, hooks, jobs, webhooks
+- **Theme** — can be a full theme (`type: "theme"`)
 
-### Princípios
-| Princípio | Descrição |
-|-----------|-----------|
-| **Declarativo** | Manifesto JSON descreve o que o plugin faz |
-| **Isolado** | Plugin não importa código interno do CMS |
-| **Versionado** | `compatibility.cms` define versão mínima/máxima |
-| **Declarativo Admin** | UI declarada no manifest, renderizada via slots |
-| **Bundle Isolado** | Admin bundle carregado dinamicamente (sem bare imports) |
+### Principles
+| Principle | Description |
+|-----------|-------------|
+| **Declarative** | JSON manifest describes what the plugin does |
+| **Isolated** | Plugin does not import internal CMS code |
+| **Versioned** | `compatibility.cms` defines minimum/maximum version |
+| **Declarative Admin** | UI declared in manifest, rendered via slots |
+| **Isolated Bundle** | Admin bundle loaded dynamically (no bare imports) |
 
 ---
 
-## 2. Estrutura de Pastas
+## 2. Folder Structure
 
 ```
 plugins/meu-plugin/
-├── package.json              # Dependências + scripts
-├── plugin.json               # Manifesto obrigatório
-├── vite.config.ts            # Build do admin bundle
+├── package.json              # Dependencies + scripts
+├── plugin.json               # Required manifest
+├── vite.config.ts            # Admin bundle build
 ├── tsconfig.json
 ├── src/
-│   ├── index.ts              # Entry point do plugin (server)
+│   ├── index.ts              # Entry point (server)
 │   ├── admin/
-│   │   ├── index.ts          # Entry do admin bundle
-│   │   ├── pages/            # Páginas do admin (rotas do plugin)
-│   │   ├── components/       # Componentes React (Shadcn UI + Tailwind)
-│   │   ├── styles.css        # CSS do admin (Tailwind)
+│   │   ├── index.ts          # Admin bundle entry
+│   │   ├── pages/            # Admin pages (plugin routes)
+│   │   ├── components/       # React components (Shadcn UI + Tailwind)
+│   │   │   ├── MyField.tsx
+│   │   │   ├── MyWidget.tsx
+│   │   │   └── MyMetaBox.tsx
+│   │   └── styles.css        # Admin CSS (Tailwind)
 │   ├── server/
-│   │   ├── routes.ts         # Rotas API do plugin
-│   │   ├── hooks.ts          # Hooks do sistema
-│   │   ├── jobs.ts           # Jobs pg-boss
-│   │   └── services.ts       # Lógica de negócio
-│   └── types.ts              # Types compartilhados
-├── locales/                  # Traduções do plugin
+│   │   ├── routes.ts         # Plugin API routes
+│   │   ├── hooks.ts          # System hooks
+│   │   ├── jobs.ts           # pg-boss jobs
+│   │   └── services.ts       # Business logic
+│   └── types.ts              # Shared types
+├── locales/                  # Plugin translations
 │   ├── pt-BR.json
 │   └── en.json
-└── dist/                     # Gerado pelo build
-    ├── server/
-    ├── admin/
-    └── plugin.json           # Copiado do source
+└── dist/                     # Build output
+    ├── server/               # Server bundle
+    ├── admin/                # Admin bundle
+    └── plugin.json           # Copied from source
 ```
 
 ---
 
-## 3. plugin.json — Manifesto Obrigatório
+## 3. plugin.json — Required Manifest
 
 ```json
 {
   "name": "meu-plugin",
   "slug": "meu-plugin",
   "version": "1.0.0",
-  "description": "Descrição do plugin",
-  "author": "Seu Nome",
+  "description": "Plugin description",
+  "author": "Your Name",
   "type": "plugin",
   "compatibility": {
     "cms": ">=1.0.0 <3.0.0"
@@ -84,7 +87,7 @@ plugins/meu-plugin/
   "fieldTypes": [
     {
       "type": "meu-plugin:meu-campo",
-      "label": "Meu Campo Customizado",
+      "label": "My Custom Field",
       "category": "advanced",
       "icon": "puzzle",
       "adminComponentPath": "admin/components/MeuCampo.tsx",
@@ -92,7 +95,7 @@ plugins/meu-plugin/
       "configSchema": {
         "type": "object",
         "properties": {
-          "placeholder": { "type": "string", "default": "Digite aqui..." }
+          "placeholder": { "type": "string", "default": "Type here..." }
         }
       },
       "supportsConditions": true
@@ -100,7 +103,7 @@ plugins/meu-plugin/
   ],
   "admin": {
     "sidebar": {
-      "label": "Meu Plugin",
+      "label": "My Plugin",
       "icon": "puzzle",
       "position": 50,
       "pages": [
@@ -108,10 +111,10 @@ plugins/meu-plugin/
       ]
     },
     "dashboardWidgets": [
-      { "componentId": "meu-plugin:MeuWidget", "label": "Meu Widget", "columnsSpan": 1 }
+      { "componentId": "meu-plugin:MeuWidget", "label": "My Widget", "columnsSpan": 1 }
     ],
     "metaBoxes": [
-      { "componentId": "meu-plugin:MinhaMetaBox", "label": "Minha Meta Box", "screens": ["post", "page"], "context": "normal", "priority": "high" }
+      { "componentId": "meu-plugin:MinhaMetaBox", "label": "My Meta Box", "screens": ["post", "page"], "context": "normal", "priority": "high" }
     ]
   },
   "hooks": {
@@ -125,13 +128,13 @@ plugins/meu-plugin/
 }
 ```
 
-**Campos obrigatórios:** `name`, `slug`, `version`, `entrypoints.server`, `entrypoints.admin`.
+**Required fields:** `name`, `slug`, `version`, `entrypoints.server`, `entrypoints.admin`.
 
 ---
 
 ## 4. Version Compatibility Check
 
-Ao instalar, o CMS valida automaticamente `plugin.json` → `compatibility.cms` contra a versão rodando do CMS usando `semver.satisfies()`. Se não satisfizer, a instalação é rejeitada com erro 400.
+On install, the CMS automatically validates `plugin.json` → `compatibility.cms` against the running CMS version using `semver.satisfies()`. If not satisfied, installation is rejected with error 400.
 
 ---
 
@@ -151,10 +154,10 @@ const plugin: Plugin = {
   hooks,
   jobs,
   async onLoad(api) {
-    console.log('[meu-plugin] Carregado');
+    console.log('[meu-plugin] Loaded');
   },
   async onUnload(api) {
-    console.log('[meu-plugin] Descarregado');
+    console.log('[meu-plugin] Unloaded');
   }
 };
 
@@ -214,7 +217,7 @@ export const hooks = {
     return { success: true };
   },
   'content.afterPublish': async (ctx: HookContext): Promise<void> => {
-    // Notificar, indexar, webhook
+    // Notify, index, webhook
   },
 };
 ```
@@ -231,7 +234,7 @@ export const jobs = {
   'meu-plugin:limpeza-diaria': {
     schedule: '0 2 * * *',
     handler: async (): Promise<void> => {
-      console.log('[meu-plugin] Limpeza diária');
+      console.log('[meu-plugin] Daily cleanup');
     },
   },
 };
@@ -239,9 +242,9 @@ export const jobs = {
 
 ---
 
-## 10. Field Types Customizados
+## 10. Custom Field Types
 
-### Campo Admin
+### Admin Field
 ```tsx
 // src/admin/components/MeuCampo.tsx
 import { FieldTypeComponent } from '@oktis-works/okcms/admin-sdk';
@@ -302,9 +305,9 @@ export function DashboardPage() {
 
 ---
 
-## 12. Serviços e Schema de Banco
+## 12. Services and Database Schema
 
-Plugins podem acessar o banco via Drizzle. Exemplo de serviço:
+Plugins can access the database via Drizzle. Example service:
 
 ```typescript
 // src/server/services.ts
@@ -317,22 +320,22 @@ export const meuService = {
 
 ---
 
-## 13. Build e Deploy
+## 13. Build and Deploy
 
-### Desenvolvimento
+### Development
 ```bash
 cd plugins/meu-plugin
 npm install
 npm run dev
 ```
 
-### Build Produção
+### Production Build
 ```bash
 npm run build
-# Gera dist/server/ e dist/admin/
+# Generates dist/server/ and dist/admin/
 ```
 
-### Instalação no CMS
+### Installation in CMS
 ```bash
 okcms plugin:install ./plugins/meu-plugin
 okcms plugin:activate meu-plugin
@@ -341,22 +344,22 @@ okcms plugin:deactivate meu-plugin
 
 ---
 
-## 14. Hooks Disponíveis no Sistema
+## 14. Hooks Available in the System
 
-| Hook | Payload | Uso |
+| Hook | Payload | Use |
 |------|---------|-----|
-| `content.beforeCreate` | `{ content, user }` | Validar/alterar antes de criar |
-| `content.afterCreate` | `{ content, user }` | Pós-criação |
-| `content.beforePublish` | `{ content, user }` | Validar antes de publicar |
-| `content.afterPublish` | `{ content, user }` | Notificar, indexar, webhook |
-| `content.beforeDelete` | `{ contentId, user }` | Validar exclusão |
-| `user.afterLogin` | `{ user, session }` | Registrar login |
-| `media.beforeUpload` | `{ file, user }` | Validar arquivo |
-| `settings.beforeSave` | `{ key, value, user }` | Validar config |
+| `content.beforeCreate` | `{ content, user }` | Validate/alter before create |
+| `content.afterCreate` | `{ content, user }` | After create |
+| `content.beforePublish` | `{ content, user }` | Validate before publish |
+| `content.afterPublish` | `{ content, user }` | Notify, index, webhook |
+| `content.beforeDelete` | `{ contentId, user }` | Validate deletion |
+| `user.afterLogin` | `{ user, session }` | Register login |
+| `media.beforeUpload` | `{ file, user }` | Validate file |
+| `settings.beforeSave` | `{ key, value, user }` | Validate config |
 
 ---
 
-## 15. Admin SDK — API Disponível
+## 15. Admin SDK — Available API
 
 ```typescript
 import {
@@ -371,18 +374,18 @@ import {
 
 ---
 
-## 16. Boas Práticas
+## 16. Best Practices
 
-### Segurança
-- Sempre valide input com Zod no server
-- Use `authMiddleware` em todas as rotas
-- Nunca exponha secrets no admin bundle
+### Security
+- Always validate input with Zod on server
+- Use `authMiddleware` on all routes
+- Never expose secrets in admin bundle
 
 ### Performance
-- Use `Promise.all` para queries paralelas
+- Use `Promise.all` for parallel queries
 - Lazy-load admin components
 
-### Versionamento
+### Versioning
 ```json
 {
   "version": "1.2.3",
@@ -392,23 +395,23 @@ import {
 
 ---
 
-## 17. Checklist de Entrega
+## 17. Delivery Checklist
 
-- [ ] `plugin.json` válido com todos campos obrigatórios
-- [ ] `src/index.ts` exporta plugin com `routes`, `hooks`, `jobs`
-- [ ] `src/admin/index.ts` registra todos componentes
-- [ ] `src/server/routes.ts` com `authMiddleware`
-- [ ] Build `npm run build` sem erros
-- [ ] `okcms plugin:install ./plugins/meu-plugin` funciona
-- [ ] Ativação/desativação funcional
-- [ ] Field types aparecem no Field Type Group builder
-- [ ] Widgets aparecem no Dashboard
-- [ ] Meta boxes aparecem no editor de conteúdo
-- [ ] Páginas admin acessíveis via sidebar
+- [ ] `plugin.json` valid with all required fields
+- [ ] `src/index.ts` exports plugin with `routes`, `hooks`, `jobs`
+- [ ] `src/admin/index.ts` registers all components
+- [ ] `src/server/routes.ts` with `authMiddleware`
+- [ ] Build `npm run build` without errors
+- [ ] `okcms plugin:install ./plugins/meu-plugin` works
+- [ ] Activation/deactivation works
+- [ ] Field types appear in Field Type Group builder
+- [ ] Widgets appear on Dashboard
+- [ ] Meta boxes appear in content editor
+- [ ] Admin pages accessible via sidebar
 
 ---
 
-## 18. Referências
+## 18. References
 
 - [Plugin SDK Types](https://github.com/oktis-works/cms/tree/main/packages/cms/src/plugin-sdk)
 - [Admin SDK](https://github.com/oktis-works/cms/tree/main/packages/cms/src/admin/src/lib)

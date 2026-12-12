@@ -2,7 +2,7 @@
 
 {{description}}
 
-Projeto OkCMS criado a partir do template.
+OkCMS project created from template.
 
 ## 🚀 Features
 

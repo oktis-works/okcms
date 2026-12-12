@@ -1,65 +1,65 @@
 erDiagram
-    %% DER Completo - Proposta CMS (sem multi-tenant)
-    %% Estilo WordPress com JSONB para metadados e configurações
+    %% Complete DER - OkCMS
+    %% WordPress-style with JSONB for metadata and settings
 
-    users ||--o{ user_roles : "possui"
-    user_roles }o--|| roles : "pertence a"
-    roles ||--o{ role_permissions : "possui"
-    role_permissions }o--|| permissions : "possui"
+    users ||--o{ user_roles : "has"
+    user_roles }o--|| roles : "belongs to"
+    roles ||--o{ role_permissions : "has"
+    role_permissions }o--|| permissions : "has"
     
-    content_types ||--o{ content : "possui"
-    content_types ||--o{ content_meta : "possui"
-    content ||--o{ content_revisions : "possui"
-    content ||--o{ content_terms : "possui"
-    content ||--o{ comments : "possui"
-    media ||--o{ content : "destacada em [featured_image_id]"
-    users ||--o{ content : "autoria"
-    users ||--o{ comments : "autoria"
-    users ||--o{ audit_logs : "executa"
-    users ||--o{ sessions : "possui sessões"
-    users ||--o{ api_keys : "possui chaves"
-    users ||--o{ media : "enviou"
-    users ||--o{ option_history : "alterou"
-    users ||--o{ theme_config_history : "alterou"
+    content_types ||--o{ content : "has"
+    content_types ||--o{ content_meta : "has"
+    content ||--o{ content_revisions : "has"
+    content ||--o{ content_terms : "has"
+    content ||--o{ comments : "has"
+    media ||--o{ content : "featured in [featured_image_id]"
+    users ||--o{ content : "authorship"
+    users ||--o{ comments : "authorship"
+    users ||--o{ audit_logs : "executes"
+    users ||--o{ sessions : "has sessions"
+    users ||--o{ api_keys : "has keys"
+    users ||--o{ media : "uploaded"
+    users ||--o{ option_history : "changed"
+    users ||--o{ theme_config_history : "changed"
     
-    content ||--o{ content : "tradução de [translation_of]"
-    content ||--o{ content : "original de [traduções]"
+    content ||--o{ content : "translation of [translation_of]"
+    content ||--o{ content : "original of [translations]"
     
-    taxonomies ||--o{ taxonomy_terms : "possui"
-    taxonomies ||--o{ content_type_taxonomy : "anexada a"
-    content_types }o--|| content_type_taxonomy : "anexado a"
-    taxonomy_terms ||--o{ content_terms : "aplica a"
+    taxonomies ||--o{ taxonomy_terms : "has"
+    taxonomies ||--o{ content_type_taxonomy : "attached to"
+    content_types }o--|| content_type_taxonomy : "attached to"
+    taxonomy_terms ||--o{ content_terms : "applies to"
     
-    menus ||--o{ menu_items : "contém"
-    menu_items }o--|| content : "aponta para [opcional]"
+    menus ||--o{ menu_items : "contains"
+    menu_items }o--|| content : "points to [optional]"
     
-    options ||--o{ option_history : "histórico de"
+    options ||--o{ option_history : "history of"
     
-    themes ||--o{ theme_config_history : "histórico de"
+    themes ||--o{ theme_config_history : "history of"
     
-    plugins ||--o{ plugin_dependencies : "depende de"
-    plugins ||--o{ plugin_slots : "registra slots"
+    plugins ||--o{ plugin_dependencies : "depends on"
+    plugins ||--o{ plugin_slots : "registers slots"
     
-    webhooks ||--o{ webhook_logs : "possui logs"
-    api_keys ||--o{ api_key_logs : "possui logs"
-    media ||--o{ media_meta : "possui metadados"
+    webhooks ||--o{ webhook_logs : "has logs"
+    api_keys ||--o{ api_key_logs : "has logs"
+    media ||--o{ media_meta : "has metadata"
     
-    %% Field Type Groups - relacionamento via Location Rules (referências via slug/nome, NÃO FK)
-    field_type_groups ||--o{ field_type_group_fields : "contém"
-    field_type_extensions ||--o{ field_type_group_fields : "tipo do campo"
-    field_type_groups }|--o{ content : "aparece em [via Location Rules]"
-    field_type_groups }|--o{ content_types : "localização por slug"
-    field_type_groups }|--o{ taxonomies : "localização por slug"
-    field_type_groups }|--o{ roles : "localização por slug"
+    %% Field Type Groups - relationship via Location Rules (references via slug/name, NOT FK)
+    field_type_groups ||--o{ field_type_group_fields : "contains"
+    field_type_extensions ||--o{ field_type_group_fields : "field type"
+    field_type_groups }|--o{ content : "appears in [via Location Rules]"
+    field_type_groups }|--o{ content_types : "location by slug"
+    field_type_groups }|--o{ taxonomies : "location by slug"
+    field_type_groups }|--o{ roles : "location by slug"
     
-    content ||--o{ content_meta : "possui metadados"
-    content_meta }o--|| field_type_groups : "metadados do grupo [chave = field_type_group.key]"
+    content ||--o{ content_meta : "has metadata"
+    content_meta }o--|| field_type_groups : "metadata of group [key = field_type_group.key]"
     
     %% i18n relationships
-    users }o--|| locales : "locale preferido"
-    content }o--|| locales : "locale do conteúdo"
+    users }o--|| locales : "preferred locale"
+    content }o--|| locales : "content locale"
     
-    users ||--o{ audit_logs : "executa"
+    users ||--o{ audit_logs : "executes"
     roles {
         uuid id PK
         varchar name UK
@@ -69,7 +69,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     permissions {
         uuid id PK
         varchar name UK
@@ -79,21 +79,21 @@ erDiagram
         text description
         timestamp created_at
     }
-
+    
     user_roles {
         uuid id PK
         uuid user_id FK
         uuid role_id FK
         timestamp created_at
     }
-
+    
     role_permissions {
         uuid id PK
         uuid role_id FK
         uuid permission_id FK
         timestamp created_at
     }
-
+    
     content_types {
         uuid id PK
         varchar name UK
@@ -108,7 +108,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     content_meta {
         uuid id PK
         uuid content_id FK
@@ -118,7 +118,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     content_revisions {
         uuid id PK
         uuid content_id FK
@@ -131,14 +131,14 @@ erDiagram
         varchar change_summary
         timestamp created_at
     }
-
+    
     content_terms {
         uuid id PK
         uuid content_id FK
         uuid taxonomy_term_id FK
         timestamp created_at
     }
-
+    
     taxonomies {
         uuid id PK
         varchar name UK
@@ -149,7 +149,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     taxonomy_terms {
         uuid id PK
         uuid taxonomy_id FK
@@ -162,14 +162,14 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     content_type_taxonomy {
         uuid id PK
         uuid content_type_id FK
         uuid taxonomy_id FK
         timestamp created_at
     }
-
+    
     menus {
         uuid id PK
         varchar name
@@ -179,7 +179,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     menu_items {
         uuid id PK
         uuid menu_id FK
@@ -193,7 +193,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     comments {
         uuid id PK
         uuid content_id FK
@@ -205,7 +205,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     media {
         uuid id PK
         uuid uploaded_by FK
@@ -223,7 +223,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     media_meta {
         uuid id PK
         uuid media_id FK
@@ -231,7 +231,7 @@ erDiagram
         jsonb meta_value
         timestamp created_at
     }
-
+    
     options {
         uuid id PK
         varchar option_key UK
@@ -242,7 +242,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     option_history {
         uuid id PK
         uuid option_id FK
@@ -251,7 +251,7 @@ erDiagram
         uuid changed_by FK
         timestamp changed_at
     }
-
+    
     themes {
         uuid id PK
         varchar name UK
@@ -265,7 +265,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     theme_config_history {
         uuid id PK
         uuid theme_id FK
@@ -274,7 +274,7 @@ erDiagram
         uuid changed_by FK
         timestamp created_at
     }
-
+    
     plugins {
         uuid id PK
         varchar name UK
@@ -288,7 +288,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     plugin_dependencies {
         uuid id PK
         uuid plugin_id FK
@@ -296,7 +296,7 @@ erDiagram
         varchar version_range
         timestamp created_at
     }
-
+    
     plugin_slots {
         uuid id PK
         uuid plugin_id FK
@@ -305,7 +305,7 @@ erDiagram
         jsonb config
         timestamp created_at
     }
-
+    
     field_type_groups {
         uuid id PK
         varchar name
@@ -320,7 +320,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     field_type_group_fields {
         uuid id PK
         uuid field_type_group_id FK
@@ -337,7 +337,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     field_type_extensions {
         uuid id PK
         varchar type UK
@@ -353,7 +353,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     locales {
         varchar code PK
         varchar name
@@ -369,7 +369,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     webhooks {
         uuid id PK
         varchar name
@@ -381,7 +381,7 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
-
+    
     webhook_logs {
         uuid id PK
         uuid webhook_id FK
@@ -391,7 +391,7 @@ erDiagram
         text error_message
         timestamp created_at
     }
-
+    
     api_keys {
         uuid id PK
         uuid user_id FK
@@ -405,7 +405,7 @@ erDiagram
         timestamp revoked_at
         timestamp created_at
     }
-
+    
     api_key_logs {
         uuid id PK
         uuid api_key_id FK
@@ -413,7 +413,7 @@ erDiagram
         integer status_code
         timestamp created_at
     }
-
+    
     users {
         uuid id PK
         varchar email UK
@@ -429,7 +429,7 @@ erDiagram
         jsonb settings
         jsonb meta
     }
-
+    
     content {
         uuid id PK
         uuid content_type_id FK
@@ -438,7 +438,7 @@ erDiagram
         uuid translation_of FK
         varchar locale DEFAULT pt-BR
         varchar title
-        varchar slug "único por content_type"
+        varchar slug "unique per content_type"
         text excerpt
         jsonb body
         varchar status DEFAULT DRAFT
@@ -449,7 +449,7 @@ erDiagram
         timestamp updated_at
         jsonb meta
     }
-
+    
     sessions {
         uuid id PK
         uuid user_id FK
@@ -460,7 +460,7 @@ erDiagram
         timestamp last_seen_at
         timestamp created_at
     }
-
+    
     audit_logs {
         uuid id PK
         uuid user_id FK
@@ -474,7 +474,7 @@ erDiagram
         timestamp created_at
     }
 
-%% Estilos de classe
+%% Class styles
 classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px
 classDef users fill:#e1f5fe,stroke:#01579b,stroke-width:2px
 classDef content fill:#fff3e0,stroke:#e65100,stroke-width:2px

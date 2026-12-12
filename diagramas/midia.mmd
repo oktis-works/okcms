@@ -1,14 +1,14 @@
 flowchart TD
-    %% Fluxo de Mídia - Proposta CMS
+    %% Media Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListMedia["📋 Listar Mídia"]
-        UploadMedia["📤 Upload de Arquivo"]
-        EditMedia["📝 Editar Metadados"]
-        ReplaceMedia["🔄 Substituir Arquivo"]
-        DeleteMedia["🗑️ Excluir Mídia"]
-        MediaPicker["🖼️ Seletor de Mídia"]
+        ListMedia["📋 List Media"]
+        UploadMedia["📤 Upload File"]
+        EditMedia["📝 Edit Metadata"]
+        ReplaceMedia["🔄 Replace File"]
+        DeleteMedia["🗑️ Delete Media"]
+        MediaPicker["🖼️ Media Picker"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -19,91 +19,91 @@ flowchart TD
         UpdateMediaAPI["📨 PUT /api/v1/media/:id"]
         ReplaceMediaAPI["📨 PUT /api/v1/media/:id/file"]
         DeleteMediaAPI["📨 DELETE /api/v1/media/:id"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
     end
     
-    subgraph Storage ["💾 Armazenamento"]
+    subgraph Storage ["💾 Storage"]
         direction TB
-        LocalDisk["💾 Disco Local"]
-        FileSystem["📂 Sistema de Arquivos"]
-        MediaURL["🔗 URL Pública do Arquivo"]
+        LocalDisk["💾 Local Disk"]
+        FileSystem["📂 File System"]
+        MediaURL["🔗 Public File URL"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         MediaTable[("(media)")]
         MediaMetaTable[("(media_meta JSONB)")]
         UsersTable[("(users)")]
     end
     
-    %% Fluxo de listagem
+    %% Listing flow
     ListMedia --> ListMediaAPI
     ListMediaAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| MediaTable
-    MediaTable -->|Retorna lista| ListMediaAPI
-    ListMediaAPI -->|Exibe galeria| ListMedia
+    MediaTable -->|Returns list| ListMediaAPI
+    ListMediaAPI -->|Displays gallery| ListMedia
     
-    %% Fluxo de upload
-    UploadMedia -->|Seleciona arquivo| UploadMediaAPI
+    %% Upload flow
+    UploadMedia -->|Selects file| UploadMediaAPI
     UploadMediaAPI --> AuthCheck
     UploadMediaAPI --> PermissionCheck
     PermissionCheck -->|OK| LocalDisk
-    LocalDisk -->|Salva arquivo| FileSystem
-    FileSystem -->|Gera URL pública| MediaURL
-    MediaURL -->|Retorna metadados| MediaTable
-    MediaTable -->|Insere registro| MediaTable
-    MediaTable -->|201 Criado| UploadMediaAPI
-    UploadMediaAPI -->|Exibe na lista| UploadMedia
+    LocalDisk -->|Saves file| FileSystem
+    FileSystem -->|Generates public URL| MediaURL
+    MediaURL -->|Returns metadata| MediaTable
+    MediaTable -->|Inserts record| MediaTable
+    MediaTable -->|201 Created| UploadMediaAPI
+    UploadMediaAPI -->|Displays in list| UploadMedia
     
-    %% Metadados JSONB
-    UploadMediaAPI -->|Salva meta JSONB| MediaMetaTable
+    %% JSONB Metadata
+    UploadMediaAPI -->|Saves JSONB meta| MediaMetaTable
     
-    %% Fluxo de edição
+    %% Editing flow
     EditMedia --> GetMediaAPI
     GetMediaAPI --> MediaTable
-    MediaTable -->|Retorna mídia| EditMedia
-    EditMedia -->|Altera metadados| UpdateMediaAPI
+    MediaTable -->|Returns media| EditMedia
+    EditMedia -->|Changes metadata| UpdateMediaAPI
     UpdateMediaAPI --> AuthCheck
     UpdateMediaAPI --> PermissionCheck
     PermissionCheck -->|OK| MediaTable
-    MediaTable -->|Atualiza metadados| UpdateMediaAPI
+    MediaTable -->|Updates metadata| UpdateMediaAPI
     UpdateMediaAPI -->|200 OK| EditMedia
     
-    %% Fluxo de substituição
-    ReplaceMedia -->|Novo arquivo| ReplaceMediaAPI
+    %% Replacement flow
+    ReplaceMedia -->|New file| ReplaceMediaAPI
     ReplaceMediaAPI --> AuthCheck
     ReplaceMediaAPI --> PermissionCheck
     PermissionCheck -->|OK| LocalDisk
-    LocalDisk -->|Substitui arquivo| FileSystem
-    FileSystem -->|Atualiza URL| MediaURL
-    MediaURL -->|Atualiza registro| MediaTable
+    LocalDisk -->|Replaces file| FileSystem
+    FileSystem -->|Updates URL| MediaURL
+    MediaURL -->|Updates record| MediaTable
     MediaTable -->|200 OK| ReplaceMediaAPI
-    ReplaceMediaAPI -->|Exibe atualizada| ReplaceMedia
+    ReplaceMediaAPI -->|Displays updated| ReplaceMedia
     
-    %% Fluxo de exclusão
+    %% Deletion flow
     DeleteMedia --> DeleteMediaAPI
     DeleteMediaAPI --> AuthCheck
     DeleteMediaAPI --> PermissionCheck
     PermissionCheck -->|OK| MediaTable
-    MediaTable -->|Busca caminho do arquivo| MediaTable
-    MediaTable -->|Remove arquivo do disco| LocalDisk
-    LocalDisk -->|Exclui arquivo| FileSystem
-    MediaTable -->|Exclui registro| MediaTable
+    MediaTable -->|Searches file path| MediaTable
+    MediaTable -->|Removes file from disk| LocalDisk
+    LocalDisk -->|Deletes file| FileSystem
+    MediaTable -->|Deletes record| MediaTable
     MediaTable -->|200 OK| DeleteMediaAPI
-    DeleteMediaAPI -->|Remove da lista| DeleteMedia
+    DeleteMediaAPI -->|Removes from list| DeleteMedia
     
-    %% Seletor de mídia (usado no editor)
-    ContentEditor["✏️ Editor de Conteúdo"]
+    %% Media picker (used in editor)
+    ContentEditor["✏️ Content Editor"]
     ContentEditor --> MediaPicker
     MediaPicker --> ListMediaAPI
-    MediaPicker -->|Seleciona mídia| ContentEditor
+    MediaPicker -->|Selects media| ContentEditor
     
-    %% Relacionamentos
+    %% Relationships
     MediaTable -->|uploaded_by| UsersTable
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef storage fill:#f3e5f5,stroke:#4a148c,stroke-width:2px

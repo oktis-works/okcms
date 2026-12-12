@@ -1,15 +1,15 @@
 flowchart TD
-    %% Fluxo de Conteúdo - Proposta CMS
+    %% Content Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListContent["📋 Listar Conteúdo"]
-        ViewContent["👁️ Visualizar Conteúdo"]
-        CreateContent["✏️ Criar Novo Conteúdo"]
-        EditContent["📝 Editar Conteúdo"]
-        PublishToggle["🔄 Publicar/Despublicar"]
-        DeleteContent["🗑️ Excluir Conteúdo"]
-        ShowEditor["📝 Exibir Editor"]
+        ListContent["📋 List Content"]
+        ViewContent["👁️ View Content"]
+        CreateContent["✏️ Create New Content"]
+        EditContent["📝 Edit Content"]
+        PublishToggle["🔄 Publish/Unpublish"]
+        DeleteContent["🗑️ Delete Content"]
+        ShowEditor["📝 Display Editor"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -22,11 +22,11 @@ flowchart TD
         UnpublishAPI["📨 POST /api/v1/content/:id/unpublish"]
         DeleteContentAPI["📨 DELETE /api/v1/content/:id"]
         GetContentTypes["📨 GET /api/v1/content-types"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         ContentTable[("(content)")]
         ContentTypesTable[("(content_types)")]
@@ -36,75 +36,75 @@ flowchart TD
         TaxonomyTermsTable[("(taxonomy_terms)")]
     end
     
-    %% Fluxo de listagem
+    %% Listing flow
     ListContent --> GetContent
     GetContent --> AuthCheck
-    AuthCheck -->|"Não autenticado"| LoginRequired["❌ Redirecionar para /admin/login"]
-    AuthCheck -->|Autenticado| PermissionCheck
-    PermissionCheck -->|"Sem permissão"| Forbidden["❌ 403 Proibido"]
-    PermissionCheck -->|"Tem permissão"| ContentTable
-    ContentTable -->|Retorna lista JSON| GetContent
-    GetContent -->|Exibe lista| ListContent
+    AuthCheck -->|"Not authenticated"| LoginRequired["❌ Redirect to /admin/login"]
+    AuthCheck -->|Authenticated| PermissionCheck
+    PermissionCheck -->|"No permission"| Forbidden["❌ 403 Forbidden"]
+    PermissionCheck -->|"Has permission"| ContentTable
+    ContentTable -->|Returns JSON list| GetContent
+    GetContent -->|Displays list| ListContent
     
-    %% Fluxo de criação
+    %% Creation flow
     ViewContent --> GetContentById
     GetContentById --> ContentTable
-    ContentTable -->|Retorna conteúdo| ViewContent
+    ContentTable -->|Returns content| ViewContent
     
     CreateContent --> GetContentTypes
     GetContentTypes --> ContentTypesTable
-    ContentTypesTable -->|Retorna tipos| CreateContent
+    ContentTypesTable -->|Returns types| CreateContent
     CreateContent --> ShowEditor
-    ShowEditor -->|Preenche dados| CreateContentAPI
+    ShowEditor -->|Fills data| CreateContentAPI
     CreateContentAPI --> AuthCheck
     CreateContentAPI --> PermissionCheck
     PermissionCheck -->|OK| ContentTable
-    ContentTable -->|Insere conteúdo| CreateContentAPI
-    CreateContentAPI -->|201 Criado| CreateContent
+    ContentTable -->|Inserts content| CreateContentAPI
+    CreateContentAPI -->|201 Created| CreateContent
     
-    %% Fluxo de edição
+    %% Editing flow
     EditContent --> GetContentById
     EditContent --> ShowEditor
-    ShowEditor -->|Altera dados| UpdateContentAPI
+    ShowEditor -->|Changes data| UpdateContentAPI
     UpdateContentAPI --> AuthCheck
     UpdateContentAPI --> PermissionCheck
     PermissionCheck -->|OK| ContentTable
-    ContentTable -->|Atualiza conteúdo| UpdateContentAPI
+    ContentTable -->|Updates content| UpdateContentAPI
     UpdateContentAPI -->|200 OK| EditContent
     
-    %% Fluxo de publicação
+    %% Publishing flow
     PublishToggle --> PublishAPI
     PublishToggle --> UnpublishAPI
     PublishAPI --> AuthCheck
     PublishAPI --> PermissionCheck
     PermissionCheck -->|OK| ContentTable
-    ContentTable -->|Altera status PUBLISHED| PublishAPI
+    ContentTable -->|Changes status PUBLISHED| PublishAPI
     PublishAPI -->|200 OK| PublishToggle
-
-    %% Fluxo de despublicação
+    
+    %% Unpublishing flow
     UnpublishAPI --> AuthCheck
     UnpublishAPI --> PermissionCheck
-    ContentTable -->|Altera status DRAFT| UnpublishAPI
+    ContentTable -->|Changes status DRAFT| UnpublishAPI
     UnpublishAPI -->|200 OK| PublishToggle
     
-    %% Fluxo de exclusão
+    %% Deletion flow
     DeleteContent --> DeleteContentAPI
     DeleteContentAPI --> AuthCheck
     DeleteContentAPI --> PermissionCheck
     PermissionCheck -->|OK| ContentTable
-    ContentTable -->|Altera status TRASHED| DeleteContentAPI
+    ContentTable -->|Changes status TRASHED| DeleteContentAPI
     DeleteContentAPI -->|200 OK| DeleteContent
     
-    %% Meta dados JSONB
-    CreateContentAPI -->|Salva meta em JSONB| ContentMetaTable
-    UpdateContentAPI -->|Atualiza meta em JSONB| ContentMetaTable
+    %% JSONB Meta data
+    CreateContentAPI -->|Saves meta in JSONB| ContentMetaTable
+    UpdateContentAPI -->|Updates meta in JSONB| ContentMetaTable
     
-    %% Relacionamentos
-    ContentTable -->|autor_id| UsersTable
+    %% Relationships
+    ContentTable -->|author_id| UsersTable
     ContentTable -->|featured_image_id| MediaTable
-    ContentTable -->|termos| TaxonomyTermsTable
+    ContentTable -->|terms| TaxonomyTermsTable
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px

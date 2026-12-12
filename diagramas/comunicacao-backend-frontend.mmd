@@ -1,21 +1,21 @@
 flowchart TD
-    %% Comunicação Backend-Frontend - Proposta CMS
+    %% Backend-Frontend Communication - OkCMS
     
-    %% Usuário
-    U["👤 Usuário / Admin"]
+    %% User
+    U["👤 User / Admin"]
     
-    %% Navegador / Frontend
+    %% Browser / Frontend
     subgraph Frontend ["🌐 Frontend - Admin SPA React + Shadcn UI + Tailwind + Vite"]
         direction TB
-        Login["🔐 Página de Login"]
+        Login["🔐 Login Page"]
         Dashboard["📊 Dashboard"]
-        ContentEditor["✏️ Editor de Conteúdo"]
-        MediaLibrary["📁 Biblioteca de Mídia"]
-        Settings["⚙️ Configurações"]
-        ThemePanel["🎨 Painel de Temas"]
-        PluginsPanel["🔌 Painel de Plugins"]
-        UsersPanel["👥 Gerenciamento de Usuários"]
-        CommentsPanel["💬 Comentários"]
+        ContentEditor["✏️ Content Editor"]
+        MediaLibrary["📁 Media Library"]
+        Settings["⚙️ Settings"]
+        ThemePanel["🎨 Themes Panel"]
+        PluginsPanel["🔌 Plugins Panel"]
+        UsersPanel["👥 User Management"]
+        CommentsPanel["💬 Comments"]
         WebhooksPanel["🪝 Webhooks"]
         APIKeysPanel["🔑 API Keys"]
         
@@ -31,68 +31,68 @@ flowchart TD
         Dashboard --> APIKeysPanel
     end
     
-    %% Camada de Comunicação
-    subgraph Communication ["🔁 Camada de Comunicação HTTP"]
+    %% Communication Layer
+    subgraph Communication ["🔁 HTTP Communication Layer"]
         direction LR
         HTTP["HTTP/1.1 + HTTPS"]
-        Cookies["🍪 Cookies HttpOnly: access_token, refresh_token, csrf_token, session_expires_at"]
+        Cookies["🍪 HttpOnly Cookies: access_token, refresh_token, csrf_token, session_expires_at"]
         Headers["📋 Headers: Content-Type, X-CSRF-Token, Accept, Origin"]
         APIClient["📡 API Client (React)"]
-        fetch["fetch() com credentials: 'include'"]
+        fetch["fetch() with credentials: 'include'"]
     end
     
     %% Backend
     subgraph Backend ["🖥️ Backend - Hono + PostgreSQL"]
         direction TB
-        Router["🛣️ Router Hono"]
+        Router["🛣️ Hono Router"]
         AuthMiddleware["🔐 Auth Middleware"]
         CSRFMiddleware["🛡️ CSRF Middleware"]
         RateLimitMiddleware["⚡ Rate Limit Middleware"]
-        AuthRoutes["🔐 Rotas de Auth: /api/v1/auth/*"]
-        ContentRoutes["📄 Rotas de Conteúdo: /api/v1/content/*"]
-        MediaRoutes["📁 Rotas de Mídia: /api/v1/media/*"]
-        UsersRoutes["👥 Rotas de Usuários: /api/v1/users/*"]
-        SettingsRoutes["⚙️ Rotas de Config: /api/v1/settings/*"]
-        ThemesRoutes["🎨 Rotas de Temas: /api/v1/themes/*"]
-        PluginsRoutes["🔌 Rotas de Plugins: /api/v1/plugins/*"]
-        WebhooksRoutes["🪝 Rotas de Webhooks: /api/v1/webhooks/*"]
-        APIKeysRoutes["🔑 Rotas de API Keys: /api/v1/api-keys/*"]
-        CommentsRoutes["💬 Rotas de Comentários: /api/v1/comments/*"]
-        TaxonomyRoutes["🏷️ Rotas de Taxonomia: /api/v1/taxonomies/*"]
-        MenusRoutes["📋 Rotas de Menus: /api/v1/menus/*"]
-        AuditRoutes["📋 Rotas de Auditoria: /api/v1/audit-logs/*"]
-        I18nRoutes["🌍 Rotas i18n: /api/v1/i18n/*"]
-        SEORoutes["🗺️ Rotas SEO: /sitemap.xml, /robots.txt, /api/v1/seo/*"]
-        StaticRoutes["📄 Rotas Estáticas: /admin/*, /favicon.ico, /themes/*"]
+        AuthRoutes["🔐 Auth Routes: /api/v1/auth/*"]
+        ContentRoutes["📄 Content Routes: /api/v1/content/*"]
+        MediaRoutes["📁 Media Routes: /api/v1/media/*"]
+        UsersRoutes["👥 User Routes: /api/v1/users/*"]
+        SettingsRoutes["⚙️ Settings Routes: /api/v1/settings/*"]
+        ThemesRoutes["🎨 Themes Routes: /api/v1/themes/*"]
+        PluginsRoutes["🔌 Plugins Routes: /api/v1/plugins/*"]
+        WebhooksRoutes["🪝 Webhooks Routes: /api/v1/webhooks/*"]
+        APIKeysRoutes["🔑 API Keys Routes: /api/v1/api-keys/*"]
+        CommentsRoutes["💬 Comments Routes: /api/v1/comments/*"]
+        TaxonomyRoutes["🏷️ Taxonomy Routes: /api/v1/taxonomies/*"]
+        MenusRoutes["📋 Menus Routes: /api/v1/menus/*"]
+        AuditRoutes["📋 Audit Routes: /api/v1/audit-logs/*"]
+        I18nRoutes["🌍 i18n Routes: /api/v1/i18n/*"]
+        SEORoutes["🗺️ SEO Routes: /sitemap.xml, /robots.txt, /api/v1/seo/*"]
+        StaticRoutes["📄 Static Routes: /admin/*, /favicon.ico, /themes/*"]
         DB[("(🗄️ PostgreSQL 16)")]
         Jobs["⚙️ Jobs pg-boss in-process"]
     end
     
-    %% Fluxo de requisição - Admin
-    U -->|"1. Acessa /admin"| Login
+    %% Request flow - Admin
+    U -->|"1. Accesses /admin"| Login
     Login -->|"2. POST /api/v1/auth/login"| APIClient
     APIClient --> fetch
-    fetch -->|"inclui"| Cookies
-    fetch -->|"inclui"| Headers
+    fetch -->|"includes"| Cookies
+    fetch -->|"includes"| Headers
     fetch -->|"3. HTTP POST"| HTTP
-    HTTP -->|"4. Requisição"| Backend
+    HTTP -->|"4. Request"| Backend
     
-    %% Comunicação detalhada - Admin
-    APIClient <-->|"5. Requisições autenticadas GET/POST/PUT/DELETE + Cookies + CSRF"| Router
+    %% Detailed communication - Admin
+    APIClient <-->|"5. Authenticated requests GET/POST/PUT/DELETE + Cookies + CSRF"| Router
     Router -->|"6. Middleware chain"| AuthMiddleware
-    AuthMiddleware -->|"7. Valida sessão"| CSRFMiddleware
-    CSRFMiddleware -->|"8. Valida token CSRF"| RateLimitMiddleware
-    RateLimitMiddleware -->|"9. Aplica rate limit"| Router
+    AuthMiddleware -->|"7. Validates session"| CSRFMiddleware
+    CSRFMiddleware -->|"8. Validates CSRF token"| RateLimitMiddleware
+    RateLimitMiddleware -->|"9. Applies rate limit"| Router
     
-    %% Fluxo de requisição - Cliente Público
-    subgraph ClientePublico ["🌐 Cliente Público - Site Público"]
+    %% Request flow - Public Client
+    subgraph PublicClient ["🌐 Public Client - Public Site"]
         direction TB
-        LoginCliente["🔐 Página de Login (/customer/login)"]
-        CadastroCliente["📝 Página de Cadastro (/customer/register)"]
-        MinhaConta["👤 Página da Minha Conta"]
-        MeusPedidos["📦 Página de Meus Pedidos"]
-        Carrinho["🛒 Página do Carrinho"]
-        Favoritos["❤️ Página de Favoritos"]
+        LoginCliente["🔐 Login Page (/customer/login)"]
+        CadastroCliente["📝 Registration Page (/customer/register)"]
+        MinhaConta["👤 My Account Page"]
+        MeusPedidos["📦 My Orders Page"]
+        Carrinho["🛒 Cart Page"]
+        Favoritos["❤️ Favorites Page"]
         
         LoginCliente --> CadastroCliente
         LoginCliente --> MinhaConta
@@ -102,13 +102,13 @@ flowchart TD
         MinhaConta --> Favoritos
     end
     
-    %% Comunicação detalhada - Cliente Público
-    ClientePublico <-->|"10. Requisições GET/POST/PUT/DELETE + Cookies"| Router
+    %% Detailed communication - Public Client
+    PublicClient <-->|"10. GET/POST/PUT/DELETE requests + Cookies"| Router
     Router -->|"11. Middleware chain (customerAuthMiddleware)"| AuthMiddleware
-    AuthMiddleware -->|"12. Valida sessão de cliente"| RateLimitMiddleware
-    RateLimitMiddleware -->|"13. Aplica rate limit"| Router
+    AuthMiddleware -->|"12. Validates client session"| RateLimitMiddleware
+    RateLimitMiddleware -->|"13. Applies rate limit"| Router
     
-    %% Rotas específicas do cliente
+    %% Client-specific routes
     Router -->|"14. /customer/login"| AuthRoutes
     Router -->|"15. /customer/register"| AuthRoutes
     Router -->|"16. /customer/forgot-password"| AuthRoutes
@@ -116,7 +116,7 @@ flowchart TD
     Router -->|"18. /customer/logout"| AuthRoutes
     Router -->|"19. /customer/refresh"| AuthRoutes
     
-    %% Rotas específicas
+    %% Specific routes
     Router -->|"10. /api/v1/auth/login"| AuthRoutes
     Router -->|"11. /api/v1/content"| ContentRoutes
     Router -->|"12. /api/v1/media"| MediaRoutes
@@ -134,34 +134,34 @@ flowchart TD
     Router -->|"24. /sitemap.xml, /robots.txt, /api/v1/seo/*"| SEORoutes
     Router -->|"25. /admin/* /favicon.ico"| StaticRoutes
     
-    %% Banco de dados
-    AuthRoutes -->|"26. Query SQL"| DB
-    ContentRoutes -->|"27. Query SQL + JSONB"| DB
-    MediaRoutes -->|"28. Query SQL + arquivo"| DB
-    UsersRoutes -->|"29. Query SQL"| DB
-    SettingsRoutes -->|"30. Query SQL + JSONB"| DB
-    ThemesRoutes -->|"31. Query SQL + JSONB"| DB
-    PluginsRoutes -->|"32. Query SQL + JSONB"| DB
-    WebhooksRoutes -->|"33. Query SQL"| DB
-    APIKeysRoutes -->|"34. Query SQL"| DB
-    CommentsRoutes -->|"35. Query SQL"| DB
-    TaxonomyRoutes -->|"36. Query SQL"| DB
-    MenusRoutes -->|"37. Query SQL"| DB
-    AuditRoutes -->|"38. Query SQL"| DB
-    I18nRoutes -->|"39. Query SQL + JSONB (locales)"| DB
-    SEORoutes -->|"40. Query SQL + JSONB (sitemap/robots)"| DB
+    %% Database
+    AuthRoutes -->|"26. SQL Query"| DB
+    ContentRoutes -->|"27. SQL Query + JSONB"| DB
+    MediaRoutes -->|"28. SQL Query + file"| DB
+    UsersRoutes -->|"29. SQL Query"| DB
+    SettingsRoutes -->|"30. SQL Query + JSONB"| DB
+    ThemesRoutes -->|"31. SQL Query + JSONB"| DB
+    PluginsRoutes -->|"32. SQL Query + JSONB"| DB
+    WebhooksRoutes -->|"33. SQL Query"| DB
+    APIKeysRoutes -->|"34. SQL Query"| DB
+    CommentsRoutes -->|"35. SQL Query"| DB
+    TaxonomyRoutes -->|"36. SQL Query"| DB
+    MenusRoutes -->|"37. SQL Query"| DB
+    AuditRoutes -->|"38. SQL Query"| DB
+    I18nRoutes -->|"39. SQL Query + JSONB (locales)"| DB
+    SEORoutes -->|"40. SQL Query + JSONB (sitemap/robots)"| DB
     
     %% Jobs
-    DB -->|"41. Enfileira jobs"| Jobs
-    Jobs -->|"42. Processa assíncrono"| Jobs
+    DB -->|"41. Queues jobs"| Jobs
+    Jobs -->|"42. Processes async"| Jobs
     
-    %% Resposta
-    DB -->|"43. Retorna dados JSON"| Router
-    Router -->|"44. Resposta HTTP + Cookies"| HTTP
-    HTTP -->|"45. Resposta para frontend"| APIClient
-    APIClient -->|"46. Atualiza UI (React reativo)"| Frontend
+    %% Response
+    DB -->|"43. Returns JSON data"| Router
+    Router -->|"44. HTTP Response + Cookies"| HTTP
+    HTTP -->|"45. Response to frontend"| APIClient
+    APIClient -->|"46. Updates UI (React reactive)"| Frontend
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef backend fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
