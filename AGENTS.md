@@ -30,3 +30,11 @@ Rules:
 - Always author commits with the GitHub identity configured for this project (`git config user.name` / `git config user.email`), never with a CLI tool, agent or third-party bot identity.
 - Keep commit messages short, in English, describing what changed.
 - Do not add co-author, "generated with" or other attribution trailers to commits.
+
+## Documentation
+
+- Always update `CHANGELOG.md` when making changes to the system. Add a new version entry if this is a release, or add to the appropriate existing version section.
+- Always verify if `README.md`, `THEME.md`, and `PLUGIN.md` need to be updated when changing features, routes, CLI commands, or plugin/theme architecture.
+- When adding new CLI commands, update `packages/create-okcms/src/templates/base/package.json.hbs` and the corresponding `README.md` sections in all scaffold templates.
+- When adding new API endpoints, update `API.md` and the corresponding `README.md` sections in all scaffold templates.
+- All `.md` files in the scaffold templates (`packages/create-okcms/src/templates/base/` and each template folder) must be kept in sync with the root-level docs.
