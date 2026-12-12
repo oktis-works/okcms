@@ -2,13 +2,13 @@
 import { Command } from 'commander';
 import { initCommand } from './commands/init';
 import { templateCommand } from './commands/template';
-import { resolve } from 'path';
+import { join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { readFileSync } from 'fs';
 
-const __dirname = resolve(fileURLToPath(import.meta.url), '..');
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const pkg = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf-8'));
+const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf-8'));
 
 const program = new Command();
 
