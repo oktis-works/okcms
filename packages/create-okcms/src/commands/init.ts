@@ -14,7 +14,8 @@ const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 
 export async function initCommand(
   projectName: string,
-  options: { template?: string; git?: boolean; packageManager?: string; skipInstall?: boolean }
+  options: { template?: string; git?: boolean; packageManager?: string; skipInstall?: boolean },
+  okcmsVersion?: string
 ) {
   const cwd = resolve(process.cwd(), projectName);
   
@@ -41,7 +42,7 @@ export async function initCommand(
   }
 
   // 3. Get project configuration
-  const config = await getProjectConfig(projectName, options);
+  const config = await getProjectConfig(projectName, options, okcmsVersion);
 
   // 4. Copy base template
   const templatePath = resolve(__dirname, '../src/templates', template);
@@ -72,12 +73,13 @@ export async function initCommand(
   console.log(`  bun run dev`);
 }
 
-async function getProjectConfig(projectName: string, options: any) {
+async function getProjectConfig(projectName: string, options: any, okcmsVersion?: string) {
   const config: Record<string, any> = {
     projectName,
     description: options.description || projectName,
     author: options.author || '',
     license: 'MIT',
+    okcmsVersion: okcmsVersion || '^2.0.0',
   };
 
   return config;
