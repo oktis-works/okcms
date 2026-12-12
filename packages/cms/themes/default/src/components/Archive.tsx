@@ -1,4 +1,4 @@
-import { Calendar, User, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
+import { User, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';
@@ -29,7 +29,7 @@ interface ArchiveProps {
   isRTL: boolean;
 }
 
-export function Archive({ page, blocks, site, locale, isRTL }: ArchiveProps) {
+export function Archive({ page, blocks, locale, isRTL }: ArchiveProps) {
   const posts = page?.body?.posts as ArchiveProps['page']['body']['posts'] || [];
   const pagination = page?.body?.pagination as ArchiveProps['page']['body']['pagination'] || {
     currentPage: 1,
@@ -37,7 +37,7 @@ export function Archive({ page, blocks, site, locale, isRTL }: ArchiveProps) {
     totalItems: posts.length,
   };
 
-  const archiveTitle = page?.body?.archiveTitle || 'Arquivo';
+  const archiveTitle = page?.body?.archiveTitle || 'File';
   const archiveDescription = page?.body?.archiveDescription || '';
 
   return (
@@ -171,8 +171,8 @@ export function Archive({ page, blocks, site, locale, isRTL }: ArchiveProps) {
       ) : (
         <div className="text-center py-16">
           <div className="mx-auto max-w-md">
-            <h2 className="text-2xl font-semibold mb-2">Nenhum post encontrado</h2>
-            <p className="text-muted-foreground">Não há posts publicados neste arquivo.</p>
+            <h2 className="text-2xl font-semibold mb-2">No post encontrado</h2>
+            <p className="text-muted-foreground">No posts published in this archive.</p>
           </div>
         </div>
       )}

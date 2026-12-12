@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { setAuthCookies, clearAuthCookies, getCookie, AUTH_COOKIES } from '../utils/cookies';
 import { hashPassword, verifyPassword } from '../utils/password';
-import { signAccessToken, signRefreshToken, verifyRefreshToken, TokenPayload } from '../utils/jwt';
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { generateCsrfToken } from '../utils/csrf';
 import { loginRateLimit } from '../utils/rate-limit';
 import { db } from '../db';
@@ -12,7 +12,7 @@ import { randomBytes, createHash } from 'crypto';
 import { sendPasswordResetEmail } from '../services/mailer';
 import { eq, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
-import { requirePermission, hasPermission } from '../middleware/auth';
+import { hasPermission } from '../middleware/auth';
 
 const loginSchema = z.object({
   email: z.string().email(),

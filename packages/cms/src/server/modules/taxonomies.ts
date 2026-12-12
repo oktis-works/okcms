@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { taxonomies, taxonomyTerms, contentTypeTaxonomy, contentTypes } from '../db/schema';
-import { eq, desc, asc, count, like, or, and, inArray, sql, SQL } from 'drizzle-orm';
+import { eq, asc, count, like, or, and, inArray, sql, SQL } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -17,8 +17,8 @@ const taxonomyCreateSchema = z.object({
   name: z.string().min(1).max(100),
   slug: z.string().min(1).max(100),
   hierarchical: z.boolean().default(false),
-  labels: z.record(z.unknown()).default({}),
-  meta: z.record(z.unknown()).default({}),
+  labels: z.record(z.string(), z.unknown()).default({}),
+  meta: z.record(z.string(), z.unknown()).default({}),
 });
 
 const taxonomyUpdateSchema = taxonomyCreateSchema.partial();
@@ -37,7 +37,7 @@ const termCreateSchema = z.object({
   description: z.string().optional(),
   parentId: z.string().uuid().optional(),
   sortOrder: z.number().default(0),
-  meta: z.record(z.unknown()).default({}),
+  meta: z.record(z.string(), z.unknown()).default({}),
 });
 
 const termUpdateSchema = termCreateSchema.partial();

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
+import { Textarea } from '@/components/ui/textarea';
 
+import { tr } from '@/lib/translate';
 interface CollaborativeEditorProps {
   contentId: string;
   content: Record<string, unknown>;
@@ -64,7 +66,7 @@ export function CollaborativeEditor({
       setConnectedUsers(states);
     });
 
-    doc.getText().observe((event: any) => {
+    doc.getText().observe((_event: any) => {
       const text = doc.getText().toString();
       try {
         const parsed = JSON.parse(text);
@@ -87,7 +89,7 @@ export function CollaborativeEditor({
   if (!enabled || !contentId) {
     return (
       <div className="h-96 border rounded-lg p-4 text-center text-muted-foreground">
-        <p>Edicao colaborativa nao disponivel</p>
+        <p>{tr('Edicao colaborativa nao disponivel')}</p>
       </div>
     );
   }
@@ -105,11 +107,11 @@ export function CollaborativeEditor({
       </div>
 
       <div className="relative">
-        <textarea
+        <Textarea
           ref={editorRef}
-          className="min-h-[400px] w-full p-4 font-mono text-sm bg-gray-50 border rounded-lg"
+          className="min-h-[400px] p-4 font-mono text-sm bg-gray-50"
           value={contentString}
-          onChange={(e) => {
+          onChange={() => {
             const text = editorRef.current?.value || '';
             if (editorRef.current) {
               editorRef.current.value = text;
@@ -127,7 +129,7 @@ export function CollaborativeEditor({
 
       {connectedUsers.length > 0 && (
         <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 rounded-lg text-xs">
-          <span className="font-medium">Editando junto:</span>
+          <span className="font-medium">{tr('Editando junto:')}</span>
           {connectedUsers.map((u) => (
             <span key={u.id} className="flex items-center gap-1">
               <span className={`w-2 h-2 rounded-full`} style={{ backgroundColor: u.color }} />

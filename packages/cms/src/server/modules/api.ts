@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
+
+
 import { authRoutes } from './auth';
 import { contentRoutes } from './content';
 import { mediaRoutes } from './media';
@@ -26,6 +26,8 @@ import { dashboardRoutes } from './dashboard';
 import { collaborationRoutes } from './collaboration';
 import { blocksRoutes } from './blocks';
 import { emailTemplatesRoutes } from './email-templates';
+import { searchRoutes } from './search';
+import { notificationsRoutes } from './notifications';
 
 export const apiRoutes = new Hono()
   .route('/auth', authRoutes)
@@ -52,4 +54,6 @@ export const apiRoutes = new Hono()
   .route('/dashboard', dashboardRoutes)
   .route('/collaboration', collaborationRoutes)
   .route('/blocks', blocksRoutes)
-  .route('/email-templates', emailTemplatesRoutes);
+  .route('/email-templates', emailTemplatesRoutes)
+  .route('/notifications', notificationsRoutes)
+  .route('/search', searchRoutes);

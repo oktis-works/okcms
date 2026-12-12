@@ -1,8 +1,16 @@
-import { readFileSync, readdirSync, existsSync, writeFileSync } from 'fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import Handlebars from 'handlebars';
 
 const TEMPLATES_DIR = join(process.cwd(), 'packages/cms/src/server/email-templates');
+const TEMPLATE_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function templatePath(templateName: string): string {
+  if (!TEMPLATE_NAME_PATTERN.test(templateName)) {
+    throw new Error(`Invalid email template name: ${templateName}`);
+  }
+  return join(TEMPLATES_DIR, `${templateName}.hbs`);
+}
 
 const templateCache = new Map<string, HandlebarsTemplateDelegate<any>>();
 
@@ -31,13 +39,25 @@ export function getAvailableTemplates(): string[] {
 }
 
 export function getTemplateSource(templateName: string): string | null {
-  const templatePath = join(TEMPLATES_DIR, `${templateName}.hbs`);
-  if (!existsSync(templatePath)) return null;
-  return readFileSync(templatePath, 'utf-8');
+  const filePath = templatePath(templateName);
+  if (!existsSync(filePath)) return null;
+  return readFileSync(filePath, 'utf-8');
 }
 
 export function saveTemplate(templateName: string, source: string): void {
-  const templatePath = join(TEMPLATES_DIR, `${templateName}.hbs`);
-  writeFileSync(templatePath, source, 'utf-8');
+  const filePath = templatePath(templateName);
+  writeFileSync(filePath, source, 'utf-8');
   templateCache.delete(templateName);
+}
+
+export function deleteTemplate(templateName: string): boolean {
+  const filePath = templatePath(templateName);
+  if (!existsSync(filePath)) return false;
+  unlinkSync(filePath);
+  templateCache.delete(templateName);
+  return true;
+}
+
+export function isValidTemplateName(templateName: string): boolean {
+  return TEMPLATE_NAME_PATTERN.test(templateName);
 }

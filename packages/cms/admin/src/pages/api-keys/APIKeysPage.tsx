@@ -1,16 +1,21 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Check, Copy, Key, Shield, AlertTriangle, Eye, Calendar } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Search, MoreHorizontal, Trash2, Copy, Key } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 
+import { tr } from '@/lib/translate';
 interface ApiKey {
   id: string;
   userId: string;
@@ -31,6 +36,7 @@ interface ApiKeyListResponse {
 }
 
 export function APIKeysPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
@@ -51,18 +57,18 @@ export function APIKeysPage() {
     mutationFn: (data: { name: string; expiresAt?: string; oneTime?: boolean }) => api.post('/api/v1/api-keys', data),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
-      toast.success('API Key criada', `Chave: ${response.data.key} (copie agora, não será exibida novamente)`);
+      toast.success(tr('API Key criada'), `Key: ${response.data.key} (copy it now, it will not be shown again)`);
     },
-    onError: () => toast.error('Erro ao criar'),
+    onError: () => toast.error(tr('Failed to create')),
   });
 
   const revokeMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/api-keys/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
-      toast.success('API Key revogada');
+      toast.success(tr('API Key revogada'));
     },
-    onError: () => toast.error('Erro ao revogar'),
+    onError: () => toast.error(tr('Failed to revoke')),
   });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -89,29 +95,38 @@ export function APIKeysPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">API Keys</h1>
-          <p className="text-muted-foreground">Gerencie chaves de API para acesso externo</p>
+          <h1 className="text-3xl font-bold">{tr('API Keys')}</h1>
+          <p className="text-muted-foreground">{tr('Gerencie chaves de API para acesso externo')}</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          Nova API Key
+          {tr('New API Key')}
         </Button>
       </div>
 
+      <div className="relative max-w-sm mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder={tr('Search API keys...')}
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          className="pl-10"
+        />
+      </div>
+
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-md w-full">
-            <div className="p-6 border-b">
-              <h2 className="text-xl font-bold">Criar Nova API Key</h2>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-md p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>{tr('Create New API Key')}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Nome *</label>
+                <label className="block text-sm font-medium mb-1">{tr('Name *')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Ex: Integração App Mobile"
+                  placeholder={tr('e.g. Mobile App Integration')}
                   required
                 />
               </div>
@@ -124,25 +139,22 @@ export function APIKeysPage() {
                 />
               </div>
               <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="oneTime"
                   checked={formData.oneTime}
-                  onChange={e => setFormData(prev => ({ ...prev, oneTime: e.target.checked }))}
-                  className="rounded border-input"
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, oneTime: checked === true }))}
                 />
-                <label htmlFor="oneTime" className="text-sm">Uso único (expira após primeiro uso)</label>
+                <label htmlFor="oneTime" className="text-sm">Single use (expires after first use)</label>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Criando...' : 'Criar API Key'}
+                  {createMutation.isPending ? 'Creating...' : 'Create API Key'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* API Keys List */}
       <div className="space-y-4">
@@ -152,10 +164,10 @@ export function APIKeysPage() {
           <ApiKeyCard
             key={key.id}
             keyData={key}
-            onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success('Prefixo copiado'); }}
+            onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success(tr('Prefixo copiado')); }}
             onRevoke={() => confirm({
               title: 'Revogar API Key',
-              description: `Tem certeza que deseja revogar "${key.name}"? Esta ação não pode ser desfeita.`,
+              description: `Are you sure you want to revoke "${key.name}"? This action cannot be undone.`,
               variant: 'destructive',
               onConfirm: () => revokeMutation.mutate(key.id),
             })}
@@ -167,10 +179,10 @@ export function APIKeysPage() {
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            Anterior
+            {t('common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            Próximo
+            {t('common.next')}
           </Button>
         </div>
       )}
@@ -200,7 +212,7 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
                 <Badge variant={isRevoked ? 'destructive' : isExpired ? 'secondary' : 'default'}>
                   {isRevoked ? 'Revogada' : isExpired ? 'Expirada' : 'Ativa'}
                 </Badge>
-                {keyData.oneTime && <Badge variant="secondary">Uso Único</Badge>}
+                {keyData.oneTime && <Badge variant="secondary">{tr('Uso Único')}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground font-mono">{keyData.keyPrefix}••••••••</p>
               <p className="text-xs text-muted-foreground">Criada por {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
@@ -233,12 +245,12 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onCopy}>
                   <Copy className="h-4 w-4 mr-2" />
-                  Copiar Prefixo
+                  {tr('Copy Prefixo')}
                 </DropdownMenuItem>
                 {!isRevoked && (
                   <DropdownMenuItem onClick={onRevoke} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    Revogar
+                    {tr('Revogar')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -255,11 +267,11 @@ function ApiKeyCardSkeleton() {
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-lg bg-muted animate-pulse" />
+          <Skeleton className="h-12 w-12 rounded-lg" />
           <div className="flex-1 space-y-2">
-            <div className="h-5 bg-muted animate-pulse rounded w-1/3" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/4" />
-            <div className="h-3 bg-muted animate-pulse rounded w-1/2" />
+            <Skeleton className="h-5 w-1/3" />
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-3 w-1/2" />
           </div>
         </div>
       </CardContent>

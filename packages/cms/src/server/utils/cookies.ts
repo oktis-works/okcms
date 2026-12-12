@@ -1,5 +1,5 @@
-import { parse, serialize } from 'cookie';
-import { logger } from './logger';
+import { parseCookie, stringifySetCookie } from 'cookie';
+
 import { cookieSecure } from '../config';
 
 export interface CookieOptions {
@@ -32,7 +32,7 @@ export function setCookie(
   value: string,
   options: CookieOptions = {}
 ) {
-  const cookieStr = serialize(name, value, { ...baseOptions(), ...options });
+  const cookieStr = stringifySetCookie({ name, value, ...baseOptions(), ...options });
   headers.append('Set-Cookie', cookieStr);
 }
 
@@ -43,7 +43,11 @@ export function deleteCookie(headers: Headers, name: string, options: CookieOpti
 export function getCookies(req: CookieRequest): Record<string, string> {
   const cookieHeader = req.headers?.get?.('cookie') || req.header?.('cookie');
   if (!cookieHeader) return {};
-  return parse(cookieHeader);
+  const cookies = parseCookie(cookieHeader);
+  // cookie v2 types values as string | undefined; callers expect strings only.
+  return Object.fromEntries(
+    Object.entries(cookies).filter((entry): entry is [string, string] => entry[1] !== undefined)
+  );
 }
 
 export function getCookie(req: CookieRequest, name: string): string | undefined {

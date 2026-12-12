@@ -313,9 +313,7 @@ export function BlocksArea({ blocks }: BlocksAreaProps) {
 
 ```css
 /* src/theme.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 @layer base {
   :root {

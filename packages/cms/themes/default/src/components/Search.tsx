@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search as SearchIcon, X, Loader2 } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
@@ -85,14 +85,14 @@ export function Search({ page, locale, isRTL }: SearchProps) {
                 isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'
               )}
               autoFocus
-              aria-label="Buscar"
+              aria-label="Search"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 className={cn('absolute top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground hover:text-foreground', isRTL ? 'left-4' : 'right-4')}
-                aria-label="Limpar busca"
+                aria-label="Clear busca"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -103,7 +103,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
             disabled={!query.trim() || isLoading}
             className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
           >
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Buscar'}
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
           </button>
         </form>
       </header>
@@ -116,7 +116,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
             </>
           ) : (
             <>
-              Nenhum resultado encontrado para <strong>"{query}"</strong>
+              No results found para <strong>"{query}"</strong>
             </>
           )}
         </div>
@@ -205,9 +205,9 @@ export function Search({ page, locale, isRTL }: SearchProps) {
         <div className="text-center py-16">
           <div className="mx-auto max-w-md">
             <SearchIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h2 className="text-2xl font-semibold mb-2">Nenhum resultado</h2>
+            <h2 className="text-2xl font-semibold mb-2">No resultado</h2>
             <p className="text-muted-foreground">
-              Não encontramos resultados para <strong>"{query}"</strong>. Tente termos diferentes.
+              We found no results for <strong>"{query}"</strong>. Try different terms.
             </p>
           </div>
         </div>

@@ -1,15 +1,42 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Copy, Eye, Database, Tag, Layers, Palette, Settings, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Copy, Eye, Database } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
+
+import { tr } from '@/lib/translate';
+interface FieldGroupField {
+  fieldKey: string;
+  fieldName: string;
+  fieldType: string;
+  label: string;
+  required: boolean;
+}
+
+interface LocationRule {
+  param: string;
+  operator: string;
+  value: string;
+}
 
 interface FieldGroup {
   id: string;
@@ -19,14 +46,8 @@ interface FieldGroup {
   position: 'normal' | 'side' | 'after_title';
   style: 'standard' | 'seamless' | 'grouped';
   active: boolean;
-  locationRules: Array<Array<{ param: string; operator: string; value: string }>>;
-  fields: Array<{
-    fieldKey: string;
-    fieldName: string;
-    fieldType: string;
-    label: string;
-    required: boolean;
-  }>;
+  locationRules: LocationRule[][];
+  fields: FieldGroupField[];
   createdAt: string;
   updatedAt: string;
 }
@@ -43,10 +64,48 @@ interface FieldType {
   icon: string;
 }
 
+interface FieldGroupFormState {
+  name: string;
+  slug: string;
+  key: string;
+  position: FieldGroup['position'];
+  style: FieldGroup['style'];
+  active: boolean;
+  locationRules: LocationRule[][];
+  fields: FieldGroupField[];
+}
+
+const emptyForm: FieldGroupFormState = {
+  name: '',
+  slug: '',
+  key: '',
+  position: 'normal',
+  style: 'standard',
+  active: true,
+  locationRules: [],
+  fields: [],
+};
+
+const RULE_PARAMS = [
+  'content_type',
+  'content_slug',
+  'taxonomy',
+  'term',
+  'user_role',
+  'template',
+  'post_status',
+  'block',
+] as const;
+
 export function FieldGroupsPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [showCreate, setShowCreate] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<FieldGroup | null>(null);
+  const [previewGroup, setPreviewGroup] = useState<FieldGroup | null>(null);
+  const [formData, setFormData] = useState<FieldGroupFormState>(emptyForm);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -71,88 +130,61 @@ export function FieldGroupsPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: Partial<FieldGroup>) => api.post('/api/v1/field-groups', data),
+    mutationFn: (data: FieldGroupFormState) => api.post('/api/v1/field-groups', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
-      toast.success('Grupo de campos criado');
+      toast.success(tr('Group de fields criado'));
+      closeForm();
     },
-    onError: () => toast.error('Erro ao criar'),
+    onError: () => toast.error(tr('Failed to create')),
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<FieldGroup> }) => api.put(`/api/v1/field-groups/${id}`, data),
+    mutationFn: ({ id, data }: { id: string; data: FieldGroupFormState }) =>
+      api.put(`/api/v1/field-groups/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
-      toast.success('Grupo atualizado');
+      toast.success(tr('Group atualizado'));
+      closeForm();
     },
-    onError: () => toast.error('Erro ao atualizar'),
+    onError: () => toast.error(tr('Failed to update')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/field-groups/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
-      toast.success('Grupo excluído');
+      toast.success(tr('Group deleted'));
     },
-    onError: () => toast.error('Erro ao excluir'),
+    onError: () => toast.error(tr('Failed to delete')),
   });
 
-  const [showCreate, setShowCreate] = useState(false);
-  const [editingGroup, setEditingGroup] = useState<FieldGroup | null>(null);
-  const [formData, setFormData] = useState<{
-    name: string;
-    slug: string;
-    key: string;
-    position: FieldGroup['position'];
-    style: FieldGroup['style'];
-    active: boolean;
-    locationRules: FieldGroup['locationRules'];
-    fields: FieldGroup['fields'];
-  }>({
-    name: '',
-    slug: '',
-    key: '',
-    position: 'normal' as const,
-    style: 'standard' as const,
-    active: true,
-    locationRules: [] as Array<Array<{ param: string; operator: string; value: string }>>,
-    fields: [] as Array<{
-      fieldKey: string;
-      fieldName: string;
-      fieldType: string;
-      label: string;
-      required: boolean;
-    }>,
+  const duplicateMutation = useMutation({
+    mutationFn: (group: FieldGroup) =>
+      api.post('/api/v1/field-groups', {
+        name: `${group.name} (copy)`,
+        slug: `${group.slug}-copia`,
+        key: `${group.key}_copy`,
+        position: group.position,
+        style: group.style,
+        active: false,
+        locationRules: group.locationRules,
+        fields: group.fields,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['field-groups'] });
+      toast.success(tr('Group duplicado'));
+    },
+    onError: () => toast.error(tr('Error ao duplicar grupo')),
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.slug || !formData.key) return;
-    
-    if (editingGroup) {
-      updateMutation.mutate({ id: editingGroup.id, data: formData });
-    } else {
-      createMutation.mutate(formData);
-    }
-    setShowCreate(false);
+  function openCreate() {
     setEditingGroup(null);
-    resetForm();
-  };
+    setFormData(emptyForm);
+    setShowCreate(true);
+  }
 
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      slug: '',
-      key: '',
-      position: 'normal',
-      style: 'standard',
-      active: true,
-      locationRules: [],
-      fields: [],
-    });
-  };
-
-  const startEdit = (group: FieldGroup) => {
+  function startEdit(group: FieldGroup) {
     setEditingGroup(group);
     setFormData({
       name: group.name,
@@ -161,22 +193,97 @@ export function FieldGroupsPage() {
       position: group.position,
       style: group.style,
       active: group.active,
-      locationRules: group.locationRules,
-      fields: group.fields,
+      locationRules: group.locationRules ?? [],
+      fields: group.fields ?? [],
     });
     setShowCreate(true);
+  }
+
+  function closeForm() {
+    setShowCreate(false);
+    setEditingGroup(null);
+    setFormData(emptyForm);
+  }
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!formData.name || !formData.slug || !formData.key) return;
+    if (editingGroup) {
+      updateMutation.mutate({ id: editingGroup.id, data: formData });
+    } else {
+      createMutation.mutate(formData);
+    }
   };
+
+  const updateField = (index: number, updates: Partial<FieldGroupField>) => {
+    setFormData((prev) => ({
+      ...prev,
+      fields: prev.fields.map((field, i) => (i === index ? { ...field, ...updates } : field)),
+    }));
+  };
+
+  const addField = () => {
+    setFormData((prev) => ({
+      ...prev,
+      fields: [
+        ...prev.fields,
+        { fieldKey: '', fieldName: '', fieldType: 'text', label: '', required: false },
+      ],
+    }));
+  };
+
+  const removeField = (index: number) => {
+    setFormData((prev) => ({ ...prev, fields: prev.fields.filter((_, i) => i !== index) }));
+  };
+
+  const addRuleGroup = () => {
+    setFormData((prev) => ({
+      ...prev,
+      locationRules: [...prev.locationRules, [{ param: 'content_type', operator: 'eq', value: '' }]],
+    }));
+  };
+
+  const addRule = (groupIndex: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      locationRules: prev.locationRules.map((group, i) =>
+        i === groupIndex ? [...group, { param: 'content_type', operator: 'eq', value: '' }] : group
+      ),
+    }));
+  };
+
+  const updateRule = (groupIndex: number, ruleIndex: number, updates: Partial<LocationRule>) => {
+    setFormData((prev) => ({
+      ...prev,
+      locationRules: prev.locationRules.map((group, i) =>
+        i === groupIndex
+          ? group.map((rule, j) => (j === ruleIndex ? { ...rule, ...updates } : rule))
+          : group
+      ),
+    }));
+  };
+
+  const removeRule = (groupIndex: number, ruleIndex: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      locationRules: prev.locationRules
+        .map((group, i) => (i === groupIndex ? group.filter((_, j) => j !== ruleIndex) : group))
+        .filter((group) => group.length > 0),
+    }));
+  };
+
+  const isSaving = createMutation.isPending || updateMutation.isPending;
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Grupos de Campos</h1>
-          <p className="text-muted-foreground">Gerencie grupos de campos personalizados com regras de localização</p>
+          <h1 className="text-3xl font-bold">{tr('Groups Fields')}</h1>
+          <p className="text-muted-foreground">{tr('Manage custom field groups with location rules')}</p>
         </div>
-        <Button onClick={() => { setEditingGroup(null); resetForm(); setShowCreate(true); }} className="btn btn-primary">
+        <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          Novo Grupo
+          {tr('New Group')}
         </Button>
       </div>
 
@@ -187,7 +294,7 @@ export function FieldGroupsPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar grupos..."
+                placeholder={tr('Search groups...')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -196,10 +303,10 @@ export function FieldGroupsPage() {
             </div>
             <Select value={activeFilter} onValueChange={(value) => setActiveFilter(value as 'all' | 'active' | 'inactive')}>
               <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder={t('common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="all">{t('common.selectAll')}</SelectItem>
                 <SelectItem value="active">Ativos</SelectItem>
                 <SelectItem value="inactive">Inativos</SelectItem>
               </SelectContent>
@@ -214,46 +321,46 @@ export function FieldGroupsPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left p-4 font-medium text-muted-foreground">Grupo</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Chave</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Posição</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Campos</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden xl:table-cell">Regras</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground">Status</th>
-                      <th className="text-right p-4 font-medium text-muted-foreground w-[140px]">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow className="border-b border-border">
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">Group</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Chave</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Position</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Fields</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden xl:table-cell">Regras</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
+                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {data?.data.map(group => (
-                      <tr key={group.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
-                        <td className="p-4">
+                      <TableRow key={group.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                        <TableCell className="p-4">
                           <div className="font-medium">{group.name}</div>
                           <div className="text-sm text-muted-foreground">{group.slug}</div>
-                        </td>
-                        <td className="p-4 hidden md:table-cell"><code>{group.key}</code></td>
-                        <td className="p-4 hidden lg:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden md:table-cell"><code>{group.key}</code></TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell">
                           <Badge variant="secondary">{group.position}</Badge>
-                        </td>
-                        <td className="p-4 hidden lg:table-cell">
-                          <span className="text-sm text-muted-foreground">{group.fields.length} campos</span>
-                        </td>
-                        <td className="p-4 hidden xl:table-cell">
-                          <span className="text-sm text-muted-foreground">{group.locationRules.length} grupo(s) de regras</span>
-                        </td>
-                        <td className="p-4">
+                        </TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell">
+                          <span className="text-sm text-muted-foreground">{group.fields.length} fields</span>
+                        </TableCell>
+                        <TableCell className="p-4 hidden xl:table-cell">
+                          <span className="text-sm text-muted-foreground">{group.locationRules.length} grupo(s) de rules</span>
+                        </TableCell>
+                        <TableCell className="p-4">
                           <Badge variant={group.active ? 'default' : 'secondary'}>
-                            {group.active ? 'Ativo' : 'Inativo'}
+                            {group.active ? 'Active' : 'Inactive'}
                           </Badge>
-                        </td>
-                        <td className="p-4 text-right">
+                        </TableCell>
+                        <TableCell className="p-4 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" className="h-8 w-8 p-0">
@@ -263,45 +370,45 @@ export function FieldGroupsPage() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => startEdit(group)}>
                                 <Edit className="h-4 w-4 mr-2" />
-                                Editar
+                                {t('common.edit')}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => { /* preview */ }}>
+                              <DropdownMenuItem onClick={() => setPreviewGroup(group)}>
                                 <Eye className="h-4 w-4 mr-2" />
-                                Visualizar Campos
+                                {t('common.preview')} Fields
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => { /* duplicate */ }}>
+                              <DropdownMenuItem onClick={() => duplicateMutation.mutate(group)}>
                                 <Copy className="h-4 w-4 mr-2" />
-                                Duplicar
+                                {t('common.duplicate')}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => confirm({
-                                title: 'Excluir grupo',
-                                description: `Tem certeza que deseja excluir "${group.name}"?`,
+                                title: 'Delete grupo',
+                                description: `Are you sure you want to delete "${group.name}"?`,
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(group.id),
                               })} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Excluir
+                                {t('common.delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
 
                 {/* Pagination */}
                 {data && data.pagination.totalPages > 1 && (
                   <div className="flex items-center justify-between p-4 border-t">
                     <p className="text-sm text-muted-foreground">
-                      Mostrando {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total}
+                      Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total}
                     </p>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                        Anterior
+                        {t('common.previous')}
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                        Próximo
+                        {t('common.next')}
                       </Button>
                     </div>
                   </div>
@@ -317,38 +424,291 @@ export function FieldGroupsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Database className="h-5 w-5" />
-            Tipos de Campo Disponíveis
+            {t('common.type')}s de Field Disponíveis
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left p-4 font-medium text-muted-foreground">Categoria</th>
-                  <th className="text-left p-4 font-medium text-muted-foreground">Tipo</th>
-                  <th className="text-left p-4 font-medium text-muted-foreground">Label</th>
-                  <th className="text-left p-4 font-medium text-muted-foreground">Ícone</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(fieldTypesData?.grouped || {}).flatMap(([category, types]) =>
+            <Table className="w-full">
+              <TableHeader>
+                <TableRow className="border-b border-border">
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">Categoria</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.type')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">Label</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{tr('Ícone')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Object.entries(fieldTypesData?.grouped || {}).filter(([category]) => category !== 'block').flatMap(([category, types]) =>
                   types.map((type, i) => (
-                    <tr key={type.type} className="border-b border-border/50">
-                      <td className="p-4">{i === 0 ? <span className="font-medium capitalize">{category}</span> : ''}</td>
-                      <td className="p-4"><code>{type.type}</code></td>
-                      <td className="p-4">{type.label}</td>
-                      <td className="p-4">
+                    <TableRow key={type.type} className="border-b border-border/50">
+                      <TableCell className="p-4">{i === 0 ? <span className="font-medium capitalize">{category}</span> : ''}</TableCell>
+                      <TableCell className="p-4"><code>{type.type}</code></TableCell>
+                      <TableCell className="p-4">{type.label}</TableCell>
+                      <TableCell className="p-4">
                         <span className="text-lg">{type.icon || '—'}</span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
+
+      {/* Create / Edit Modal */}
+      <Dialog open={showCreate} onOpenChange={(open) => { if (!open) closeForm(); }}>
+        <DialogContent className="max-w-3xl p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>{editingGroup ? 'Edit Group Fields' : 'New Group Fields'}</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="fg-name">{tr('Name *')}</Label>
+                  <Input
+                    id="fg-name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="fg-slug">{tr('Slug *')}</Label>
+                  <Input
+                    id="fg-slug"
+                    value={formData.slug}
+                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="fg-key">{tr('Chave *')}</Label>
+                  <Input
+                    id="fg-key"
+                    value={formData.key}
+                    onChange={(e) => setFormData({ ...formData, key: e.target.value })}
+                    placeholder={tr('ex: seo_extras')}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Position</Label>
+                  <Select
+                    value={formData.position}
+                    onValueChange={(value) => setFormData({ ...formData, position: value as FieldGroup['position'] })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="normal">Normal</SelectItem>
+                      <SelectItem value="side">Lateral</SelectItem>
+                      <SelectItem value="after_title">{tr('After title')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Estilo</Label>
+                  <Select
+                    value={formData.style}
+                    onValueChange={(value) => setFormData({ ...formData, style: value as FieldGroup['style'] })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="standard">Default</SelectItem>
+                      <SelectItem value="seamless">{tr('Sem moldura')}</SelectItem>
+                      <SelectItem value="grouped">Agrupado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <label className="flex items-center gap-2 text-sm self-end pb-2">
+                  <Checkbox
+                    checked={formData.active}
+                    onCheckedChange={(checked) => setFormData({ ...formData, active: checked === true })}
+                  />
+                  {tr('Active')}
+                </label>
+              </div>
+
+              {/* Fields */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-medium">Fields ({formData.fields.length})</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={addField}>
+                    <Plus className="h-4 w-4 mr-1" /> {tr('Add field')}
+                  </Button>
+                </div>
+                {formData.fields.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{tr('No campo neste grupo')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {formData.fields.map((field, index) => (
+                      <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto] items-center border rounded-lg p-2">
+                        <Input
+                          placeholder={tr('chave')}
+                          value={field.fieldKey}
+                          onChange={(e) => updateField(index, { fieldKey: e.target.value })}
+                        />
+                        <Input
+                          placeholder={tr('label')}
+                          value={field.label}
+                          onChange={(e) => updateField(index, { fieldName: e.target.value, label: e.target.value })}
+                        />
+                        <Select
+                          value={field.fieldType}
+                          onValueChange={(value) => updateField(index, { fieldType: value })}
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {(fieldTypesData?.data ?? []).filter((type) => type.category !== 'block').map((type) => (
+                              <SelectItem key={type.type} value={type.type}>{type.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <label className="flex items-center gap-1 text-xs whitespace-nowrap">
+                          <Checkbox
+                            checked={field.required}
+                            onCheckedChange={(checked) => updateField(index, { required: checked === true })}
+                          />
+                          {tr('Obrig.')}
+                        </label>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => removeField(index)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Location rules */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-medium">{tr('Location rules')}</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={addRuleGroup}>
+                    <Plus className="h-4 w-4 mr-1" /> {tr('Add grupo')}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Groups are combined with AND; rules inside a group with OR. With no rules, the group always appears.
+                </p>
+                {formData.locationRules.map((ruleGroup, groupIndex) => (
+                  <div key={groupIndex} className="border rounded-lg p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Group {groupIndex + 1}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            locationRules: prev.locationRules.filter((_, i) => i !== groupIndex),
+                          }))
+                        }
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    {ruleGroup.map((rule, ruleIndex) => (
+                      <div key={ruleIndex} className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto] items-center">
+                        <Select
+                          value={rule.param}
+                          onValueChange={(value) => updateRule(groupIndex, ruleIndex, { param: value })}
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {RULE_PARAMS.map((param) => (
+                              <SelectItem key={param} value={param}>{param}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Select
+                          value={rule.operator}
+                          onValueChange={(value) => updateRule(groupIndex, ruleIndex, { operator: value })}
+                        >
+                          <SelectTrigger className="w-[90px]"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="eq">=</SelectItem>
+                            <SelectItem value="neq">≠</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Input
+                          placeholder={tr('valor')}
+                          value={rule.value}
+                          onChange={(e) => updateRule(groupIndex, ruleIndex, { value: e.target.value })}
+                        />
+                        <Button type="button" variant="ghost" size="sm" onClick={() => removeRule(groupIndex, ruleIndex)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                    <Button type="button" variant="ghost" size="sm" onClick={() => addRule(groupIndex)}>
+                      <Plus className="h-4 w-4 mr-1" /> {tr('Add regra')}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? 'Saving...' : 'Save'}
+                </Button>
+              </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview Modal */}
+      <Dialog open={!!previewGroup} onOpenChange={(open) => { if (!open) setPreviewGroup(null); }}>
+        {previewGroup && (
+          <DialogContent className="max-w-xl p-0 gap-0">
+            <DialogHeader className="p-6 border-b">
+              <DialogTitle>{previewGroup.name}</DialogTitle>
+              <DialogDescription>{previewGroup.slug} · {previewGroup.position}</DialogDescription>
+            </DialogHeader>
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              <div>
+                <h3 className="font-medium mb-2">Fields</h3>
+                {previewGroup.fields.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{tr('No campo')}</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {previewGroup.fields.map((field) => (
+                      <li key={field.fieldKey} className="flex items-center justify-between border rounded-lg p-2">
+                        <span className="text-sm">{field.label || field.fieldKey}</span>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary" className="text-xs">{field.fieldType}</Badge>
+                          {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="font-medium mb-2">{tr('Location rules')}</h3>
+                {previewGroup.locationRules.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{tr('Appears on all content')}</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {previewGroup.locationRules.map((group, index) => (
+                      <li key={index} className="border rounded-lg p-2 text-sm">
+                        {group.map((rule) => `${rule.param} ${rule.operator === 'eq' ? '=' : '≠'} ${rule.value}`).join(' OU ')}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            <DialogFooter className="p-6 border-t">
+              <Button variant="outline" onClick={() => setPreviewGroup(null)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

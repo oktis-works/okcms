@@ -2,7 +2,8 @@ import * as Y from 'yjs';
 import { logger } from '../utils/logger';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
-import { content } from '../db/schema';
+import { content, users } from '../db/schema';
+import { verifyAccessToken } from '../utils/jwt';
 import { encoding, decoding } from 'lib0';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import type { ServerWebSocket } from 'bun';
@@ -212,7 +213,7 @@ export function unregisterCollaborationClient(contentId: string, ws: ServerWebSo
  * Get document stats for monitoring
  */
 export function getCollaborationStats() {
-  const docs: Array<{ contentId: string; clientCount: number; awarenessCount: number }> = [];
+  const docs: Array<{ contentId: string; clientCount: number; awarenessCount: number; documentSize: number }> = [];
   
   for (const [contentId, doc] of docStore.entries()) {
     const clients = clientStore.get(contentId);
@@ -221,6 +222,7 @@ export function getCollaborationStats() {
       contentId,
       clientCount: clients?.size || 0,
       awarenessCount: awareness?.getStates().size || 0,
+      documentSize: Y.encodeStateAsUpdate(doc).byteLength,
     });
   }
   
@@ -271,7 +273,7 @@ export function createCollaborationWebSocketHandler() {
       const messageBuffer = typeof message === 'string' ? Buffer.from(message) : new Uint8Array(message);
       handleCollaborationMessage(ws, contentId, messageBuffer);
     },
-    close(ws: ServerWebSocket<CollaborationWSData>, code: number, reason: string) {
+    close(ws: ServerWebSocket<CollaborationWSData>, _code: number, _reason: string) {
       const contentId = getContentIdFromWs(ws);
       if (!contentId) return;
       
@@ -285,13 +287,37 @@ export function createCollaborationWebSocketHandler() {
 }
 
 /**
- * Extract cookie from request headers
+ * Verify that a WebSocket client may edit collaboration documents.
+ * Requires a valid access token whose user is active and has content write access.
  */
-function getCookieFromHeader(request: Request, name: string): string | null {
-  const cookieHeader = request.headers.get('cookie');
-  if (!cookieHeader) return null;
-  
-  const cookies = cookieHeader.split(';').map((c: string) => c.trim());
-  const cookie = cookies.find((c: string) => c.startsWith(`${name}=`));
-  return cookie ? cookie.slice(name.length + 1) : null;
+export async function authorizeCollaborationAccess(token: string): Promise<boolean> {
+  const payload = await verifyAccessToken(token);
+  if (!payload?.sub) return false;
+
+  const user = await db.query.users.findFirst({
+    where: eq(users.id, payload.sub),
+    with: {
+      userRoles: {
+        with: {
+          role: {
+            with: {
+              rolePermissions: { with: { permission: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!user || user.status !== 'ACTIVE') return false;
+
+  return user.userRoles.some(
+    (ur) =>
+      ur.role.slug === 'admin' ||
+      ur.role.rolePermissions.some(
+        (rp) =>
+          rp.permission.resource === 'content' &&
+          ['write', 'update', 'create'].includes(rp.permission.action)
+      )
+  );
 }

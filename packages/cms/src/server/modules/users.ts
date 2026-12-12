@@ -173,7 +173,7 @@ export const usersRoutes = new Hono()
       }
     }
 
-    const { passwordHash, ...safeUser } = user;
+    const { passwordHash: _passwordHash, ...safeUser } = user;
     return c.json({
       data: {
         ...safeUser,

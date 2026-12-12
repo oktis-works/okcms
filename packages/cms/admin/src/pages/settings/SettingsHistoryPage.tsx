@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Clock, User, ArrowLeft, Plus } from 'lucide-react';
+
+import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+import { tr } from '@/lib/translate';
 interface OptionHistoryEntry {
   id: string;
   optionId: string;
@@ -29,6 +31,7 @@ interface OptionInfo {
 }
 
 export function SettingsHistoryPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [history, setHistory] = useState<OptionHistoryEntry[]>([]);
@@ -46,16 +49,16 @@ export function SettingsHistoryPage() {
   const loadHistory = async () => {
     try {
       setLoading(true);
-      // Primeiro, buscar a option pelo key para obter o ID
+      // First fetch the option by key to get its ID
       const optionResp = await api.get(`/api/v1/settings/${optionKey}`);
       const optionData = optionResp.data.data;
       setOption(optionData);
 
-      // Depois, buscar o histórico
+      // Then load the history
       const historyResp = await api.get(`/api/v1/settings/history/${optionKey}`);
       setHistory(historyResp.data.data);
     } catch (err) {
-      setError('Falha ao carregar histórico de configurações');
+      setError(tr('Failed to load settings history'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -82,9 +85,9 @@ export function SettingsHistoryPage() {
         <Card>
           <CardContent className="p-8 text-center">
             <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
-            <CardTitle>{error || 'Configuração não encontrada'}</CardTitle>
+            <CardTitle>{error || 'Configuration not found'}</CardTitle>
             <Button onClick={() => navigate(-1)} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+              <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back')}
             </Button>
           </CardContent>
         </Card>
@@ -97,9 +100,9 @@ export function SettingsHistoryPage() {
       <div className="flex items-center justify-between">
         <div>
           <CardHeader>
-            <CardTitle>Histórico de Alterações</CardTitle>
+            <CardTitle>{tr('Change history')}</CardTitle>
             <CardDescription>
-              Configuração: <span className="font-mono text-sm">{option.optionKey}</span>
+              {tr('Configuration:')} <span className="font-mono text-sm">{option.optionKey}</span>
             </CardDescription>
           </CardHeader>
         </div>
@@ -108,7 +111,7 @@ export function SettingsHistoryPage() {
             onClick={() => navigate('/settings')}
             variant="outline"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar às Configurações
+            <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back to settings')}
           </Button>
         </div>
       </div>
@@ -125,17 +128,17 @@ export function SettingsHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Alterado em</TableHead>
-                  <TableHead>Usuário</TableHead>
-                  <TableHead>Valor Anterior</TableHead>
-                  <TableHead>Valor Novo</TableHead>
+                  <TableHead>{tr('Alterado em')}</TableHead>
+                  <TableHead>User</TableHead>
+                  <TableHead>Valor {t('common.previous')}</TableHead>
+                  <TableHead>{tr('Valor New')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      Nenhuma alteração registrada
+                      {tr('No changes recorded')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -168,7 +171,7 @@ export function SettingsHistoryPage() {
       {history.length > 0 && (
         <div className="flex justify-end">
           <Badge variant="outline">
-            {history.length} alteração{history.length !== 1 ? 's' : ''} registrada{history.length !== 1 ? 's' : ''}
+            {history.length} change{history.length !== 1 ? 's' : ''} recorded{history.length !== 1 ? 's' : ''}
           </Badge>
         </div>
       )}

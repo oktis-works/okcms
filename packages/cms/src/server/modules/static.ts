@@ -1,8 +1,20 @@
 import { Hono, type Context } from 'hono';
-import { serveStatic } from 'hono/bun';
+import { serveStatic as serveStaticBase, type ServeStaticOptions } from 'hono/serve-static';
 import { existsSync } from 'fs';
 import { join, resolve } from 'path';
 import { PACKAGE_ROOT } from '../config';
+
+// Hono 5 removed hono/bun; the generic middleware needs a runtime-specific
+// getContent. Bun.file is a Blob, which hono accepts as a response body.
+function serveStatic(options: Omit<ServeStaticOptions, 'getContent'>) {
+  return serveStaticBase({
+    ...options,
+    getContent: async (path) => {
+      const file = Bun.file(path);
+      return (await file.exists()) ? file : null;
+    },
+  });
+}
 
 /**
  * Resolve the directory that holds the built admin SPA and themes.
@@ -34,6 +46,15 @@ function resolveThemesDir(): string {
   );
 }
 
+function resolvePluginsDir(): string {
+  return (
+    firstExisting([
+      resolve(process.cwd(), 'dist', 'plugins'),
+      join(PACKAGE_ROOT, 'dist', 'plugins'),
+    ]) ?? resolve(process.cwd(), 'dist', 'plugins')
+  );
+}
+
 function resolveSitemapDir(): string {
   return resolve(process.env.SITEMAP_STORAGE_DIR || './storage/sitemaps');
 }
@@ -56,6 +77,7 @@ function resolveFaviconSvg(): string | null {
 
 const adminDir = resolveAdminDir();
 const themesDir = resolveThemesDir();
+const pluginsDir = resolvePluginsDir();
 const sitemapDir = resolveSitemapDir();
 const mediaDir = process.env.MEDIA_UPLOAD_DIR || './storage/media';
 const faviconSvg = resolveFaviconSvg();
@@ -81,6 +103,15 @@ export const staticRoutes = new Hono()
     serveStatic({
       root: themesDir,
       rewriteRequestPath: (path) => path.replace(/^\/themes/, '') || '/',
+    })
+  )
+
+  // Plugin admin bundles: /plugins/<slug>/admin/index.js -> <dist>/plugins/<slug>/admin/index.js
+  .get(
+    '/plugins/*',
+    serveStatic({
+      root: pluginsDir,
+      rewriteRequestPath: (path) => path.replace(/^\/plugins/, '') || '/',
     })
   )
 

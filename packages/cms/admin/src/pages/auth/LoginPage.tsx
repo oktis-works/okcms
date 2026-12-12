@@ -6,20 +6,22 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
+  email: z.string().email('Invalid email'),
+  password: z.string().min(6, 'Password deve ter pelo menos 6 caracteres'),
   remember: z.boolean().optional(),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +29,8 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -37,9 +41,9 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(data.email, data.password, data.remember);
-      toast({ title: 'Sucesso', description: 'Login realizado com sucesso', variant: 'success' });
+      toast({ title: 'Success', description: 'Login realizado successfully', variant: 'success' });
     } catch (error) {
-      toast({ title: 'Erro', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -49,8 +53,8 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Entrar no OkCMS</CardTitle>
-          <CardDescription>Faça login para acessar o painel administrativo</CardDescription>
+          <CardTitle className="text-2xl font-bold">{tr('Sign in no OkCMS')}</CardTitle>
+          <CardDescription>{tr('Sign in to access the admin panel')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -60,7 +64,7 @@ export function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="admin@okcms.local"
+                  placeholder={tr('admin@okcms.local')}
                   {...register('email')}
                   disabled={isSubmitting}
                 />
@@ -75,9 +79,9 @@ export function LoginPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between">
-                <Label htmlFor="password">Senha</Label>
+                <Label htmlFor="password">Password</Label>
                 <a href="/admin/forgot-password" className="text-sm text-primary hover:underline">
-                  Esqueceu a senha?
+                  {tr('Forgot password?')}
                 </a>
               </div>
               <div className="relative">
@@ -88,13 +92,15 @@ export function LoginPage() {
                   {...register('password')}
                   disabled={isSubmitting}
                 />
-                <button
+                <Button
                   type="button"
-                  className="absolute right-3 top-10 text-gray-400 hover:text-gray-600"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-8 h-8 w-8 text-muted-foreground hover:text-foreground"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                </Button>
               </div>
               {errors.password && (
                 <p className="text-sm text-red-500">{errors.password.message}</p>
@@ -103,8 +109,11 @@ export function LoginPage() {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" {...register('remember')} className="rounded border-gray-300" />
-                <span className="text-sm">Lembrar-me</span>
+                <Checkbox
+                  checked={watch('remember')}
+                  onCheckedChange={(checked) => setValue('remember', checked === true)}
+                />
+                <span className="text-sm">{tr('Lembrar-me')}</span>
               </label>
             </div>
 
@@ -112,17 +121,17 @@ export function LoginPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Entrando...
+                  {tr('Entrando...')}
                 </>
               ) : (
-                'Entrar'
+                'Sign in'
               )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="text-center">
           <p className="text-sm text-muted-foreground">
-            Versão 1.0.0
+            {tr('Version 1.0.0')}
           </p>
         </CardFooter>
       </Card>

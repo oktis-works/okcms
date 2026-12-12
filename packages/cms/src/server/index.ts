@@ -19,7 +19,7 @@ import { loadActivePlugins } from './plugins/loader';
 import { closePool } from './db';
 import { corsOrigins, isProduction, mailTransport } from './config';
 import { startThemeWatcher } from './theme-runtime';
-import { startAutoPersist, createCollaborationWebSocketHandler } from './collaboration';
+import { startAutoPersist, createCollaborationWebSocketHandler, authorizeCollaborationAccess } from './collaboration';
 
 const app = new Hono();
 
@@ -160,7 +160,7 @@ async function start() {
     // Start HTTP server with WebSocket support
     // We handle collaboration WebSocket upgrades in the fetch handler
     const server = Bun.serve({
-      fetch: (request: Request) => {
+      fetch: async (request: Request) => {
         // Check for WebSocket upgrade for collaboration
         const url = new URL(request.url);
         if (url.pathname.startsWith('/api/v1/collaboration/')) {
@@ -171,7 +171,12 @@ async function start() {
             if (!token) {
               return new Response('Unauthorized', { status: 401 });
             }
-            
+
+            const authorized = await authorizeCollaborationAccess(token);
+            if (!authorized) {
+              return new Response('Forbidden', { status: 403 });
+            }
+
             // Upgrade to WebSocket with contentId in data
             const contentId = url.pathname.replace('/api/v1/collaboration/', '');
             const success = server.upgrade(request, { data: { contentId } });

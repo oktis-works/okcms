@@ -1,11 +1,12 @@
 import { useCollaboration, UserInfo } from '@/hooks/useCollaboration';
-import { User, Users, Wifi, WifiOff, Eye, EyeOff } from 'lucide-react';
+import { Users, Wifi, WifiOff, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
+import { tr } from '@/lib/translate';
 interface CollaborationToolbarProps {
   contentId: string;
   editor?: Record<string, unknown> | null; // TipTap Editor (optional)
@@ -40,7 +41,7 @@ export function CollaborationToolbar({
       <div className="flex items-center gap-2 border-l pl-4">
         {/* Connection Status */}
         <Tooltip
-          content={isConnected ? 'Conectado - Clique para desconectar' : 'Desconectado - Clique para conectar'}
+          content={isConnected ? 'Connected - click to disconnect' : 'Disconnected - click to connect'}
         >
           <TooltipTrigger asChild>
             <Button
@@ -67,12 +68,12 @@ export function CollaborationToolbar({
           </PopoverTrigger>
           <PopoverContent side="bottom" align="start" className="w-64 p-0">
             <div className="p-3 border-b flex items-center justify-between">
-              <h4 className="font-medium">Editores Conectados</h4>
+              <h4 className="font-medium">{tr('Connected editors')}</h4>
               <span className="text-sm text-muted-foreground">{allUsers.length} pessoa{allUsers.length !== 1 ? 's' : ''}</span>
             </div>
             <ScrollArea className="max-h-64">
               <div className="p-2 space-y-2">
-                {allUsers.map((u, index) => (
+                {allUsers.map((u) => (
                   <div key={u.id} className="flex items-center gap-3">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={u.avatarUrl} alt={u.name} />
@@ -84,12 +85,12 @@ export function CollaborationToolbar({
                       <div className="flex items-center gap-2">
                         <span className="font-medium truncate">{u.name}</span>
                         {u.id === user.id && (
-                          <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">Você</span>
+                          <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">You</span>
                         )}
                       </div>
                       <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <span style={{ color: u.color }} className="font-medium">●</span>
-                        <span>Cor do cursor</span>
+                        <span>{tr('Cursor color')}</span>
                       </div>
                     </div>
                   </div>
@@ -100,7 +101,7 @@ export function CollaborationToolbar({
         </Popover>
 
         {/* Show/Hide Cursors Toggle */}
-        <Tooltip content="Alternar cursores dos outros usuários">
+        <Tooltip content="Toggle other users' cursors">
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon" onClick={() => toggleCursors(editor)}>
               <Eye className="h-4 w-4" />

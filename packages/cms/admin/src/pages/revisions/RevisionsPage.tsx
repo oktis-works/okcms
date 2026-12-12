@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { History, RotateCcw, X } from 'lucide-react';
+import { History, RotateCcw } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface ContentItem {
   id: string;
   title: string;
@@ -26,6 +29,7 @@ interface Revision {
 }
 
 export function RevisionsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -50,42 +54,42 @@ export function RevisionsPage() {
 
   const restoreMutation = useMutation({
     mutationFn: (revisionId: string) =>
-      api.post(`/api/v1/revisions/content/${selected!.id}/revisions/${revisionId}/restore`),
+      api.post(`/api/v1/revisions/content/${selected!.id}/revisions/${revisionId}/restore`, { revisionId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['revisions', selected?.id] });
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success('Revisão restaurada');
+      toast.success(tr('Revision restaurada'));
     },
-    onError: () => toast.error('Erro ao restaurar revisão'),
+    onError: () => toast.error(tr('Failed to restore revision')),
   });
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Revisões</h1>
-        <p className="text-muted-foreground">Histórico de alterações por conteúdo, com restauração.</p>
+        <h1 className="text-2xl font-bold">Revisions</h1>
+        <p className="text-muted-foreground">{tr('Change history per content item, with restore.')}</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            Conteúdo
+            {t('nav.content')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : content.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum conteúdo encontrado.</p>
+            <p className="text-sm text-muted-foreground">{t('content.noResults')}.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Título</TableHead>
+                  <TableHead>{t('common.title')}</TableHead>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -96,7 +100,7 @@ export function RevisionsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        Ver revisões
+                        {tr('View revisions')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -107,30 +111,25 @@ export function RevisionsPage() {
         </CardContent>
       </Card>
 
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-3xl rounded-lg bg-background p-6 shadow-xl max-h-[85vh] overflow-y-auto">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-semibold">Revisões de “{selected.title}”</h2>
-                <p className="text-sm text-muted-foreground">As mais recentes aparecem primeiro.</p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+      <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        {selected && (
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Revisions de “{selected.title}”</DialogTitle>
+            <DialogDescription>{tr('As mais recentes aparecem primeiro.')}</DialogDescription>
+          </DialogHeader>
 
-            {!revisions || revisions.data.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma revisão registrada.</p>
+          {!revisions || revisions.data.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{tr('No revisions recorded.')}</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Quando</TableHead>
-                    <TableHead>Autor</TableHead>
-                    <TableHead>Resumo</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead>{t('common.author')}</TableHead>
+                    <TableHead>Excerpt</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -146,8 +145,8 @@ export function RevisionsPage() {
                           size="sm"
                           onClick={() =>
                             confirm({
-                              title: 'Restaurar revisão',
-                              description: 'O conteúdo atual será substituído por esta revisão.',
+                              title: 'Restore revision',
+                              description: 'O content atual será substituído por esta revision.',
                               onConfirm: () => restoreMutation.mutate(revision.id),
                             })
                           }
@@ -160,9 +159,9 @@ export function RevisionsPage() {
                 </TableBody>
               </Table>
             )}
-          </div>
-        </div>
-      )}
+        </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

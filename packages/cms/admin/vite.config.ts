@@ -27,11 +27,22 @@ export default defineConfig({
     minify: 'esbuild',
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          ui: ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-tooltip'],
-          query: ['@tanstack/react-query'],
-          forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              return 'vendor';
+            }
+            if (id.includes('@radix-ui')) {
+              return 'ui';
+            }
+            if (id.includes('@tanstack/react-query')) {
+              return 'query';
+            }
+            if (id.includes('react-hook-form') || id.includes('@hookform/resolvers') || id.includes('zod')) {
+              return 'forms';
+            }
+            return 'vendor';
+          }
         },
       },
     },
@@ -48,6 +59,10 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/storage': {
+        target: process.env.OKCMS_API_URL || 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/plugins': {
         target: process.env.OKCMS_API_URL || 'http://localhost:3000',
         changeOrigin: true,
       },

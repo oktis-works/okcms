@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { contentRevisions, content, users } from '../db/schema';
-import { eq, desc, asc, count, and, sql } from 'drizzle-orm';
+import { eq, desc, count, and, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { diffLines } from 'diff';

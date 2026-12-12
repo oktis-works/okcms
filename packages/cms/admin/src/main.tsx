@@ -1,17 +1,48 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import * as ReactDOMGlobal from 'react-dom';
 import { BrowserRouter } from 'react-router-dom';
+import * as ReactRouterDOM from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as ReactQuery from '@tanstack/react-query';
+import * as LucideReact from 'lucide-react';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { LocaleProvider } from '@/components/providers/LocaleProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
-import { SlotProvider } from '@/lib/component-registry.tsx';
+import { SlotProvider, registerAdminComponents } from '@/lib/component-registry.tsx';
 import { ConfirmProvider } from '@/hooks/useConfirm';
 import { ModalProvider } from '@/hooks/useModal';
 import { SettingsProvider } from '@/hooks/useSettings';
+import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
+import { useConfirm } from '@/hooks/useConfirm';
+import { useModal } from '@/hooks/useModal';
+import { useSettings } from '@/hooks/useSettings';
+import { useAuth, useCurrentUser } from '@/hooks/useAuth';
+import { useDraftMode } from '@/hooks/useDraftMode';
 import { App } from './App';
 import './styles/index.css';
+
+// Plugin admin bundles are built as IIFE with these modules externalized
+// (see scripts/build-plugin.ts), so they must exist as globals first.
+const globals = globalThis as unknown as Record<string, unknown>;
+globals.React = React;
+globals.ReactDOM = ReactDOMGlobal;
+globals.ReactRouterDOM = ReactRouterDOM;
+globals.ReactQuery = ReactQuery;
+globals.LucideReact = LucideReact;
+globals.OkCMSAdminSDK = {
+  registerAdminComponents,
+  useToast,
+  useTranslation,
+  useConfirm,
+  useModal,
+  useSettings,
+  useAuth,
+  useCurrentUser,
+  useDraftMode,
+};
 
 const queryClient = new QueryClient({
   defaultOptions: {

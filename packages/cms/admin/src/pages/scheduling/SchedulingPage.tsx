@@ -9,7 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
+import { tr } from '@/lib/translate';
 interface Schedule {
   id: string;
   contentId: string;
@@ -30,6 +32,7 @@ const statusColors: Record<string, 'default' | 'secondary' | 'destructive'> = {
 };
 
 export function SchedulingPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -50,36 +53,36 @@ export function SchedulingPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/scheduling/${id}`),
     onSuccess: () => {
       invalidate();
-      toast.success('Agendamento cancelado');
+      toast.success(tr('Schedule cancelado'));
     },
-    onError: () => toast.error('Erro ao cancelar agendamento'),
+    onError: () => toast.error(tr('Failed to cancel agendamento')),
   });
 
   const retryMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/scheduling/${id}/retry`),
     onSuccess: () => {
       invalidate();
-      toast.success('Agendamento reenfileirado');
+      toast.success(tr('Schedule requeued'));
     },
-    onError: () => toast.error('Erro ao tentar novamente'),
+    onError: () => toast.error(tr('Error ao tentar novamente')),
   });
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Agendamentos</h1>
-          <p className="text-muted-foreground">Publicações e despublicações programadas.</p>
+          <h1 className="text-2xl font-bold">Schedules</h1>
+          <p className="text-muted-foreground">{tr('Scheduled publishing and unpublishing.')}</p>
         </div>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t('common.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos os status</SelectItem>
-            <SelectItem value="pending">Pendentes</SelectItem>
+            <SelectItem value="all">{t('common.selectAll')} os status</SelectItem>
+            <SelectItem value="pending">{t('common.pending')}s</SelectItem>
             <SelectItem value="processing">Processando</SelectItem>
-            <SelectItem value="completed">Concluídos</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
             <SelectItem value="failed">Falhas</SelectItem>
             <SelectItem value="cancelled">Cancelados</SelectItem>
           </SelectContent>
@@ -95,18 +98,18 @@ export function SchedulingPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : !data || data.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum agendamento encontrado.</p>
+            <p className="text-sm text-muted-foreground">{tr('No agendamento encontrado.')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Conteúdo</TableHead>
-                  <TableHead>Ação</TableHead>
+                  <TableHead>{t('nav.content')}</TableHead>
+                  <TableHead>Action</TableHead>
                   <TableHead>Quando</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -115,7 +118,7 @@ export function SchedulingPage() {
                     <TableCell className="font-medium">
                       {schedule.content?.title ?? schedule.contentId}
                     </TableCell>
-                    <TableCell>{schedule.action === 'publish' ? 'Publicar' : 'Despublicar'}</TableCell>
+                    <TableCell>{schedule.action === 'publish' ? 'Publish' : 'Unpublish'}</TableCell>
                     <TableCell>{new Date(schedule.scheduledAt).toLocaleString('pt-BR')}</TableCell>
                     <TableCell>
                       <Badge variant={statusColors[schedule.status] ?? 'secondary'}>{schedule.status}</Badge>
@@ -136,8 +139,8 @@ export function SchedulingPage() {
                           className="text-destructive"
                           onClick={() =>
                             confirm({
-                              title: 'Cancelar agendamento',
-                              description: 'Deseja cancelar este agendamento?',
+                              title: 'Cancel agendamento',
+                              description: 'Deseja cancel este agendamento?',
                               variant: 'destructive',
                               onConfirm: () => cancelMutation.mutate(schedule.id),
                             })

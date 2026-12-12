@@ -60,7 +60,7 @@ function toArray(value: unknown): unknown[] {
 }
 
 /**
- * Avalia uma única condição de conditional logic.
+ * Evaluates a single conditional logic condition.
  * Suporta: ==, !=, >, <, >=, <=, contains, not_contains, in, not_in, empty, not_empty
  */
 function evaluateCondition(fieldValue: unknown, operator: Operator, conditionValue: unknown): boolean {
@@ -118,8 +118,8 @@ function evaluateCondition(fieldValue: unknown, operator: Operator, conditionVal
 }
 
 /**
- * Retorna true se o campo deve ser visível dado os valores atuais.
- * Todas as regras de conditionalLogic devem ser satisfeitas (AND).
+ * Returns true when the field should be visible given the current values.
+ * Every conditionalLogic rule must pass (AND).
  */
 function fieldMatchesLogic(field: FieldDefinition, values: Record<string, unknown>): boolean {
   const logic = field.conditionalLogic;
@@ -143,7 +143,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
 
   if (!contentId || groups.length === 0) return null;
 
-  // Re-avalia a visibilidade de cada campo sempre que `value` ou os grupos mudam
+  // Re-avalia a visibilidade de cada campo sempre que `value` ou os groups mudam
   const visibleFields = useMemo(() => {
     const visible = new Set<string>();
     for (const group of groups) {
@@ -198,7 +198,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
                         onValueChange={(next) => setField(field.fieldKey, next)}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder={field.config?.placeholder ?? 'Selecione'} />
+                          <SelectValue placeholder={field.config?.placeholder ?? 'Select'} />
                         </SelectTrigger>
                         <SelectContent>
                           {Object.entries(choices).map(([choiceValue, choiceLabel]) => (

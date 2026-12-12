@@ -5,23 +5,26 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, AlertCircle, Eye, EyeOff, Lock } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Lock } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 const resetPasswordSchema = z.object({
-  password: z.string().min(8, 'Senha deve ter pelo menos 8 caracteres'),
+  password: z.string().min(8, 'Password deve ter pelo menos 8 caracteres'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'Senhas não coincidem',
+  message: 'Passwords do not match',
   path: ['confirmPassword'],
 });
 
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const { resetPassword } = useAuth();
@@ -40,16 +43,16 @@ export function ResetPasswordPage() {
 
   const onSubmit = async (data: ResetPasswordForm) => {
     if (!token) {
-      toast({ title: 'Erro', description: 'Token inválido ou expirado', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Invalid or expired token', variant: 'destructive' });
       return;
     }
     setIsSubmitting(true);
     try {
       await resetPassword(token, data.password);
       setPasswordReset(true);
-      toast({ title: 'Sucesso', description: 'Senha alterada com sucesso', variant: 'success' });
+      toast({ title: 'Success', description: 'Password alterada successfully', variant: 'success' });
     } catch (error) {
-      toast({ title: 'Erro', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -63,12 +66,12 @@ export function ResetPasswordPage() {
             <div className="mx-auto mb-4 w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
               <Lock className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
-            <CardTitle className="text-2xl font-bold">Senha Alterada</CardTitle>
-            <CardDescription>Sua senha foi redefinida com sucesso.</CardDescription>
+            <CardTitle className="text-2xl font-bold">{tr('Password Alterada')}</CardTitle>
+            <CardDescription>{tr('Sua senha foi redefinida successfully.')}</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Button onClick={() => window.location.href = '/admin/login'} className="w-full">
-              Ir para Login
+              {tr('Ir para Login')}
             </Button>
           </CardContent>
         </Card>
@@ -81,12 +84,12 @@ export function ResetPasswordPage() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold text-red-600">Token Inválido</CardTitle>
-            <CardDescription>Este link de recuperação é inválido ou expirou.</CardDescription>
+            <CardTitle className="text-2xl font-bold text-red-600">{tr('Invalid token')}</CardTitle>
+            <CardDescription>{tr('This recovery link is invalid or expired.')}</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Button variant="outline" onClick={() => window.location.href = '/admin/forgot-password'} className="w-full">
-              Solicitar novo link
+              {tr('Solicitar novo link')}
             </Button>
           </CardContent>
         </Card>
@@ -98,13 +101,13 @@ export function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Redefinir Senha</CardTitle>
-          <CardDescription>Digite sua nova senha</CardDescription>
+          <CardTitle className="text-2xl font-bold">{tr('Redefinir Password')}</CardTitle>
+          <CardDescription>{tr('Digite sua nova senha')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">Nova Senha</Label>
+              <Label htmlFor="password">{tr('New Password')}</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -113,19 +116,21 @@ export function ResetPasswordPage() {
                   {...register('password')}
                   disabled={isSubmitting}
                 />
-                <button
+                <Button
                   type="button"
-                  className="absolute right-3 top-10 text-gray-400 hover:text-gray-600"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-8 h-8 w-8 text-muted-foreground hover:text-foreground"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                </Button>
               </div>
               {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
+              <Label htmlFor="confirmPassword">{t('common.confirm')} New Password</Label>
               <Input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
@@ -140,16 +145,16 @@ export function ResetPasswordPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Redefinindo...
+                  {tr('Redefinindo...')}
                 </>
               ) : (
-                'Redefinir Senha'
+                'Redefinir Password'
               )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="text-center">
-          <a href="/admin/login" className="text-primary hover:underline">Voltar ao login</a>
+          <a href="/admin/login" className="text-primary hover:underline">{tr('Back ao login')}</a>
         </CardFooter>
       </Card>
     </div>

@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
 import { ArrowLeft, Palette, History } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 interface ThemeInfo {
   id: string;
   name: string;
@@ -16,6 +18,7 @@ interface ThemeInfo {
 }
 
 export function ThemeConfigHistoryListPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [themes, setThemes] = useState<ThemeInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +34,7 @@ export function ThemeConfigHistoryListPage() {
       const response = await api.get('/api/v1/themes');
       setThemes(response.data.data);
     } catch (err) {
-      setError('Falha ao carregar temas');
+      setError(tr('Failed to load themes'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -54,7 +57,7 @@ export function ThemeConfigHistoryListPage() {
             <History className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate('/themes')} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+              <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back')}
             </Button>
           </CardContent>
         </Card>
@@ -66,14 +69,14 @@ export function ThemeConfigHistoryListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <CardHeader>
-          <CardTitle>Histórico de Configuração de Temas</CardTitle>
-          <CardDescription>Selecione um tema para ver seu histórico de configurações</CardDescription>
+          <CardTitle>{tr('Theme configuration history')}</CardTitle>
+          <CardDescription>{tr('Select a theme to view its configuration history')}</CardDescription>
         </CardHeader>
         <Button
           onClick={() => navigate('/themes')}
           variant="outline"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" /> Voltar aos Temas
+          <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back aos Themes')}
         </Button>
       </div>
 
@@ -89,17 +92,17 @@ export function ThemeConfigHistoryListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Tema</TableHead>
+                  <TableHead>Theme</TableHead>
                   <TableHead>Slug</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ação</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {themes.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      Nenhum tema encontrado
+                      {tr('No theme encontrado')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -116,7 +119,7 @@ export function ThemeConfigHistoryListPage() {
                       </TableCell>
                       <TableCell>
                         <Badge variant={theme.status === 'ACTIVE' ? 'default' : 'outline'}>
-                          {theme.status === 'ACTIVE' ? 'Ativo' : 'Instalado'}
+                          {theme.status === 'ACTIVE' ? 'Active' : 'Instalado'}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -125,7 +128,7 @@ export function ThemeConfigHistoryListPage() {
                           variant="ghost"
                           size="sm"
                         >
-                          Ver Histórico
+                          {tr('View history')}
                         </Button>
                       </TableCell>
                     </TableRow>

@@ -88,13 +88,6 @@ export const apiRateLimit = rateLimit({
  * proxy headers). Falls back to headers and finally to loopback so every
  * process still has a stable local bucket.
  */
-interface ClientIpContext {
-  get?: (key: string) => unknown;
-  req?: { headers?: Headers; header?: (name: string) => string | undefined };
-  headers?: Headers | { get?: (name: string) => string | undefined };
-  header?: (name: string) => string | undefined;
-}
-
 export function getClientIp(c: any): string {
   const fromContext = c?.get?.('clientIp');
   if (typeof fromContext === 'string' && fromContext) return fromContext;

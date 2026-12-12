@@ -4,7 +4,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(__dirname, '../..');
-const SRC_DIR = resolve(ROOT, 'src');
 const DIST_DIR = resolve(ROOT, 'dist');
 
 async function build() {

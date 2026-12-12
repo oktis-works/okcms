@@ -10,8 +10,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, AlertCircle, Mail } from 'lucide-react';
 
+import { tr } from '@/lib/translate';
 const forgotPasswordSchema = z.object({
-  email: z.string().email('Email inválido'),
+  email: z.string().email('Invalid email'),
 });
 
 type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
@@ -37,7 +38,7 @@ export function ForgotPasswordPage() {
       setEmailSent(true);
       toast({ title: 'Email enviado', description: 'Verifique sua caixa de entrada', variant: 'success' });
     } catch (error) {
-      toast({ title: 'Erro', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -51,21 +52,21 @@ export function ForgotPasswordPage() {
             <div className="mx-auto mb-4 w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
               <Mail className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
-            <CardTitle className="text-2xl font-bold">Email Enviado</CardTitle>
+            <CardTitle className="text-2xl font-bold">{tr('Email Enviado')}</CardTitle>
             <CardDescription>
-              Enviamos um link de recuperação para seu email. Verifique sua caixa de entrada.
+              {tr('We sent a recovery link to your email. Check your inbox.')}
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <p className="text-sm text-muted-foreground mb-4">
-              Se não receber em alguns minutos, verifique a pasta de spam.
+              {tr('If you do not receive it within a few minutes, check your spam folder.')}
             </p>
             <Button variant="outline" onClick={() => setEmailSent(false)} className="w-full">
-              Enviar novamente
+              {tr('Send novamente')}
             </Button>
           </CardContent>
           <CardFooter className="text-center">
-            <a href="/admin/login" className="text-primary hover:underline">Voltar ao login</a>
+            <a href="/admin/login" className="text-primary hover:underline">{tr('Back ao login')}</a>
           </CardFooter>
         </Card>
       </div>
@@ -76,8 +77,8 @@ export function ForgotPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Recuperar Senha</CardTitle>
-          <CardDescription>Digite seu email para receber um link de recuperação</CardDescription>
+          <CardTitle className="text-2xl font-bold">{tr('Recuperar Password')}</CardTitle>
+          <CardDescription>{tr('Enter your email to receive a recovery link')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -87,7 +88,7 @@ export function ForgotPasswordPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="seu@email.com"
+                  placeholder={tr('seu@email.com')}
                   {...register('email')}
                   disabled={isSubmitting}
                 />
@@ -104,16 +105,16 @@ export function ForgotPasswordPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Enviando...
+                  {tr('Enviando...')}
                 </>
               ) : (
-                'Enviar Link de Recuperação'
+                'Send recovery link'
               )}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="text-center">
-          <a href="/admin/login" className="text-primary hover:underline">Voltar ao login</a>
+          <a href="/admin/login" className="text-primary hover:underline">{tr('Back ao login')}</a>
         </CardFooter>
       </Card>
     </div>

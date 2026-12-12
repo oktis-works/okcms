@@ -9,7 +9,6 @@ import {
   integer,
   index,
   uniqueIndex,
-  primaryKey,
   pgEnum,
   AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -111,6 +110,22 @@ export const auditLogs = pgTable('audit_logs', {
   userIdx: index('idx_audit_logs_user').on(table.userId),
   entityIdx: index('idx_audit_logs_entity').on(table.entityType, table.entityId),
   createdIdx: index('idx_audit_logs_created').on(table.createdAt),
+}));
+
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: varchar('type', { length: 100 }).notNull(),
+  title: varchar('title', { length: 255 }).notNull(),
+  body: text('body'),
+  entityType: varchar('entity_type', { length: 100 }),
+  entityId: varchar('entity_id', { length: 100 }),
+  readAt: timestamp('read_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index('idx_notifications_user').on(table.userId),
+  unreadIdx: index('idx_notifications_unread').on(table.userId, table.readAt),
+  createdIdx: index('idx_notifications_created').on(table.createdAt),
 }));
 
 // Content Types & Content
@@ -549,7 +564,7 @@ export const apiKeyLogs = pgTable('api_key_logs', {
   apiKeyIdx: index('idx_api_key_logs_key').on(table.apiKeyId),
 }));
 
-// Blocks (reutilizáveis em temas)
+// Blocks (reusable across themes)
 export const blocks = pgTable('blocks', {
   id: uuid('id').primaryKey().defaultRandom(),
   contentId: uuid('content_id').notNull().references(() => content.id, { onDelete: 'cascade' }),
@@ -565,7 +580,7 @@ export const blocks = pgTable('blocks', {
 }));
 
 // Relations
-export const usersRelations = relations(users, ({ many, one }) => ({
+export const usersRelations = relations(users, ({ many, one: _one }) => ({
   userRoles: many(userRoles),
   content: many(content),
   media: many(media),
@@ -714,11 +729,11 @@ export const pluginSlotsRelations = relations(pluginSlots, ({ one }) => ({
   plugin: one(plugins, { fields: [pluginSlots.pluginId], references: [plugins.id] }),
 }));
 
-export const fieldTypeGroupsRelations = relations(fieldTypeGroups, ({ many }) => ({
+export const fieldTypeGroupsRelations = relations(fieldTypeGroups, ({ many: _many }) => ({
   // Relations via location rules are handled at application level
 }));
 
-export const fieldTypeExtensionsRelations = relations(fieldTypeExtensions, ({ many }) => ({
+export const fieldTypeExtensionsRelations = relations(fieldTypeExtensions, ({ many: _many }) => ({
   // Relations handled at application level
 }));
 

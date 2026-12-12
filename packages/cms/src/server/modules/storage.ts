@@ -11,7 +11,7 @@ import { logger } from '../utils/logger';
 const storageConfigSchema = z.object({
   driver: z.string().default('local'),
   fallback: z.array(z.string()).default(['local']),
-  drivers: z.record(z.record(z.unknown())).default({}),
+  drivers: z.record(z.string(), z.record(z.string(), z.unknown())).default({}),
 });
 
 export const storageRoutes = new Hono()

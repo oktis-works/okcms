@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { formatDate } from '../lib/utils';
+
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';
 
@@ -23,7 +23,7 @@ interface PageProps {
   isRTL: boolean;
 }
 
-export function Page({ page, blocks, locale, isRTL }: PageProps) {
+export function Page({ page, blocks, isRTL }: PageProps) {
   if (!page) return <NotFound />;
 
   return (
@@ -34,7 +34,7 @@ export function Page({ page, blocks, locale, isRTL }: PageProps) {
           className={cn('inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4', isRTL && 'flex-row-reverse')}
         >
           <ArrowLeft className={cn('h-4 w-4', isRTL && 'rotate-180')} />
-          <span>Início</span>
+          <span>Home</span>
         </a>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{page.title}</h1>
         
@@ -70,7 +70,7 @@ function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
   
   return (
     <div className="text-sm text-muted-foreground">
-      <p>Conteúdo: {JSON.stringify(body, null, 2)}</p>
+      <p>Content: {JSON.stringify(body, null, 2)}</p>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function NotFound() {
   return (
     <div className="flex h-[60vh] items-center justify-center text-center">
       <h1 className="text-6xl font-bold">404</h1>
-      <p className="mt-4 text-xl text-muted-foreground">Página não encontrada</p>
+      <p className="mt-4 text-xl text-muted-foreground">Page not found</p>
     </div>
   );
 }

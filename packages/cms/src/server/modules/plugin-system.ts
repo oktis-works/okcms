@@ -3,15 +3,16 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import semver from 'semver';
 import { db } from '../db';
-import { version as cmsVersion } from '../../../package.json' assert { type: 'json' };
-import { plugins, pluginDependencies, pluginSlots, users } from '../db/schema';
-import { eq, desc, asc, count, and, inArray } from 'drizzle-orm';
+import { version as cmsVersion } from '../../../package.json' with { type: 'json' };
+import { plugins, pluginDependencies, pluginSlots } from '../db/schema';
+import { eq, desc, count, and, inArray } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
-import { randomUUID } from 'crypto';
-import type { PluginManifest, AdminManifest } from '../../plugin-sdk';
+
+import type { PluginManifest } from '../../plugin-sdk';
+import { downloadNpmPackage, downloadGitHubRepo } from './plugins';
 
 const pluginQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -25,7 +26,7 @@ const pluginInstallSchema = z.object({
 });
 
 const pluginConfigSchema = z.object({
-  config: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
 });
 
 export const pluginSystemRoutes = new Hono()
@@ -110,9 +111,9 @@ export const pluginSystemRoutes = new Hono()
     const requestId = c.get('requestId');
 
     try {
-      // For now, assume local path or npm package
       let pluginPath: string;
       let manifest: PluginManifest = {} as PluginManifest;
+      let tempDir: string | null = null;
 
       if (source.startsWith('./') || source.startsWith('/')) {
         // Local path
@@ -120,9 +121,20 @@ export const pluginSystemRoutes = new Hono()
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
         manifest = JSON.parse(manifestContent);
+      } else if (source.startsWith('github:')) {
+        // github:owner/repo[#branch]
+        const ghSource = source.replace('github:', '');
+        const [repo, branch = 'main'] = ghSource.split('#');
+        tempDir = await downloadGitHubRepo(repo, branch);
+        pluginPath = tempDir;
+        const manifestContent = await fs.readFile(join(pluginPath, 'plugin.json'), 'utf-8');
+        manifest = JSON.parse(manifestContent);
       } else {
-        // npm or github - would need to download first
-        return c.json({ error: 'Remote plugin installation not yet implemented' }, 501);
+        // npm package: package-name[@version]
+        tempDir = await downloadNpmPackage(source, version);
+        pluginPath = tempDir;
+        const manifestContent = await fs.readFile(join(pluginPath, 'plugin.json'), 'utf-8');
+        manifest = JSON.parse(manifestContent);
       }
 
       // Check compatibility
@@ -224,6 +236,10 @@ export const pluginSystemRoutes = new Hono()
       }
 
       logger.info('plugin.installed', 'Plugin installed', { pluginId, slug: manifest.slug, requestId });
+
+      if (tempDir) {
+        await fs.rm(tempDir, { recursive: true, force: true });
+      }
 
       return c.json({ success: true, pluginId });
     } catch (error) {

@@ -1,6 +1,6 @@
 import { db } from '../server/db';
 import { plugins, pluginDependencies } from '../server/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export async function deactivatePlugin(plugin: string) {
   const target = await db.query.plugins.findFirst({

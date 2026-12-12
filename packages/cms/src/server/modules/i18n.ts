@@ -2,10 +2,13 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { locales, content } from '../db/schema';
-import { eq, desc, asc, count, inArray, and } from 'drizzle-orm';
+import { locales, content, plugins, options } from '../db/schema';
+import { eq, asc, and, inArray } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
+import { promises as fs } from 'fs';
+import { join, resolve } from 'path';
+import type { TranslationMap } from '../../theme-sdk';
 
 // Default locales configuration
 const DEFAULT_LOCALES: Array<{
@@ -46,7 +49,7 @@ const localeUpdateSchema = z.object({
   currency: z.string().length(3).optional(),
   isActive: z.boolean().optional(),
   isRtl: z.boolean().optional(),
-  pluralRules: z.record(z.unknown()).optional(),
+  pluralRules: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const i18nRoutes = new Hono()
@@ -201,9 +204,10 @@ export const i18nRoutes = new Hono()
   .post('/content/:id/translate', requirePermission('content:write'), zValidator('json', z.object({
     locale: z.string(),
     copyContent: z.boolean().default(true),
+    syncNonTranslatable: z.boolean().default(true),
   })), async (c) => {
     const id = c.req.param('id');
-    const { locale, copyContent } = c.req.valid('json');
+    const { locale, copyContent, syncNonTranslatable } = c.req.valid('json');
     const user = c.get('user');
     const requestId = c.get('requestId');
 
@@ -247,8 +251,8 @@ export const i18nRoutes = new Hono()
       body: copyContent ? original.body : {},
       status: 'DRAFT' as const,
       seo: copyContent ? original.seo : {},
-      featuredImageId: copyContent ? original.featuredImageId : null,
-      meta: copyContent ? original.meta : {},
+      featuredImageId: copyContent && syncNonTranslatable ? original.featuredImageId : null,
+      meta: copyContent && syncNonTranslatable ? original.meta : {},
     };
 
     const [translation] = await db.insert(content).values(newContent).returning();
@@ -262,3 +266,118 @@ export const i18nRoutes = new Hono()
 
     return c.json({ data: translation }, 201);
   });
+
+/**
+ * Flattens a nested translation JSON into a flat key->value map.
+ * Example: { common: { save: "Salvar" } } => { "common.save": "Salvar" }
+ */
+function flattenTranslations(input: Record<string, unknown>, prefix = ''): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(input)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      Object.assign(result, flattenTranslations(value as Record<string, unknown>, fullKey));
+    } else {
+      result[fullKey] = String(value);
+    }
+  }
+  return result;
+}
+
+/**
+ * Loads and merges translation catalogs from multiple sources:
+ * 1. Core server locales (src/server/i18n/locales/{locale}.json)
+ * 2. Active theme locales (themes/{theme}/locales/{locale}.json)
+ * 3. Enabled plugin locales (plugins/{slug}/locales/{locale}.json)
+ *
+ * Later sources override earlier ones for the same key.
+ */
+export async function loadTranslationCatalog(
+  locale: string,
+  themeName: string = 'default'
+): Promise<TranslationMap> {
+  const { readFile } = await import('fs/promises');
+  const { existsSync } = await import('fs');
+  const merged: TranslationMap = {};
+
+  // 1. Core server locales
+  const corePath = resolve(process.cwd(), 'src/server/i18n/locales', `${locale}.json`);
+  if (existsSync(corePath)) {
+    try {
+      const content = JSON.parse(await readFile(corePath, 'utf-8')) as Record<string, unknown>;
+      Object.assign(merged, flattenTranslations(content));
+    } catch {
+      // Catalog missing or malformed is fine
+    }
+  }
+
+  // 2. Active theme locales
+  const themePath = resolve(process.cwd(), 'themes', themeName, 'locales', `${locale}.json`);
+  if (existsSync(themePath)) {
+    try {
+      const content = JSON.parse(await readFile(themePath, 'utf-8')) as Record<string, unknown>;
+      Object.assign(merged, flattenTranslations(content));
+    } catch {
+      // Catalog missing or malformed is fine
+    }
+  }
+
+  // 3. Enabled plugin locales
+  try {
+    const enabledPlugins = await db.select({
+      id: plugins.id,
+      slug: plugins.slug,
+      manifest: plugins.manifest,
+    })
+    .from(plugins)
+    .where(eq(plugins.enabled, true));
+
+    for (const plugin of enabledPlugins) {
+      const manifest = plugin.manifest as Record<string, unknown> | undefined;
+      const pluginLocales = manifest?.locales as string[] | undefined;
+      if (!pluginLocales || !pluginLocales.includes(locale)) continue;
+
+      const pluginLocalePath = resolve(
+        process.cwd(),
+        'plugins',
+        plugin.slug,
+        'locales',
+        `${locale}.json`
+      );
+      if (existsSync(pluginLocalePath)) {
+        try {
+          const content = JSON.parse(await readFile(pluginLocalePath, 'utf-8')) as Record<string, unknown>;
+          Object.assign(merged, flattenTranslations(content));
+        } catch {
+          // Catalog missing or malformed is fine
+        }
+      }
+    }
+  } catch {
+    // Plugin locale loading failure should not break translation loading
+  }
+
+  return merged;
+}
+
+// GET /api/v1/i18n/translations/:locale - Get translation catalog for a locale
+// Aggregates core + active theme + enabled plugins
+i18nRoutes.get('/translations/:locale', async (c) => {
+  const locale = c.req.param('locale');
+
+  // Get active theme from settings
+  const themeSetting = await db.query.options.findFirst({
+    where: eq(locales.code, locale),
+    columns: {},
+  });
+  // Fallback: query options table for active_theme
+  const activeThemeSetting = await db.query.options.findFirst({
+    where: eq(options.optionKey, 'active_theme'),
+    columns: { optionValue: true },
+  });
+  const themeName = (activeThemeSetting?.optionValue as string) || 'default';
+
+  const catalog = await loadTranslationCatalog(locale, themeName);
+
+  return c.json({ data: catalog, locale });
+});

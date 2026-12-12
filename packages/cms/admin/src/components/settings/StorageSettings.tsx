@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 
+import { tr } from '@/lib/translate';
 type DriverName = 'local' | 's3' | 'r2' | 'minio' | 'spaces' | 'wasabi' | 'b2' | 'gcs' | 'azure';
 
 interface StorageConfig {
@@ -32,64 +33,64 @@ const driverLabels: Record<DriverName, string> = {
 
 const fieldsByDriver: Record<DriverName, Array<{ key: string; label: string; secret?: boolean }>> = {
   local: [
-    { key: 'path', label: 'Diretório' },
-    { key: 'url', label: 'URL pública' },
+    { key: 'path', label: 'Directory' },
+    { key: 'url', label: 'Public URL' },
   ],
   s3: [
     { key: 'bucket', label: 'Bucket' },
-    { key: 'region', label: 'Região' },
+    { key: 'region', label: 'Region' },
     { key: 'access_key_id', label: 'Access Key ID' },
     { key: 'secret_access_key', label: 'Secret Access Key', secret: true },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
   r2: [
     { key: 'endpoint', label: 'Endpoint (https://<account>.r2.cloudflarestorage.com)' },
     { key: 'bucket', label: 'Bucket' },
     { key: 'access_key_id', label: 'Access Key ID' },
     { key: 'secret_access_key', label: 'Secret Access Key', secret: true },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
   minio: [
     { key: 'endpoint', label: 'Endpoint' },
     { key: 'bucket', label: 'Bucket' },
     { key: 'access_key_id', label: 'Access Key' },
     { key: 'secret_access_key', label: 'Secret Key', secret: true },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
   spaces: [
     { key: 'endpoint', label: 'Endpoint' },
-    { key: 'region', label: 'Região' },
+    { key: 'region', label: 'Region' },
     { key: 'bucket', label: 'Bucket' },
     { key: 'access_key_id', label: 'Access Key' },
     { key: 'secret_access_key', label: 'Secret Key', secret: true },
-    { key: 'url', label: 'URL pública (CDN)' },
+    { key: 'url', label: 'Public URL (CDN)' },
   ],
   wasabi: [
     { key: 'endpoint', label: 'Endpoint' },
-    { key: 'region', label: 'Região' },
+    { key: 'region', label: 'Region' },
     { key: 'bucket', label: 'Bucket' },
     { key: 'access_key_id', label: 'Access Key' },
     { key: 'secret_access_key', label: 'Secret Key', secret: true },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
   b2: [
     { key: 'endpoint', label: 'Endpoint S3' },
     { key: 'bucket', label: 'Bucket' },
     { key: 'access_key_id', label: 'Key ID' },
     { key: 'secret_access_key', label: 'Application Key', secret: true },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
   gcs: [
     { key: 'project_id', label: 'Project ID' },
     { key: 'bucket', label: 'Bucket' },
     { key: 'credentials_json', label: 'Service Account JSON', secret: true },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
   azure: [
     { key: 'account_name', label: 'Account Name' },
     { key: 'account_key', label: 'Account Key', secret: true },
     { key: 'container', label: 'Container' },
-    { key: 'url', label: 'URL pública' },
+    { key: 'url', label: 'Public URL' },
   ],
 };
 
@@ -126,7 +127,7 @@ export function StorageSettings() {
       ...prev,
       drivers: {
         ...prev.drivers,
-        [prev.driver]: { ...(prev.drivers[prev.driver] ?? {}), [key]: value },
+        [prev.driver]: { ...prev.drivers[prev.driver], [key]: value },
       },
     }));
   };
@@ -136,9 +137,9 @@ export function StorageSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['storage-config'] });
       queryClient.invalidateQueries({ queryKey: ['storage-drivers'] });
-      toast.success('Configuração de armazenamento salva');
+      toast.success(tr('Storage configuration saved'));
     },
-    onError: () => toast.error('Erro ao salvar armazenamento'),
+    onError: () => toast.error(tr('Failed to save armazenamento')),
   });
 
   const testMutation = useMutation({
@@ -148,9 +149,9 @@ export function StorageSettings() {
     },
     onSuccess: (result) => {
       if (result.success) toast.success(`Driver "${config.driver}" conectado`);
-      else toast.error(`Falha no driver "${config.driver}": ${result.error ?? 'erro desconhecido'}`);
+      else toast.error(`Driver failure "${config.driver}": ${result.error ?? 'unknown error'}`);
     },
-    onError: () => toast.error('Não foi possível testar o driver'),
+    onError: () => toast.error(tr('Could not test o driver')),
   });
 
   return (
@@ -158,12 +159,12 @@ export function StorageSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Image className="h-4 w-4" />
-          Armazenamento de Mídia
+          {tr('Armazenamento Media')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <Label>Driver ativo</Label>
+          <Label>{tr('Driver ativo')}</Label>
           <Select
             value={config.driver}
             onValueChange={(value) => setConfig((prev) => ({ ...prev, driver: value as DriverName }))}
@@ -201,11 +202,11 @@ export function StorageSettings() {
         <div className="flex items-center gap-2 pt-2">
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || isLoading}>
             <Save className="h-4 w-4 mr-2" />
-            {saveMutation.isPending ? 'Salvando…' : 'Salvar armazenamento'}
+            {saveMutation.isPending ? 'Saving...' : 'Save armazenamento'}
           </Button>
           <Button variant="outline" onClick={() => testMutation.mutate()} disabled={testMutation.isPending}>
             <Plug className="h-4 w-4 mr-2" />
-            {testMutation.isPending ? 'Testando…' : 'Testar conexão'}
+            {testMutation.isPending ? 'Testing…' : 'Test connection'}
           </Button>
         </div>
       </CardContent>

@@ -1,7 +1,8 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menus, menuItems, options, themes, media, taxonomies, taxonomyTerms, locales, fieldTypeGroups, previewTokens, users, blocks } from './db/schema';
-import { eq, desc, asc, and, inArray, sql } from 'drizzle-orm';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
+import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
+import { loadTranslationCatalog } from './modules/i18n';
 
 export interface PageData {
   locale: string;
@@ -199,15 +200,17 @@ export async function buildPageData(
   }
 
   // 4. Fetch auxiliary data in parallel
-  const [menusData, siteSettings, translationsData, userData] = await Promise.all([
-    getMenusForFrontend(locale),
+  const [menusData, siteSettings, userData] = await Promise.all([
+    getMenusForFrontend(),
     getSiteSettings(),
-    getTranslations(locale),
     user ? getUserProfile(user.id) : Promise.resolve(null),
   ]);
 
+  // 5. Load translations with active theme (and plugin locales)
+  const translationsData = await getTranslations(locale, siteSettings.theme);
+
   // Build SEO data with preview/draft awareness
-  const seoData = buildSeoData(page, siteSettings, path, locale);
+  const seoData = buildSeoData(page, siteSettings, path);
   if (isPreview) {
     seoData.robots = 'noindex, nofollow';
   }
@@ -463,6 +466,72 @@ interface FieldTypeGroup {
   fields: FieldTypeGroupField[];
 }
 
+/**
+ * Resolves the value a location rule compares against, in the public SSR context.
+ *
+ * Unlike the admin resolver (field-groups.ts:resolveRuleValue), there is no
+ * authenticated user here, so `user_role` and `template` cannot match and return
+ * `null`. Every other rule type is resolved against the current `page`.
+ */
+async function resolveRuleValueSSR(
+  rule: { param: string; operator: string; value: string },
+  page: ContentPage,
+): Promise<string | null> {
+  switch (rule.param) {
+    case 'content_type':
+      return page.contentTypeSlug;
+    case 'content_slug':
+      return page.slug;
+    case 'post_status':
+      return page.status.toLowerCase();
+    case 'taxonomy': {
+      const [match] = await db
+        .select({ slug: taxonomies.slug })
+        .from(contentTerms)
+        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+        .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
+        .where(
+          and(
+            eq(contentTerms.contentId, page.id),
+            eq(taxonomies.slug, rule.value),
+          ),
+        )
+        .limit(1);
+      return match?.slug ?? null;
+    }
+    case 'term': {
+      const [match] = await db
+        .select({ slug: taxonomyTerms.slug })
+        .from(contentTerms)
+        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+        .where(
+          and(
+            eq(contentTerms.contentId, page.id),
+            eq(taxonomyTerms.slug, rule.value),
+          ),
+        )
+        .limit(1);
+      return match?.slug ?? null;
+    }
+    case 'user_role':
+      // No authenticated user in the public SSR context.
+      return null;
+    case 'template':
+      // Templates belong to the active theme, not to the content record.
+      return null;
+    case 'block': {
+      const [match] = await db
+        .select({ name: blocks.name })
+        .from(blocks)
+        .where(and(eq(blocks.contentId, page.id), eq(blocks.name, rule.value)))
+        .limit(1);
+      return match?.name ?? null;
+    }
+    default:
+      return null;
+  }
+}
+
 async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<FieldTypeGroup[]> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
@@ -478,21 +547,7 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Fiel
       let groupMatches = false;
 
       for (const rule of ruleGroup) {
-        let value: string | null = null;
-
-        switch (rule.param) {
-          case 'content_type':
-            value = page.contentTypeSlug;
-            break;
-          case 'content_slug':
-            value = page.slug;
-            break;
-          case 'post_status':
-            value = page.status.toLowerCase();
-            break;
-          // Add more rule types as needed
-        }
-
+        const value = await resolveRuleValueSSR(rule, page);
         if (value !== null) {
           const ruleMatches = rule.operator === 'eq' ? value === rule.value : value !== rule.value;
           if (ruleMatches) {
@@ -531,7 +586,7 @@ async function getContentMeta(contentId: string) {
   return result;
 }
 
-async function getMenusForFrontend(locale: string): Promise<MenuData[]> {
+async function getMenusForFrontend(): Promise<MenuData[]> {
   const menusList = await db.query.menus.findMany({
     with: {
       items: {
@@ -635,37 +690,8 @@ async function getSiteSettings(): Promise<SiteSettings> {
   };
 }
 
-async function getTranslations(locale: string): Promise<TranslationMap> {
-  const { readFile } = await import('fs/promises');
-  const { join, resolve } = await import('path');
-
-  const candidates = [
-    resolve(process.cwd(), 'src/server/i18n/locales', `${locale}.json`),
-    resolve(process.cwd(), 'themes', 'default', 'locales', `${locale}.json`),
-  ];
-
-  const merged: TranslationMap = {};
-
-  for (const path of candidates) {
-    try {
-      const content = JSON.parse(await readFile(path, 'utf-8')) as Record<string, unknown>;
-      const flatten = (input: Record<string, unknown>, prefix = ''): void => {
-        for (const [key, value] of Object.entries(input)) {
-          const fullKey = prefix ? `${prefix}.${key}` : key;
-          if (value && typeof value === 'object' && !Array.isArray(value)) {
-            flatten(value as Record<string, unknown>, fullKey);
-          } else {
-            merged[fullKey] = String(value);
-          }
-        }
-      };
-      flatten(content);
-    } catch {
-      // Catalog missing for this locale is fine.
-    }
-  }
-
-  return merged;
+async function getTranslations(locale: string, themeName: string = 'default'): Promise<TranslationMap> {
+  return loadTranslationCatalog(locale, themeName);
 }
 
 async function getUserProfile(userId: string): Promise<UserData | null> {
@@ -729,7 +755,7 @@ async function isLocaleRTL(locale: string): Promise<boolean> {
   return localeData?.isRtl || false;
 }
 
-function buildSeoData(page: ContentPage | null, site: SiteSettings, path: string, locale: string): SeoData {
+function buildSeoData(page: ContentPage | null, site: SiteSettings, path: string): SeoData {
   const pageTitle = page?.seo?.title as string || page?.title || site.title;
   const pageDescription = page?.seo?.description as string || page?.excerpt || site.tagline;
   const pageImage = page?.seo?.ogImage as string || (page?.featuredImage?.url || null);

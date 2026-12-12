@@ -1,27 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken, getTokenExpiry, isTokenExpiringSoon } from './jwt';
-
-// Mock jose module
-vi.mock('jose', () => {
-  const mockSignJWT = vi.fn().mockImplementation(() => ({
-    setProtectedHeader: vi.fn().mockReturnThis(),
-    setIssuedAt: vi.fn().mockReturnThis(),
-    setExpirationTime: vi.fn().mockReturnThis(),
-    sign: vi.fn().mockResolvedValue('mock.access.token'),
-  }));
-
-  const mockJwtVerify = vi.fn();
-
-  return {
-    SignJWT: vi.fn().mockImplementation(() => ({
-      setProtectedHeader: vi.fn().mockReturnThis(),
-      setIssuedAt: vi.fn().mockReturnThis(),
-      setExpirationTime: vi.fn().mockReturnThis(),
-      sign: vi.fn().mockResolvedValue('mock.access.token'),
-    })),
-    jwtVerify: mockJwtVerify,
-  };
-});
 
 describe('JWT Utilities', () => {
   const testPayload = {
@@ -30,8 +8,6 @@ describe('JWT Utilities', () => {
     roles: ['admin'],
     permissions: ['content:read', 'content:write'],
   };
-
-  let mockJwtVerify: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -43,14 +19,14 @@ describe('JWT Utilities', () => {
   describe('signAccessToken', () => {
     it('should sign access token with correct payload', async () => {
       const token = await signAccessToken(testPayload);
-      expect(token).toBe('mock.access.token');
+      expect(token).toBe('mock.jwt.token');
     });
   });
 
   describe('signRefreshToken', () => {
     it('should sign refresh token with correct payload', async () => {
       const token = await signRefreshToken(testPayload);
-      expect(token).toBe('mock.access.token'); // Uses same mock
+      expect(token).toBe('mock.jwt.token');
     });
   });
 

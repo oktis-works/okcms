@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { options, content, contentTypes, taxonomies, media, locales, taxonomyTerms } from '../db/schema';
-import { eq, desc, asc, count, inArray, sql, and } from 'drizzle-orm';
+import { options, optionHistory, content, contentTypes, taxonomies, locales, taxonomyTerms } from '../db/schema';
+import { eq, sql, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -42,6 +42,12 @@ export const seoRoutes = new Hono()
     });
 
     if (existing) {
+      await db.insert(optionHistory).values({
+        optionId: existing.id,
+        oldValue: existing.optionValue,
+        newValue: config,
+        changedBy: user.id,
+      });
       await db.update(options)
         .set({ optionValue: config, updatedAt: new Date() })
         .where(eq(options.optionKey, 'seo.config'));
@@ -106,6 +112,12 @@ export const seoRoutes = new Hono()
     });
 
     if (existing) {
+      await db.insert(optionHistory).values({
+        optionId: existing.id,
+        oldValue: existing.optionValue,
+        newValue: config,
+        changedBy: user.id,
+      });
       await db.update(options)
         .set({ optionValue: config, updatedAt: new Date() })
         .where(eq(options.optionKey, 'seo.robots'));

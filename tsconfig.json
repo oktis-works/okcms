@@ -12,12 +12,19 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
-      "@oktis-works/okcms": ["packages/cms/src"],
-      "@oktis-works/okcms/*": ["packages/cms/src/*"]
+      "@oktis-works/okcms": ["./packages/cms/src"],
+      "@oktis-works/okcms/*": ["./packages/cms/src/*"]
     },
     "types": ["bun", "node", "vitest/globals"]
   },
-  "exclude": ["node_modules", "dist", "packages/*/dist", "packages/*/node_modules"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "packages/*/dist",
+    "packages/*/node_modules"
+  ],
+  // Cada pacote tem tsconfig próprio (packages/*/typecheck); a raiz só cobre
+  // os arquivos TypeScript de topo (testes e2e).
+  "include": ["tests"]
 }
