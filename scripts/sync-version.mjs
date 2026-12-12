@@ -87,7 +87,7 @@ async function main() {
   }
 }
 
-export async function syncVersion(options: { write?: boolean; bump?: string }) {
+export async function syncVersion(options) {
   // This would need to be adapted for programmatic use
   console.log('Use `bun run sync-version` from project root');
 }
