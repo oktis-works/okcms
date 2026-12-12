@@ -8,7 +8,7 @@
   },
   "type": "module",
   "bin": {
-    "create-okcms": "./bin/create-okcms.js"
+    "create-okcms": "bin/create-okcms.js"
   },
   "files": [
     "dist",

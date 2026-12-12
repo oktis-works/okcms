@@ -60,14 +60,47 @@ jobs:
       - name: Sync Versions
         run: bun run sync-version --write
 
+      # Valida package.json/tarball dos dois pacotes antes de qualquer PUT real
+      - name: Dry run (valida os dois pacotes)
+        run: |
+          for pkg in packages/cms packages/create-okcms; do
+            cd "$GITHUB_WORKSPACE/$pkg"
+            NAME=$(node -p "require('./package.json').name")
+            VERSION=$(node -p "require('./package.json').version")
+            if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+              echo "⏭ $NAME@$VERSION já está no registry — dry run pulado"
+              continue
+            fi
+            if ! OUT=$(npm publish --dry-run 2>&1); then
+              echo "$OUT"
+              echo "::error::$NAME: npm publish --dry-run falhou"
+              exit 1
+            fi
+            echo "$OUT"
+            if grep -q "auto-corrected some errors" <<<"$OUT"; then
+              echo "::error::$NAME: npm auto-coriu erros no package.json (ex.: bin inválido) — rode 'npm pkg fix' em $pkg"
+              exit 1
+            fi
+          done
+
       - name: Publish Core (@oktis-works/okcms)
         run: |
           cd packages/cms
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@oktis-works/okcms@$VERSION" version >/dev/null 2>&1; then
+            echo "@oktis-works/okcms@$VERSION já está no registry, pulando"
+            exit 0
+          fi
           npm publish --access public --provenance
 
       - name: Publish CLI (create-okcms)
         run: |
           cd packages/create-okcms
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "create-okcms@$VERSION" version >/dev/null 2>&1; then
+            echo "create-okcms@$VERSION já está no registry, pulando"
+            exit 0
+          fi
           npm publish --access public --provenance
 
       - name: Create GitHub Release (first publish)
