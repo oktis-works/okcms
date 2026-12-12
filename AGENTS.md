@@ -52,3 +52,4 @@ Rules:
 - All tags and releases created on GitHub must have **title and description in English**.
 - zip/tgz files attached to releases are generated automatically by GitHub; do not edit them manually.
 - When creating or editing a release, write the `body` (release notes) in English, including the reason for the release and which packages were affected.
+- **Never push directly to `main`.** Always create a release branch (e.g. `2.1.6`), push it, open a Pull Request, and merge via PR. The publish workflow runs on push to `main` only.
