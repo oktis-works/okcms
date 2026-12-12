@@ -60,6 +60,10 @@ jobs:
       - name: Sync Versions
         run: bun run sync-version --write
 
+      - name: Read version
+        id: version
+        run: echo "version=$(node -p "require('./packages/cms/package.json').version")" >> "$GITHUB_OUTPUT"
+
       # Valida package.json/tarball dos dois pacotes antes de qualquer PUT real
       - name: Dry run (valida os dois pacotes)
         run: |
@@ -103,9 +107,9 @@ jobs:
           fi
           npm publish --access public --provenance
 
-      - name: Create GitHub Release (first publish)
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v1.0.0
-          name: OkCMS v1.0.0
+          tag_name: v${{ steps.version.outputs.version }}
+          name: OkCMS v${{ steps.version.outputs.version }}
           generate_release_notes: true
