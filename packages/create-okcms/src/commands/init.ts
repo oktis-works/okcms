@@ -1,7 +1,7 @@
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { promises as fs } from 'fs';
-import { select, text, confirm } from '@clack/prompts';
+import { select, confirm } from '@clack/prompts';
 import { copyTemplate, renderTemplate } from '../utils/fs';
 import { getTemplates } from '../templates';
 import { copyCoreTheme } from '../utils/fs';
@@ -71,26 +71,10 @@ export async function initCommand(
 async function getProjectConfig(projectName: string, options: any) {
   const config: Record<string, any> = {
     projectName,
-    description: '',
-    author: '',
+    description: options.description || projectName,
+    author: options.author || '',
     license: 'MIT',
   };
-
-  // Interactive prompts for missing config
-  if (!options.description) {
-    config.description = await text({
-      message: 'Project description:',
-      placeholder: 'My OkCMS project',
-      validate: (v?: string) => (v && v.length > 0 ? undefined : 'Description is required'),
-    }) as string;
-  }
-
-  if (!options.author) {
-    config.author = await text({
-      message: 'Author name:',
-      placeholder: 'Your Name',
-    }) as string;
-  }
 
   return config;
 }
