@@ -128,8 +128,8 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
       }
     }
 
-    // Build page data with preview token
-    const pageData = await buildPageData(path, userData, locale, options.previewToken);
+    // Build page data with preview token (customer from customerAuthMiddleware)
+    const pageData = await buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken);
 
     // Get active theme
     const activeTheme = await getActiveTheme();

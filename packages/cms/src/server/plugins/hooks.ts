@@ -1,4 +1,5 @@
 import { logger } from '../utils/logger';
+import { registerPublicRoute } from '../modules/public-routes';
 
 export type HookName = string;
 
@@ -67,7 +68,10 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
       }
     }
 
-    await plugin.onLoad?.({ registerHook: (hook: string, handler: HookHandler) => registerHook(hook, slug, handler) });
+    await plugin.onLoad?.({
+      registerHook: (hook: string, handler: HookHandler) => registerHook(hook, slug, handler),
+      registerPublicRoute,
+    });
     loadedPlugins.set(slug, plugin);
     logger.info('plugin.loaded', `Plugin ${slug} loaded`, { hooks: Object.keys(plugin.hooks ?? {}).length });
     return plugin;

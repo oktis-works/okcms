@@ -98,15 +98,93 @@ flowchart TD
     RefreshWait --> RefreshToken
     RefreshToken --> RefreshCookies
     
+    %% Fluxo de Autenticação de Cliente (Público)
+    subgraph FrontendCliente ["🌐 Frontend - Cliente Público"]
+        direction TB
+        LoginPageC["🔐 Exibe página de login (/customer/login)"]
+        FillFormC["📝 Preenche e-mail e senha"]
+        SubmitC["📤 Clica em Entrar"]
+        ShowErrorC["❌ Exibe erro de login"]
+        RedirectHomeC["🔄 Redireciona para /"]
+        
+        RegisterPageC["📝 Exibe página de cadastro (/customer/register)"]
+        FillFormC2["📝 Preenche e-mail, senha e nome"]
+        SubmitC2["📤 Clica em Cadastrar"]
+        
+        ForgotPageC["🔑 Exibe página de esqueci a senha"]
+        ForgotFormC["📝 Preenche e-mail"]
+        ForgotSubmitC["📤 Clica em Recuperar"]
+        
+        ResetPageC["🔑 Exibe página de nova senha (/customer/reset-password)"]
+        ResetFormC["📝 Preenche nova senha"]
+        ResetSubmitC["📤 Clica em Redefinir"]
+    end
+    
+    subgraph APICliente ["🔌 Backend API - Cliente Público"]
+        direction TB
+        LoginClient["📨 POST /customer/login"]
+        RegisterClient["📨 POST /customer/register"]
+        ForgotClient["📨 POST /customer/forgot-password"]
+        ResetClient["📨 POST /customer/reset-password"]
+        LogoutClient["📨 POST /customer/logout"]
+        RefreshClient["📨 POST /customer/refresh"]
+        ValidateCustomer["🔑 Valida sessão de cliente (customerAuthMiddleware)"]
+    end
+    
+    %% Conexões do cliente
+    LoginPageC --> FillFormC
+    FillFormC --> SubmitC
+    SubmitC --> LoginClient
+    LoginClient --> ValidateCustomer
+    ValidateCustomer -->|"Inválido"| ShowErrorC
+    ValidateCustomer -->|"Válido"| CreateSession
+    CreateSession --> SetCookies
+    SetCookies --> RedirectHomeC
+    
+    RegisterPageC --> FillFormC2
+    FillFormC2 --> SubmitC2
+    SubmitC2 --> RegisterClient
+    RegisterClient --> CreateSession
+    
+    ForgotPageC --> ForgotFormC
+    ForgotFormC --> ForgotSubmitC
+    ForgotSubmitC --> ForgotClient
+    ForgotClient --> ShowErrorC
+    
+    ResetPageC --> ResetFormC
+    ResetFormC --> ResetSubmitC
+    ResetSubmitC --> ResetClient
+    ResetClient --> SetCookies
+    ResetClient --> RedirectHomeC
+    
+    LogoutStartC["🚪 Usuário clica em Sair (cliente)"]
+    LogoutRequestC["📨 POST /customer/logout"]
+    ClearCookiesC["🍪 Limpa cookies no backend"]
+    LogoutRedirectC["🔄 Redireciona para /"]
+    
+    LogoutStartC --> LogoutRequestC
+    LogoutRequestC --> ClearCookiesC
+    ClearCookiesC --> LogoutRedirectC
+    
+    %% Conexão com DB e Logging existentes
+    LoginClient --> Users
+    RegisterClient --> Users
+    ResetClient --> Users
+    ClearCookiesC --> Sessions
+    
     %% Estilos
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
     classDef error fill:#ffebee,stroke:#b71c1c,stroke-width:2px
     classDef logging fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    classDef cliente fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef apiCliente fill:#fff8e1,stroke:#f57f17,stroke-width:2px
     
     class Start,LoginPage,FillForm,Submit,ShowError,RedirectDashboard,LogoutStart,LogoutRequest,ClearCookies,LogoutRedirect,RefreshStart,RefreshRequest,RefreshLock,RefreshWait,RefreshToken,RefreshCookies,Dashboard frontend
     class ReceiveLogin,RateLimit,ValidateCSRF,FindUser,VerifyPassword,CheckStatus,CreateSession,SetCookies,ReturnUser api
+    class LoginPageC,ForgotPageC,ResetPageC,FillFormC,SubmitC,ShowErrorC,RedirectHomeC,RegisterPageC,FillFormC2,SubmitC2,LoginClient,RegisterClient,ForgotClient,ResetClient,LogoutStartC,LogoutRequestC,ClearCookiesC,LogoutRedirectC frontendCliente
+    class LoginClient,RegisterClient,ForgotClient,ResetClient,LogoutClient,RefreshClient,ValidateCustomer apiCliente
     class Users,Sessions,AuditLogs db
     class LogFile,LogError,LogWarn,LogInfo logging
-    class ShowError error
+    class ShowError,ShowErrorC error

@@ -25,6 +25,63 @@ Este documento lista todas as funcionalidades e regras de negócio extraídas do
 
 ---
 
+## 1.5. Autenticação de Cliente (Cliente Público)
+
+*Diagrama:* [`diagramas/autenticacao.mmd`](diagramas/autenticacao.mmd)
+
+O CMS suporta autenticação de clientes no site público via plugins. Um plugin de autenticação de cliente pode registrar rotas públicas (fora do prefixo `/api/v1` com auth do admin) usando `registerPublicRoute` no plugin SDK:
+
+- **Login do cliente**: `POST /customer/login` — valida credenciais e gera token de sessão tipo `customer`
+- **Registro de cliente**: `POST /customer/register` — cria novo usuário com status `ACTIVE`
+- **Refresh de token**: `POST /customer/refresh` — renova o access token
+- **Logout do cliente**: `POST /customer/logout` — limpa sessão e cookies
+- **Esqueci a senha**: `POST /customer/forgot-password` — gera token de reset e envia email
+- **Reset de senha**: `POST /customer/reset-password` — valida token e atualiza senha
+
+### Cliente no Tema (SSR)
+
+O cliente autenticado fica disponível no `PageData` e `ThemePageData` como `customer`:
+
+```typescript
+interface CustomerUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  locale: string;
+  timezone: string;
+  roles: string[];
+  permissions: string[];
+}
+```
+
+No tema, o cliente é acessível via `pageData.customer`:
+
+```tsx
+export function Post({ page, customer, blocks, locale, isRTL }: ThemePageData) {
+  if (!customer) {
+    return <div>Faça login para acessar este conteúdo</div>;
+  }
+  return (
+    <article>
+      <h1>{page.title}</h1>
+      <p>Bem-vindo, {customer.name}</p>
+    </article>
+  );
+}
+```
+
+O `customerAuthMiddleware` popula `c.get('customer')` automaticamente a partir do cookie de sessão. Plugins podem usar esse middleware ou seu próprio.
+
+### Regras de negócio
+- A autenticação de cliente é **independente** da autenticação do admin (`/admin`)
+- Um cliente autenticado **não tem acesso** ao admin (`/admin`)
+- O cookie de sessão é compartilhado (mesmo nome), mas o tipo de sessão (`customer` vs `refresh`) diferencia os contextos
+- O plugin armazena dados do cliente em tabelas próprias via Drizzle ORM
+- O CMS apenas fornece a infraestrutura de autenticação; a lógica de negócio (e-commerce, marketplace, área de membro, etc.) é inteira do plugin
+
+---
+
 ## 2. Usuários, Papéis e Permissões
 
 - CRUD de usuários (criar, listar, editar, excluir, alterar senha)

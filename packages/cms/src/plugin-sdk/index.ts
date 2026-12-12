@@ -143,6 +143,9 @@ export interface PluginAPI {
   // Register webhook
   registerWebhook: (webhook: WebhookRegistration) => void;
   
+  // Register public route (for customer auth, public API, etc.)
+  registerPublicRoute: (route: PublicRouteDefinition) => void;
+  
   // Get setting
   getSetting: (key: string) => Promise<unknown>;
   
@@ -151,6 +154,26 @@ export interface PluginAPI {
   
   // Log
   log: (level: 'debug' | 'info' | 'warn' | 'error', context: string, message: string, data?: Record<string, unknown>) => void;
+}
+
+// Public route definition for client authentication (login, register, refresh, logout)
+export interface PublicRouteDefinition {
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
+  path: string;
+  handler: (c: any) => any;
+  middlewares?: Array<any>;
+}
+
+// Customer user type for public theme routes
+export interface CustomerUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  locale: string;
+  timezone: string;
+  roles: string[];
+  permissions: string[];
 }
 
 export interface AdminMenuItem {

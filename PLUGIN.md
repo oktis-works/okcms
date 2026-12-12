@@ -638,7 +638,170 @@ export const db = drizzle(pool, { schema });
 
 ---
 
-## 13. Locales do Plugin
+## 13. Autenticação de Cliente (Customer Auth) — `public-routes`
+
+O plugin pode registrar rotas públicas de autenticação de cliente no tema público (login, registro, refresh, logout, reset de senha), sem precisar do middleware de auth do admin. Isso permite criar sistemas de e-commerce, áreas de membro, portais B2B, marketplaces, etc.
+
+### 13.1 Registro de Rotas Públicas
+
+Use `registerPublicRoute` no `onLoad` do plugin para registrar rotas que ficam acessíveis publicamente (fora do prefixo `/api/v1` com auth do admin):
+
+```typescript
+// src/server/index.ts
+import { Plugin } from '@oktis-works/okcms/plugin-sdk';
+import { registerPublicRoute } from '@oktis-works/okcms/plugin-sdk';
+
+const plugin: Plugin = {
+  name: 'customer-auth',
+  version: '1.0.0',
+
+  async onLoad(api) {
+    // Login do cliente
+    api.registerPublicRoute({
+      method: 'post',
+      path: '/customer/login',
+      handler: async (c) => {
+        const { email, password } = await c.req.json();
+        // Valide credenciais, gere token de sessão tipo 'customer'
+        // Use setAuthCookies para setar cookies HttpOnly
+        return c.json({ user: { id, email, name, roles: ['customer'] } });
+      },
+    });
+
+    // Registro de novo cliente
+    api.registerPublicRoute({
+      method: 'post',
+      path: '/customer/register',
+      handler: async (c) => {
+        const { email, password, name } = await c.req.json();
+        // Crie usuário com status 'ACTIVE' e retorne os dados
+        return c.json({ user: { id, email, name } }, 201);
+      },
+    });
+
+    // Refresh de token
+    api.registerPublicRoute({
+      method: 'post',
+      path: '/customer/refresh',
+      handler: async (c) => {
+        // Valide refresh token, gere novo access token
+        return c.json({ success: true });
+      },
+    });
+
+    // Logout do cliente
+    api.registerPublicRoute({
+      method: 'post',
+      path: '/customer/logout',
+      handler: async (c) => {
+        // Limpe a sessão e cookies
+        return c.json({ success: true });
+      },
+    });
+
+    // Esqueci a senha
+    api.registerPublicRoute({
+      method: 'post',
+      path: '/customer/forgot-password',
+      handler: async (c) => {
+        const { email } = await c.req.json();
+        // Gere token de reset, envie email
+        return c.json({ success: true });
+      },
+    });
+
+    // Reset de senha
+    api.registerPublicRoute({
+      method: 'post',
+      path: '/customer/reset-password',
+      handler: async (c) => {
+        const { token, password } = await c.req.json();
+        // Valide token, atualize senha
+        return c.json({ success: true });
+      },
+    });
+  },
+};
+
+export default plugin;
+```
+
+### 13.2 Middleware de Autenticação de Cliente
+
+O core expõe `customerAuthMiddleware` para popular `c.get('customer')` automaticamente a partir do cookie de sessão:
+
+```typescript
+// src/server/middleware/customer-auth.ts
+import { customerAuthMiddleware } from '@oktis-works/okcms/plugin-sdk';
+
+export const customerAuth = customerAuthMiddleware;
+
+// Uso em uma rota pública protegida:
+api.registerPublicRoute({
+  method: 'get',
+  path: '/customer/me',
+  middlewares: [customerAuthMiddleware],
+  handler: async (c) => {
+    const customer = c.get('customer');
+    if (!customer) return c.json({ error: 'Não autenticado' }, 401);
+    return c.json({ customer });
+  },
+});
+```
+
+### 13.3 Acesso ao Cliente no Tema (SSR)
+
+O cliente autenticado é exposto no `PageData` e `ThemePageData` como `customer`:
+
+```typescript
+// No tema (Post.tsx, Page.tsx, etc.)
+export function Post({ page, customer, blocks, locale, isRTL }: any) {
+  if (!customer) {
+    return <div>Faça login para acessar este conteúdo</div>;
+  }
+  
+  return (
+    <article>
+      <h1>{page.title}</h1>
+      <p>Bem-vindo, {customer.name}</p>
+      <BlocksArea blocks={blocks} />
+    </article>
+  );
+}
+```
+
+O tipo `CustomerUser` está disponível no `@oktis-works/okcms/theme-sdk` e no `page-data.ts` do core:
+
+```typescript
+interface CustomerUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  locale: string;
+  timezone: string;
+  roles: string[];
+  permissions: string[];
+}
+```
+
+### 13.4 Casos de Uso Comuns
+
+| Realidade | O que o plugin pode criar |
+|-----------|---------------------------|
+| **E-commerce** | Conta do cliente, carrinho, pedidos, favoritos, endereços, histórico de compras |
+| **Área de membro** | Conteúdo restrito por papel, planos de assinatura, perfis privados |
+| **Portal B2B** | Conta corporativa, múltiplos usuários por empresa, orçamentos, faturas |
+| **Marketplace** | Conta de vendedor, produtos anunciados, vendas, comissões |
+| **Reservas** | Conta do cliente, histórico de reservas, check-ins, check-outs |
+| **Fidelidade** | Conta do cliente, pontos, resgates, níveis de fidelidade |
+| **Fórum/Comunidade** | Perfil de usuário, mensagens privadas, reputação, badges |
+
+O plugin armazena dados em tabelas próprias via Drizzle ORM e usa o sistema de autenticação de cliente do core apenas para validação de sessão. O login de cliente **não** dá acesso ao admin (`/admin`) — é totalmente separado.
+
+---
+
+## 14. Locales do Plugin
 
 ```
 locales/

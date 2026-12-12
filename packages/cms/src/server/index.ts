@@ -12,6 +12,8 @@ import { clientIpMiddleware } from './middleware/client-ip';
 import { apiRoutes } from './modules/api';
 import { staticRoutes } from './modules/static';
 import { ssrRoutes } from './modules/ssr';
+import { getPublicRoutes } from './modules/public-routes';
+import { customerAuthMiddleware } from './modules/public-routes';
 import { startJobs, stopJobs } from './jobs';
 import { testConnection } from './db';
 import { applyRuntimeSettings } from './services/settings';
@@ -79,6 +81,35 @@ app.get('/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOStri
 // Mount routes
 app.route('/api/v1', apiRoutes);
 app.route('/', staticRoutes);
+
+// Public customer auth routes (registered by plugins via registerPublicRoute)
+// Mounted before SSR catch-all so /customer/login, /customer/register, etc. work
+for (const route of getPublicRoutes()) {
+  const middlewares = route.middlewares ?? [];
+  const path = route.path as any;
+  const handler = route.handler as any;
+  switch (route.method) {
+    case 'get':
+      app.get(path, ...middlewares, handler);
+      break;
+    case 'post':
+      app.post(path, ...middlewares, handler);
+      break;
+    case 'put':
+      app.put(path, ...middlewares, handler);
+      break;
+    case 'patch':
+      app.patch(path, ...middlewares, handler);
+      break;
+    case 'delete':
+      app.delete(path, ...middlewares, handler);
+      break;
+  }
+}
+
+// Customer auth middleware populates c.get('customer') for theme routes
+app.use('*', customerAuthMiddleware);
+
 app.route('/', ssrRoutes);
 
 // 404 handler
