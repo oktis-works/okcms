@@ -1,6 +1,7 @@
 import { PgBoss, type JobResult } from 'pg-boss';
 import type { PoolClient } from 'pg';
 import { logger } from '../utils/logger';
+import { createNotification } from '../utils/notifications';
 import { storageService } from '../services/storage';
 import { db, pool } from '../db';
 import { content, media, contentSchedules, webhooks, sessions, auditLogs, webhookLogs } from '../db/schema';
@@ -126,6 +127,26 @@ export const jobs: Record<string, JobDefinition> = {
             updatedAt: new Date() 
           })
           .where(eq(contentSchedules.id, scheduleId));
+
+        try {
+          const failedContent = await db.query.content.findFirst({
+            where: eq(content.id, contentId),
+            columns: { authorId: true, title: true },
+          });
+
+          if (failedContent?.authorId) {
+            await createNotification({
+              userId: failedContent.authorId,
+              type: 'content.schedule_failed',
+              title: `Falha ao agendar ${action === 'publish' ? 'publicação' : 'despublicação'}: ${failedContent.title}`,
+              body: errorMessage,
+              entityType: 'content',
+              entityId: contentId,
+            });
+          }
+        } catch (notificationError) {
+          logger.error('jobs.content.scheduled_action', 'Failed to create failure notification', notificationError as Error, { scheduleId, contentId });
+        }
 
         logger.error('jobs.content.scheduled_action', `Failed to ${action} content`, error as Error, { scheduleId, contentId, action, errorMsg: errorMessage });
       }

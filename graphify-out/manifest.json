@@ -1049,9 +1049,9 @@
     "semantic_hash": ""
   },
   "packages/cms/src/server/jobs/index.ts": {
-    "mtime": 1797052097.6059265,
-    "seen": 1797052379.5161679,
-    "ast_hash": "0164537f6fc6d374c147b2e56b26e62f",
+    "mtime": 1797055373.7977316,
+    "seen": 1797055428.8174384,
+    "ast_hash": "f72dbbe9da93ae8367a4a3dd56c296cb",
     "semantic_hash": ""
   },
   "packages/cms/src/server/middleware/audit.ts": {
@@ -1121,9 +1121,9 @@
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/comments.ts": {
-    "mtime": 1797052097.6019266,
-    "seen": 1797052379.5163665,
-    "ast_hash": "b17b2134e6f6d81b050be8d866552b8d",
+    "mtime": 1797055373.7897317,
+    "seen": 1797055428.8189783,
+    "ast_hash": "e4f5726b51d785276769c6e4771308b4",
     "semantic_hash": ""
   },
   "packages/cms/src/server/modules/content.ts": {
@@ -1423,9 +1423,9 @@
     "semantic_hash": ""
   },
   "packages/cms/themes/default/src/components/BlockRenderer.tsx": {
-    "mtime": 1797054136.889804,
-    "seen": 1797054199.3200788,
-    "ast_hash": "0bcfd87419c7ab8c26f3282d785c6f64",
+    "mtime": 1797055395.9137304,
+    "seen": 1797055428.823525,
+    "ast_hash": "1a9d5361a5fadffe11cf4c6e72cf9f6c",
     "semantic_hash": ""
   },
   "packages/cms/themes/default/src/components/BlocksArea.tsx": {

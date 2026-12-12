@@ -6,6 +6,7 @@ import { comments, users, content } from '../db/schema';
 import { eq, desc, count, like, or, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
+import { createNotification } from '../utils/notifications';
 
 const commentQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -135,6 +136,7 @@ export const commentsRoutes = new Hono()
   .post('/:id/approve', requirePermission('comments:write'), async (c) => {
     const id = c.req.param('id');
     const requestId = c.get('requestId');
+    const user = c.get('user');
 
     const existing = await db.query.comments.findFirst({
       where: eq(comments.id, id),
@@ -148,6 +150,22 @@ export const commentsRoutes = new Hono()
       .set({ status: 'APPROVED', updatedAt: new Date() })
       .where(eq(comments.id, id))
       .returning();
+
+    const contentItem = await db.query.content.findFirst({
+      where: eq(content.id, existing.contentId),
+      columns: { authorId: true, title: true },
+    });
+
+    if (contentItem?.authorId && contentItem.authorId !== user.id) {
+      await createNotification({
+        userId: contentItem.authorId,
+        type: 'comment.approved',
+        title: `Comentário aprovado: ${contentItem.title}`,
+        body: `Um comentário de ${existing.authorName} foi aprovado.`,
+        entityType: 'comment',
+        entityId: id,
+      });
+    }
 
     logger.info('comment.approved', 'Comment approved', { commentId: id, requestId });
 
