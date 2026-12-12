@@ -9,8 +9,8 @@ const ROOT = resolve(__dirname, '..');
 const PKG_ROOT = resolve(ROOT, 'packages');
 
 const PACKAGES = [
-  { name: '@oktis-works/okcms', path: 'packages/cms' },
-  { name: 'create-okcms', path: 'packages/create-okcms' },
+  { name: '@oktis-works/okcms', path: 'cms' },
+  { name: 'create-okcms', path: 'create-okcms' },
 ];
 
 function readVersion(pkgPath) {
