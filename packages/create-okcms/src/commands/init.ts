@@ -1,10 +1,14 @@
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { promises as fs } from 'fs';
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import { select, confirm } from '@clack/prompts';
 import { copyTemplate, renderTemplate } from '../utils/fs';
 import { getTemplates } from '../templates';
 import { copyCoreTheme } from '../utils/fs';
+
+const execAsync = promisify(exec);
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 
@@ -91,8 +95,7 @@ async function runInstall(cwd: string, packageManager: string) {
   const cmd = commands[packageManager] || commands.bun;
   
   try {
-    const proc = Bun.spawn(cmd, { cwd, stdout: 'inherit', stderr: 'inherit' });
-    await proc.exited;
+    await execAsync(cmd.join(' '), { cwd, stdio: 'inherit' });
     console.log('✅ Dependencies installed');
   } catch (error) {
     console.error('❌ Failed to install dependencies:', error);
@@ -103,9 +106,9 @@ async function runInstall(cwd: string, packageManager: string) {
 async function initGit(cwd: string) {
   console.log('\n🔧 Initializing git...');
   try {
-    await Bun.spawn(['git', 'init'], { cwd, stdout: 'pipe', stderr: 'pipe' });
-    await Bun.spawn(['git', 'add', '.'], { cwd, stdout: 'pipe', stderr: 'pipe' });
-    await Bun.spawn(['git', 'commit', '-m', 'chore: initial commit'], { cwd, stdout: 'pipe', stderr: 'pipe' });
+    await execAsync('git init', { cwd, stdio: 'pipe' });
+    await execAsync('git add .', { cwd, stdio: 'pipe' });
+    await execAsync('git commit -m "chore: initial commit"', { cwd, stdio: 'pipe' });
     console.log('✅ Git initialized');
   } catch (error) {
     console.warn('⚠️ Failed to initialize git:', error);
