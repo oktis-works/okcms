@@ -2,7 +2,7 @@
 import { Command } from 'commander';
 import { initCommand } from './commands/init';
 import { templateCommand } from './commands/template';
-import { join, resolve } from 'path';
+import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { readFileSync } from 'fs';
 
