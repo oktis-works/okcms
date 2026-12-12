@@ -1,14 +1,14 @@
 flowchart TD
-    %% Fluxo de Plugins - Proposta CMS
+    %% Plugins Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListPlugins["📋 Listar Plugins"]
-        InstallPlugin["📦 Instalar Plugin"]
-        ActivatePlugin["🔄 Ativar Plugin"]
-        DeactivatePlugin["⏸️ Desativar Plugin"]
-        PluginSlots["🎰 Slots do Plugin"]
-        PluginConfig["⚙️ Configurar Plugin"]
+        ListPlugins["📋 List Plugins"]
+        InstallPlugin["📦 Install Plugin"]
+        ActivatePlugin["🔄 Activate Plugin"]
+        DeactivatePlugin["⏸️ Deactivate Plugin"]
+        PluginSlots["🎰 Plugin Slots"]
+        PluginConfig["⚙️ Configure Plugin"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -18,89 +18,89 @@ flowchart TD
         ActivatePluginAPI["📨 POST /api/v1/plugins/:id/activate"]
         DeactivatePluginAPI["📨 POST /api/v1/plugins/:id/deactivate"]
         GetExtensionsAPI["📨 GET /api/v1/plugins/extensions"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
-        CompatCheck["🔍 Verificar compatibilidade versão"]
-        DepCheck["🔗 Verificar dependências"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
+        CompatCheck["🔍 Verify version compatibility"]
+        DepCheck["🔗 Verify dependencies"]
         PluginConfigAPI["📨 GET/PUT /api/v1/plugins/:id/config"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         PluginsTable[("(plugins)")]
         PluginDepsTable[("(plugin_dependencies)")]
         PluginSlotsTable[("(plugin_slots)")]
     end
     
-    subgraph Runtime ["⚙️ Runtime do Plugin"]
+    subgraph Runtime ["⚙️ Plugin Runtime"]
         direction TB
         PluginLoader["📦 Plugin Loader"]
         BundleLoader["📦 Admin Bundle Loader"]
         SlotRenderer["🎰 Slot Renderer"]
     end
     
-    %% Listagem
+    %% Listing
     ListPlugins --> GetPluginsAPI
     GetPluginsAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| PluginsTable
-    PluginsTable -->|Retorna plugins| GetPluginsAPI
-    GetPluginsAPI -->|Exibe lista| ListPlugins
+    PluginsTable -->|Returns plugins| GetPluginsAPI
+    GetPluginsAPI -->|Displays list| ListPlugins
     
-    %% Instalação
+    %% Installation
     InstallPlugin --> InstallPluginAPI
     InstallPluginAPI --> AuthCheck
     InstallPluginAPI --> PermissionCheck
     PermissionCheck -->|OK| PluginsTable
-    PluginsTable -->|201 Instalado| InstallPluginAPI
-    InstallPluginAPI -->|Atualiza lista| InstallPlugin
-
-    %% Configuração
+    PluginsTable -->|201 Installed| InstallPluginAPI
+    InstallPluginAPI -->|Updates list| InstallPlugin
+    
+    %% Configuration
     PluginConfig --> PluginConfigAPI
     PluginConfigAPI --> AuthCheck
     PluginConfigAPI --> PermissionCheck
     PermissionCheck -->|OK| PluginsTable
-    PluginsTable -->|Salva config do plugin| PluginConfigAPI
-    PluginConfigAPI -->|Exibe config| PluginConfig
-
-    %% Ativação
+    PluginsTable -->|Saves plugin config| PluginConfigAPI
+    PluginConfigAPI -->|Displays config| PluginConfig
+    
+    %% Activation
     ActivatePlugin --> ActivatePluginAPI
     ActivatePluginAPI --> AuthCheck
     ActivatePluginAPI --> PermissionCheck
     PermissionCheck -->|OK| CompatCheck
-    CompatCheck -->|"Versão incompatível"| IncompatibleError["❌ Versão incompatível"]
-    CompatCheck -->|"Versão OK"| DepCheck
-    DepCheck -->|"Dependência não satisfeita"| DepError["❌ Dependência não satisfeita"]
+    CompatCheck -->|"Incompatible version"| IncompatibleError["❌ Incompatible version"]
+    CompatCheck -->|"Version OK"| DepCheck
+    DepCheck -->|"Dependency not satisfied"| DepError["❌ Dependency not satisfied"]
     DepCheck --> PluginDepsTable
-    PluginDepsTable -->|Dependências declaradas| DepCheck
-    DepCheck -->|Dependências OK| PluginsTable
-    PluginsTable -->|Ativa plugin| PluginsTable
+    PluginDepsTable -->|Declared dependencies| DepCheck
+    DepCheck -->|Dependencies OK| PluginsTable
+    PluginsTable -->|Activates plugin| PluginsTable
     PluginsTable -->|200 OK| ActivatePluginAPI
-    ActivatePluginAPI -->|Atualiza UI| ActivatePlugin
+    ActivatePluginAPI -->|Updates UI| ActivatePlugin
     
-    %% Desativação
+    %% Deactivation
     DeactivatePlugin --> DeactivatePluginAPI
     DeactivatePluginAPI --> AuthCheck
     DeactivatePluginAPI --> PermissionCheck
     PermissionCheck -->|OK| PluginsTable
-    PluginsTable -->|Desativa plugin| PluginsTable
+    PluginsTable -->|Deactivates plugin| PluginsTable
     PluginsTable -->|200 OK| DeactivatePluginAPI
-    DeactivatePluginAPI -->|Atualiza UI| DeactivatePlugin
+    DeactivatePluginAPI -->|Updates UI| DeactivatePlugin
     
-    %% Slots (extensões declarativas)
+    %% Slots (declarative extensions)
     PluginSlots --> GetExtensionsAPI
     GetExtensionsAPI --> AuthCheck
     AuthCheck -->|OK| PluginSlotsTable
-    PluginSlotsTable -->|Retorna slots declarativos| GetExtensionsAPI
-    GetExtensionsAPI -->|Renderiza slots| PluginSlots
+    PluginSlotsTable -->|Returns declarative slots| GetExtensionsAPI
+    GetExtensionsAPI -->|Renders slots| PluginSlots
     
     %% Runtime
-    PluginLoader -->|Lê manifesto| PluginsTable
-    PluginLoader -->|Valida compatibilidade| CompatCheck
-    BundleLoader -->|Carrega admin-bundle| SlotRenderer
-    SlotRenderer -->|Renderiza componente| Frontend
+    PluginLoader -->|Reads manifest| PluginsTable
+    PluginLoader -->|Validates compatibility| CompatCheck
+    BundleLoader -->|Loads admin-bundle| SlotRenderer
+    SlotRenderer -->|Renders component| Frontend
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef runtime fill:#f3e5f5,stroke:#4a148c,stroke-width:2px

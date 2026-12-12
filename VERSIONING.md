@@ -1,39 +1,42 @@
-# 📦 Versionamento Sincronizado — 2 Pacotes Sempre na Mesma Versão
+# 📦 Synchronized Versioning — All Workspaces Always at the Same Version
 
-> **Regra de Ouro:** Os 2 pacotes **sempre** compartilham a mesma versão. Projeto novo, começando em **v1.0.0**.
-
----
-
-## 📦 Pacotes Sincronizados
-
-| Pacote | Nome no Registry | Tipo | Versionamento |
-|--------|------------------|------|---------------|
-| Core | `@oktis-works/okcms` | Scoped | Sincronizado |
-| CLI | `create-okcms` | Não-scoped | Sincronizado |
-
-> **Plugin SDK** não é pacote separado: é um *subpath export* do core — `@oktis-works/okcms/plugin-sdk` (mesmo padrão de `admin-sdk` e `theme-sdk`), publicado junto com `@oktis-works/okcms`.
-
-**Regra:** `v1.0.0` → `v1.0.1` → `v1.1.0` → `v2.0.0` — **todos juntos, sempre**.
+> **Golden Rule:** All versioned workspaces **always** share the same version. New project, starting at **v1.0.0**.
 
 ---
 
-## 🔧 Script de Sincronização (`scripts/sync-version.mjs`)
+## 📦 Versioned Workspaces
+
+| Workspace | Registry Name | Type | Published to npm |
+|-----------|---------------|------|------------------|
+| Core | `@oktis-works/okcms` | Scoped | Yes |
+| Admin | `@oktis-works/cms-admin` | Scoped | No (internal) |
+| CLI | `create-okcms` | Unscoped | Yes |
+
+> **Plugin SDK** is not a separate package: it is a *subpath export* of the core — `@oktis-works/okcms/plugin-sdk` (same pattern as `admin-sdk` and `theme-sdk`), published together with `@oktis-works/okcms`.
+
+> **Admin** (`@oktis-works/cms-admin`) is kept versioned in sync for monorepo consistency, but is **not published** to npm (no `publishConfig`, no `files`, no `bin`).
+
+**Rule:** `v1.0.0` → `v1.0.1` → `v1.1.0` → `v2.0.0` — **all together, always**.
+
+---
+
+## 🔧 Synchronization Script (`scripts/sync-version.mjs`)
 
 ```javascript
 #!/usr/bin/env node
 // scripts/sync-version.mjs
-// Uso: bun run sync-version [--write] [--bump=patch|minor|major]
+// Usage: bun run sync-version [--write] [--bump=patch|minor|major]
 
 import { readFileSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
-import { execSync } from 'child_process';
 
-const ROOT = process.cwd();
+const ROOT = resolve(__dirname, '..');
 const PKG_ROOT = resolve(ROOT, 'packages');
 
 const PACKAGES = [
-  { name: '@oktis-works/okcms', path: 'packages/cms' },
-  { name: 'create-okcms', path: 'packages/create-okcms' },
+  { name: '@oktis-works/okcms', path: 'cms' },
+  { name: '@oktis-works/cms-admin', path: 'cms/admin' },
+  { name: 'create-okcms', path: 'create-okcms' },
 ];
 
 function readVersion(pkgPath) {
@@ -54,7 +57,7 @@ function bumpVersion(version, type) {
     case 'major': return `${major + 1}.0.0`;
     case 'minor': return `${major}.${minor + 1}.0`;
     case 'patch': return `${major}.${minor}.${patch + 1}`;
-    default: throw new Error(`Tipo inválido: ${type}`);
+    default: throw new Error(`Invalid type: ${type}`);
   }
 }
 
@@ -64,10 +67,10 @@ async function main() {
   const bumpArg = args.find(a => a.startsWith('--bump='));
   const bumpType = bumpArg ? bumpArg.split('=')[1] : null;
 
-  // 1. Lê versão atual do core (referência)
+  // 1. Reads current version from core (reference)
   const coreVersion = readVersion(resolve(PKG_ROOT, 'cms'));
 
-  // 2. Verifica se todos estão sincronizados
+  // 2. Verifies all are synchronized
   const outOfSync = [];
   for (const pkg of PACKAGES) {
     const v = readVersion(resolve(PKG_ROOT, pkg.path));
@@ -77,36 +80,36 @@ async function main() {
   }
 
   if (outOfSync.length > 0) {
-    console.error('❌ Versões dessincronizadas:');
-    outOfSync.forEach(p => console.error(`  ${p.name}: ${p.version} (esperado ${p.expected})`));
+    console.error('❌ Versions out of sync:');
+    outOfSync.forEach(p => console.error(`  ${p.name}: ${p.version} (expected ${p.expected})`));
     if (!write) {
-      console.error('\nExecute com --write para sincronizar.');
+      console.error('\nRun with --write to sync.');
       process.exit(1);
     }
   }
 
-  // 3. Bump se solicitado
+  // 3. Bump if requested
   let newVersion = coreVersion;
   if (bumpType) {
     newVersion = bumpVersion(coreVersion, bumpType);
     console.log(`🔼 Bump ${bumpType}: ${coreVersion} → ${newVersion}`);
   }
 
-  // 4. Escreve nova versão em todos
+  // 4. Writes new version to all
   if (write) {
     for (const pkg of PACKAGES) {
       writeVersion(resolve(PKG_ROOT, pkg.path), newVersion);
       console.log(`✅ ${pkg.name} → ${newVersion}`);
     }
-    // Atualiza root package.json também
+    // Also updates root package.json
     const rootPkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf-8'));
     rootPkg.version = newVersion;
     writeFileSync(resolve(ROOT, 'package.json'), JSON.stringify(rootPkg, null, 2) + '\n');
     console.log(`✅ root package.json → ${newVersion}`);
   } else {
-    console.log(`\n📋 Versão atual: ${coreVersion}`);
-    if (bumpType) console.log(`   Próxima (${bumpType}): ${newVersion}`);
-    console.log(`\nUse --write para aplicar.`);
+    console.log(`\n📋 Current version: ${coreVersion}`);
+    if (bumpType) console.log(`   Next (${bumpType}): ${newVersion}`);
+    console.log(`\nUse --write to apply.`);
   }
 }
 
@@ -115,209 +118,191 @@ main().catch(e => { console.error(e); process.exit(1); });
 
 ---
 
-## 📦 `package.json` Raiz (Root)
+## 📦 Root `package.json`
 
 ```json
 {
   "name": "okcms",
-  "version": "1.0.0",
+  "version": "2.1.2",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
+    "dev": "bun run --cwd packages/cms dev",
+    "dev:admin": "bun run --cwd packages/cms/admin dev",
+    "dev:theme": "bun run --cwd packages/cms theme:dev",
+    "start": "bun run --cwd packages/cms start",
+    "build": "bun run --cwd packages/cms build",
+    "test": "bun run --cwd packages/cms test",
+    "lint": "bun run --cwd packages/cms lint",
+    "typecheck": "bun run --cwd packages/cms typecheck",
+    "migrate": "bun run --cwd packages/cms migrate",
+    "db:seed": "bun run --cwd packages/cms db:seed",
     "sync-version": "bun scripts/sync-version.mjs",
-    "sync-version:patch": "bun scripts/sync-version.mjs --write --bump=patch",
-    "sync-version:minor": "bun scripts/sync-version.mjs --write --bump=minor",
-    "sync-version:major": "bun scripts/sync-version.mjs --write --bump=major",
+    "sync-version:patch": "bun run sync-version --write --bump=patch",
+    "sync-version:minor": "bun run sync-version --write --bump=minor",
+    "sync-version:major": "bun run sync-version --write --bump=major",
     "version-packages": "bun run sync-version --write && bun run build",
-    "publish": "bun run build && bun run sync-version --write && npm publish --workspaces"
+    "publish": "bun run build && echo 'Publish each workspace individually: cd packages/cms && npm publish --access public; cd packages/create-okcms && npm publish --access public'"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.27.0"
-  }
+    "@changesets/cli": "^3.2.0",
+    "@playwright/test": "^1.66.0",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "bun": ">=1.1.0"
+  },
+  "packageManager": "bun@1.1.0"
 }
 ```
 
 ---
 
-## 🔧 Como Usar
+## 🔧 How to Use
 
-### Verificar Status
+### Check Status
 ```bash
 bun run sync-version
 # Output:
-# 📋 Versão atual: 1.0.0
-#    Próxima (patch): 1.0.1
+# 📋 Current version: 2.1.2
+#    Next (patch): 2.1.3
 ```
 
 ### Bump Patch (Bugfix)
 ```bash
 bun run sync-version:patch
-# ✅ @oktis-works/okcms → 1.0.1
-# ✅ create-okcms → 1.0.1
-# ✅ root package.json → 1.0.1
+# ✅ @oktis-works/okcms → 2.1.3
+# ✅ @oktis-works/cms-admin → 2.1.3
+# ✅ create-okcms → 2.1.3
+# ✅ root package.json → 2.1.3
 ```
 
-### Bump Minor (Nova Feature)
+### Bump Minor (New Feature)
 ```bash
 bun run sync-version:minor
-# 1.0.1 → 1.1.0
+# 2.1.2 → 2.2.0
 ```
 
 ### Bump Major (Breaking Change)
 ```bash
 bun run sync-version:major
-# 1.1.0 → 2.0.0
+# 2.1.2 → 3.0.0
 ```
 
-### Verificar Sem Escrever (Dry-run)
+### Verify Without Writing (Dry-run)
 ```bash
 bun run sync-version
-# Mostra versões atuais e próxima versão
+# Shows current versions and next version
 ```
 
 ---
 
-## 🔄 Integração com Changesets (Opcional)
+## 🔄 Integration with Changesets (Optional)
 
-Para changelogs automáticos:
+For automatic changelogs:
 
 ```bash
-# Instala
+# Install
 bun add -D @changesets/cli
 
-# Inicializa
+# Initialize
 bunx changeset init
 
-# Cria changeset
+# Create changeset
 bunx changeset add
-# Seleciona pacotes: cms, create-okcms
-# Tipo: patch | minor | major
-# Mensagem: "fix: corrige bug no upload S3"
+# Select packages: cms, create-okcms
+# Type: patch | minor | major
+# Message: "fix: fixes S3 upload bug"
 
-# Consome changesets e bumpa versões
+# Consume changesets and bump versions
 bunx changeset version
-# Atualiza CHANGELOG.md de cada pacote
-# Atualiza package.json versions
+# Updates CHANGELOG.md for each package
+# Updates package.json versions
 ```
 
 ---
 
-## 📦 Publicação Sincronizada
+## 📦 Publishing to npm
 
-### Workflow de Release (`.github/workflows/publish.yml`)
+### Publish Trigger (`.github/workflows/publish.yml`)
+
+The publish workflow triggers on **push to `main`** (not on tags).
 
 ```yaml
 name: Publish to npm
 
 on:
   push:
-    tags:
-      - 'v*'  # Ex: v1.0.0, v1.0.1, v2.0.0
-
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write  # Para npm provenance
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v1
-      
-      - name: Setup npm
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          registry-url: https://registry.npmjs.org
-      
-      - name: Install
-        run: bun install --frozen-lockfile
-      
-      - name: Build
-        run: bun run build
-      
-      - name: Sync Versions
-        run: bun run sync-version --write
-      
-      - name: Publish Core
-        run: |
-          cd packages/cms
-          npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      
-      - name: Publish CLI
-        run: |
-          cd packages/create-okcms
-          npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      
-      
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        with:
-          generate_release_notes: true
+    branches: [main]
 ```
+
+It:
+1. Runs `prepublishOnly` (`bun run build`) in `packages/create-okcms` to generate `dist/`
+2. Runs `bun run sync-version --write` to align all versions
+3. Publishes `@oktis-works/okcms` to npm via OIDC
+4. Publishes `create-okcms` to npm via OIDC
+5. Skips any version already published (E409 tolerated)
+6. Creates a GitHub Release
+
+### Manual Publish
+```bash
+cd packages/create-okcms
+npm publish --access public
+
+cd packages/cms
+npm publish --access public --provenance
+```
+
+> **Note:** `@oktis-works/cms-admin` is **not published** to npm. It is internal only.
 
 ---
 
-## 🔐 Regras de Versionamento
+## 🔐 Versioning Rules
 
-| Tipo de Mudança | Bump | Exemplo |
-|-----------------|------|---------|
-| Bugfix, typo, docs, chore | **patch** | `1.0.0 → 1.0.1` |
-| Nova feature, API compatível | **minor** | `1.0.1 → 1.1.0` |
-| Breaking change | **major** | `1.1.0 → 2.0.0` |
+| Change Type | Bump | Example |
+|-------------|------|---------|
+| Bugfix, typo, docs, chore | **patch** | `2.1.2 → 2.1.3` |
+| New feature, compatible API | **minor** | `2.1.2 → 2.2.0` |
+| Breaking change | **major** | `2.1.2 → 3.0.0` |
 
-### Regras de Ouro
-1. **Sempre os 2 juntos** — nunca publique só um
-2. **Sempre mesma versão** — `1.2.3` em todos
-3. **Tag Git = Versão** — `git tag v1.2.3` dispara publish
-4. **Changelog automático** — `@changesets/cli` ou manual
+### Golden Rules
+1. **Always all together** — never publish just one package
+2. **Always same version** — `2.1.2` everywhere
+3. **Tag Git = Version** — `git tag v2.1.2` can trigger publish (if configured)
+4. **Automatic changelog** — `@changesets/cli` or manual
 5. **Provenance** — `npm publish --provenance` (OIDC)
 
 ---
 
-## 🔧 Scripts no package.json (Root)
+## 📋 Release Checklist
 
-```json
-{
-  "scripts": {
-    "sync-version": "bun scripts/sync-version.mjs",
-    "sync-version:patch": "bun run sync-version --write --bump=patch",
-    "sync-version:minor": "bun run sync-version --write --bump=minor",
-    "sync-version:major": "bun run sync-version --write --bump=major",
-    "version-packages": "bun run sync-version --write && bun run build",
-    "prepublishOnly": "bun run sync-version --write && bun run build",
-    "publish": "bun run build && bun run sync-version --write && npm publish --workspaces"
-  }
-```
-
----
-
-## 📋 Checklist de Release
-
-- [ ] `bun run sync-version:patch|minor|major` (bump + sync)
-- [ ] `bun run build` (compila tudo)
-- [ ] `bun test` (todos testes passam)
+- [ ] `bun run sync-version:patch|minor|major` (bump + sync all workspaces)
+- [ ] `bun run build` (compiles everything)
+- [ ] `bun test` (all tests pass)
 - [ ] `bun run lint` (zero warnings)
 - [ ] `git commit -am "chore(release): vX.Y.Z"`
 - [ ] `git tag vX.Y.Z`
 - [ ] `git push origin main --tags`
-- [ ] GitHub Actions publica automaticamente
-- [ ] Verifica no npm: `@oktis-works/okcms` (inclui `plugin-sdk`, `admin-sdk`, `theme-sdk`), `create-okcms`
-- [ ] GitHub Release criado automaticamente
+- [ ] GitHub Actions publishes automatically
+- [ ] Verify on npm: `@oktis-works/okcms` (includes `plugin-sdk`, `admin-sdk`, `theme-sdk`), `create-okcms`
+- [ ] GitHub Release created automatically
 
 ---
 
-## 🔗 Referências no Proposal
+## 🔗 References in Proposal
 
-| Documento | Seção |
-|-----------|-------|
-| `CLI.md` | Seção 9 (Integração com Core) |
-| `IMPLEMENTATION_PLAN.md` | Fase 6 — Release |
-| `FUNCIONALIDADES.md` | Seção 22 (Core Hooks) |
-| `PLUGIN.md` | Seção 18 (Boas Práticas — inclui Versionamento) |
+| Document | Section |
+|----------|---------|
+| `CLI.md` | Section 9 (Integration with Core) |
+| `IMPLEMENTATION_PLAN.md` | Phase 6 — Release |
+| `FUNCIONALIDADES.md` | Section 22 (Core Hooks) |
+| `PLUGIN.md` | Section 18 (Best Practices — includes Versioning) |

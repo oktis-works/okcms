@@ -1,14 +1,14 @@
 flowchart TD
-    %% Fluxo de Comentários - Proposta CMS
+    %% Comments Flow - OkCMS
     
-    subgraph Frontend ["🌐 Frontend Admin / Público"]
+    subgraph Frontend ["🌐 Frontend Admin / Public"]
         direction TB
-        ListComments["📋 Listar Comentários"]
-        AddComment["💬 Adicionar Comentário"]
-        ApproveComment["✅ Aprovar Comentário"]
-        RejectComment["❌ Reprovar Comentário"]
-        MarkSpam["🚫 Marcar como Spam"]
-        DeleteComment["🗑️ Excluir Comentário"]
+        ListComments["📋 List Comments"]
+        AddComment["💬 Add Comment"]
+        ApproveComment["✅ Approve Comment"]
+        RejectComment["❌ Reject Comment"]
+        MarkSpam["🚫 Mark as Spam"]
+        DeleteComment["🗑️ Delete Comment"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -17,37 +17,37 @@ flowchart TD
         CreateCommentAPI["📨 POST /api/v1/comments"]
         UpdateCommentAPI["📨 PATCH /api/v1/comments/:id"]
         DeleteCommentAPI["📨 DELETE /api/v1/comments/:id"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         CommentsTable[("(comments)")]
         ContentTable[("(content)")]
         UsersTable[("(users)")]
     end
     
-    %% Listagem (admin)
+    %% Listing (admin)
     ListComments --> GetCommentsAPI
     GetCommentsAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| CommentsTable
-    CommentsTable -->|Filtra por status| CommentsTable
-    CommentsTable -->|Retorna lista| GetCommentsAPI
-    GetCommentsAPI -->|Exibe lista| ListComments
+    CommentsTable -->|Filters by status| CommentsTable
+    CommentsTable -->|Returns list| GetCommentsAPI
+    GetCommentsAPI -->|Displays list| ListComments
     
-    %% Adicionar comentário (público ou admin)
+    %% Add comment (public or admin)
     AddComment --> CreateCommentAPI
     CreateCommentAPI --> AuthCheck
-    AuthCheck -->|"Não autenticado"| AllowPublic["✅ Permite comentário público"]
-    AuthCheck -->|Autenticado| PermissionCheck
+    AuthCheck -->|"Not authenticated"| AllowPublic["✅ Allows public comment"]
+    AuthCheck -->|Authenticated| PermissionCheck
     PermissionCheck -->|OK| CommentsTable
-    CommentsTable -->|Insere com status PENDING| CommentsTable
-    CommentsTable -->|201 Criado| CreateCommentAPI
-    CreateCommentAPI -->|Exibe pendente| AddComment
+    CommentsTable -->|Inserts with PENDING status| CommentsTable
+    CommentsTable -->|201 Created| CreateCommentAPI
+    CreateCommentAPI -->|Displays pending| AddComment
     
-    %% Moderação
+    %% Moderation
     ApproveComment --> UpdateCommentAPI
     RejectComment --> UpdateCommentAPI
     MarkSpam --> UpdateCommentAPI
@@ -55,24 +55,24 @@ flowchart TD
     UpdateCommentAPI --> AuthCheck
     UpdateCommentAPI --> PermissionCheck
     PermissionCheck -->|OK| CommentsTable
-    CommentsTable -->|Altera status APPROVED/TRASHED/SPAM| CommentsTable
+    CommentsTable -->|Changes status APPROVED/TRASHED/SPAM| CommentsTable
     CommentsTable -->|200 OK| UpdateCommentAPI
-    UpdateCommentAPI -->|Atualiza UI| ApproveComment
+    UpdateCommentAPI -->|Updates UI| ApproveComment
     
-    %% Exclusão
+    %% Deletion
     DeleteComment --> DeleteCommentAPI
     DeleteCommentAPI --> AuthCheck
     DeleteCommentAPI --> PermissionCheck
     PermissionCheck -->|OK| CommentsTable
-    CommentsTable -->|Exclui registro| CommentsTable
+    CommentsTable -->|Deletes record| CommentsTable
     CommentsTable -->|200 OK| DeleteCommentAPI
-    DeleteCommentAPI -->|Remove da lista| DeleteComment
+    DeleteCommentAPI -->|Removes from list| DeleteComment
     
-    %% Relação com conteúdo
+    %% Relationship with content
     CommentsTable -->|content_id| ContentTable
     CommentsTable -->|author_id| UsersTable
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px

@@ -1,14 +1,14 @@
 flowchart TD
-    %% Fluxo de Webhooks - Proposta CMS
+    %% Webhooks Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListWebhooks["📋 Listar Webhooks"]
-        CreateWebhook["➕ Criar Webhook"]
-        EditWebhook["✏️ Editar Webhook"]
-        ToggleWebhook["🔄 Ativar/Desativar"]
-        DeleteWebhook["🗑️ Excluir Webhook"]
-        ViewLogs["📜 Ver Logs de Execução"]
+        ListWebhooks["📋 List Webhooks"]
+        CreateWebhook["➕ Create Webhook"]
+        EditWebhook["✏️ Edit Webhook"]
+        ToggleWebhook["🔄 Activate/Deactivate"]
+        DeleteWebhook["🗑️ Delete Webhook"]
+        ViewLogs["📜 View Execution Logs"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -18,78 +18,78 @@ flowchart TD
         UpdateWebhookAPI["📨 PUT /api/v1/webhooks/:id"]
         DeleteWebhookAPI["📨 DELETE /api/v1/webhooks/:id"]
         GetWebhookEventsAPI["📨 GET /api/v1/webhooks/events"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
     end
     
     subgraph Jobs ["⚙️ Jobs pg-boss"]
         direction TB
-        EnqueueWebhook["📥 Enfileira Webhook"]
-        ProcessWebhook["🔄 Processa Webhook"]
-        HTTPRequest["🌐 Requisição HTTP para URL externa"]
-        LogResult["📝 Registra resultado"]
+        EnqueueWebhook["📥 Enqueue Webhook"]
+        ProcessWebhook["🔄 Process Webhook"]
+        HTTPRequest["🌐 HTTP Request to External URL"]
+        LogResult["📝 Log Result"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         WebhooksTable[("(webhooks)")]
         WebhookLogsTable[("(webhook_logs)")]
     end
     
-    %% Listagem
+    %% Listing
     ListWebhooks --> GetWebhooksAPI
     GetWebhooksAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| WebhooksTable
-    WebhooksTable -->|Retorna webhooks| GetWebhooksAPI
-    GetWebhooksAPI -->|Exibe lista| ListWebhooks
+    WebhooksTable -->|Returns webhooks| GetWebhooksAPI
+    GetWebhooksAPI -->|Displays list| ListWebhooks
     
-    %% Criação
-    CreateWebhook -->|Define URL e eventos| CreateWebhookAPI
+    %% Creation
+    CreateWebhook -->|Defines URL and events| CreateWebhookAPI
     CreateWebhookAPI --> AuthCheck
     CreateWebhookAPI --> PermissionCheck
     PermissionCheck -->|OK| WebhooksTable
-    WebhooksTable -->|Insere webhook| WebhooksTable
-    WebhooksTable -->|201 Criado| CreateWebhookAPI
-    CreateWebhookAPI -->|Exibe na lista| CreateWebhook
+    WebhooksTable -->|Inserts webhook| WebhooksTable
+    WebhooksTable -->|201 Created| CreateWebhookAPI
+    CreateWebhookAPI -->|Displays in list| CreateWebhook
     
-    %% Exclusão
+    %% Deletion
     DeleteWebhook --> DeleteWebhookAPI
     DeleteWebhookAPI --> AuthCheck
     DeleteWebhookAPI --> PermissionCheck
     PermissionCheck -->|OK| WebhooksTable
-    WebhooksTable -->|Remove webhook| WebhooksTable
-    WebhooksTable -->|204 Removido| DeleteWebhookAPI
-    DeleteWebhookAPI -->|Remove da lista| DeleteWebhook
-
-    %% Eventos disponíveis
-    ListWebhooks --> GetWebhookEventsAPI
-    GetWebhookEventsAPI -->|Retorna tipos de evento| CreateWebhook
+    WebhooksTable -->|Removes webhook| WebhooksTable
+    WebhooksTable -->|204 Removed| DeleteWebhookAPI
+    DeleteWebhookAPI -->|Removes from list| DeleteWebhook
     
-    %% Edição e toggle
+    %% Available events
+    ListWebhooks --> GetWebhookEventsAPI
+    GetWebhookEventsAPI -->|Returns event types| CreateWebhook
+    
+    %% Editing and toggle
     EditWebhook --> UpdateWebhookAPI
     ToggleWebhook --> UpdateWebhookAPI
     UpdateWebhookAPI --> AuthCheck
     UpdateWebhookAPI --> PermissionCheck
     PermissionCheck -->|OK| WebhooksTable
-    WebhooksTable -->|Ativa/desativa/atualiza| WebhooksTable
+    WebhooksTable -->|Activates/deactivates/updates| WebhooksTable
     WebhooksTable -->|200 OK| UpdateWebhookAPI
     
-    %% Disparo de evento (interno)
-    EventOccurred["📢 Evento Ocorre no Sistema"]
-    EventOccurred -->|Identifica webhooks inscritos| WebhooksTable
-    WebhooksTable -->|Filtra por evento e ativo| EnqueueWebhook
-    EnqueueWebhook -->|Enfileira job| ProcessWebhook
-    ProcessWebhook -->|Faz requisição HTTP| HTTPRequest
-    HTTPRequest -->|Recebe resposta| LogResult
-    LogResult -->|Salva log| WebhookLogsTable
-    WebhookLogsTable -->|Exibe log| ViewLogs
+    %% Event trigger (internal)
+    EventOccurred["📢 Event Occurs in System"]
+    EventOccurred -->|Identifies subscribed webhooks| WebhooksTable
+    WebhooksTable -->|Filters by event and active| EnqueueWebhook
+    EnqueueWebhook -->|Queues job| ProcessWebhook
+    ProcessWebhook -->|Makes HTTP request| HTTPRequest
+    HTTPRequest -->|Receives response| LogResult
+    LogResult -->|Saves log| WebhookLogsTable
+    WebhookLogsTable -->|Displays log| ViewLogs
     
     %% Logs
     ViewLogs --> WebhookLogsTable
-    WebhookLogsTable -->|Exibe histórico| ViewLogs
+    WebhookLogsTable -->|Displays history| ViewLogs
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef jobs fill:#f3e5f5,stroke:#4a148c,stroke-width:2px

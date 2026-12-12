@@ -1,15 +1,15 @@
 flowchart TD
-    %% Fluxo de Temas - Proposta CMS
+    %% Themes Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListThemes["📋 Listar Temas"]
-        ActivateTheme["🔄 Ativar Tema"]
-        DeactivateTheme["⏸️ Desativar Tema"]
-        ThemeConfig["🎨 Configurar Tema"]
-        PreviewTheme["👁️ Preview com Token"]
-        ExportConfig["📤 Exportar Config"]
-        ImportConfig["📥 Importar Config"]
+        ListThemes["📋 List Themes"]
+        ActivateTheme["🔄 Activate Theme"]
+        DeactivateTheme["⏸️ Deactivate Theme"]
+        ThemeConfig["🎨 Configure Theme"]
+        PreviewTheme["👁️ Preview with Token"]
+        ExportConfig["📤 Export Config"]
+        ImportConfig["📥 Import Config"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -22,98 +22,98 @@ flowchart TD
         PreviewTokenAPI["📨 POST /api/v1/themes/:id/preview-token"]
         ExportAPI["📨 GET /api/v1/themes/:id/config/export"]
         ImportAPI["📨 POST /api/v1/themes/:id/config/import"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         ThemesTable[("(themes)")]
         ThemeConfigHistoryTable[("(theme_config_history)")]
         UsersTable[("(users)")]
     end
     
-    subgraph FileSystem ["📁 Sistema de Arquivos"]
+    subgraph FileSystem ["📁 File System"]
         direction TB
-        ThemeSource["📂 Código Fonte do Tema"]
-        ThemeBuild["🏗️ Build do Tema"]
-        ThemeAssets["🎨 Assets do Tema"]
+        ThemeSource["📂 Theme Source Code"]
+        ThemeBuild["🏗️ Theme Build"]
+        ThemeAssets["🎨 Theme Assets"]
     end
     
-    %% Listagem
+    %% Listing
     ListThemes --> GetThemesAPI
     GetThemesAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| ThemesTable
-    ThemesTable -->|Retorna temas| GetThemesAPI
-    GetThemesAPI -->|Exibe lista| ListThemes
+    ThemesTable -->|Returns themes| GetThemesAPI
+    GetThemesAPI -->|Displays list| ListThemes
     
-    %% Ativação
+    %% Activation
     ActivateTheme --> ActivateAPI
     ActivateAPI --> AuthCheck
     ActivateAPI --> PermissionCheck
     PermissionCheck -->|OK| ThemesTable
-    ThemesTable -->|Desativa tema atual| ThemesTable
-    ThemesTable -->|Ativa novo tema| ThemesTable
+    ThemesTable -->|Deactivates current theme| ThemesTable
+    ThemesTable -->|Activates new theme| ThemesTable
     ThemesTable -->|200 OK| ActivateAPI
-    ActivateAPI -->|Atualiza UI| ActivateTheme
+    ActivateAPI -->|Updates UI| ActivateTheme
     
-    %% Desativação
+    %% Deactivation
     DeactivateTheme --> DeactivateAPI
     DeactivateAPI --> AuthCheck
     DeactivateAPI --> PermissionCheck
     PermissionCheck -->|OK| ThemesTable
-    ThemesTable -->|Desativa tema| ThemesTable
+    ThemesTable -->|Deactivates theme| ThemesTable
     ThemesTable -->|200 OK| DeactivateAPI
-    DeactivateAPI -->|Atualiza UI| DeactivateTheme
+    DeactivateAPI -->|Updates UI| DeactivateTheme
 
-    %% Configuração
+    %% Configuration
     ThemeConfig --> GetThemesAPI
     ThemeConfig --> UpdateConfigAPI
     UpdateConfigAPI --> AuthCheck
     UpdateConfigAPI --> PermissionCheck
     PermissionCheck -->|OK| ThemesTable
-    ThemesTable -->|Atualiza config JSONB| ThemeConfigHistoryTable
-    ThemeConfigHistoryTable -->|Salva histórico| ThemesTable
+    ThemesTable -->|Updates config JSONB| ThemeConfigHistoryTable
+    ThemeConfigHistoryTable -->|Saves history| ThemesTable
     ThemesTable -->|200 OK| UpdateConfigAPI
-    UpdateConfigAPI -->|Exibe config| ThemeConfig
+    UpdateConfigAPI -->|Displays config| ThemeConfig
     
-    %% Histórico
-    ThemeConfigHistoryTable -->|Registra alteração| UsersTable
+    %% History
+    ThemeConfigHistoryTable -->|Registers change| UsersTable
     
     %% Preview
     PreviewTheme --> PreviewTokenAPI
     PreviewTokenAPI --> AuthCheck
-    PreviewTokenAPI -->|Gera token preview| ThemesTable
-    ThemesTable -->|Retorna token| PreviewTokenAPI
+    PreviewTokenAPI -->|Generates preview token| ThemesTable
+    ThemesTable -->|Returns token| PreviewTokenAPI
     PreviewTokenAPI -->|URL /preview/:token| PreviewTheme
     
     %% Export/Import
     ExportConfig --> ExportAPI
     ExportAPI --> ThemesTable
-    ThemesTable -->|Retorna config JSON| ExportAPI
-    ExportAPI -->|Download arquivo| ExportConfig
+    ThemesTable -->|Returns config JSON| ExportAPI
+    ExportAPI -->|Download file| ExportConfig
     
-    ImportConfig -->|"Envia arquivo JSON"| ImportAPI
+    ImportConfig -->|"Sends JSON file"| ImportAPI
     ImportAPI --> AuthCheck
     ImportAPI --> PermissionCheck
     PermissionCheck -->|OK| ThemesTable
-    ThemesTable -->|Importa config JSONB| ThemeConfigHistoryTable
-    ThemeConfigHistoryTable -->|Salva histórico| ThemesTable
+    ThemesTable -->|Imports config JSONB| ThemeConfigHistoryTable
+    ThemeConfigHistoryTable -->|Saves history| ThemesTable
     ThemesTable -->|200 OK| ImportAPI
-    ImportAPI -->|Atualiza UI| ImportConfig
+    ImportAPI -->|Updates UI| ImportConfig
     
-    %% Sincronização
+    %% Synchronization
     SyncThemesAPI --> AuthCheck
     SyncThemesAPI --> PermissionCheck
     PermissionCheck -->|OK| FileSystem
-    FileSystem -->|Lê tema do disco| ThemeSource
-    ThemeSource -->|Gera build| ThemeBuild
-    ThemeBuild -->|Gera assets| ThemeAssets
-    ThemeAssets -->|Registra no banco| ThemesTable
+    FileSystem -->|Reads theme from disk| ThemeSource
+    ThemeSource -->|Generates build| ThemeBuild
+    ThemeBuild -->|Generates assets| ThemeAssets
+    ThemeAssets -->|Registers in database| ThemesTable
     ThemesTable -->|200 OK| SyncThemesAPI
     
-    %% SSR Dual-Mode (Dev/Prod) - Runtime Unificado
+    %% SSR Dual-Mode (Dev/Prod) - Unified Runtime
     SSRDev["🔧 Dev: okcms dev"] -->|"Vite Dev Server"| ViteAdmin["📱 Vite Admin :3001"]
     SSRDev -->|"Vite SSR Dev"| ViteThemeSSR["🎨 Vite Theme SSR :3002"]
     ViteAdmin -->|"Proxy /admin/*"| HonoProxy["🔀 Hono Reverse Proxy"]
@@ -124,14 +124,14 @@ flowchart TD
     SSRProd -->|"vite build"| DistTheme["🎨 dist/themes/{theme}/"]
     DistAdmin -->|"Static /admin/*"| HonoStatic["📂 Hono Static Files"]
     DistTheme -->|"Static /themes/*"| HonoStatic
-    DistTheme -->|Import dinâmico| DiskEntry["💾 import[dist/themes/{theme}/server/entry.js]"]
+    DistTheme -->|Dynamic import| DiskEntry["💾 import[dist/themes/{theme}/server/entry.js]"]
     
-    %% Runtime Unificado
+    %% Unified Runtime
     VirtualEntry -->|Dev| Runtime["⚙️ renderTheme() Runtime"]
     DiskEntry -->|Prod| Runtime
     Runtime -->|"app.get[*]"| HonoRouter["🛣️ Hono Router"]
     
-    %% Estilos
+    %% Styles
     classDef dev fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
     classDef prod fill:#e3f2fd,stroke:#0d47a1,stroke-width:2px
     classDef runtime fill:#fff8e1,stroke:#f57f17,stroke-width:2px

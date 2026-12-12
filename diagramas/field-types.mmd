@@ -1,16 +1,16 @@
 flowchart TD
-    %% Fluxo de Field Types (Field Types) - Proposta CMS
+    %% Field Types Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListFieldGroups["📋 Listar Grupos de Campos"]
-        EditFieldGroup["✏️ Editar Grupo de Campos"]
-        DeleteFieldGroup["🗑️ Excluir Grupo de Campos"]
-        CreateFieldGroup["✏️ Criar Grupo de Campos"]
-        AddField["➕ Adicionar Campo"]
-        SetLocationRules["📍 Definir Regras de Localização<br/>(referências via slug/nome)"]
-        RenderField["🎨 Renderizar Campo no Editor"]
-        SaveFieldValue["💾 Salvar Valor do Campo"]
+        ListFieldGroups["📋 List Field Groups"]
+        EditFieldGroup["✏️ Edit Field Group"]
+        DeleteFieldGroup["🗑️ Delete Field Group"]
+        CreateFieldGroup["✏️ Create Field Group"]
+        AddField["➕ Add Field"]
+        SetLocationRules["📍 Set Location Rules<br/>(references via slug/name)"]
+        RenderField["🎨 Render Field in Editor"]
+        SaveFieldValue["💾 Save Field Value"]
     end
     
     subgraph API ["🔌 Backend API"]
@@ -21,13 +21,13 @@ flowchart TD
         UpdateFieldGroupAPI["📨 PUT /api/v1/field-groups/:id"]
         DeleteFieldGroupAPI["📨 DELETE /api/v1/field-groups/:id"]
         GetFieldTypesAPI["📨 GET /api/v1/field-types"]
-        ResolveLocationRules["🔍 Resolver Location Rules<br/>(slug → ID, cache)"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
-        ValidateSchema["📋 Validar JSON Schema"]
+        ResolveLocationRules["🔍 Resolve Location Rules<br/>(slug → ID, cache)"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
+        ValidateSchema["📋 Validate JSON Schema"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         FieldGroupsTable[("(field_type_groups)")]
         FieldTypesTable[("(field_type_extensions)")]
@@ -38,78 +38,78 @@ flowchart TD
         RolesTable[("(roles)")]
     end
     
-    %% Listagem
+    %% Listing
     ListFieldGroups --> GetFieldGroupsAPI
     GetFieldGroupsAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| FieldGroupsTable
-    FieldGroupsTable -->|Retorna grupos| GetFieldGroupsAPI
-    GetFieldGroupsAPI -->|Exibe lista| ListFieldGroups
+    FieldGroupsTable -->|Returns groups| GetFieldGroupsAPI
+    GetFieldGroupsAPI -->|Displays list| ListFieldGroups
     
-    %% Criação
-    CreateFieldGroup -->|"Define nome e regras (refs: slug, nome, status)"| CreateFieldGroupAPI
+    %% Creation
+    CreateFieldGroup -->|"Defines name and rules (refs: slug, name, status)"| CreateFieldGroupAPI
     CreateFieldGroupAPI --> AuthCheck
     CreateFieldGroupAPI --> PermissionCheck
     PermissionCheck -->|OK| FieldGroupsTable
-    FieldGroupsTable -->|Insere grupo + regras JSONB| CreateFieldGroupAPI
-    CreateFieldGroupAPI -->|201 Criado| CreateFieldGroup
+    FieldGroupsTable -->|Inserts group + JSONB rules| CreateFieldGroupAPI
+    CreateFieldGroupAPI -->|201 Created| CreateFieldGroup
     
-    %% Detalhe do grupo
+    %% Group detail
     ListFieldGroups --> GetFieldGroupAPI
     GetFieldGroupAPI --> AuthCheck
     GetFieldGroupAPI --> PermissionCheck
     PermissionCheck -->|OK| FieldGroupsTable
-    FieldGroupsTable -->|Retorna grupo| GetFieldGroupAPI
-
-    %% Edição do grupo
+    FieldGroupsTable -->|Returns group| GetFieldGroupAPI
+    
+    %% Edit group
     EditFieldGroup --> UpdateFieldGroupAPI
     UpdateFieldGroupAPI --> AuthCheck
     UpdateFieldGroupAPI --> PermissionCheck
     PermissionCheck -->|OK| FieldGroupsTable
-    FieldGroupsTable -->|Atualiza grupo + regras| UpdateFieldGroupAPI
+    FieldGroupsTable -->|Updates group + rules| UpdateFieldGroupAPI
     UpdateFieldGroupAPI -->|200 OK| EditFieldGroup
-
-    %% Exclusão do grupo
+    
+    %% Delete group
     DeleteFieldGroup --> DeleteFieldGroupAPI
     DeleteFieldGroupAPI --> AuthCheck
     DeleteFieldGroupAPI --> PermissionCheck
     PermissionCheck -->|OK| FieldGroupsTable
-    FieldGroupsTable -->|Remove grupo| DeleteFieldGroupAPI
-    DeleteFieldGroupAPI -->|204 Removido| DeleteFieldGroup
-
-    %% Adicionar campo
+    FieldGroupsTable -->|Removes group| DeleteFieldGroupAPI
+    DeleteFieldGroupAPI -->|204 Removed| DeleteFieldGroup
+    
+    %% Add field
     AddField --> GetFieldTypesAPI
-    GetFieldTypesAPI -->|"Lista tipos (core + plugins)"| FieldTypesTable
-    FieldTypesTable -->|Retorna tipos disponíveis| AddField
-    AddField -->|Define tipo e config JSON Schema| ValidateSchema
-    ValidateSchema -->|Schema inválido| SchemaError["❌ Schema inválido"]
-    ValidateSchema -->|Schema válido| FieldGroupsTable
-    FieldGroupsTable -->|Adiciona campo ao grupo| FieldGroupsTable
+    GetFieldTypesAPI -->|"Lists types (core + plugins)"| FieldTypesTable
+    FieldTypesTable -->|Returns available types| AddField
+    AddField -->|Defines type and JSON Schema config| ValidateSchema
+    ValidateSchema -->|Invalid schema| SchemaError["❌ Invalid schema"]
+    ValidateSchema -->|Valid schema| FieldGroupsTable
+    FieldGroupsTable -->|Adds field to group| FieldGroupsTable
     
-    %% Regras de localização (referências via slug/nome)
-    SetLocationRules -->|"Define regras: content_type=slug, content_slug=slug, taxonomy=slug, user_role=slug, template=nome, post_status=valor"| FieldGroupsTable
-    FieldGroupsTable -->|"Salva regras JSONB (apenas referências, sem FK)"| FieldGroupsTable
+    %% Location rules (references via slug/name)
+    SetLocationRules -->|"Defines rules: content_type=slug, content_slug=slug, taxonomy=slug, user_role=slug, template=name, post_status=value"| FieldGroupsTable
+    FieldGroupsTable -->|"Saves JSONB rules (references only, no FK)"| FieldGroupsTable
     
-    %% Renderização no editor - RESOLUÇÃO DE REGRAS
-    RenderField -->|Carrega tipo de campo| FieldTypesTable
-    FieldTypesTable -->|Retorna componente admin| RenderField
-    RenderField -->|Exibe campo no editor| Frontend
+    %% Rendering in editor - LOCATION RULE RESOLUTION
+    RenderField -->|Loads field type| FieldTypesTable
+    FieldTypesTable -->|Returns admin component| RenderField
+    RenderField -->|Displays field in editor| Frontend
     
-    %% Editor carrega conteúdo - RESOLUÇÃO DE LOCATION RULES
-    EditorLoad["📝 Editor carrega conteúdo"] --> GetFieldGroupsAPI
+    %% Editor loads content - LOCATION RULES RESOLUTION
+    EditorLoad["📝 Editor loads content"] --> GetFieldGroupsAPI
     GetFieldGroupsAPI --> ResolveLocationRules
-    ResolveLocationRules -->|1. Busca Field Type Groups ativos| FieldGroupsTable
-    ResolveLocationRules -->|"2. Para cada regra: content_type: slug → content_type_id, content_slug: slug → content_id, taxonomy: slug → taxonomy_id, user_role: slug → role_id, template: nome → template_id, post_status: valor direto"| ContentTypesTable
-    ResolveLocationRules -->|3. Avalia lógica AND/OR| ResolveLocationRules
-    ResolveLocationRules -->|4. Retorna apenas grupos aplicáveis| GetFieldGroupsAPI
-    GetFieldGroupsAPI -->|Retorna field_type_groups resolvidos| EditorLoad
+    ResolveLocationRules -->|1. Searches active Field Type Groups| FieldGroupsTable
+    ResolveLocationRules -->|"2. For each rule: content_type: slug → content_type_id, content_slug: slug → content_id, taxonomy: slug → taxonomy_id, user_role: slug → role_id, template: name → template_id, post_status: direct value"| ContentTypesTable
+    ResolveLocationRules -->|3. Evaluates AND/OR logic| ResolveLocationRules
+    ResolveLocationRules -->|4. Returns only applicable groups| GetFieldGroupsAPI
+    GetFieldGroupsAPI -->|Returns resolved field_type_groups| EditorLoad
     
-    %% Salvamento de valor
-    SaveFieldValue -->|Valor do campo| ContentMetaTable
-    ContentMetaTable -->|Salva JSONB| ContentMetaTable
-    ContentMetaTable -->|Vinculado ao conteúdo| ContentTable
+    %% Value saving
+    SaveFieldValue -->|Field value| ContentMetaTable
+    ContentMetaTable -->|Saves JSONB| ContentMetaTable
+    ContentMetaTable -->|Linked to content| ContentTable
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px

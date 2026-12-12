@@ -1,68 +1,68 @@
 # CLI.md — create-okcms (Scaffolding Package)
 
-> **Pacote separado:** `create-okcms` (publicado no npm como `create-okcms`, **não** scoped `@oktis-works/`)
-> **Responsabilidade:** Scaffolding, inicialização, templates, setup de projeto
+> **Separate package:** `create-okcms` (published on npm as `create-okcms`, **not** scoped `@oktis-works/`)
+> **Responsibility:** Scaffolding, initialization, templates, project setup
 
 ---
 
-## 1. Visão Geral
+## 1. Overview
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    create-okcms (CLI)                       │
-│  • Publicado no npm como: create-okcms                      │
-│  • Instalação: npx create-okcms meu-projeto                 │
-│  • Gera: estrutura de pastas, configs, docker, tema base   │
-│  • Não roda o CMS — apenas prepara o projeto               │
+│  • Published on npm as: create-okcms                        │
+│  • Installation: npx create-okcms my-project                │
+│  • Generates: folder structure, configs, docker, base theme │
+│  • Does not run the CMS — only prepares the project        │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    @oktis-works/okcms (Core)                  │
-│  • Publicado no npm como: @oktis-works/okcms                  │
-│  • Roda o CMS: API + Admin + SSR + Jobs                     │
-│  • Instalado como dependência do projeto gerado             │
+│  • Published on npm as: @oktis-works/okcms                  │
+│  • Runs the CMS: API + Admin + SSR + Jobs                   │
+│  • Installed as a dependency of the generated project       │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. Instalação e Uso
+## 2. Installation and Usage
 
 ```bash
-# Cria novo projeto
-npx create-okcms meu-projeto
+# Create new project
+npx create-okcms my-project
 
-# Opções
-npx create-okcms meu-projeto --template=blog
-npx create-okcms meu-projeto --template=ecommerce
-npx create-okcms meu-projeto --no-git
-npx create-okcms meu-projeto --package-manager=bun
-npx create-okcms meu-projeto --skip-install
+# Options
+npx create-okcms my-project --template=blog
+npx create-okcms my-project --template=ecommerce
+npx create-okcms my-project --no-git
+npx create-okcms my-project --package-manager=bun
+npx create-okcms my-project --skip-install
 
-# Atualiza create-okcms para versão mais recente
-npx create-okcms@latest meu-projeto
+# Update create-okcms to latest version
+npx create-okcms@latest my-project
 ```
 
 ---
 
-## 3. O que é Gerado
+## 3. What is Generated
 
 ```
-meu-projeto/
+my-project/
 ├── package.json              # Workspace root + scripts
 ├── bun.lockb                 # Lockfile (bun)
 ├── .gitignore
-├── .env.example              # Template de variáveis (cp .env.example .env)
+├── .env.example              # Variables template (cp .env.example .env)
 ├── docker-compose.yml        # Postgres + Redis + CMS
-├── docker-compose.override.yml # Override local (não commitado)
+├── docker-compose.override.yml # Local override (not committed)
 ├── Dockerfile                # Multi-stage build
 ├── .github/workflows/        # CI/CD
 │   ├── ci.yml
 │   └── deploy.yml
-├── README.md                 # Documentação do projeto
+├── README.md                 # Project documentation
 ├── themes/
-│   └── default/              # Tema base (copiado do core)
+│   └── default/              # Base theme (copied from core)
 │       ├── package.json
 │       ├── theme.json
 │       ├── vite.config.ts
@@ -76,22 +76,22 @@ meu-projeto/
 │       │   └── locales/
 │       └── public/
 ├── plugins/
-│   └── .gitkeep              # Pasta para plugins locais
-├── src/                      # Código customizado do projeto (opcional)
+│   └── .gitkeep              # Folder for local plugins
+├── src/                      # Project custom code (optional)
 │   ├── plugins/
 │   ├── themes/
 │   └── lib/
 └── scripts/
-    └── dev.sh                # Wrapper para `bun run dev`
+    └── dev.sh                # Wrapper for `bun run dev`
 ```
 
 ---
 
-## 4. package.json Gerado
+## 4. Generated package.json
 
 ```json
 {
-  "name": "meu-projeto",
+  "name": "my-project",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -131,33 +131,33 @@ meu-projeto/
 
 ```bash
 # App
-APP_NAME="Meu Projeto"
+APP_NAME="My Project"
 APP_URL="http://localhost:3000"
 NODE_ENV="development"
 
 # Database
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/meu_projeto"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/my_project"
 
-# Redis (opcional - cache, sessions, queues)
+# Redis (optional - cache, sessions, queues)
 REDIS_URL="redis://localhost:6379"
 
 # Auth
-JWT_SECRET="gere-um-seguro-com-openssl-rand-base64-32"
+JWT_SECRET="generate-secure-with-openssl-rand-base64-32"
 JWT_EXPIRES_IN="15m"
 REFRESH_TOKEN_EXPIRES_IN="7d"
 
 # Admin
 ADMIN_URL="http://localhost:3000/admin"
-ADMIN_JWT_SECRET="outro-seguro-diferente"
+ADMIN_JWT_SECRET="another-different-secret"
 
-# Email (opcional)
+# Email (optional)
 SMTP_HOST=""
 SMTP_PORT=""
 SMTP_USER=""
 SMTP_PASS=""
 EMAIL_FROM=""
 
-# Storage (opcional — driver ativo: local | s3 | r2 | minio | spaces | wasabi | b2 | gcs | azure)
+# Storage (optional — active driver: local | s3 | r2 | minio | spaces | wasabi | b2 | gcs | azure)
 MEDIA_DRIVER="local"
 S3_ENDPOINT=""
 S3_BUCKET=""
@@ -166,7 +166,7 @@ S3_SECRET_ACCESS_KEY=""
 S3_REGION=""
 
 # Webhooks
-WEBHOOK_SECRET="gere-um-seguro"
+WEBHOOK_SECRET="generate-secure-secret"
 
 # Feature Flags
 ENABLE_SSR="true"
@@ -187,7 +187,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: meu_projeto
+      POSTGRES_DB: my_project
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -216,7 +216,7 @@ services:
       dockerfile: Dockerfile
       target: development
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/meu_projeto
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/my_project
       - REDIS_URL=redis://redis:6379
       - NODE_ENV=development
     volumes:
@@ -281,29 +281,29 @@ CMD ["bun", "run", "start"]
 
 ---
 
-## 8. Comando `create-okcms` — Implementação
+## 8. `create-okcms` command — Implementation
 
-### Estrutura do Pacote `create-okcms`
+### Structure of package `create-okcms`
 
 ```
 packages/create-okcms/
 ├── package.json
 ├── src/
-│   ├── index.ts              # Entry point CLI
+│   ├── index.ts              # CLI entry point
 │   ├── commands/
-│   │   ├── init.ts           # Comando principal
-│   │   ├── template.ts       # Templates disponíveis
+│   │   ├── init.ts           # Main command
+│   │   ├── template.ts       # Available templates
 │   │   └── utils.ts          # Helpers
 │   ├── templates/
-│   │   ├── default/          # Template padrão
-│   │   ├── blog/             # Template blog
-│   │   ├── ecommerce/        # Template e-commerce
-│   │   └── minimal/          # Template mínimo (API + Admin)
+│   │   ├── default/          # Default template
+│   │   ├── blog/             # Blog template
+│   │   ├── ecommerce/        # E-commerce template
+│   │   └── minimal/          # Minimal template (API + Admin)
 │   └── utils/
 │       ├── fs.ts             # File system helpers
-│       ├── prompts.ts        # Prompts interativos
+│       ├── prompts.ts        # Interactive prompts
 │       └── git.ts            # Git helpers
-├── template/                 # Arquivos de template (copiados)
+├── template/                 # Template files (copied)
 │   ├── package.json.hbs
 │   ├── .env.example.hbs
 │   ├── docker-compose.yml.hbs
@@ -311,12 +311,12 @@ packages/create-okcms/
 │   ├── .gitignore.hbs
 │   ├── README.md.hbs
 │   └── themes/
-│       └── default/          # Tema base (copiado do core)
+│       └── default/          # Base theme (copied from core)
 └── bin/
     └── create-okcms          # Entry point bin
 ```
 
-### Comando Principal — src/commands/init.ts
+### Main command — src/commands/init.ts
 
 ```typescript
 // src/commands/init.ts
@@ -333,30 +333,30 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export async function initCommand(projectName: string, options: InitOptions) {
   const cwd = resolve(process.cwd(), projectName);
   
-  // 1. Validações
+  // 1. Validations
   if (await fs.stat(cwd).catch(() => false)) {
-    const overwrite = await confirm({ message: 'Pasta já existe. Sobrescrever?' });
+    const overwrite = await confirm({ message: 'Folder already exists. Overwrite?' });
     if (!overwrite) return;
   }
 
-  // 2. Seleção de template (se não passado)
+  // 2. Template selection (if not passed)
   let template = options.template;
   if (!template) {
     template = await select({
-      message: 'Escolha o template:',
+      message: 'Choose template:',
       options: [
-        { value: 'default', label: 'Padrão (blog + páginas)' },
-        { value: 'blog', label: 'Blog focado' },
+        { value: 'default', label: 'Default (blog + pages)' },
+        { value: 'blog', label: 'Blog-focused' },
         { value: 'ecommerce', label: 'E-commerce' },
-        { value: 'minimal', label: 'Mínimo (apenas API + Admin)' },
+        { value: 'minimal', label: 'Minimal (API + Admin only)' },
       ],
     });
   }
 
-  // 3. Configurações do projeto
+  // 3. Project settings
   const config = await getProjectConfig(projectName, options);
 
-  // 4. Copia template base
+  // 4. Copy base template
   const templatePath = resolve(__dirname, '../templates', template);
   await copyTemplate(
     resolve(__dirname, '../templates/base'),
@@ -364,44 +364,44 @@ export async function initCommand(projectName: string, options: InitOptions) {
     { projectName, ...config }
   );
 
-  // 5. Copia tema base (do core)
+  // 5. Copy base theme (from core)
   await copyCoreTheme(cwd);
 
-  // 6. Instala dependências (se não --skip-install)
+  // 6. Install dependencies (unless --skip-install)
   if (!options.skipInstall) {
     await runInstall(cwd);
   }
 
-  // 7. Inicializa git
+  // 7. Initialize git
   if (!options.noGit) {
     await initGit(cwd);
   }
 
-  console.log(chalk.green(`\n✅ Projeto "${projectName}" criado com sucesso!`));
+  console.log(chalk.green(`\n✅ Project "${projectName}" created successfully!`));
   console.log(chalk.cyan(`\n  cd ${projectName}`));
   console.log(chalk.cyan(`  bun run dev`));
 }
 ```
 
-### Templates Disponíveis
+### Available Templates
 
-| Template | Descrição | Uso |
-|----------|-----------|-----|
-| `default` | Blog + páginas + Admin completo | Projetos gerais |
-| `blog` | Focado em conteúdo, SEO, categorias | Blogs, news |
-| `ecommerce` | Produtos, carrinho, checkout | Lojas |
-| `minimal` | Apenas API + Admin (sem tema público) | Headless, apps móveis |
+| Template | Description | Use |
+|----------|-------------|-----|
+| `default` | Blog + pages + full Admin | General projects |
+| `blog` | Content-focused, SEO, categories | Blogs, news |
+| `ecommerce` | Products, cart, checkout | Stores |
+| `minimal` | API + Admin only (no public theme) | Headless, mobile apps |
 
 ---
 
-## 9. Integração com Core (`@oktis-works/okcms`)
+## 9. Integration with Core (`@oktis-works/okcms`)
 
-### Como o tema base vem do Core
+### How the base theme comes from Core
 
 ```typescript
 // src/utils/fs.ts
 async function copyCoreTheme(projectRoot: string) {
-  // O tema base vem do @oktis-works/okcms instalado
+  // The base theme comes from the installed @oktis-works/okcms
   const coreThemePath = resolve(
     import.meta.dirname,
     '../../node_modules/@oktis-works/okcms/themes/default'
@@ -415,10 +415,10 @@ async function copyCoreTheme(projectRoot: string) {
 }
 ```
 
-### Versionamento Sincronizado
+### Synchronized Versioning
 
 ```json
-// package.json do projeto gerado
+// package.json of the generated project
 {
   "dependencies": {
     "@oktis-works/okcms": "^1.0.0"
@@ -426,24 +426,24 @@ async function copyCoreTheme(projectRoot: string) {
 }
 ```
 
-- `create-okcms@1.0.0` gera projeto com `@oktis-works/okcms@^1.0.0`
-- Versões sincronizadas via `bun run sync-version` no monorepo
+- `create-okcms@1.0.0` generates project with `@oktis-works/okcms@^1.0.0`
+- Versions synchronized via `bun run sync-version` in the monorepo
 
 ---
 
-## 10. Comandos Disponíveis no `create-okcms`
+## 10. Commands Available in `create-okcms`
 
-| Comando | Descrição |
-|---------|-----------|
-| `create-okcms <project-name>` | Cria novo projeto |
-| `create-okcms --version` | Versão do CLI |
-| `create-okcms --help` | Ajuda |
-| `create-okcms template list` | Lista templates |
-| `create-okcms template add <name>` | Adiciona template customizado |
+| Command | Description |
+|---------|-------------|
+| `create-okcms <project-name>` | Create new project |
+| `create-okcms --version` | CLI version |
+| `create-okcms --help` | Help |
+| `create-okcms template list` | List templates |
+| `create-okcms template add <name>` | Add custom template |
 
 ---
 
-## 11. Publicação no npm
+## 11. Publishing to npm
 
 ```json
 // packages/create-okcms/package.json
@@ -466,57 +466,60 @@ async function copyCoreTheme(projectRoot: string) {
 }
 ```
 
-**Importante:** `create-okcms` é **não-scoped** (`create-okcms`), enquanto o core é scoped (`@oktis-works/okcms`). Isso permite `npx create-okcms` funcionar nativamente.
+**Important:** `create-okcms` is **unscoped** (`create-okcms`), while the core is scoped (`@oktis-works/okcms`). This allows `npx create-okcms` to work natively.
 
 ---
 
-## 12. Fluxo Completo do Usuário
+## 12. Complete User Flow
 
 ```bash
-# 1. Cria projeto
-npx create-okcms meu-blog --template=blog
+# 1. Create project
+npx create-okcms my-blog --template=blog
 
-# 2. Entra no projeto
-cd meu-blog
+# 2. Enter project
+cd my-blog
 
-# 3. Configura .env
+# 3. Configure .env
 cp .env.example .env
-# edita .env com credenciais
+# edit .env with credentials
 
-# 4. Sobe infra (Postgres + Redis)
+# 4. Start infrastructure (Postgres + Redis)
 docker-compose up -d
 
-# 5. Roda migrações
+# 5. Run migrations
 bun run migrate
 
-# 6. Inicia desenvolvimento
+# 6. Seed database
+bun run db:seed
+
+# 7. Start development
 bun run dev
-# Acessa: http://localhost:3000 (site)
-#        http://localhost:3000/admin (admin)
+# Access: http://localhost:3000 (site)
+#         http://localhost:3000/admin (admin)
 ```
 
 ---
 
-## 13. Checklist do `create-okcms`
+## 13. `create-okcms` Checklist
 
-- [ ] `bin/create-okcms` executável
+- [ ] `bin/create-okcms` executable
 - [ ] Templates base + blog + ecommerce + minimal
-- [ ] Prompts interativos (clack)
-- [ ] Templates Handlebars (`.hbs`)
-- [ ] Copia tema base do `@oktis-works/okcms`
-- [ ] Gera `package.json` com dependências corretas
-- [ ] Gera `.env.example` (o usuário cria `.env` com `cp`)
-- [ ] Gera `docker-compose.yml` + `Dockerfile`
-- [ ] Gera `.github/workflows/ci.yml`
-- [ ] Gera `.gitignore` adequado
-- [ ] `bun run dev` funciona out-of-the-box
-- [ ] `bun run build` + `bun run start` funcionam
-- [ ] Publicado no npm como `create-okcms` (não scoped)
-- [ ] Versão sincronizada com `@oktis-works/okcms`
+- [ ] Interactive prompts (clack)
+- [ ] Handlebars templates (`.hbs`)
+- [ ] Copies base theme from `@oktis-works/okcms`
+- [ ] Generates `package.json` with correct dependencies
+- [ ] Generates `.env.example` (user creates `.env` with `cp`)
+- [ ] Generates `docker-compose.yml` + `Dockerfile`
+- [ ] Generates `.github/workflows/ci.yml`
+- [ ] Generates appropriate `.gitignore`
+- [ ] `bun run dev` works out-of-the-box
+- [ ] `bun run build` + `bun run start` work
+- [ ] Published on npm as `create-okcms` (unscoped)
+- [ ] Version synchronized with `@oktis-works/okcms`
 
 ---
 
-## 14. Referências
+## 14. References
 
 - [clack prompts](https://github.com/clack-prompts/clack)
 - [Handlebars templates](https://handlebarsjs.com/)

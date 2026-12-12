@@ -23,7 +23,7 @@ Rules:
 - All code must be written in English: comments, identifiers, log messages, API errors, seed data, tests and hardcoded UI copy.
 - The only exception is user-facing copy that goes through the translation system (`t()` keys and the locale files under `i18n`/`locales`), which is rendered in the language the user selects.
 - Do not hardcode Portuguese (or any non-English) text in components, routes, jobs or scripts. Add a translation key when the text is user-facing, or write it in English otherwise.
-- To audit without rescanning: `grep -rniE "[áàâãéêíóôõúüç]" src admin/src themes/default/src --include=*.ts --include=*.tsx | grep -vE "i18n|translations|locales"` and `grep -rnwE "Salvar|Cancelar|Excluir|Adicionar|Remover|Buscar|Publicar|Despublicar|Conteúdo|Usuário|Comentário|Título|Descrição|Criar|Novo|Nova|Nenhum|Configurações|Agendamento|Falha|Sucesso|Carregando|Selecionar|Voltar|Atualizar" src admin/src themes/default/src --include=*.ts --include=*.tsx`.
+- To audit without rescanning: `grep -rniE "[áàâãéêíóôõúüç]" src admin/src themes/default/src --include=*.ts --include=*.tsx | grep -vE "i18n|translations|locales"` and `grep -rnwE "Save|Cancel|Delete|Add|Remove|Search|Publish|Unpublish|Content|User|Comment|Title|Description|Create|New|None|Settings|Scheduling|Failure|Success|Loading|Select|Back|Update" src admin/src themes/default/src --include=*.ts --include=*.tsx`.
 
 ## Git identity
 
@@ -39,10 +39,16 @@ Rules:
 - When adding new API endpoints, update `API.md` and the corresponding `README.md` sections in all scaffold templates.
 - All `.md` files in the scaffold templates (`packages/create-okcms/src/templates/base/` and each template folder) must be kept in sync with the root-level docs.
 
-## Versionamento e publicação (create-okcms)
+## Versioning and publishing (create-okcms)
 
-- Qualquer alteração em `packages/create-okcms` que precise ser publicada exige **bump de versão** no `packages/create-okcms/package.json` **antes** de qualquer `npm publish` ou merge em `main`. O npm rejeita versão duplicada (ex.: republicar `2.0.0` quando já existe).
-- As versões de todos os pacotes publicados devem ficar **sempre sincronizadas**: `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json` e o root `package.json` devem ter a mesma versão.
-- Nunca pule o `sync-version`. Antes de publicar, rode `bun run sync-version --write` na raiz para alinhar todas as versões, depois commit e push em `main`.
-- O workflow `.github/workflows/publish.yml` dispara automaticamente em `main` e publica via OIDC (não precisa logar no npm local). Ele roda `prepublishOnly` (`bun run build`) antes de publicar, gerando o `dist/` automaticamente.
-- O `bin/create-okcms.js` importa `../dist/index.js`. Se o `dist` não existir no tarball publicado, o `bunx create-okcms` quebra com `ERR_MODULE_NOT_FOUND`. Sempre verifique que o `dist` está incluído antes de publicar.
+- Any change to `packages/create-okcms` that needs to be published requires a **version bump** in `packages/create-okcms/package.json` **before** any `npm publish` or merge into `main`. npm rejects duplicate versions (e.g. republishing `2.0.0` when it already exists).
+- Versions of all published packages must stay **always synchronized**: `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json` and the root `package.json` must all have the same version.
+- Never skip `sync-version`. Before publishing, run `bun run sync-version --write` at the root to align all versions, then commit and push to `main`.
+- The `.github/workflows/publish.yml` workflow triggers automatically on `main` and publishes via OIDC (no need to log into npm locally). It runs `prepublishOnly` (`bun run build`) before publishing, generating the `dist/` automatically.
+- The `bin/create-okcms.js` imports `../dist/index.js`. If `dist` does not exist in the published tarball, `bunx create-okcms` breaks with `ERR_MODULE_NOT_FOUND`. Always verify `dist` is included before publishing.
+
+## Tags and Releases on GitHub
+
+- All tags and releases created on GitHub must have **title and description in English**.
+- zip/tgz files attached to releases are generated automatically by GitHub; do not edit them manually.
+- When creating or editing a release, write the `body` (release notes) in English, including the reason for the release and which packages were affected.

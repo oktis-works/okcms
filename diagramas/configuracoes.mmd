@@ -1,64 +1,64 @@
 flowchart TD
-    %% Fluxo de Configurações (Options) - Proposta CMS
+    %% Settings (Options) Flow - OkCMS
     
     subgraph Frontend ["🌐 Frontend Admin"]
         direction TB
-        ListSettings["📋 Listar Configurações"]
-        EditSettings["✏️ Editar Configurações"]
-        SaveSettings["💾 Salvar em Lote"]
-        ViewHistory["📜 Ver Histórico"]
+        ListSettings["📋 List Settings"]
+        EditSettings["✏️ Edit Settings"]
+        SaveSettings["💾 Batch Save"]
+        ViewHistory["📜 View History"]
     end
     
     subgraph API ["🔌 Backend API"]
         direction TB
         GetSettingsAPI["📨 GET /api/v1/settings?group="]
         UpdateSettingsAPI["📨 PUT /api/v1/settings"]
-        AuthCheck["🔐 Verificar autenticação"]
-        PermissionCheck["🛡️ Verificar permissão"]
+        AuthCheck["🔐 Verify authentication"]
+        PermissionCheck["🛡️ Verify permission"]
     end
     
-    subgraph DB ["🗄️ Banco de Dados"]
+    subgraph DB ["🗄️ Database"]
         direction TB
         OptionsTable[("(options JSONB)")]
         OptionHistoryTable[("(option_history)")]
         UsersTable[("(users)")]
     end
     
-    %% Listagem
+    %% Listing
     ListSettings --> GetSettingsAPI
     GetSettingsAPI --> AuthCheck
     AuthCheck -->|OK| PermissionCheck
     PermissionCheck -->|OK| OptionsTable
-    OptionsTable -->|Retorna opções por grupo| GetSettingsAPI
-    GetSettingsAPI -->|Exibe formulário| ListSettings
+    OptionsTable -->|Returns options by group| GetSettingsAPI
+    GetSettingsAPI -->|Displays form| ListSettings
     
-    %% Edição e salvamento
-    EditSettings -->|Altera valores| SaveSettings
+    %% Editing and saving
+    EditSettings -->|Changes values| SaveSettings
     SaveSettings --> UpdateSettingsAPI
     UpdateSettingsAPI --> AuthCheck
     UpdateSettingsAPI --> PermissionCheck
     PermissionCheck -->|OK| OptionsTable
     
-    %% Atualiza cada opção
-    subgraph UpdateLoop ["🔄 Atualiza cada opção"]
+    %% Updates each option
+    subgraph UpdateLoop ["🔄 Updates each option"]
         direction LR
-        Opt1["opção 1"]
-        Opt2["opção 2"]
-        OptN["opção N"]
+        Opt1["option 1"]
+        Opt2["option 2"]
+        OptN["option N"]
     end
     
-    OptionsTable -->|Upsert valor JSONB| UpdateLoop
-    UpdateLoop -->|Salva histórico| OptionHistoryTable
-    OptionHistoryTable -->|Registra alteração| UsersTable
+    OptionsTable -->|Upsert JSONB value| UpdateLoop
+    UpdateLoop -->|Saves history| OptionHistoryTable
+    OptionHistoryTable -->|Registers change| UsersTable
     OptionsTable -->|200 OK| UpdateSettingsAPI
-    UpdateSettingsAPI -->|Confirma salvamento| SaveSettings
-    SaveSettings -->|Atualiza UI| EditSettings
+    UpdateSettingsAPI -->|Confirms save| SaveSettings
+    SaveSettings -->|Updates UI| EditSettings
     
-    %% Histórico
+    %% History
     ViewHistory --> OptionHistoryTable
-    OptionHistoryTable -->|Exibe alterações| ViewHistory
+    OptionHistoryTable -->|Displays changes| ViewHistory
     
-    %% Estilos
+    %% Styles
     classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef db fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px

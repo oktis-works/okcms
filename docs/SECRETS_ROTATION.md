@@ -1,25 +1,25 @@
-# Rotação de Secrets — OkCMS
+# Secret Rotation — OkCMS
 
-## Secrets que devem ser rotacionados periodicamente
+## Secrets that must be rotated periodically
 
-| Variável | Uso | Quando rotacionar |
-|----------|-----|-------------------|
-| `JWT_SECRET` | Assinatura de tokens de acesso | A cada 90 dias, ou imediatamente após suspeita de vazamento |
-| `ADMIN_JWT_SECRET` | Assinatura de tokens do admin | A cada 90 dias |
-| `CSRF_SECRET` | Chave de proteção CSRF | A cada 90 dias |
-| `WEBHOOK_SECRET` | Assinatura de webhooks | A cada 90 dias |
-| `S3_SECRET_ACCESS_KEY` / `R2_SECRET_ACCESS_KEY` / credenciais de storage | Acesso a buckets | A cada 90 dias |
-| `SMTP_PASS` / `RESEND_API_KEY` | Envio de e-mail | A cada 90 dias |
+| Variable | Usage | When to rotate |
+|----------|-------|----------------|
+| `JWT_SECRET` | Access token signing | Every 90 days, or immediately upon suspected leak |
+| `ADMIN_JWT_SECRET` | Admin token signing | Every 90 days |
+| `CSRF_SECRET` | CSRF protection key | Every 90 days |
+| `WEBHOOK_SECRET` | Webhook signing | Every 90 days |
+| `S3_SECRET_ACCESS_KEY` / `R2_SECRET_ACCESS_KEY` / storage credentials | Bucket access | Every 90 days |
+| `SMTP_PASS` / `RESEND_API_KEY` | Email sending | Every 90 days |
 
-## Procedimento de rotação
+## Rotation procedure
 
-1. Gere um novo valor (ex.: `openssl rand -base64 32`).
-2. Adicione o novo valor ao `.env` com um sufixo de versão (ex.: `JWT_SECRET_V2`).
-3. Faça deploy com ambas as versões presentes (antiga e nova).
-4. O servidor aceita tokens assinados com qualquer versão ativa durante a janela de sobreposição.
-5. Após confirmar que nenhum cliente depende da versão antiga, remova-a e mantenha apenas a atual.
-6. Nunca commite secrets no git. Use `.env` (não versionado) ou um gerenciador de secrets (AWS Secrets Manager, GCP Secret Manager, Vault, etc.).
+1. Generate a new value (e.g., `openssl rand -base64 32`).
+2. Add the new value to `.env` with a version suffix (e.g., `JWT_SECRET_V2`).
+3. Deploy with both versions present (old and new).
+4. The server accepts tokens signed with any active version during the overlap window.
+5. After confirming no client depends on the old version, remove it and keep only the current one.
+6. Never commit secrets to git. Use `.env` (not versioned) or a secrets manager (AWS Secrets Manager, GCP Secret Manager, Vault, etc.).
 
-## Em produção
+## In production
 
-O servidor se recusa a inicializar sem `JWT_SECRET`, `CSRF_SECRET` e `WEBHOOK_SECRET` definidos com valores não-padrão. Valores como `generate-with-openssl-rand-base64-32` são apenas placeholders de desenvolvimento.
+The server refuses to start without `JWT_SECRET`, `CSRF_SECRET` and `WEBHOOK_SECRET` defined with non-default values. Values like `generate-with-openssl-rand-base64-32` are development placeholders only.
