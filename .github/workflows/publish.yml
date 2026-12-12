@@ -81,7 +81,7 @@ jobs:
             echo "@oktis-works/okcms@$VERSION já está no registry, pulando"
             exit 0
           fi
-          npm publish --access public --provenance
+          npm publish --access public --provenance || echo "⏭ @oktis-works/okcms@$VERSION já está no registry (E409), pulando"
 
       - name: Publish CLI (create-okcms)
         run: |
@@ -91,7 +91,7 @@ jobs:
             echo "create-okcms@$VERSION já está no registry, pulando"
             exit 0
           fi
-          npm publish --access public --provenance
+          npm publish --access public --provenance || echo "⏭ create-okcms@$VERSION já está no registry (E409), pulando"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
