@@ -227,25 +227,11 @@ See the full API documentation in [`API.md`](API.md).
 
 ## 🔌 Plugin Development
 
-```bash
-# Build and install
-bun run plugin:build
-okcms plugin:install ./my-plugin
-okcms plugin:activate my-plugin
-okcms plugin:deactivate my-plugin
-```
-
-Version compatibility is validated automatically on install via `semver.satisfies()` against `plugin.json` → `compatibility.cms`.
+See the full plugin documentation in [`PLUGIN.md`](PLUGIN.md).
 
 ## 🌐 Theme Development
 
-```bash
-# Build
-bun run theme:build
-
-# Dev with HMR
-bun run theme:dev
-```
+See the full theme documentation in [`THEME.md`](THEME.md).
 
 ## 🤝 Contributing
 
