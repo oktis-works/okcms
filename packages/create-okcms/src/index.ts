@@ -4,15 +4,30 @@ import { initCommand } from './commands/init';
 import { templateCommand } from './commands/template';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { readFileSync } from 'fs';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
+
+const pkg = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf-8'));
 
 const program = new Command();
 
 program
   .name('create-okcms')
   .description('Scaffolding CLI for OkCMS projects')
-  .version('1.0.0');
+  .version(pkg.version);
+
+program
+  .argument('<project-name>', 'Name of the project to create')
+  .option('-t, --template <template>', 'Template to use (default, blog, ecommerce, minimal)')
+  .option('--no-git', 'Skip git initialization')
+  .option('--package-manager <manager>', 'Package manager (bun, npm, yarn, pnpm)', 'bun')
+  .option('--skip-install', 'Skip dependency installation')
+  .option('-d, --description <text>', 'Project description')
+  .option('-a, --author <name>', 'Author name')
+  .action(async (projectName, options) => {
+    await initCommand(projectName, options);
+  });
 
 program
   .command('init <project-name>')
