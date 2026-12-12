@@ -55,7 +55,7 @@ themes/meu-tema/
   "author": "Seu Nome",
   "type": "theme",
   "compatibility": {
-    "cms": "^1.0.0"
+    "cms": "^1.0.0 || ^2.0.0"
   },
   "render": {
     "engine": "react",
@@ -559,6 +559,8 @@ export function PostMeta({ date, author }) {
   );
 }
 ```
+
+> **Carregamento automático:** Arquivos em `locales/{locale}.json` do tema são carregados automaticamente pelo sistema de i18n via `GET /api/v1/i18n/translations/:locale`, junto com os catálogos do core e de plugins ativados. Não é necessário registrar manualmente.
 
 ---
 

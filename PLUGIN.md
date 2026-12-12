@@ -72,7 +72,7 @@ plugins/meu-plugin/
   "author": "Seu Nome",
   "type": "plugin",
   "compatibility": {
-    "cms": ">=1.0.0 <2.0.0"
+    "cms": ">=1.0.0 <3.0.0"
   },
   "permissions": [
     "content:read",
@@ -140,7 +140,7 @@ plugins/meu-plugin/
     "defaultUrl": "https://meu-site.com/webhook/meu-plugin"
   },
   "dependencies": [
-    { "plugin": "outro-plugin", "versionRange": ">=1.0.0 <2.0.0" }
+    { "plugin": "outro-plugin", "versionRange": ">=1.0.0 <3.0.0" }
   ],
   "locales": ["pt-BR", "en", "es-ES", "ar-SA"]
 }
@@ -670,6 +670,19 @@ locales/
 }
 ```
 
+### Carregamento automático de locales de plugin
+
+Declare os locales suportados no manifesto para que o sistema carregue automaticamente as traduções:
+
+```json
+// plugin.json
+{
+  "locales": ["pt-BR", "en", "es-ES", "ar-SA"]
+}
+```
+
+Os arquivos devem ficar em `plugins/{slug}/locales/{locale}.json`. Eles são agregados automaticamente pelo endpoint `GET /api/v1/i18n/translations/:locale`, junto com os catálogos do core e do tema ativo. Não é necessário registrar manualmente.
+
 ---
 
 ## 14. Build e Deploy
@@ -723,13 +736,22 @@ okcms plugin:deactivate meu-plugin
 ```
 
 ### Version Compatibility Check
-Ao instalar, o CMS valida automaticamente `plugin.json` → `compatibility.cms` contra a versão rodando do CMS usando `semver.satisfies()`. Se não satisfizer, a instalação é rejeitada com erro 400.
+Ao instalar, o CMS valida automaticamente `plugin.json` → `compatibility.cms` (e `theme.json` → `compatibility.cms` para temas) contra a versão rodando do CMS usando `semver.satisfies()`. Se não satisfizer, a instalação/ativação é rejeitada com erro 400.
 
 Exemplo no `plugin.json`:
 ```json
 {
   "compatibility": {
-    "cms": ">=1.0.0 <2.0.0"
+    "cms": ">=1.0.0 <3.0.0"
+  }
+}
+```
+
+Exemplo no `theme.json`:
+```json
+{
+  "compatibility": {
+    "cms": "^1.0.0 || ^2.0.0"
   }
 }
 ```
@@ -865,7 +887,7 @@ describe('meuService', () => {
 {
   "version": "1.2.3",
   "compatibility": {
-    "cms": ">=1.0.0 <2.0.0"
+    "cms": ">=1.0.0 <3.0.0"
   }
 }
 ```

@@ -2,7 +2,7 @@
 
 > **OkCMS** is a modern, production-ready Headless CMS built with TypeScript, featuring a React Admin SPA, Server-Side Rendered themes, plugin system, and full internationalization support.
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/oktis-works/cms/releases)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/oktis-works/cms/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 [![Bun](https://img.shields.io/badge/bun-%3E%3D1.1.0-orange.svg)](https://bun.sh)
@@ -16,14 +16,14 @@
 - **Taxonomies**: Categories, tags, custom hierarchical taxonomies
 - **Menus**: Hierarchical menus with drag-and-drop reordering
 - **Users & Roles**: Granular permissions matrix, system roles (Admin, Editor, Author)
-- **Webhooks**: Event-driven integrations with retry logic
+- **Webhooks**: Event-driven integrations with auto-trigger on content events (created/updated/published/unpublished/deleted/trashed/translated), retry logic, HMAC auth
 - **API Keys**: Secure external access with usage tracking
 - **Comments**: Moderation workflow (pending/approved/spam/trashed)
 - **Audit Logs**: Complete activity tracking with filtering
 
 ### Admin Interface
 - **React 18 + Vite + Tailwind + Shadcn UI**: Modern, accessible, responsive
-- **16 Admin Pages**: Dashboard, Content, Media, Settings, Users, Roles, Themes, Plugins, Webhooks, API Keys, Comments, Taxonomies, Menus, Field Groups, Audit Logs
+- **28 Admin Pages**: Dashboard, Content (List/Edit), Content Types, Media, Settings, Settings History, Email Templates, Users, Roles, Themes, Theme Config History, Plugins, Webhooks, API Keys, Comments, Taxonomies, Menus, Field Groups, Audit Logs, Scheduling, Scheduling List, Translations, Revisions, Collaboration
 - **Dark Mode + RTL Support**: Full theming with CSS logical properties
 - **28+ Field Types**: Text, rich text (TipTap), media, relationships, repeaters, flexible content, groups, conditional logic (show/hide fields based on other field values)
 - **Dashboard Widgets**: At a Glance, Quick Draft, Recent Activity
@@ -47,6 +47,7 @@
 - **3 RTL Languages**: Arabic, Hebrew, Persian with full CSS logical properties
 - **Content Translations**: Per-content translation with hreflang support
 - **Locale Detection**: URL → Cookie → Accept-Language → Config → Fallback
+- **Extensible Catalogs**: Plugins and themes can register their own locales via `manifest.locales[]`; aggregated at `GET /api/v1/i18n/translations/:locale` (core + active theme + enabled plugins)
 
 ### Plugin System
 - **Declarative Manifests**: `plugin.json` with slots (sidebar, dashboard, meta boxes, columns, field types)
@@ -388,7 +389,7 @@ mkdir my-plugin && cd my-plugin
   "description": "My custom plugin",
   "author": "Me",
   "type": "plugin",
-  "compatibility": { "cms": ">=1.0.0 <2.0.0" },
+  "compatibility": { "cms": ">=1.0.0 <3.0.0" },
   "permissions": ["content:read", "content:write"],
   "entrypoints": {
     "server": "src/index.ts",

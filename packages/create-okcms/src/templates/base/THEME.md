@@ -58,7 +58,7 @@ themes/meu-tema/
   "author": "Seu Nome",
   "type": "theme",
   "compatibility": {
-    "cms": "^1.0.0"
+    "cms": "^1.0.0 || ^2.0.0"
   },
   "render": {
     "engine": "react",

@@ -69,7 +69,7 @@ plugins/meu-plugin/
   "author": "Seu Nome",
   "type": "plugin",
   "compatibility": {
-    "cms": ">=1.0.0 <2.0.0"
+    "cms": ">=1.0.0 <3.0.0"
   },
   "permissions": [
     "content:read",
@@ -119,7 +119,7 @@ plugins/meu-plugin/
     "content.afterPublish": "hooks.onContentAfterPublish"
   },
   "dependencies": [
-    { "plugin": "outro-plugin", "versionRange": ">=1.0.0 <2.0.0" }
+    { "plugin": "outro-plugin", "versionRange": ">=1.0.0 <3.0.0" }
   ],
   "locales": ["pt-BR", "en"]
 }
@@ -386,7 +386,7 @@ import {
 ```json
 {
   "version": "1.2.3",
-  "compatibility": { "cms": ">=1.0.0 <2.0.0" }
+  "compatibility": { "cms": ">=1.0.0 <3.0.0" }
 }
 ```
 
