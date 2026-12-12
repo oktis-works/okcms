@@ -26,7 +26,7 @@ program
   .option('-d, --description <text>', 'Project description')
   .option('-a, --author <name>', 'Author name')
   .action(async (projectName, options) => {
-    await initCommand(projectName, options);
+    await initCommand(projectName, options, pkg.version);
   });
 
 program
