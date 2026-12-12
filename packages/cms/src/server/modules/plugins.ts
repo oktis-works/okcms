@@ -2,14 +2,120 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { plugins, pluginDependencies, pluginSlots, users } from '../db/schema';
-import { eq, desc, asc, count, inArray } from 'drizzle-orm';
+import { plugins, pluginDependencies, pluginSlots } from '../db/schema';
+import { eq, desc, count, inArray } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import semver from 'semver';
-import type { PluginManifest, AdminManifest } from '../../plugin-sdk';
+import type { PluginManifest } from '../../plugin-sdk';
+import { $ } from 'bun';
+
+export async function downloadNpmPackage(packageSpec: string, version?: string): Promise<string> {
+  const tempDir = await fs.mkdtemp(join(resolve('/tmp'), 'okcms-plugin-'));
+  const fullSpec = version ? `${packageSpec}@${version}` : packageSpec;
+  
+  try {
+    // Use bun to install the package in the temp directory
+    await $`cd ${tempDir} && bun add ${fullSpec}`.quiet();
+    
+    // Find the package directory in node_modules
+    const packageName = packageSpec.split('/').pop() || packageSpec;
+    const moduleDir = join(tempDir, 'node_modules', packageName);
+    
+    if (!await fs.access(moduleDir).then(() => true).catch(() => false)) {
+      // Try to find it with scoped package names
+      const entries = await fs.readdir(join(tempDir, 'node_modules'), { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory()) {
+          const scopedPath = join(tempDir, 'node_modules', entry.name, packageName);
+          if (await fs.access(scopedPath).then(() => true).catch(() => false)) {
+            return join(tempDir, 'node_modules', entry.name, packageName);
+          }
+        }
+      }
+    }
+    
+    return moduleDir;
+  } catch (error) {
+    await fs.rm(tempDir, { recursive: true, force: true });
+    throw new Error(`Failed to download npm package ${packageSpec}: ${(error as Error).message}`);
+  }
+}
+
+export async function downloadGitHubRepo(repo: string, branch: string): Promise<string> {
+  const tempDir = await fs.mkdtemp(join(resolve('/tmp'), 'okcms-plugin-'));
+  
+  try {
+    // Clone the repository
+    await $`git clone --depth 1 --branch ${branch} https://github.com/${repo}.git ${tempDir}`.quiet();
+    
+    // If it's a monorepo, look for plugin.json in subdirectories
+    const entries = await fs.readdir(tempDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory() && entry.name !== '.git' && entry.name !== 'node_modules') {
+        const subPath = join(tempDir, entry.name, 'plugin.json');
+        if (await fs.access(subPath).then(() => true).catch(() => false)) {
+          return join(tempDir, entry.name);
+        }
+      }
+    }
+    
+    return tempDir;
+  } catch (error) {
+    await fs.rm(tempDir, { recursive: true, force: true });
+    throw new Error(`Failed to download GitHub repo ${repo}: ${(error as Error).message}`);
+  }
+}
+
+const pluginManifestSchema = z.object({
+  slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/),
+  name: z.string().min(1).max(100),
+  version: z.string().min(1).max(50),
+  description: z.string().optional(),
+  author: z.string().optional(),
+  license: z.string().optional(),
+  compatibility: z.object({
+    cms: z.string().optional(),
+    php: z.string().optional(),
+  }).optional(),
+  dependencies: z.array(z.object({
+    plugin: z.string(),
+    versionRange: z.string(),
+  })).optional(),
+  admin: z.object({
+    sidebar: z.object({
+      pages: z.array(z.object({
+        slug: z.string(),
+        label: z.string(),
+        component: z.string(),
+        icon: z.string().optional(),
+      })).optional(),
+    }).optional(),
+    dashboardWidgets: z.array(z.object({
+      componentId: z.string(),
+      label: z.string(),
+      columnsSpan: z.number().min(1).max(12).optional(),
+    })).optional(),
+    metaBoxes: z.array(z.object({
+      componentId: z.string(),
+      label: z.string(),
+      screens: z.array(z.string()).optional(),
+      context: z.string().optional(),
+      priority: z.string().optional(),
+    })).optional(),
+  }).optional(),
+  settings: z.object({
+    fields: z.array(z.object({
+      key: z.string(),
+      label: z.string(),
+      type: z.string(),
+      required: z.boolean().optional(),
+      default: z.unknown().optional(),
+    })).optional(),
+  }).optional(),
+});
 
 const pluginQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -95,10 +201,15 @@ export const pluginsRoutes = new Hono()
     const requestId = c.get('requestId');
 
     try {
-      // For now, assume local path or npm package
-      // In a real implementation, this would handle npm, github, local paths
+      // Get CMS version from package.json
+      const pkgJsonPath = resolve(process.cwd(), 'package.json');
+      const pkgJsonContent = await fs.readFile(pkgJsonPath, 'utf-8');
+      const pkgJson = JSON.parse(pkgJsonContent);
+      const cmsVersion = pkgJson.version || '1.0.0';
+
       let pluginPath: string;
       let manifest: PluginManifest = {} as PluginManifest;
+      let tempDir: string | null = null;
 
       if (source.startsWith('./') || source.startsWith('/')) {
         // Local path
@@ -106,14 +217,33 @@ export const pluginsRoutes = new Hono()
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
         manifest = JSON.parse(manifestContent) as PluginManifest;
+      } else if (source.startsWith('github:')) {
+        // GitHub repository: github:owner/repo[#branch]
+        const ghSource = source.replace('github:', '');
+        const [repo, branch = 'main'] = ghSource.split('#');
+        tempDir = await downloadGitHubRepo(repo, branch);
+        pluginPath = tempDir;
+        const manifestPath = join(pluginPath, 'plugin.json');
+        const manifestContent = await fs.readFile(manifestPath, 'utf-8');
+        manifest = JSON.parse(manifestContent) as PluginManifest;
       } else {
-        // npm or github - would need to download first
-        // For now, return not implemented
-        return c.json({ error: 'Remote plugin installation not yet implemented' }, 501);
+        // npm package: package-name[@version]
+        const npmPackage = source;
+        tempDir = await downloadNpmPackage(npmPackage, version);
+        pluginPath = tempDir;
+        const manifestPath = join(pluginPath, 'plugin.json');
+        const manifestContent = await fs.readFile(manifestPath, 'utf-8');
+        manifest = JSON.parse(manifestContent) as PluginManifest;
       }
 
+      // Validate manifest with comprehensive schema (partial - only validate known fields)
+      const manifestValidation = pluginManifestSchema.partial().safeParse(manifest);
+      if (!manifestValidation.success) {
+        return c.json({ error: 'Invalid plugin manifest', details: manifestValidation.error.format() }, 400);
+      }
+      manifest = { ...manifest, ...manifestValidation.data } as PluginManifest;
+
       // Check compatibility
-      const cmsVersion = '1.0.0'; // Would come from package.json
       const compat = manifest.compatibility as Record<string, unknown> | undefined;
       if (compat?.cms) {
         const range = compat.cms as string;
@@ -229,6 +359,11 @@ export const pluginsRoutes = new Hono()
 
       logger.info('plugin.installed', 'Plugin installed', { pluginId, slug: manifest.slug, requestId });
 
+      // Cleanup temp directory
+      if (tempDir) {
+        await fs.rm(tempDir, { recursive: true, force: true });
+      }
+
       return c.json({ success: true, pluginId });
     } catch (error) {
       logger.error('plugin.install', 'Plugin install failed', error as Error, { requestId });
@@ -326,7 +461,7 @@ export const pluginsRoutes = new Hono()
 
   // PUT /api/v1/plugins/:id/config - Update plugin config
   .put('/:id/config', requirePermission('plugins:write'), zValidator('json', z.object({
-    config: z.record(z.unknown()),
+    config: z.record(z.string(), z.unknown()),
   })), async (c) => {
     const id = c.req.param('id');
     const { config } = c.req.valid('json');

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Search, Filter, MoreHorizontal, Edit, Trash2, Eye, Copy, Flag } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,7 +11,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
-import { cn, formatDate } from '@/lib/utils';
+import { useTranslation } from '@/hooks/useTranslation';
+import { formatDate } from '@/lib/utils';
 
 interface Content {
   id: string;
@@ -30,8 +31,16 @@ interface ContentListResponse {
 }
 
 export function ContentListPage() {
+  const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const querySearch = searchParams.get('search') ?? '';
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(querySearch);
+
+  useEffect(() => {
+    setSearch(querySearch);
+    setPage(1);
+  }, [querySearch]);
   const [status, setStatus] = useState('');
   const [contentType, setContentType] = useState('');
   const queryClient = useQueryClient();
@@ -87,12 +96,12 @@ export function ContentListPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Conteúdo</h1>
-          <p className="text-muted-foreground">Gerencie seus posts e páginas</p>
+          <h1 className="text-3xl font-bold">{t('nav.content')}</h1>
+          <p className="text-muted-foreground">{t('content.manageDescription')}</p>
         </div>
         <Link to="/content/create" className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          Adicionar Novo
+          {t('common.new')}
         </Link>
       </div>
 
@@ -103,7 +112,7 @@ export function ContentListPage() {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar conteúdo..."
+                placeholder={t('content.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -112,29 +121,29 @@ export function ContentListPage() {
             </div>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder={t('common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
-                <SelectItem value="PUBLISHED">Publicado</SelectItem>
-                <SelectItem value="DRAFT">Rascunho</SelectItem>
-                <SelectItem value="TRASHED">Lixeira</SelectItem>
-                <SelectItem value="PENDING">Pendente</SelectItem>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
+                <SelectItem value="PUBLISHED">{t('common.published')}</SelectItem>
+                <SelectItem value="DRAFT">{t('common.draft')}</SelectItem>
+                <SelectItem value="TRASHED">{t('common.trashed')}</SelectItem>
+                <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={contentType} onValueChange={setContentType}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Tipo" />
+                <SelectValue placeholder={t('common.type')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
                 <SelectItem value="post">Post</SelectItem>
                 <SelectItem value="page">Página</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setContentType(''); setPage(1); }}>
               <Filter className="h-4 w-4 mr-2" />
-              Limpar
+              {t('common.clear')}
             </Button>
           </div>
         </CardContent>
@@ -146,20 +155,20 @@ export function ContentListPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[50px]">#</TableHead>
-                    <TableHead>Título</TableHead>
-                    <TableHead className="hidden md:table-cell">Tipo</TableHead>
-                    <TableHead className="hidden lg:table-cell">Autor</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden md:table-cell">Data</TableHead>
-                    <TableHead className="w-[120px]">Ações</TableHead>
+                    <TableHead className="w-[50px]">{t('common.number')}</TableHead>
+                    <TableHead>{t('common.title')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('common.type')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('common.author')}</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('common.publishedAt')}</TableHead>
+                    <TableHead className="w-[120px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -192,41 +201,41 @@ export function ContentListPage() {
                             <DropdownMenuItem asChild>
                               <Link to={`/content/edit/${item.id}`}>
                                 <Edit className="h-4 w-4 mr-2" />
-                                Editar
+                                {t('common.edit')}
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <Link to={`/${item.contentType.slug}/${item.slug}`} target="_blank">
                                 <Eye className="h-4 w-4 mr-2" />
-                                Visualizar
+                                {t('common.preview')}
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success('Slug copiado'); }}>
                                 <Copy className="h-4 w-4 mr-2" />
-                                Copiar Slug
+                                {t('common.copy')}
                               </a>
                             </DropdownMenuItem>
                             {item.status === 'PUBLISHED' ? (
                               <DropdownMenuItem onClick={() => unpublishMutation.mutate(item.id)} disabled={unpublishMutation.isPending}>
                                 <Flag className="h-4 w-4 mr-2" />
-                                Despublicar
+                                {t('common.unpublish')}
                               </DropdownMenuItem>
                             ) : item.status === 'DRAFT' ? (
                               <DropdownMenuItem onClick={() => publishMutation.mutate(item.id)} disabled={publishMutation.isPending}>
                                 <Flag className="h-4 w-4 mr-2" />
-                                Publicar
+                                {t('common.publish')}
                               </DropdownMenuItem>
                             ) : null}
                             {item.status === 'TRASHED' ? (
-                              <DropdownMenuItem onClick={() => { if (confirm('Excluir permanentemente?')) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
+                              <DropdownMenuItem onClick={() => { if (confirm(t('modal.deleteConfirm', { name: 'this content' }))) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Excluir Permanentemente
+                                {t('content.deletePermanently')}
                               </DropdownMenuItem>
                             ) : (
-                              <DropdownMenuItem onClick={() => { if (confirm('Mover para lixeira?')) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
+                              <DropdownMenuItem onClick={() => { if (confirm(t('modal.moveToTrashConfirm', { name: item.title }))) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Mover para Lixeira
+                                Mover para {t('common.trashed')}
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
@@ -245,10 +254,10 @@ export function ContentListPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Anterior
+                      {t('common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      Próximo
+                      {t('common.next')}
                     </Button>
                   </div>
                 </div>

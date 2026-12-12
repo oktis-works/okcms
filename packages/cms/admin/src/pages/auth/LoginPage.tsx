@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
@@ -19,7 +20,7 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +28,8 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -88,13 +91,15 @@ export function LoginPage() {
                   {...register('password')}
                   disabled={isSubmitting}
                 />
-                <button
+                <Button
                   type="button"
-                  className="absolute right-3 top-10 text-gray-400 hover:text-gray-600"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-8 h-8 w-8 text-muted-foreground hover:text-foreground"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                </Button>
               </div>
               {errors.password && (
                 <p className="text-sm text-red-500">{errors.password.message}</p>
@@ -103,7 +108,10 @@ export function LoginPage() {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" {...register('remember')} className="rounded border-gray-300" />
+                <Checkbox
+                  checked={watch('remember')}
+                  onCheckedChange={(checked) => setValue('remember', checked === true)}
+                />
                 <span className="text-sm">Lembrar-me</span>
               </label>
             </div>

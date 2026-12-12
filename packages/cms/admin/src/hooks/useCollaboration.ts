@@ -98,14 +98,14 @@ export function useCollaboration({
     // Handle awareness updates (other users' cursors/selections)
     provider.awareness.on('change', () => {
       const states = Array.from(provider.awareness.getStates().entries())
-        .map(([clientId, state]) => state?.user)
+        .map(([, state]) => state?.user)
         .filter((u): u is UserInfo => !!u && u.id !== user.id);
       
       setConnectedUsers(states);
     });
 
     // Handle errors
-    provider.ws?.addEventListener('error', (event: Event) => {
+    provider.ws?.addEventListener('error', () => {
       const error = new Error('WebSocket connection error');
       onError?.(error);
     });

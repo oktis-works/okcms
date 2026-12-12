@@ -6,39 +6,48 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Conteúdo', href: '/content', icon: FileText, children: [
-    { name: 'Todos', href: '/content' },
-    { name: 'Tipos de Conteúdo', href: '/content-types' },
-    { name: 'Adicionar Novo', href: '/content/create' },
-    { name: 'Categorias', href: '/taxonomies?type=category' },
-    { name: 'Tags', href: '/taxonomies?type=tag' },
+  { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'nav.content', href: '/content', icon: FileText, children: [
+    { name: 'nav.content.list', href: '/content' },
+    { name: 'nav.content.types', href: '/content-types' },
+    { name: 'nav.content.create', href: '/content/create' },
+    { name: 'nav.content.categories', href: '/taxonomies?type=category' },
+    { name: 'nav.content.tags', href: '/taxonomies?type=tag' },
   ]},
-  { name: 'Mídia', href: '/media', icon: ImageIcon },
-  { name: 'Comentários', href: '/comments', icon: MessageSquare },
-  { name: 'Usuários', href: '/users', icon: Users, children: [
-    { name: 'Todos', href: '/users' },
-    { name: 'Papéis', href: '/roles' },
+  { name: 'nav.media', href: '/media', icon: ImageIcon },
+  { name: 'nav.comments', href: '/comments', icon: MessageSquare },
+  { name: 'nav.users', href: '/users', icon: Users, children: [
+    { name: 'nav.users.list', href: '/users' },
+    { name: 'nav.users.roles', href: '/roles' },
   ]},
-  { name: 'Taxonomias', href: '/taxonomies', icon: Tags },
-  { name: 'Menus', href: '/menus', icon: List },
-  { name: 'Grupos de Campos', href: '/field-groups', icon: Database },
-  { name: 'Agendamentos', href: '/scheduling', icon: CalendarClock },
-  { name: 'Configurações', href: '/settings', icon: SettingsIcon, children: [
-    { name: 'Geral', href: '/settings?tab=general' },
-    { name: 'Leitura', href: '/settings?tab=reading' },
-    { name: 'Escrita', href: '/settings?tab=writing' },
-    { name: 'Mídia', href: '/settings?tab=media' },
-    { name: 'i18n', href: '/settings?tab=i18n' },
-    { name: 'SEO', href: '/settings?tab=seo' },
+  { name: 'nav.taxonomies', href: '/taxonomies', icon: Tags },
+  { name: 'nav.menus', href: '/menus', icon: List },
+  { name: 'nav.fieldGroups', href: '/field-groups', icon: Database },
+  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock },
+  { name: 'nav.settings', href: '/settings', icon: SettingsIcon, children: [
+    { name: 'settings.general', href: '/settings?tab=general' },
+    { name: 'settings.reading', href: '/settings?tab=reading' },
+    { name: 'settings.writing', href: '/settings?tab=writing' },
+    { name: 'settings.media', href: '/settings?tab=media' },
+    { name: 'settings.i18n', href: '/settings?tab=i18n' },
+    { name: 'settings.seo', href: '/settings?tab=seo' },
   ]},
-  { name: 'Temas', href: '/themes', icon: Palette },
-  { name: 'Plugins', href: '/plugins', icon: Package },
-  { name: 'Webhooks', href: '/webhooks', icon: Webhook },
-  { name: 'API Keys', href: '/api-keys', icon: Key },
-  { name: 'Logs de Auditoria', href: '/audit-logs', icon: History },
+  { name: 'nav.themes', href: '/themes', icon: Palette },
+  { name: 'nav.plugins', href: '/plugins', icon: Package },
+  { name: 'nav.webhooks', href: '/webhooks', icon: Webhook },
+  { name: 'nav.apiKeys', href: '/api-keys', icon: Key },
+  { name: 'nav.auditLogs', href: '/audit-logs', icon: History },
 ];
 
 type Location = ReturnType<typeof useLocation>;
@@ -48,7 +57,7 @@ export function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const { user, logout } = useAuth();
-  const { locale, setLocale } = useTranslation();
+  const { t, locale, setLocale } = useTranslation();
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -58,70 +67,40 @@ export function Layout() {
     <div className="min-h-screen bg-background flex">
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 bg-card border-r transition-all duration-200',
-          collapsed ? 'w-16' : 'w-64',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          'fixed inset-y-0 left-0 z-40 hidden bg-card border-r transition-all duration-200 lg:block',
+          collapsed ? 'w-16' : 'w-64'
         )}
         aria-label="Sidebar"
       >
-        <div className="flex h-full flex-col">
-          <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
-            {!collapsed && (
-              <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-                OkCMS
-              </NavLink>
-            )}
-            <button
-              onClick={() => setCollapsed(!collapsed)}
-              className={cn('p-2 rounded-lg hover:bg-accent transition-colors', collapsed && 'mx-auto')}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
-            </button>
-          </div>
-
-          <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
-            {navigation.map((item) => (
-              <NavItem key={item.name} item={item} location={location} collapsed={collapsed} />
-            ))}
-          </nav>
-
-          <div className="p-4 border-t">
-            {!collapsed && (
-              <div className="space-y-3">
-                <LocaleSelector locale={locale} setLocale={setLocale} />
-                <UserMenu user={user} onLogout={logout} />
-              </div>
-            )}
-            {collapsed && (
-              <div className="flex flex-col items-center gap-2">
-                <button
-                  onClick={() => setLocale(locale === 'pt-BR' ? 'en' : 'pt-BR')}
-                  className="p-2 rounded-lg hover:bg-accent transition-colors text-xs"
-                  title="Switch language"
-                >
-                  {locale === 'pt-BR' ? 'EN' : 'PT'}
-                </button>
-                <button
-                  onClick={logout}
-                  className="p-2 rounded-lg hover:bg-accent transition-colors"
-                  title="Logout"
-                >
-                  <LogOut className="h-5 w-5" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <SidebarContent
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed(!collapsed)}
+          location={location}
+          t={t}
+          locale={locale}
+          setLocale={setLocale}
+          user={user}
+          logout={logout}
+        />
       </aside>
 
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Menu de navegação</SheetTitle>
+            <SheetDescription>Navegação principal do admin</SheetDescription>
+          </SheetHeader>
+          <SidebarContent
+            collapsed={false}
+            location={location}
+            t={t}
+            locale={locale}
+            setLocale={setLocale}
+            user={user}
+            logout={logout}
+          />
+        </SheetContent>
+      </Sheet>
 
       <div className={cn('flex-1 flex flex-col min-w-0 lg:ml-64', collapsed && 'lg:ml-16')}>
         <Header onMenuClick={() => setSidebarOpen(true)} collapsed={collapsed} />
@@ -133,9 +112,81 @@ export function Layout() {
   );
 }
 
+interface SidebarContentProps {
+  collapsed: boolean;
+  onToggleCollapsed?: () => void;
+  location: Location;
+  t: (key: string) => string;
+  locale: string;
+  setLocale: (l: string) => Promise<void> | void;
+  user: UserMenuUser | null;
+  logout: () => Promise<void> | void;
+}
+
+function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout }: SidebarContentProps) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
+        {!collapsed && (
+          <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
+            OkCMS
+          </NavLink>
+        )}
+        {onToggleCollapsed && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleCollapsed}
+            className={cn(collapsed && 'mx-auto')}
+            aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+          >
+            <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
+          </Button>
+        )}
+      </div>
+
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
+        {navigation.map((item) => (
+          <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
+        ))}
+      </nav>
+
+      <div className="p-4 border-t">
+        {!collapsed && (
+          <div className="space-y-3">
+            <LocaleSelector locale={locale} setLocale={setLocale} t={t} />
+            <UserMenu user={user} onLogout={logout} t={t} />
+          </div>
+        )}
+        {collapsed && (
+          <div className="flex flex-col items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocale(locale === 'pt-BR' ? 'en' : 'pt-BR')}
+              className="text-xs"
+              title={t('header.language')}
+            >
+              {locale === 'pt-BR' ? 'EN' : 'PT'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={logout}
+              title={t('header.logout')}
+            >
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 type NavigationItem = (typeof navigation)[number];
 
-function NavItem({ item, location, collapsed }: { item: NavigationItem; location: Location; collapsed: boolean }) {
+function NavItem({ item, location, collapsed, t }: { item: NavigationItem; location: Location; collapsed: boolean; t: (key: string) => string }) {
   const isActive = location.pathname === item.href || (item.children ? location.pathname.startsWith(item.href) && item.href !== '/' : false);
   const hasChildren = item.children && item.children.length > 0;
 
@@ -147,7 +198,7 @@ function NavItem({ item, location, collapsed }: { item: NavigationItem; location
           isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         )}>
           <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-          {!collapsed && <span className="flex-1 truncate font-medium">{item.name}</span>}
+          {!collapsed && <span className="flex-1 truncate font-medium">{t(item.name)}</span>}
           {!collapsed && <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />}
         </summary>
         {!collapsed && (
@@ -161,7 +212,7 @@ function NavItem({ item, location, collapsed }: { item: NavigationItem; location
                     isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   )}
                 >
-                  {child.name}
+                  {t(child.name)}
                 </NavLink>
               </li>
             ))}
@@ -180,27 +231,28 @@ function NavItem({ item, location, collapsed }: { item: NavigationItem; location
         isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         collapsed && 'justify-center'
       )}
-      title={collapsed ? item.name : undefined}
+      title={collapsed ? t(item.name) : undefined}
     >
       <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-      {!collapsed && <span className="truncate font-medium">{item.name}</span>}
+      {!collapsed && <span className="truncate font-medium">{t(item.name)}</span>}
     </NavLink>
   );
 }
 
-function LocaleSelector({ locale, setLocale }: { locale: string; setLocale: (l: string) => Promise<void> | void }) {
+function LocaleSelector({ locale, setLocale, t }: { locale: string; setLocale: (l: string) => Promise<void> | void; t: (key: string) => string }) {
   return (
-    <select
-      value={locale}
-      onChange={(e) => void setLocale(e.target.value)}
-      className="w-full px-3 py-2 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
-    >
-      {LOCALES.map((l) => (
-        <option key={l.code} value={l.code}>
-          {l.nativeName}
-        </option>
-      ))}
-    </select>
+    <Select value={locale} onValueChange={(value) => void setLocale(value)}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {LOCALES.map((l) => (
+          <SelectItem key={l.code} value={l.code}>
+            {t(`locale.${l.code}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -210,7 +262,7 @@ interface UserMenuUser {
   avatarUrl: string | null;
 }
 
-function UserMenu({ user, onLogout }: { user: UserMenuUser | null; onLogout: () => Promise<void> | void }) {
+function UserMenu({ user, onLogout, t }: { user: UserMenuUser | null; onLogout: () => Promise<void> | void; t: (key: string) => string }) {
   if (!user) return null;
 
   return (
@@ -223,16 +275,18 @@ function UserMenu({ user, onLogout }: { user: UserMenuUser | null; onLogout: () 
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{user.name || 'Usuário'}</p>
+        <p className="text-sm font-medium truncate">{user.name || t('common.unknown')}</p>
         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
       </div>
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => void onLogout()}
-        className="p-1.5 rounded-lg hover:bg-accent transition-colors text-muted-foreground"
-        title="Sair"
+        className="h-8 w-8 text-muted-foreground"
+        title={t('header.logout')}
       >
         <LogOut className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }

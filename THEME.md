@@ -305,9 +305,7 @@ export function Archive({ page, blocks, site, locale, isRTL }: ThemePageData) {
 
 ```css
 /* src/theme.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 @layer base {
   :root {

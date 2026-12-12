@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Check, Download, Upload, Eye, Palette, Settings, RotateCcw } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MoreHorizontal, Trash2, Check, Download, Upload, Eye, Palette, Settings, RotateCcw } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Theme {
   id: string;
@@ -31,7 +34,12 @@ interface ThemeListResponse {
 }
 
 export function ThemesPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
+  const [configTheme, setConfigTheme] = useState<Theme | null>(null);
+  const [configText, setConfigText] = useState('');
+  const [configError, setConfigError] = useState<string | null>(null);
+  const [configLoading, setConfigLoading] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -97,18 +105,13 @@ export function ThemesPage() {
   });
 
   const importMutation = useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) => {
-      const formData = new FormData();
-      formData.append('config', file);
-      return api.post(`/api/v1/themes/${id}/config/import`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-    },
+    mutationFn: ({ id, config }: { id: string; config: Record<string, unknown> }) =>
+      api.post(`/api/v1/themes/${id}/config/import`, { config }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['themes'] });
-      toast.success('Configuração importada');
+      queryClient.invalidateQueries({ queryKey: ['theme-config-history'] });
     },
-    onError: () => toast.error('Erro ao importar'),
+    onError: () => toast.error('Erro ao salvar configuração'),
   });
 
   const previewMutation = useMutation({
@@ -118,6 +121,63 @@ export function ThemesPage() {
     },
     onError: () => toast.error('Erro ao gerar preview'),
   });
+
+  const openConfig = async (theme: Theme) => {
+    setConfigTheme(theme);
+    setConfigText('');
+    setConfigError(null);
+    setConfigLoading(true);
+    try {
+      const response = await api.get(`/api/v1/themes/${theme.id}/config/export`);
+      setConfigText(JSON.stringify(response.data.config ?? {}, null, 2));
+    } catch {
+      setConfigError('Não foi possível carregar a configuração do tema');
+    } finally {
+      setConfigLoading(false);
+    }
+  };
+
+  const saveConfig = () => {
+    if (!configTheme) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(configText || '{}');
+    } catch {
+      setConfigError('JSON inválido: corrija a sintaxe antes de salvar');
+      return;
+    }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      setConfigError('A configuração deve ser um objeto JSON');
+      return;
+    }
+    setConfigError(null);
+    importMutation.mutate(
+      { id: configTheme.id, config: parsed as Record<string, unknown> },
+      {
+        onSuccess: () => {
+          toast.success('Configuração salva');
+          setConfigTheme(null);
+          setConfigText('');
+        },
+      }
+    );
+  };
+
+  const importConfigFile = async (theme: Theme, file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        toast.error('O arquivo deve conter um objeto JSON');
+        return;
+      }
+      importMutation.mutate(
+        { id: theme.id, config: parsed as Record<string, unknown> },
+        { onSuccess: () => toast.success('Configuração importada') }
+      );
+    } catch {
+      toast.error('Arquivo JSON inválido');
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -153,21 +213,63 @@ export function ThemesPage() {
               onConfirm: () => deleteMutation.mutate(theme.id),
             })}
             onExport={() => exportMutation.mutate(theme.id)}
-            onImport={(file: File) => importMutation.mutate({ id: theme.id, file })}
+            onImport={(file: File) => void importConfigFile(theme, file)}
             onPreview={() => previewMutation.mutate(theme.id)}
-            onConfig={() => {}}
+            onConfig={() => void openConfig(theme)}
           />
         ))}
       </div>
+
+      {/* Theme Config Modal */}
+      <Dialog open={!!configTheme} onOpenChange={(open) => { if (!open) setConfigTheme(null); }}>
+        {configTheme && (
+        <DialogContent className="max-w-3xl p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>Configuração do tema</DialogTitle>
+            <DialogDescription>{configTheme.name} ({configTheme.slug})</DialogDescription>
+          </DialogHeader>
+            <div className="p-6 space-y-3 overflow-y-auto">
+              {configLoading ? (
+                <p className="text-sm text-muted-foreground">Carregando configuração…</p>
+              ) : (
+                <>
+                  <Textarea
+                    value={configText}
+                    onChange={(e) => setConfigText(e.target.value)}
+                    rows={18}
+                    spellCheck={false}
+                    className="font-mono text-sm"
+                  />
+                  {configError && <p className="text-sm text-destructive">{configError}</p>}
+                  <p className="text-xs text-muted-foreground">
+                    Alterações geram um snapshot no histórico de configuração do tema.
+                  </p>
+                </>
+              )}
+            </div>
+            <div className="p-6 border-t flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setConfigTheme(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                onClick={saveConfig}
+                disabled={configLoading || importMutation.isPending}
+              >
+                {importMutation.isPending ? 'Salvando…' : 'Salvar configuração'}
+              </Button>
+            </div>
+        </DialogContent>
+        )}
+      </Dialog>
 
       {/* Pagination */}
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            Anterior
+            {t('common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            Próximo
+            {t('common.next')}
           </Button>
         </div>
       )}
@@ -264,20 +366,57 @@ function ThemeCard({ theme, onActivate, onDeactivate, onDelete, onExport, onImpo
             </DropdownMenu>
           </div>
         </CardContent>
-        </div>
-      </Card>
-    );
-  }
+
+        <Dialog open={importOpen} onOpenChange={setImportOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Importar configuração</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Selecione um arquivo JSON exportado deste tema. A configuração atual será
+                  registrada no histórico antes de ser substituída.
+                </p>
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+                  className="block w-full text-sm"
+                />
+              </div>
+              <div className="p-6 border-t flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setImportOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button
+                  disabled={!importFile}
+                  onClick={() => {
+                    if (!importFile) return;
+                    onImport(importFile);
+                    setImportFile(null);
+                    setImportOpen(false);
+                  }}
+                >
+                  Importar
+                </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </Card>
+  );
+}
+
 function ThemeCardSkeleton() {
   return (
     <Card>
-      <div className="aspect-video bg-muted animate-pulse rounded-t-lg" />
+      <Skeleton className="aspect-video rounded-t-lg" />
       <CardContent className="p-4 space-y-3">
-        <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-        <div className="h-3 bg-muted animate-pulse rounded w-1/2" />
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-3 w-1/2" />
         <div className="flex gap-2">
-          <div className="h-8 bg-muted animate-pulse rounded flex-1" />
-          <div className="h-8 bg-muted animate-pulse rounded w-20" />
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 w-20" />
         </div>
       </CardContent>
     </Card>

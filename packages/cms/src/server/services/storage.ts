@@ -69,7 +69,7 @@ export class LocalStorageDriver implements StorageDriver {
     this.publicUrl = (config.url || '').replace(/\/$/, '');
   }
 
-  async put(key: string, body: ReadableStream | Buffer, options: PutOptions): Promise<PutResult> {
+  async put(key: string, body: ReadableStream | Buffer, _options: PutOptions): Promise<PutResult> {
     try {
       const filePath = join(this.basePath, key);
       await fs.mkdir(dirname(filePath), { recursive: true });

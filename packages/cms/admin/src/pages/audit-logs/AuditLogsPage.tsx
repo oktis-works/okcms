@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Search, MoreHorizontal, Filter, Download, Calendar, Clock, User, Shield, AlertTriangle, Eye, TrendingUp, TrendingDown, BarChart2 } from 'lucide-react';
+import { useState, type ComponentType } from 'react';
+import { Search, MoreHorizontal, Calendar, Clock, Shield, Eye, TrendingUp, BarChart2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,10 +8,39 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
+
+const STAT_CARD_COLORS = {
+  blue: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
+  green: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400',
+  purple: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400',
+  orange: 'bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400',
+} as const;
+
+function StatCard({ title, value, icon: Icon, color }: {
+  title: string;
+  value: string;
+  icon: ComponentType<{ className?: string }>;
+  color: keyof typeof STAT_CARD_COLORS;
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4 flex items-center gap-3">
+        <div className={`p-2 rounded-lg ${STAT_CARD_COLORS[color]}`}>
+          <Icon className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-sm text-muted-foreground">{title}</p>
+          <p className="text-2xl font-bold">{value}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 interface AuditLog {
   id: string;
@@ -43,6 +72,7 @@ interface AuditStats {
 }
 
 export function AuditLogsPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [entityType, setEntityType] = useState('');
@@ -50,8 +80,7 @@ export function AuditLogsPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [activeTab, setActiveTab] = useState<'logs' | 'stats'>('logs');
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['audit-logs', page, search, entityType, action, startDate, endDate],
@@ -113,7 +142,7 @@ export function AuditLogsPage() {
               <div className="grid gap-6 lg:grid-cols-2">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Ações Mais Frequentes</CardTitle>
+                    <CardTitle>{t('common.actions')} Mais Frequentes</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -207,7 +236,7 @@ export function AuditLogsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">Todas</SelectItem>
-                    <SelectItem value="content">Conteúdo</SelectItem>
+                    <SelectItem value="content">{t('nav.content')}</SelectItem>
                     <SelectItem value="user">Usuário</SelectItem>
                     <SelectItem value="media">Mídia</SelectItem>
                     <SelectItem value="settings">Configurações</SelectItem>
@@ -223,13 +252,13 @@ export function AuditLogsPage() {
                     <SelectItem value="">Todas</SelectItem>
                     <SelectItem value="POST">Criar</SelectItem>
                     <SelectItem value="PUT">Atualizar</SelectItem>
-                    <SelectItem value="DELETE">Excluir</SelectItem>
+                    <SelectItem value="DELETE">{t('common.delete')}</SelectItem>
                     <SelectItem value="PATCH">Publicar/Despublicar</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className="flex gap-2">
-                  <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} placeholder="Data inicial" className="w-[160px]" />
-                  <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} placeholder="Data final" className="w-[160px]" />
+                  <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} placeholder={t('common.publishedAt')} className="w-[160px]" />
+                  <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} placeholder={t('common.publishedAt')} className="w-[160px]" />
                 </div>
               </div>
             </CardContent>
@@ -241,7 +270,7 @@ export function AuditLogsPage() {
               <CardContent className="p-0">
                 <div className="p-8 text-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-                  <p className="mt-4 text-muted-foreground">Carregando...</p>
+                  <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -250,119 +279,159 @@ export function AuditLogsPage() {
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
                   <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[50px]">#</TableHead>
-                          <TableHead>Ação</TableHead>
-                          <TableHead>Entidade</TableHead>
-                          <TableHead className="hidden md:table-cell">ID</TableHead>
-                          <TableHead>Usuário</TableHead>
-                          <TableHead className="hidden lg:table-cell">IP</TableHead>
-                          <TableHead>Data</TableHead>
-                          <TableHead className="w-[100px]">Detalhes</TableHead>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[50px]">{t('common.number')}</TableHead>
+                        <TableHead>Ação</TableHead>
+                        <TableHead>Entidade</TableHead>
+                        <TableHead className="hidden md:table-cell">ID</TableHead>
+                        <TableHead>Usuário</TableHead>
+                        <TableHead className="hidden lg:table-cell">IP</TableHead>
+                        <TableHead>{t('common.publishedAt')}</TableHead>
+                        <TableHead className="w-[100px]">Detalhes</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data?.data.map((log, index) => (
+                        <TableRow key={log.id}>
+                          <TableCell className="text-muted-foreground">
+                            {(page - 1) * 50 + index + 1}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={
+                              log.action.startsWith('POST') ? 'default' :
+                              log.action.startsWith('PUT') ? 'secondary' :
+                              log.action.startsWith('DELETE') ? 'destructive' :
+                              'outline'
+                            }>
+                              {log.action}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{log.entityType}</Badge>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell font-mono text-sm">{log.entityId || '—'}</TableCell>
+                          <TableCell>
+                            {log.user ? (
+                              <div>
+                                <p className="text-sm font-medium">{log.user.name || log.user.email}</p>
+                                <p className="text-xs text-muted-foreground">{log.user.email}</p>
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">Sistema</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell text-muted-foreground font-mono text-xs">
+                            {log.ipAddress || '—'}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatRelativeTime(log.createdAt)}
+                          </TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => setSelectedLog(log)}>
+                                  <Eye className="h-4 w-4 mr-2" />
+                                  {t('common.view')}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data?.data.map((log, index) => (
-                          <TableRow key={log.id}>
-                            <TableCell className="text-muted-foreground">
-                              {(page - 1) * 50 + index + 1}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={
-                                log.action.startsWith('POST') ? 'default' :
-                                log.action.startsWith('PUT') ? 'secondary' :
-                                log.action.startsWith('DELETE') ? 'destructive' :
-                                'outline'
-                              }>
-                                {log.action}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="secondary">{log.entityType}</Badge>
-                            </TableCell>
-                            <TableCell className="hidden md:table-cell font-mono text-sm">{log.entityId || '—'}</TableCell>
-                            <TableCell>
-                              {log.user ? (
-                                <div>
-                                  <p className="text-sm font-medium">{log.user.name || log.user.email}</p>
-                                  <p className="text-xs text-muted-foreground">{log.user.email}</p>
-                                </div>
-                              ) : (
-                                <span className="text-muted-foreground">Sistema</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="hidden lg:table-cell text-muted-foreground font-mono text-xs">
-                              {log.ipAddress || '—'}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {formatRelativeTime(log.createdAt)}
-                            </TableCell>
-                            <TableCell>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem onClick={() => { /* view details */ }}>
-                                    <Eye className="h-4 w-4 mr-2" />
-                                    Ver Detalhes
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                      ))}
+                    </TableBody>
+                  </Table>
 
-                    {/* Pagination */}
-                    <div className={`flex items-center justify-between p-4 border-t ${data && data.pagination.totalPages > 1 ? '' : 'hidden'}`}>
-                      <p className="text-sm text-muted-foreground">
-                        Mostrando {(page - 1) * 50 + 1} a {Math.min(page * 50, data?.pagination?.total || 0)} de {data?.pagination?.total || 0}
-                      </p>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                          Anterior
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data?.pagination?.totalPages}>
-                          Próximo
-                        </Button>
-                      </div>
+                  {/* Pagination */}
+                  <div className={`flex items-center justify-between p-4 border-t ${data && data.pagination.totalPages > 1 ? '' : 'hidden'}`}>
+                    <p className="text-sm text-muted-foreground">
+                      Mostrando {(page - 1) * 50 + 1} a {Math.min(page * 50, data?.pagination?.total || 0)} de {data?.pagination?.total || 0}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+                        {t('common.previous')}
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data?.pagination?.totalPages}>
+                        {t('common.next')}
+                      </Button>
                     </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           )}
-</TabsContent>
+        </TabsContent>
       </Tabs>
+
+      <Dialog open={!!selectedLog} onOpenChange={(open) => { if (!open) setSelectedLog(null); }}>
+        {selectedLog && (
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{t('common.view')} Log de Auditoria</DialogTitle>
+            <DialogDescription>ID: {selectedLog.id}</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">{t('common.action')}</label>
+                  <p className="font-mono text-sm">{selectedLog.action}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">{t('common.entityType')}</label>
+                  <p className="font-mono text-sm">{selectedLog.entityType}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">{t('common.entityId')}</label>
+                  <p className="font-mono text-sm">{selectedLog.entityId || '—'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">{t('common.user')}</label>
+                  <p>{selectedLog.user?.name || selectedLog.user?.email || 'Sistema'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">IP</label>
+                  <p className="font-mono text-sm">{selectedLog.ipAddress || '—'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">{t('common.createdAt')}</label>
+                  <p>{formatDate(selectedLog.createdAt)}</p>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-sm font-medium text-muted-foreground">Request ID</label>
+                  <p className="font-mono text-xs break-all">{selectedLog.requestId || '—'}</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Metadados</label>
+                <pre className="mt-2 p-4 bg-muted/50 rounded-lg text-xs overflow-auto max-h-64">
+                  {JSON.stringify(selectedLog.metadata, null, 2) || '{}'}
+                </pre>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">User Agent</label>
+                <pre className="mt-2 p-4 bg-muted/50 rounded-lg text-xs overflow-auto max-h-32">
+                  {selectedLog.userAgent || '—'}
+                </pre>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setSelectedLog(null)}>
+                {t('common.close')}
+              </Button>
+            </DialogFooter>
+        </DialogContent>
+        )}
+      </Dialog>
+
     </div>
-  );
-}
-
-function StatCard({ title, value, icon: Icon, color }: { title: string; value: string; icon: React.ComponentType<{ className?: string }>; color: string }) {
-  const colors = {
-    blue: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
-    green: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400',
-    purple: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400',
-    orange: 'bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400',
-  };
-
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{title}</p>
-            <p className="text-3xl font-bold mt-1">{value}</p>
-          </div>
-          <div className={`p-3 rounded-xl ${colors[color as keyof typeof colors] || colors.blue}`}>
-            <Icon className="h-6 w-6" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   );
 }

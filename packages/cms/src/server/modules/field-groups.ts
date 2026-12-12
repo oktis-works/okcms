@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { fieldTypeGroups, fieldTypeExtensions, contentTypes, taxonomies, taxonomyTerms, roles, content, blocks } from '../db/schema';
-import { eq, desc, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
+import { fieldTypeGroups, fieldTypeExtensions, taxonomies, taxonomyTerms, content, contentTerms, blocks } from '../db/schema';
+import { eq, ne, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -33,8 +33,8 @@ const fieldGroupCreateSchema = z.object({
     label: z.string(),
     instructions: z.string().optional(),
     required: z.boolean().default(false),
-    config: z.record(z.unknown()).default({}),
-    validation: z.record(z.unknown()).default({}),
+    config: z.record(z.string(), z.unknown()).default({}),
+    validation: z.record(z.string(), z.unknown()).default({}),
     conditionalLogic: z.array(z.object({
       field: z.string(),
       operator: z.string(),
@@ -42,7 +42,7 @@ const fieldGroupCreateSchema = z.object({
     })).optional(),
     sortOrder: z.number().default(0),
   })).default([]),
-  meta: z.record(z.unknown()).default({}),
+  meta: z.record(z.string(), z.unknown()).default({}),
 });
 
 const fieldGroupUpdateSchema = fieldGroupCreateSchema.partial();
@@ -54,7 +54,7 @@ const fieldTypeCreateSchema = z.object({
   icon: z.string().optional(),
   adminComponentPath: z.string().optional(),
   adminRendererPath: z.string().optional(),
-  configSchema: z.record(z.unknown()).default({}),
+  configSchema: z.record(z.string(), z.unknown()).default({}),
   supportsConditions: z.boolean().default(false),
   isPluginType: z.boolean().default(false),
   pluginName: z.string().optional(),
@@ -131,7 +131,7 @@ export const fieldGroupsRoutes = new Hono()
     // Validate field types exist
     const fieldTypes = data.fields.map(f => f.fieldType);
     const validTypes = await db.query.fieldTypeExtensions.findMany({
-      where: inArray(fieldTypeExtensions.type, fieldTypes),
+      where: and(inArray(fieldTypeExtensions.type, fieldTypes), ne(fieldTypeExtensions.category, 'block')),
     });
 
     const validTypeSet = new Set(validTypes.map(t => t.type));
@@ -181,7 +181,7 @@ export const fieldGroupsRoutes = new Hono()
     if (data.fields) {
       const fieldTypes = data.fields.map(f => f.fieldType);
       const validTypes = await db.query.fieldTypeExtensions.findMany({
-        where: inArray(fieldTypeExtensions.type, fieldTypes),
+        where: and(inArray(fieldTypeExtensions.type, fieldTypes), ne(fieldTypeExtensions.category, 'block')),
       });
 
       const validTypeSet = new Set(validTypes.map(t => t.type));
@@ -222,7 +222,7 @@ export const fieldGroupsRoutes = new Hono()
   })
 
   // GET /api/v1/field-types - List field types
-  .get('/types/list', requirePermission('field-types:read'), async (c) => {
+  .get('/types/list', requirePermission('content:read'), async (c) => {
     const types = await db.query.fieldTypeExtensions.findMany({
       orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.label)],
     });
@@ -297,12 +297,13 @@ export const fieldGroupsRoutes = new Hono()
       const rules = group.locationRules as Array<Array<{ param: string; operator: string; value: string }>>;
       
       let matches = true;
+      const userRoles = c.get('user')?.roles ?? [];
 
       for (const ruleGroup of rules) {
         let groupMatches = false;
 
         for (const rule of ruleGroup) {
-          const value = await resolveRuleValue(rule, contentItem);
+          const value = await resolveRuleValue(rule, contentItem, userRoles);
           if (value !== null) {
             const ruleMatches = rule.operator === 'eq' 
               ? value === rule.value 
@@ -329,9 +330,17 @@ export const fieldGroupsRoutes = new Hono()
     return c.json({ data: resolvedGroups });
   });
 
+/**
+ * Resolves the value a location rule compares against.
+ *
+ * Each rule is matched by equality between `resolveRuleValue()` and the rule's
+ * own `value`, so the resolver returns the slug/status that the content (or the
+ * current user) actually has — or `null` when the rule cannot match.
+ */
 async function resolveRuleValue(
   rule: { param: string; operator: string; value: string },
-  contentItem: { contentType: { slug: string; id: string }; slug: string; locale: string; status: string }
+  contentItem: { id: string; contentType: { slug: string; id: string }; slug: string; locale: string; status: string },
+  userRoles: string[]
 ): Promise<string | null> {
   switch (rule.param) {
     case 'content_type':
@@ -341,35 +350,36 @@ async function resolveRuleValue(
     case 'post_status':
       return contentItem.status.toLowerCase();
     case 'taxonomy': {
-      const taxonomy = await db.query.taxonomies.findFirst({
-        where: eq(taxonomies.slug, rule.value),
-        columns: { id: true },
-      });
-      return taxonomy?.id || null;
+      const [match] = await db
+        .select({ slug: taxonomies.slug })
+        .from(contentTerms)
+        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+        .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
+        .where(and(eq(contentTerms.contentId, contentItem.id), eq(taxonomies.slug, rule.value)))
+        .limit(1);
+      return match?.slug ?? null;
     }
     case 'term': {
-      const term = await db.query.taxonomyTerms.findFirst({
-        where: eq(taxonomyTerms.slug, rule.value),
-        columns: { id: true },
-      });
-      return term?.id || null;
+      const [match] = await db
+        .select({ slug: taxonomyTerms.slug })
+        .from(contentTerms)
+        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+        .where(and(eq(contentTerms.contentId, contentItem.id), eq(taxonomyTerms.slug, rule.value)))
+        .limit(1);
+      return match?.slug ?? null;
     }
-    case 'user_role': {
-      // Buscar papel pelo slug - não há tabela de papéis separada no schema atual,
-      // então retornamos o slug como referência
-      return rule.value;
-    }
-    case 'template': {
-      // Templates são definidos pelo tema, não há tabela dedicada
-      // Retornar o nome do template como está
-      return rule.value;
-    }
+    case 'user_role':
+      return userRoles.includes(rule.value) ? rule.value : null;
+    case 'template':
+      // Content does not store a template; templates belong to the active theme.
+      return null;
     case 'block': {
-      const block = await db.query.blocks.findFirst({
-        where: eq(blocks.name, rule.value),
-        columns: { id: true },
-      });
-      return block?.id || null;
+      const [match] = await db
+        .select({ name: blocks.name })
+        .from(blocks)
+        .where(and(eq(blocks.contentId, contentItem.id), eq(blocks.name, rule.value)))
+        .limit(1);
+      return match?.name ?? null;
     }
     default:
       return null;

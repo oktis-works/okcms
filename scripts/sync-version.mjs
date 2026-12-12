@@ -10,6 +10,7 @@ const PKG_ROOT = resolve(ROOT, 'packages');
 
 const PACKAGES = [
   { name: '@oktis-works/okcms', path: 'cms' },
+  { name: '@oktis-works/cms-admin', path: 'cms/admin' },
   { name: 'create-okcms', path: 'create-okcms' },
 ];
 

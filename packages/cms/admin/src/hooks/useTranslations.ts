@@ -37,8 +37,8 @@ export function useTranslations(contentId?: string) {
   });
 
   const createMutation = useMutation({
-    mutationFn: ({ contentId, locale, copyContent }: { contentId: string; locale: string; copyContent: boolean }) =>
-      api.post(`/api/v1/i18n/content/${contentId}/translate`, { locale, copyContent }),
+    mutationFn: ({ contentId, locale, copyContent, syncNonTranslatable = true }: { contentId: string; locale: string; copyContent: boolean; syncNonTranslatable?: boolean }) =>
+      api.post(`/api/v1/i18n/content/${contentId}/translate`, { locale, copyContent, syncNonTranslatable }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
       toast.success('Tradução criada');

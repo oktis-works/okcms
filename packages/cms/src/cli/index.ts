@@ -2,16 +2,18 @@
 import { Command } from 'commander';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { readFileSync } from 'fs';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../../..');
+const ROOT = resolve(__dirname, '../..');
+const pkgJson = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf-8'));
 
 const program = new Command();
 
 program
   .name('okcms')
   .description('OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n')
-  .version('1.0.0');
+  .version(pkgJson.version);
 
 program
   .command('dev')

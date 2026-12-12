@@ -1,10 +1,14 @@
 import { join, resolve } from 'path';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { build } from 'vite';
 import { fileURLToPath } from 'url';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(__dirname, '../../..');
+
+function adminGlobalName(slug: string): string {
+  return `${slug.replace(/[^a-zA-Z0-9_$]/g, '_')}Admin`;
+}
 
 interface PluginManifest {
   name: string;
@@ -61,6 +65,7 @@ export async function buildPlugin(plugin: string) {
     build: {
       builtAt: new Date().toISOString(),
       adminBundle: manifest.admin?.entry ? 'admin/index.js' : null,
+      adminGlobal: manifest.admin?.entry ? adminGlobalName(manifest.slug) : null,
       serverEntry: existsSync(serverEntry) ? 'server/index.js' : null,
       assets: [],
     },
@@ -94,12 +99,21 @@ export default defineConfig({
     emptyOutDir: false,
     lib: {
       entry: '${adminEntry.replace(/\\/g, '\\\\')}',
-      name: '${manifest.slug}Admin',
-      formats: ['es'],
+      name: '${adminGlobalName(manifest.slug)}',
+      formats: ['iife'],
       fileName: () => 'index.js',
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'lucide-react'],
+      // The admin SPA exposes these as globals (admin/src/main.tsx), so the
+      // bundle stays a single classic script with no bare imports to resolve.
+      external: [
+        'react',
+        'react-dom',
+        'react-router-dom',
+        '@tanstack/react-query',
+        'lucide-react',
+        '@oktis-works/okcms/admin-sdk',
+      ],
       output: {
         globals: {
           react: 'React',
@@ -107,6 +121,7 @@ export default defineConfig({
           'react-router-dom': 'ReactRouterDOM',
           '@tanstack/react-query': 'ReactQuery',
           'lucide-react': 'LucideReact',
+          '@oktis-works/okcms/admin-sdk': 'OkCMSAdminSDK',
         },
       },
     },
@@ -138,7 +153,7 @@ export default defineConfig({
   }
 }
 
-async function copyServerFiles(pluginPath: string, outputDir: string, manifest: PluginManifest) {
+async function copyServerFiles(pluginPath: string, outputDir: string, _manifest: PluginManifest) {
   const srcDir = join(pluginPath, 'src');
   const destDir = outputDir;
 

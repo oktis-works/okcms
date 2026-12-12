@@ -1,27 +1,24 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Calendar, Clock, RotateCcw, Trash2, RefreshCw, AlertCircle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Calendar, RotateCcw, Trash2, RefreshCw, AlertCircle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
 import { cn, formatDate } from '@/lib/utils';
 import { useScheduling, ScheduleConfig, ScheduledAction } from '@/hooks/useScheduling';
 
 interface PublishSchedulerProps {
   contentId: string;
   currentStatus: 'DRAFT' | 'PUBLISHED' | 'TRASHED' | 'PENDING';
-  onScheduleChange?: (config: ScheduleConfig | null) => void;
 }
 
-export function PublishScheduler({ contentId, currentStatus, onScheduleChange }: PublishSchedulerProps) {
-  const { schedules, createSchedule, cancelSchedule, retrySchedule, isLoading, isCreating, isCancelling, isRetrying, refetch } = useScheduling(contentId);
+export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerProps) {
+  const { schedules, createSchedule, cancelSchedule, retrySchedule, isLoading, isCreating, isCancelling, isRetrying } = useScheduling(contentId);
   const [activeTab, setActiveTab] = useState<'config' | 'list'>('config');
   const [config, setConfig] = useState<ScheduleConfig>({
     mode: 'single',
@@ -29,12 +26,6 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
     unpublishAt: '',
     recurrence: undefined,
   });
-  const [showRecurrence, setShowRecurrence] = useState(false);
-
-  // Notify parent of config changes
-  useEffect(() => {
-    onScheduleChange?.(config.mode === 'single' && !config.publishAt ? null : config);
-  }, [config, onScheduleChange]);
 
   // Default publishAt to tomorrow 9am if empty
   useEffect(() => {
@@ -56,9 +47,6 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
 
   const handleModeChange = (mode: ScheduleConfig['mode']) => {
     setConfig(prev => ({ ...prev, mode }));
-    if (mode === 'recurring') {
-      setShowRecurrence(true);
-    }
   };
 
   const handleRecurrenceChange = (field: keyof NonNullable<ScheduleConfig['recurrence']>, value: unknown) => {
@@ -75,6 +63,7 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
   };
 
   const isFormValid = () => {
+    if (currentStatus === 'TRASHED') return false;
     if (config.mode === 'recurring') {
       return !!config.recurrence?.frequency && !!config.recurrence?.interval;
     }
@@ -165,20 +154,16 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
                     { value: 'range', label: 'Intervalo', desc: 'Publicar + Despublicar' },
                     { value: 'recurring', label: 'Recorrente', desc: 'Repetir periodicamente' },
                   ].map(({ value, label, desc }) => (
-                    <button
+                    <Button
                       key={value}
                       type="button"
+                      variant={config.mode === value ? 'default' : 'outline'}
                       onClick={() => handleModeChange(value as ScheduleConfig['mode'])}
-                      className={cn(
-                        'p-3 rounded-lg border-2 text-left transition-all',
-                        config.mode === value
-                          ? 'border-primary bg-primary/5'
-                          : 'border-input hover:border-primary/50'
-                      )}
+                      className="h-auto p-3 flex-col items-start justify-start text-left whitespace-normal"
                     >
                       <div className="font-medium">{label}</div>
-                      <div className="text-xs text-muted-foreground">{desc}</div>
-                    </button>
+                      <div className={cn('text-xs', config.mode === value ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{desc}</div>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -259,19 +244,15 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
                       <Label>Dias da semana</Label>
                       <div className="flex gap-2 flex-wrap">
                         {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((day, idx) => (
-                          <button
+                          <Button
                             key={day}
                             type="button"
+                            size="sm"
+                            variant={config.recurrence?.daysOfWeek?.includes(idx) ? 'default' : 'outline'}
                             onClick={() => handleDaysOfWeekChange(idx)}
-                            className={cn(
-                              'px-3 py-1.5 rounded border text-sm transition-colors',
-                              config.recurrence?.daysOfWeek?.includes(idx)
-                                ? 'bg-primary text-primary-foreground border-primary'
-                                : 'border-input hover:bg-accent'
-                            )}
                           >
                             {day}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>

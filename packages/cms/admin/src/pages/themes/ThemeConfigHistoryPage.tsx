@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
 import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -24,6 +25,7 @@ interface ThemeConfigHistoryEntry {
 }
 
 export function ThemeConfigHistoryPage() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const [history, setHistory] = useState<ThemeConfigHistoryEntry[]>([]);
@@ -108,7 +110,7 @@ export function ThemeConfigHistoryPage() {
                   <TableHead>Alterado em</TableHead>
                   <TableHead>Usuário</TableHead>
                   <TableHead>Resumo</TableHead>
-                  <TableHead>Configuração Anterior</TableHead>
+                  <TableHead>Configuração {t('common.previous')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

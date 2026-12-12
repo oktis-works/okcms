@@ -1,5 +1,5 @@
 import { join, resolve } from 'path';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, cpSync } from 'fs';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
@@ -12,9 +12,9 @@ export async function installPlugin(source: string, version?: string) {
   console.log(`📦 Installing plugin: ${source}${version ? `@${version}` : ''}`);
 
   try {
-    // Detectar tipo de origem
+    // Detect the source type
     if (source.startsWith('./') || source.startsWith('/') || source.startsWith('../')) {
-      // Caminho local - usar build-plugin existente
+      // Local path: use the existing build-plugin
       const { buildPlugin } = await import('./build-plugin');
       await buildPlugin(source);
       console.log(`✅ Plugin ${source} instalado com sucesso`);
@@ -65,7 +65,7 @@ async function installFromNpm(packageName: string, version?: string) {
     }
   }
 
-  // Após instalar, tentar encontrar o plugin.json
+  // After installing, try to find plugin.json
   const packageNamePart = packageName.split('/').pop();
   if (!packageNamePart) {
     throw new Error(`Não foi possível determinar o nome do pacote: ${packageName}`);
@@ -95,7 +95,6 @@ async function installFromNpm(packageName: string, version?: string) {
 
 async function installFromGitHub(repoSpec: string, version?: string) {
   let repoUrl: string;
-  let ref = version || 'main';
 
   if (repoSpec.startsWith('http://') || repoSpec.startsWith('https://')) {
     repoUrl = repoSpec;
@@ -110,13 +109,13 @@ async function installFromGitHub(repoSpec: string, version?: string) {
   const pluginDir = resolve(tmpDir, 'repo');
 
   try {
-    // Clonar repositório
+    // Clone the repository
     execSync(`git clone --depth 1 ${repoUrl} ${pluginDir}`, {
       stdio: 'pipe',
       timeout: 120000,
     });
 
-    // Checkout da versão/branch se especificada
+    // Check out the version/branch when specified
     if (version && version !== 'main') {
       try {
         execSync(`git checkout ${version}`, {
@@ -137,7 +136,7 @@ async function installFromGitHub(repoSpec: string, version?: string) {
       }
     }
 
-    // Procurar plugin.json no diretório clonado
+    // Look for plugin.json inside the cloned directory
     let manifestPath: string | null = null;
     const manifestPathDirect = join(pluginDir, 'plugin.json');
     if (existsSync(manifestPathDirect)) {
@@ -171,11 +170,11 @@ async function installFromGitHub(repoSpec: string, version?: string) {
 
     console.log(`✅ Plugin ${manifest.slug} instalado via GitHub`);
   } finally {
-    // Limpar diretório temporário
+    // Clean up the temporary directory
     try {
       await import('fs/promises').then(fs => fs.rm(tmpDir, { recursive: true }));
     } catch {
-      // Ignorar erro de limpeza
+      // Ignore cleanup errors
     }
   }
 }

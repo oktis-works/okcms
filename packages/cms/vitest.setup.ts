@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, vi } from 'vitest';
+import { afterAll, vi } from 'vitest';
 import { config } from 'dotenv';
 
 // Load test environment variables
@@ -31,13 +31,26 @@ vi.mock('bcryptjs', () => {
   return { default: mock, ...mock };
 });
 
-vi.mock('jose', () => ({
-  SignJWT: vi.fn().mockImplementation(() => ({
+// Create a proper SignJWT mock constructor
+function createSignJWTMock() {
+  const instance = {
     setProtectedHeader: vi.fn().mockReturnThis(),
     setIssuedAt: vi.fn().mockReturnThis(),
     setExpirationTime: vi.fn().mockReturnThis(),
     sign: vi.fn().mockResolvedValue('mock.jwt.token'),
-  })),
+  };
+  // Use a class to make it constructable with `new`
+  class SignJWTMock {
+    constructor() {
+      return instance;
+    }
+  }
+  // Add static methods if needed
+  return SignJWTMock;
+}
+
+vi.mock('jose', () => ({
+  SignJWT: createSignJWTMock(),
   jwtVerify: vi.fn().mockResolvedValue({
     payload: {
       sub: 'test-user-id',

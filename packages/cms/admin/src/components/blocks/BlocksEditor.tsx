@@ -1,17 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, ArrowUp, ArrowDown, Eye, Edit2, Copy, X } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown, Edit2, X, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
-import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
 
 interface Block {
   id: string;
@@ -27,6 +25,13 @@ interface BlockType {
   fields: Array<{ name: string; label: string; type: string }>;
 }
 
+interface FieldTypeExtension {
+  type: string;
+  label: string;
+  category: string;
+  configSchema?: { fields?: Array<{ name: string; label: string; type: string }> };
+}
+
 interface BlocksEditorProps {
   contentId: string;
   blocks: Block[];
@@ -36,8 +41,9 @@ interface BlocksEditorProps {
 export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditorProps) {
   const { toast } = useToast();
   const [localBlocks, setLocalBlocks] = useState<Block[]>(blocks);
-  const [blockTypes, setBlockTypes] = useState<BlockType[]>([]);
   const [isAdding, setIsAdding] = useState(false);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [newFieldKey, setNewFieldKey] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editData, setEditData] = useState<{ name: string; type: string; content: Record<string, unknown> } | null>(null);
 
@@ -45,25 +51,30 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
     setLocalBlocks(blocks);
   }, [blocks]);
 
-  useEffect(() => {
-    // Carregar tipos de blocos disponíveis (viria de uma API de field type extensions)
-    setBlockTypes([
-      { type: 'hero', label: 'Hero Section', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'subtitle', label: 'Subtítulo', type: 'textarea' }, { name: 'ctaText', label: 'Texto do Botão', type: 'text' }, { name: 'ctaLink', label: 'Link', type: 'url' }] },
-      { type: 'cta', label: 'Call to Action', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'text', label: 'Texto', type: 'textarea' }, { name: 'buttonText', label: 'Texto do Botão', type: 'text' }, { name: 'buttonLink', label: 'Link', type: 'url' }] },
-      { type: 'gallery', label: 'Galeria de Imagens', fields: [{ name: 'title', label: 'Título', type: 'text' }, { name: 'images', label: 'Imagens', type: 'gallery' }] },
-      { type: 'text', label: 'Texto', fields: [{ name: 'content', label: 'Conteúdo', type: 'rich_text' }] },
-      { type: 'image', label: 'Imagem', fields: [{ name: 'image', label: 'Imagem', type: 'image' }, { name: 'caption', label: 'Legenda', type: 'text' }] },
-    ]);
-  }, []);
+  const { data: fieldTypeExtensions = [], isLoading: isLoadingBlockTypes } = useQuery({
+    queryKey: ['field-types', 'blocks'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/field-groups/types/list');
+      return (response.data.data ?? []) as FieldTypeExtension[];
+    },
+  });
+
+  const blockTypes: BlockType[] = fieldTypeExtensions
+    .filter((extension) => extension.category === 'block')
+    .map((extension) => ({
+      type: extension.type.replace(/^block:/, ''),
+      label: extension.label,
+      fields: extension.configSchema?.fields ?? [],
+    }));
 
   const addBlock = (type: string) => {
     const blockType = blockTypes.find(bt => bt.type === type);
     const newBlock: Block = {
-      id: crypto.randomUUID(),
+      id: `temp-${crypto.randomUUID()}`,
+      orderPosition: localBlocks.length,
       name: blockType?.label || type,
       type,
-      content: {},
-      orderPosition: localBlocks.length,
+      content: Object.fromEntries((blockType?.fields ?? []).map((field) => [field.name, ''])),
     };
     setLocalBlocks(prev => [...prev, newBlock]);
     setIsAdding(false);
@@ -74,6 +85,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
   };
 
   const deleteBlock = (id: string) => {
+    if (!id.startsWith('temp-')) {
+      setDeletedIds(prev => [...prev, id]);
+    }
     setLocalBlocks(prev => prev.filter(b => b.id !== id));
   };
 
@@ -85,39 +99,38 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
       if (targetIdx < 0 || targetIdx >= prev.length) return prev;
       const newBlocks = [...prev];
       [newBlocks[idx], newBlocks[targetIdx]] = [newBlocks[targetIdx], newBlocks[idx]];
-      newBlocks[idx].orderPosition = idx;
-      newBlocks[targetIdx].orderPosition = targetIdx;
-      return newBlocks;
+      return newBlocks.map((block, position) => ({ ...block, orderPosition: position }));
     });
   };
 
   const saveBlocks = async () => {
     try {
-      // Salvar cada bloco via API
+      for (const id of deletedIds) {
+        await api.delete(`/api/v1/blocks/${id}`);
+      }
+
+      const saved: Block[] = [];
       for (const block of localBlocks) {
+        const payload = {
+          contentId,
+          name: block.name,
+          type: block.type,
+          content: block.content,
+          orderPosition: block.orderPosition,
+        };
+
         if (block.id.startsWith('temp-')) {
-          // Novo bloco - criar
-          const response = await api.post('/api/v1/blocks', {
-            contentId,
-            name: block.name,
-            type: block.type,
-            content: block.content,
-            orderPosition: block.orderPosition,
-          });
-          const created = response.data.data;
-          // Atualizar ID local com o ID real
-          setLocalBlocks(prev => prev.map(b => b.id === block.id ? { ...b, id: created.id } : b));
+          const response = await api.post('/api/v1/blocks', payload);
+          saved.push({ ...block, id: response.data.data.id });
         } else {
-          // Bloco existente - atualizar
-          await api.put(`/api/v1/blocks/${block.id}`, {
-            name: block.name,
-            type: block.type,
-            content: block.content,
-            orderPosition: block.orderPosition,
-          });
+          await api.put(`/api/v1/blocks/${block.id}`, payload);
+          saved.push(block);
         }
       }
-      onBlocksChange(localBlocks);
+
+      setLocalBlocks(saved);
+      setDeletedIds([]);
+      onBlocksChange(saved);
       toast.success('Blocos salvos com sucesso');
     } catch (error) {
       toast.error('Erro ao salvar blocos');
@@ -156,7 +169,13 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
             </Button>
           </div>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setIsAdding(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsAdding(true)}
+            disabled={isLoadingBlockTypes || blockTypes.length === 0}
+            title={blockTypes.length === 0 ? 'Nenhum tipo de bloco registrado' : undefined}
+          >
             <Plus className="h-4 w-4 mr-1" />
             Adicionar Bloco
           </Button>
@@ -185,12 +204,24 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                 </div>
                 <div className="flex gap-1">
                   {editingId === block.id ? (
-                    <Button variant="ghost" size="icon" onClick={() => {
-                      setEditData(null);
-                      setEditingId(null);
-                    }}>
-                      <X className="h-4 w-4" />
-                    </Button>
+                    <>
+                      <Button variant="ghost" size="icon" onClick={() => {
+                        updateBlock(block.id, {
+                          name: editData?.name ?? block.name,
+                          content: editData?.content ?? block.content,
+                        });
+                        setEditData(null);
+                        setEditingId(null);
+                      }}>
+                        <Check className="h-4 w-4 text-green-600" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => {
+                        setEditData(null);
+                        setEditingId(null);
+                      }}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </>
                   ) : (
                     <Button variant="ghost" size="icon" onClick={() => {
                       setEditData({ name: block.name, type: block.type, content: block.content });
@@ -211,19 +242,21 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                 </div>
               </div>
 
-              {/* Campos do bloco (simplificado) */}
+              {/* Block fields (simplified) */}
               <div className="space-y-2">
                 {block.content && Object.entries(block.content).map(([key, value]) => (
                   <div key={key} className="flex items-start gap-2">
-                    <span className="text-xs text-muted-foreground w-24">{key}:</span>
+                    <span className="text-xs text-muted-foreground w-24">
+                      {blockTypes.find((blockType) => blockType.type === block.type)?.fields.find((field) => field.name === key)?.label ?? key}:
+                    </span>
                     {editingId === block.id ? (
                       <Input
                         value={String(value)}
                         onChange={(e) => {
-                          setEditData(prev => ({
+                          setEditData({
                             ...editData!,
                             content: { ...editData!.content, [key]: e.target.value },
-                          }));
+                          });
                         }}
                         className="text-xs border-none focus:ring-0 bg-transparent flex-1"
                       />
@@ -238,15 +271,23 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                     <Input
                       placeholder="nome do campo"
                       className="text-xs flex-1"
-                      onChange={(e) => {
-                        const key = e.target.value;
-                        setEditData(prev => {
-                          if (!prev) return prev;
-                          const newContent = { ...prev.content, [key]: '' };
-                          return { ...prev, content: newContent };
-                        });
-                      }}
+                      value={newFieldKey}
+                      onChange={(e) => setNewFieldKey(e.target.value)}
                     />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const key = newFieldKey.trim();
+                        if (!key) return;
+                        setEditData(prev =>
+                          prev ? { ...prev, content: { ...prev.content, [key]: '' } } : prev
+                        );
+                        setNewFieldKey('');
+                      }}
+                    >
+                      Adicionar
+                    </Button>
                   </div>
                 )}
               </div>

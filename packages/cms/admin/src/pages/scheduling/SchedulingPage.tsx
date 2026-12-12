@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Schedule {
   id: string;
@@ -30,6 +31,7 @@ const statusColors: Record<string, 'default' | 'secondary' | 'destructive'> = {
 };
 
 export function SchedulingPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -73,11 +75,11 @@ export function SchedulingPage() {
         </div>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t('common.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos os status</SelectItem>
-            <SelectItem value="pending">Pendentes</SelectItem>
+            <SelectItem value="all">{t('common.selectAll')} os status</SelectItem>
+            <SelectItem value="pending">{t('common.pending')}s</SelectItem>
             <SelectItem value="processing">Processando</SelectItem>
             <SelectItem value="completed">Concluídos</SelectItem>
             <SelectItem value="failed">Falhas</SelectItem>
@@ -95,18 +97,18 @@ export function SchedulingPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : !data || data.data.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum agendamento encontrado.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Conteúdo</TableHead>
+                  <TableHead>{t('nav.content')}</TableHead>
                   <TableHead>Ação</TableHead>
                   <TableHead>Quando</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

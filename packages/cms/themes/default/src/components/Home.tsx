@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle, Sparkles, Zap, Globe, Shield } from 'lucide-react';
+import { ArrowRight, Sparkles, Zap, Globe, Shield } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';
 
@@ -37,7 +37,7 @@ interface HomeProps {
   isRTL: boolean;
 }
 
-export function Home({ page, blocks, site, locale, isRTL }: HomeProps) {
+export function Home({ page, blocks, locale, isRTL }: HomeProps) {
   const hero = page?.body?.hero as HomeProps['page']['body']['hero'] || {
     title: 'OkCMS — Headless CMS Moderno',
     subtitle: 'API-first, React Admin SPA, SSR Themes, Plugins, i18n com 14 locales e RTL. Feito para desenvolvedores.',

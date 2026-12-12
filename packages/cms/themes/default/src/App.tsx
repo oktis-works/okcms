@@ -82,12 +82,9 @@ export default function App({
   locale,
   isRTL,
   site,
-  page,
   menus,
-  blocks,
   user,
   translations,
-  seo,
   children,
 }: ThemePageData & { children?: ReactNode }) {
   return (

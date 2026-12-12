@@ -4,7 +4,7 @@ import { readFile } from 'fs/promises';
 import { createServer } from 'vite';
 import { Hono } from 'hono';
 import postcss from 'postcss';
-import tailwindcss from 'tailwindcss';
+import tailwindcss from '@tailwindcss/postcss';
 import autoprefixer from 'autoprefixer';
 import { buildPageData } from '../server/page-data';
 import { resolveTemplateKey } from '../server/theme-runtime';
@@ -66,7 +66,8 @@ export async function devTheme(theme: string, port: string): Promise<void> {
       const stylesheet = join(themeDir, 'src', 'theme.css');
       const source = await readFile(stylesheet, 'utf-8');
       const result = await postcss([
-        tailwindcss({ config: join(themeDir, 'tailwind.config.js') }),
+        // The legacy tailwind.config.js is loaded via `@config` in theme.css.
+        tailwindcss(),
         autoprefixer(),
       ]).process(source, { from: stylesheet });
 

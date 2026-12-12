@@ -71,7 +71,7 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
     const minRows = (config.minRows as number) || 0;
     const maxRows = (config.maxRows as number) || 100;
 
-    return repeaterValue.map((item, index) => {
+    const rows = repeaterValue.map((item) => {
       const rowValue = item as Record<string, unknown> || {};
       const result: Record<string, unknown> = {};
       for (const subField of subFields) {
@@ -79,6 +79,16 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
       }
       return result;
     }).slice(0, maxRows);
+
+    while (rows.length < Math.min(minRows, maxRows)) {
+      rows.push(
+        Object.fromEntries(
+          subFields.map((subField) => [subField.fieldName, resolveFieldValue(subField, undefined)])
+        )
+      );
+    }
+
+    return rows;
   }
 
   if (fieldType === 'flexible_content') {

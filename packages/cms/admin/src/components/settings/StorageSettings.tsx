@@ -126,7 +126,7 @@ export function StorageSettings() {
       ...prev,
       drivers: {
         ...prev.drivers,
-        [prev.driver]: { ...(prev.drivers[prev.driver] ?? {}), [key]: value },
+        [prev.driver]: { ...prev.drivers[prev.driver], [key]: value },
       },
     }));
   };

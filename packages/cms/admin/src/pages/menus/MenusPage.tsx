@@ -1,14 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, GripVertical, ChevronRight, Link as LinkIcon, Home, FileText, List, Tag, Menu as MenuIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, MoreHorizontal, Edit, Trash2, ChevronDown, ChevronRight, GripVertical, Link as LinkIcon, Home, FileText, List, Tag, Menu as MenuIcon, ArrowUp, ArrowDown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Menu {
   id: string;
@@ -18,7 +23,7 @@ interface Menu {
   settings: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
-  _count?: { items: number };
+  itemsCount?: number;
 }
 
 interface MenuListResponse {
@@ -26,12 +31,14 @@ interface MenuListResponse {
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
 
+type MenuItemType = 'custom' | 'home' | 'page' | 'post' | 'content' | 'archive' | 'taxonomy';
+
 interface MenuItem {
   id: string;
   menuId: string;
   label: string;
   url: string | null;
-  itemType: 'custom' | 'home' | 'page' | 'post' | 'content' | 'archive' | 'taxonomy';
+  itemType: MenuItemType;
   contentId: string | null;
   orderPosition: number;
   parentId: string | null;
@@ -42,13 +49,181 @@ interface MenuItem {
   children?: MenuItem[];
 }
 
+interface MenuWithItems extends Menu {
+  items: MenuItem[];
+}
+
+interface ContentOption {
+  id: string;
+  title: string;
+  slug: string;
+}
+
+const emptyMenuForm = { name: '', slug: '', location: '' };
+const emptyItemForm = { label: '', url: '', itemType: 'custom' as MenuItemType, contentId: '', parentId: '' };
+
+const CONTENT_ITEM_TYPES: MenuItemType[] = ['page', 'post', 'content'];
+
+function flattenForReorder(
+  items: MenuItem[],
+  parentId: string | null = null
+): Array<{ id: string; parentId: string | null; orderPosition: number }> {
+  return items.flatMap((item, index) => [
+    { id: item.id, parentId, orderPosition: index },
+    ...flattenForReorder(item.children ?? [], item.id),
+  ]);
+}
+
+function moveAmongSiblings(items: MenuItem[], id: string, direction: -1 | 1): MenuItem[] {
+  const index = items.findIndex((item) => item.id === id);
+
+  if (index !== -1) {
+    const target = index + direction;
+    if (target < 0 || target >= items.length) return items;
+    const next = [...items];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  }
+
+  return items.map((item) =>
+    item.children?.length
+      ? { ...item, children: moveAmongSiblings(item.children, id, direction) }
+      : item
+  );
+}
+
+function collectDescendantIds(item: MenuItem): string[] {
+  return (item.children ?? []).flatMap((child) => [child.id, ...collectDescendantIds(child)]);
+}
+
+function MenuItemRow({
+  item,
+  siblingsCount,
+  position,
+  onMove,
+  onEdit,
+  onDelete,
+}: {
+  item: MenuItem;
+  siblingsCount: number;
+  position: number;
+  onMove: (direction: -1 | 1, itemId: string) => void;
+  onEdit: (item: MenuItem) => void;
+  onDelete: (item: MenuItem) => void;
+}) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(true);
+  const children = item.children ?? [];
+  const hasChildren = children.length > 0;
+
+  const typeIcons: Record<string, typeof LinkIcon> = {
+    home: Home,
+    page: FileText,
+    post: FileText,
+    content: FileText,
+    archive: List,
+    taxonomy: Tag,
+  };
+  const TypeIcon = typeIcons[item.itemType] ?? LinkIcon;
+
+  return (
+    <div className="border border-border/50 rounded-lg overflow-hidden">
+      <div className="flex items-center gap-2 p-3 bg-muted/30">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 text-muted-foreground"
+          onClick={() => setExpanded((value) => !value)}
+          disabled={!hasChildren}
+          aria-label={expanded ? 'Recolher' : 'Expandir'}
+        >
+          {hasChildren ? (
+            expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
+          ) : (
+            <GripVertical className="h-4 w-4 opacity-40" />
+          )}
+        </Button>
+        <TypeIcon className="h-5 w-5 text-muted-foreground" />
+        <span className="font-medium flex-1 truncate">{item.label}</span>
+        {item.content && (
+          <span className="text-sm text-muted-foreground max-w-[200px] truncate">{item.content.title}</span>
+        )}
+        <Badge variant="secondary" className="text-xs">{item.itemType}</Badge>
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0"
+            onClick={() => onMove(-1, item.id)}
+            disabled={position === 0}
+            aria-label="Mover para cima"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0"
+            onClick={() => onMove(1, item.id)}
+            disabled={position === siblingsCount - 1}
+            aria-label="Mover para baixo"
+          >
+            <ArrowDown className="h-4 w-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(item)}>
+                <Edit className="h-4 w-4 mr-2" />
+                {t('common.edit')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onDelete(item)} className="text-destructive">
+                <Trash2 className="h-4 w-4 mr-2" />
+                {t('common.delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+      {expanded && hasChildren && (
+        <div className="pl-6 ml-4 border-l-2 border-muted/50 space-y-2 py-2 pr-2">
+          {children.map((child, index) => (
+            <MenuItemRow
+              key={child.id}
+              item={child}
+              siblingsCount={children.length}
+              position={index}
+              onMove={onMove}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MenusPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [selectedMenu, setSelectedMenu] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+
+  const [menuModalOpen, setMenuModalOpen] = useState(false);
+  const [editingMenu, setEditingMenu] = useState<Menu | null>(null);
+  const [menuForm, setMenuForm] = useState(emptyMenuForm);
+
+  const [itemModalOpen, setItemModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [itemForm, setItemForm] = useState(emptyItemForm);
 
   const { data: menusData, isLoading: menusLoading } = useQuery({
     queryKey: ['menus', page, search],
@@ -60,77 +235,211 @@ export function MenusPage() {
     },
   });
 
-  const { data: menuItemsData } = useQuery({
+  const { data: selectedMenuData } = useQuery({
     queryKey: ['menu-items', selectedMenu],
     queryFn: async () => {
-      if (!selectedMenu) return { data: [] };
       const response = await api.get(`/api/v1/menus/${selectedMenu}`);
-      return response.data as { data: { items: MenuItem[] } };
+      return response.data.data as MenuWithItems;
     },
-    enabled: !!selectedMenu,
+    enabled: Boolean(selectedMenu),
   });
 
+  const items = useMemo(() => selectedMenuData?.items ?? [], [selectedMenuData]);
+
+  const { data: contentOptions = [] } = useQuery({
+    queryKey: ['menu-content-options'],
+    enabled: itemModalOpen && CONTENT_ITEM_TYPES.includes(itemForm.itemType),
+    queryFn: async () => {
+      const response = await api.get('/api/v1/content?limit=50');
+      return (response.data.data ?? []) as ContentOption[];
+    },
+  });
+
+  const invalidateMenus = () => {
+    queryClient.invalidateQueries({ queryKey: ['menus'] });
+  };
+
+  const invalidateItems = () => {
+    queryClient.invalidateQueries({ queryKey: ['menu-items', selectedMenu] });
+  };
+
   const createMenuMutation = useMutation({
-    mutationFn: (data: { name: string; slug: string; location?: string }) => api.post('/api/v1/menus', data),
+    mutationFn: (data: { name: string; slug: string; location?: string }) =>
+      api.post('/api/v1/menus', data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menus'] });
+      invalidateMenus();
       toast.success('Menu criado');
+      closeMenuModal();
     },
     onError: () => toast.error('Erro ao criar'),
   });
 
-  const createItemMutation = useMutation({
-    mutationFn: (data: { menuId: string; label: string; url?: string; itemType: string; contentId?: string; parentId?: string }) =>
-      api.post(`/api/v1/menus/${data.menuId}/items`, data),
+  const updateMenuMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { name: string; slug: string; location?: string } }) =>
+      api.put(`/api/v1/menus/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menu-items', selectedMenu] });
-      toast.success('Item adicionado');
+      invalidateMenus();
+      invalidateItems();
+      toast.success('Menu atualizado');
+      closeMenuModal();
     },
-    onError: () => toast.error('Erro ao adicionar'),
-  });
-
-  const reorderMutation = useMutation({
-    mutationFn: (data: { menuId: string; items: Array<{ id: string; parentId: string | null; orderPosition: number }> }) =>
-      api.post(`/api/v1/menus/${data.menuId}/reorder`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menu-items', selectedMenu] });
-      toast.success('Ordem atualizada');
-    },
-    onError: () => toast.error('Erro ao reordenar'),
+    onError: () => toast.error('Erro ao atualizar'),
   });
 
   const deleteMenuMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/menus/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menus'] });
+      invalidateMenus();
       setSelectedMenu(null);
       toast.success('Menu excluído');
     },
     onError: () => toast.error('Erro ao excluir'),
   });
 
-  const [showCreateMenu, setShowCreateMenu] = useState(false);
-  const [showCreateItem, setShowCreateItem] = useState(false);
-  const [menuForm, setMenuForm] = useState({ name: '', slug: '', location: '' });
-  const [itemForm, setItemForm] = useState({ label: '', url: '', itemType: 'custom', contentId: '', parentId: '' });
+  const createItemMutation = useMutation({
+    mutationFn: (data: Record<string, unknown>) => api.post(`/api/v1/menus/${selectedMenu}/items`, data),
+    onSuccess: () => {
+      invalidateItems();
+      invalidateMenus();
+      toast.success('Item adicionado');
+      closeItemModal();
+    },
+    onError: () => toast.error('Erro ao adicionar item'),
+  });
 
-  const handleMenuSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (menuForm.name && menuForm.slug) {
-      createMenuMutation.mutate(menuForm);
-      setShowCreateMenu(false);
-      setMenuForm({ name: '', slug: '', location: '' });
+  const updateItemMutation = useMutation({
+    mutationFn: ({ itemId, data }: { itemId: string; data: Record<string, unknown> }) =>
+      api.put(`/api/v1/menus/${selectedMenu}/items/${itemId}`, data),
+    onSuccess: () => {
+      invalidateItems();
+      toast.success('Item atualizado');
+      closeItemModal();
+    },
+    onError: () => toast.error('Erro ao atualizar item'),
+  });
+
+  const deleteItemMutation = useMutation({
+    mutationFn: (itemId: string) => api.delete(`/api/v1/menus/${selectedMenu}/items/${itemId}`),
+    onSuccess: () => {
+      invalidateItems();
+      invalidateMenus();
+      toast.success('Item removido');
+    },
+    onError: () => toast.error('Erro ao remover item'),
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: (payload: Array<{ id: string; parentId: string | null; orderPosition: number }>) =>
+      api.post(`/api/v1/menus/${selectedMenu}/reorder`, { items: payload }),
+    onSuccess: () => {
+      invalidateItems();
+      toast.success('Ordem atualizada');
+    },
+    onError: () => toast.error('Erro ao reordenar'),
+  });
+
+  function openCreateMenu() {
+    setEditingMenu(null);
+    setMenuForm(emptyMenuForm);
+    setMenuModalOpen(true);
+  }
+
+  function openEditMenu(menu: Menu) {
+    setEditingMenu(menu);
+    setMenuForm({ name: menu.name, slug: menu.slug, location: menu.location ?? '' });
+    setMenuModalOpen(true);
+  }
+
+  function closeMenuModal() {
+    setMenuModalOpen(false);
+    setEditingMenu(null);
+    setMenuForm(emptyMenuForm);
+  }
+
+  function openCreateItem(parentId = '') {
+    setEditingItem(null);
+    setItemForm({ ...emptyItemForm, parentId });
+    setItemModalOpen(true);
+  }
+
+  function openEditItem(item: MenuItem) {
+    setEditingItem(item);
+    setItemForm({
+      label: item.label,
+      url: item.url ?? '',
+      itemType: item.itemType,
+      contentId: item.contentId ?? '',
+      parentId: item.parentId ?? '',
+    });
+    setItemModalOpen(true);
+  }
+
+  function closeItemModal() {
+    setItemModalOpen(false);
+    setEditingItem(null);
+    setItemForm(emptyItemForm);
+  }
+
+  const handleMenuSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!menuForm.name || !menuForm.slug) return;
+    const payload = {
+      name: menuForm.name,
+      slug: menuForm.slug,
+      location: menuForm.location || undefined,
+    };
+    if (editingMenu) {
+      updateMenuMutation.mutate({ id: editingMenu.id, data: payload });
+    } else {
+      createMenuMutation.mutate(payload);
     }
   };
 
-  const handleItemSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (itemForm.label && selectedMenu) {
-      createItemMutation.mutate({ ...itemForm, menuId: selectedMenu });
-      setShowCreateItem(false);
-      setItemForm({ label: '', url: '', itemType: 'custom', contentId: '', parentId: '' });
+  const handleItemSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedMenu || !itemForm.label) return;
+
+    const payload: Record<string, unknown> = {
+      label: itemForm.label,
+      itemType: itemForm.itemType,
+    };
+    if (itemForm.url.trim()) payload.url = itemForm.url.trim();
+    if (CONTENT_ITEM_TYPES.includes(itemForm.itemType) && itemForm.contentId) {
+      payload.contentId = itemForm.contentId;
+    }
+    if (itemForm.parentId) payload.parentId = itemForm.parentId;
+
+    if (editingItem) {
+      updateItemMutation.mutate({ itemId: editingItem.id, data: payload });
+    } else {
+      createItemMutation.mutate(payload);
     }
   };
+
+  const handleDeleteItem = (item: MenuItem) => {
+    confirm({
+      title: 'Remover item',
+      description: `Remover "${item.label}" do menu? Os itens filhos também serão removidos.`,
+      variant: 'destructive',
+      onConfirm: () => deleteItemMutation.mutate(item.id),
+    });
+  };
+
+  const handleMoveItem = (direction: -1 | 1, itemId: string) => {
+    const next = moveAmongSiblings(items, itemId, direction);
+    if (next === items) return;
+    reorderMutation.mutate(flattenForReorder(next));
+  };
+
+  const parentOptions = useMemo(() => {
+    const excluded = new Set(editingItem ? [editingItem.id, ...collectDescendantIds(editingItem)] : []);
+    const flatten = (list: MenuItem[], depth = 0): Array<{ id: string; label: string }> =>
+      list.flatMap((item) => [
+        ...(excluded.has(item.id) ? [] : [{ id: item.id, label: `${'— '.repeat(depth)}${item.label}` }]),
+        ...flatten(item.children ?? [], depth + 1),
+      ]);
+    return flatten(items);
+  }, [items, editingItem]);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -139,7 +448,7 @@ export function MenusPage() {
           <h1 className="text-3xl font-bold">Menus</h1>
           <p className="text-muted-foreground">Gerencie os menus de navegação</p>
         </div>
-        <Button onClick={() => setShowCreateMenu(true)} className="btn btn-primary">
+        <Button onClick={openCreateMenu} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
           Novo Menu
         </Button>
@@ -150,9 +459,11 @@ export function MenusPage() {
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
-              <MenuIcon className="h-5 w-5" />
-              Menus ({menusData?.pagination.total || 0})
-              <Button variant="ghost" size="icon" onClick={() => setShowCreateMenu(true)}>
+              <span className="flex items-center gap-2">
+                <MenuIcon className="h-5 w-5" />
+                Menus ({menusData?.pagination.total || 0})
+              </span>
+              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label="Novo menu">
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -162,154 +473,303 @@ export function MenusPage() {
               <Input
                 placeholder="Buscar..."
                 value={search}
-                onChange={e => { setSearch(e.target.value); setPage(1); }}
-                className="mb-4"
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
               />
             </div>
             <div className="divide-y">
               {menusLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="p-4 animate-pulse">
-                    <div className="h-5 bg-muted rounded w-1/3" />
-                    <div className="h-4 bg-muted rounded w-1/4 mt-2" />
+                Array.from({ length: 5 }).map((_, index) => (
+                  <div key={index} className="p-4 space-y-2">
+                    <Skeleton className="h-5 w-1/3" />
+                    <Skeleton className="h-4 w-1/4" />
                   </div>
                 ))
-              ) : menusData?.data.map(menu => (
-                <button
-                  key={menu.id}
-                  onClick={() => setSelectedMenu(menu.id)}
-                  className={`w-full p-4 text-left transition-colors ${
-                    selectedMenu === menu.id ? 'bg-primary/5 border-l-2 border-primary' : 'hover:bg-accent'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">{menu.name}</p>
-                      <p className="text-sm text-muted-foreground">{menu.slug}</p>
+              ) : menusData && menusData.data.length > 0 ? (
+                menusData.data.map((menu) => (
+                  <div
+                    key={menu.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedMenu(menu.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') setSelectedMenu(menu.id);
+                    }}
+                    className={`w-full p-4 text-left cursor-pointer transition-colors ${
+                      selectedMenu === menu.id ? 'bg-primary/5 border-l-2 border-primary' : 'hover:bg-accent'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{menu.name}</p>
+                        <p className="text-sm text-muted-foreground truncate">{menu.slug}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Badge variant="secondary">{menu.itemsCount ?? 0}</Badge>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => openEditMenu(menu)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              {t('common.edit')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() =>
+                                confirm({
+                                  title: 'Excluir menu',
+                                  description: `Tem certeza que deseja excluir "${menu.name}"?`,
+                                  variant: 'destructive',
+                                  onConfirm: () => deleteMenuMutation.mutate(menu.id),
+                                })
+                              }
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              {t('common.delete')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </div>
-                    <Badge variant="secondary">{menu._count?.items || 0} itens</Badge>
                   </div>
-                </button>
-              ))}
+                ))
+              ) : (
+                <p className="p-4 text-sm text-muted-foreground">Nenhum menu criado</p>
+              )}
             </div>
           </CardContent>
         </Card>
 
         {/* Menu Items */}
-        {selectedMenu && (
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <MenuIcon className="h-5 w-5" />
-                  Itens do Menu
-                </CardTitle>
-                <Button onClick={() => setShowCreateItem(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Adicionar Item
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-hidden">
-                <SortableMenuItems
-                  items={(menuItemsData?.data as { items?: MenuItem[] } | undefined)?.items || []}
-                  onReorder={items => reorderMutation.mutate({ menuId: selectedMenu!, items })}
+        <Card className="lg:col-span-3">
+          {selectedMenu ? (
+            <>
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2">
+                    <MenuIcon className="h-5 w-5" />
+                    {selectedMenuData?.name ?? 'Itens do Menu'}
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" onClick={() => selectedMenuData && openEditMenu(selectedMenuData)}>
+                      <Edit className="h-4 w-4 mr-2" />
+                      Editar menu
+                    </Button>
+                    <Button onClick={() => openCreateItem()}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Adicionar Item
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {items.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-6 text-center">
+                    Este menu ainda não tem itens
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {items.map((item, index) => (
+                      <MenuItemRow
+                        key={item.id}
+                        item={item}
+                        siblingsCount={items.length}
+                        position={index}
+                        onMove={handleMoveItem}
+                        onEdit={openEditItem}
+                        onDelete={handleDeleteItem}
+                      />
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </>
+          ) : (
+            <CardContent className="p-10 text-center text-muted-foreground">
+              Selecione um menu para gerenciar seus itens
+            </CardContent>
+          )}
+        </Card>
+      </div>
+
+      {/* Menu Modal */}
+      <Dialog open={menuModalOpen} onOpenChange={(open) => { if (!open) closeMenuModal(); }}>
+        <DialogContent className="max-w-lg p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>{editingMenu ? 'Editar Menu' : 'Novo Menu'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleMenuSubmit} className="p-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="menu-name">Nome</Label>
+                <Input
+                  id="menu-name"
+                  value={menuForm.name}
+                  onChange={(event) => setMenuForm({ ...menuForm, name: event.target.value })}
+                  required
                 />
               </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </div>
-  );
-}
+              <div className="space-y-2">
+                <Label htmlFor="menu-slug">Slug</Label>
+                <Input
+                  id="menu-slug"
+                  value={menuForm.slug}
+                  onChange={(event) => setMenuForm({ ...menuForm, slug: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="menu-location">Localização</Label>
+                <Input
+                  id="menu-location"
+                  value={menuForm.location}
+                  onChange={(event) => setMenuForm({ ...menuForm, location: event.target.value })}
+                  placeholder="primary, footer..."
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={closeMenuModal}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" disabled={createMenuMutation.isPending || updateMenuMutation.isPending}>
+                  {createMenuMutation.isPending || updateMenuMutation.isPending ? 'Salvando…' : 'Salvar'}
+                </Button>
+              </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-function SortableMenuItems({ items, onReorder }: { items: MenuItem[]; onReorder: (items: Array<{ id: string; parentId: string | null; orderPosition: number }>) => void }) {
-  const [localItems, setLocalItems] = useState(items);
+      {/* Menu Item Modal */}
+      <Dialog open={itemModalOpen} onOpenChange={(open) => { if (!open) closeItemModal(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Editar Item' : 'Novo Item'}</DialogTitle>
+            <DialogDescription>Defina rótulo, destino e posição do item no menu.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleItemSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="item-label">Rótulo</Label>
+                <Input
+                  id="item-label"
+                  value={itemForm.label}
+                  onChange={(event) => setItemForm({ ...itemForm, label: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Tipo</Label>
+                <Select
+                  value={itemForm.itemType}
+                  onValueChange={(value) =>
+                    setItemForm({ ...itemForm, itemType: value as MenuItemType, contentId: '', url: '' })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="custom">Link personalizado</SelectItem>
+                    <SelectItem value="home">Página inicial</SelectItem>
+                    <SelectItem value="page">Página</SelectItem>
+                    <SelectItem value="post">Post</SelectItem>
+                    <SelectItem value="content">Conteúdo</SelectItem>
+                    <SelectItem value="archive">Arquivo</SelectItem>
+                    <SelectItem value="taxonomy">Taxonomia</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-  useEffect(() => {
-    setLocalItems(items);
-  }, [items]);
+              {CONTENT_ITEM_TYPES.includes(itemForm.itemType) ? (
+                <div className="space-y-2">
+                  <Label>Conteúdo</Label>
+                  <Select
+                    value={itemForm.contentId}
+                    onValueChange={(value) => setItemForm({ ...itemForm, contentId: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um conteúdo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {contentOptions.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : itemForm.itemType === 'custom' ||
+                itemForm.itemType === 'archive' ||
+                itemForm.itemType === 'taxonomy' ? (
+                <div className="space-y-2">
+                  <Label htmlFor="item-url">URL</Label>
+                  <Input
+                    id="item-url"
+                    value={itemForm.url}
+                    onChange={(event) => setItemForm({ ...itemForm, url: event.target.value })}
+                    placeholder="/caminho"
+                  />
+                </div>
+              ) : null}
 
-  const handleReorder = (newItems: typeof localItems) => {
-    setLocalItems(newItems);
-    onReorder(newItems.map((item, index) => ({
-      id: item.id,
-      parentId: item.parentId,
-      orderPosition: index,
-    })));
-  };
+              <div className="space-y-2">
+                <Label>Item pai</Label>
+                <Select
+                  value={itemForm.parentId || 'root'}
+                  onValueChange={(value) =>
+                    setItemForm({ ...itemForm, parentId: value === 'root' ? '' : value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="root">Nenhum (nível superior)</SelectItem>
+                    {parentOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-  // Simplified - would use @dnd-kit or react-beautiful-dnd in production
-  return (
-    <div className="space-y-2">
-      {localItems.map((item, index) => (
-        <MenuItemRow
-          key={item.id}
-          item={item}
-          index={index}
-          items={localItems}
-          onMove={(newItems) => handleReorder(newItems)}
-        />
-      ))}
-    </div>
-  );
-}
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={closeItemModal}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" disabled={createItemMutation.isPending || updateItemMutation.isPending}>
+                  {createItemMutation.isPending || updateItemMutation.isPending ? 'Salvando…' : 'Salvar'}
+                </Button>
+              </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-function MenuItemRow({ item, index, items, onMove }: { item: MenuItem; index: number; items: MenuItem[]; onMove: (items: MenuItem[]) => void }) {
-  const [expanded, setExpanded] = useState(false);
-  const children = items.filter(i => i.parentId === item.id);
-  const parent = item.parentId ? items.find(i => i.id === item.parentId) : null;
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'home': return Home;
-      case 'page': return FileText;
-      case 'post': return FileText;
-      case 'archive': return List;
-      case 'taxonomy': return Tag;
-      default: return LinkIcon;
-    }
-  };
-
-  const TypeIcon = getTypeIcon(item.itemType);
-
-  return (
-    <div className="border border-border/50 rounded-lg overflow-hidden">
-      <div className="flex items-center gap-2 p-3 bg-muted/30">
-        <Button variant="ghost" size="icon" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground" onClick={() => setExpanded(!expanded)}>
-          <GripVertical className="h-5 w-5" />
-        </Button>
-        <TypeIcon className="h-5 w-5 text-muted-foreground" />
-        <span className="font-medium flex-1 truncate">{item.label}</span>
-        <Badge variant="secondary" className="text-xs">{item.itemType}</Badge>
-        {item.content && (
-          <span className="text-sm text-muted-foreground max-w-[200px] truncate">{item.content.title}</span>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => { /* edit */ }}>
-              <Edit className="h-4 w-4 mr-2" />
-              Editar
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { if (confirm('Excluir?')) { /* delete */ } }} className="text-destructive">
-              <Trash2 className="h-4 w-4 mr-2" />
-              Excluir
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {expanded && children.length > 0 && (
-        <div className="pl-12 border-l-2 border-muted/50 ml-4">
-          {children.map(child => (
-            <MenuItemRow key={child.id} item={child} index={0} items={items} onMove={onMove} />
-          ))}
+      {/* Pagination */}
+      {menusData && menusData.pagination.totalPages > 1 && (
+        <div className="flex items-center justify-center mt-6 gap-2">
+          <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+            {t('common.previous')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage((p) => Math.min(menusData.pagination.totalPages, p + 1))}
+            disabled={page === menusData.pagination.totalPages}
+          >
+            {t('common.next')}
+          </Button>
         </div>
       )}
     </div>

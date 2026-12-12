@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Check, Copy, Key, Shield, AlertTriangle, Eye, Calendar } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Search, MoreHorizontal, Trash2, Copy, Key } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 
 interface ApiKey {
@@ -31,6 +35,7 @@ interface ApiKeyListResponse {
 }
 
 export function APIKeysPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
@@ -98,14 +103,23 @@ export function APIKeysPage() {
         </Button>
       </div>
 
+      <div className="relative max-w-sm mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Buscar API keys..."
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          className="pl-10"
+        />
+      </div>
+
       {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-background rounded-lg shadow-xl max-w-md w-full">
-            <div className="p-6 border-b">
-              <h2 className="text-xl font-bold">Criar Nova API Key</h2>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-md p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>Criar Nova API Key</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Nome *</label>
                 <Input
@@ -124,25 +138,22 @@ export function APIKeysPage() {
                 />
               </div>
               <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="oneTime"
                   checked={formData.oneTime}
-                  onChange={e => setFormData(prev => ({ ...prev, oneTime: e.target.checked }))}
-                  className="rounded border-input"
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, oneTime: checked === true }))}
                 />
                 <label htmlFor="oneTime" className="text-sm">Uso único (expira após primeiro uso)</label>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending}>
                   {createMutation.isPending ? 'Criando...' : 'Criar API Key'}
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* API Keys List */}
       <div className="space-y-4">
@@ -167,10 +178,10 @@ export function APIKeysPage() {
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            Anterior
+            {t('common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            Próximo
+            {t('common.next')}
           </Button>
         </div>
       )}
@@ -255,11 +266,11 @@ function ApiKeyCardSkeleton() {
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-lg bg-muted animate-pulse" />
+          <Skeleton className="h-12 w-12 rounded-lg" />
           <div className="flex-1 space-y-2">
-            <div className="h-5 bg-muted animate-pulse rounded w-1/3" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/4" />
-            <div className="h-3 bg-muted animate-pulse rounded w-1/2" />
+            <Skeleton className="h-5 w-1/3" />
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-3 w-1/2" />
           </div>
         </div>
       </CardContent>

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
+import { useConfirm } from '@/hooks/useConfirm';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -13,8 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Calendar, Clock, User, AlertCircle, CheckCircle, XCircle, RefreshCw, Trash2 } from 'lucide-react';
+
+import { Calendar, AlertCircle, CheckCircle, XCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -39,6 +41,8 @@ interface ScheduledAction {
 }
 
 export function SchedulingListPage() {
+  const { t } = useTranslation();
+  const { confirm } = useConfirm();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [schedules, setSchedules] = useState<ScheduledAction[]>([]);
@@ -76,7 +80,12 @@ export function SchedulingListPage() {
   };
 
   const cancelSchedule = async (id: string) => {
-    if (!window.confirm('Tem certeza que deseja cancelar este agendamento?')) return;
+    const confirmed = await confirm({
+      title: 'Cancelar agendamento',
+      description: 'Tem certeza que deseja cancelar este agendamento?',
+      variant: 'destructive',
+    });
+    if (!confirmed) return;
     try {
       await api.post(`/api/v1/scheduling/${id}/cancel`);
       await loadSchedules();
@@ -184,7 +193,7 @@ export function SchedulingListPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4 bg-muted/50 p-4 rounded-lg">
         <Label htmlFor="statusFilter" className="text-xs font-medium text-muted-foreground">
-          Status
+          {t('common.status')}
         </Label>
         <Select
           value={statusFilter}
@@ -196,11 +205,11 @@ export function SchedulingListPage() {
           }}
         >
           <SelectTrigger id="statusFilter">
-            <SelectValue placeholder="Todos" />
+            <SelectValue placeholder={t('common.selectAll')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todos</SelectItem>
-            <SelectItem value="pending">Pendente</SelectItem>
+            <SelectItem value="">{t('common.selectAll')}</SelectItem>
+            <SelectItem value="pending">{t('common.pending')}</SelectItem>
             <SelectItem value="processing">Processando</SelectItem>
             <SelectItem value="completed">Concluído</SelectItem>
             <SelectItem value="failed">Falhou</SelectItem>
@@ -225,8 +234,8 @@ export function SchedulingListPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="">Todas</SelectItem>
-            <SelectItem value="publish">Publicar</SelectItem>
-            <SelectItem value="unpublish">Despublicar</SelectItem>
+            <SelectItem value="publish">{t('common.publish')}</SelectItem>
+            <SelectItem value="unpublish">{t('common.unpublish')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -237,7 +246,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Pendentes</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('common.pending')}s</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'pending').length}</p>
               </div>
               <Calendar className="h-6 w-6 text-muted-foreground" />
@@ -286,12 +295,12 @@ export function SchedulingListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Conteúdo</TableHead>
+                  <TableHead>{t('nav.content')}</TableHead>
                   <TableHead className="text-center">Ação</TableHead>
                   <TableHead className="text-center">Agendado para</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="text-center">{t('common.status')}</TableHead>
                   <TableHead className="text-center">Tentativas</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -348,7 +357,7 @@ export function SchedulingListPage() {
                             size="icon"
                             onClick={() => cancelSchedule(schedule.id)}
                             className="text-red-600 hover:text-red-700"
-                            title="Cancelar"
+                            title={t('common.cancel')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -372,7 +381,7 @@ export function SchedulingListPage() {
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1}
           >
-            Anterior
+            {t('common.previous')}
           </Button>
           <span className="text-sm text-muted-foreground">
             Página {page} de {Math.ceil(total / 20)}
@@ -383,7 +392,7 @@ export function SchedulingListPage() {
             onClick={() => setPage(p => Math.min(Math.ceil(total / 20), p + 1))}
             disabled={page === Math.ceil(total / 20)}
           >
-            Próximo
+            {t('common.next')}
           </Button>
         </div>
       )}

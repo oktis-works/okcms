@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Search, MoreHorizontal, Edit, Trash2, Check, Flag, MessageSquare, User, Mail, Calendar, Eye } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Search, MoreHorizontal, Trash2, Check, Flag } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
-import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { useTranslation } from '@/hooks/useTranslation';
+import { formatRelativeTime } from '@/lib/utils';
 
 interface Comment {
   id: string;
@@ -34,6 +36,7 @@ interface CommentListResponse {
 }
 
 export function CommentsPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -104,14 +107,14 @@ export function CommentsPage() {
             </div>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder={t('common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
-                <SelectItem value="PENDING">Pendente</SelectItem>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
+                <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
                 <SelectItem value="APPROVED">Aprovado</SelectItem>
                 <SelectItem value="SPAM">Spam</SelectItem>
-                <SelectItem value="TRASHED">Lixeira</SelectItem>
+                <SelectItem value="TRASHED">{t('common.trashed')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -124,27 +127,27 @@ export function CommentsPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left p-4 font-medium text-muted-foreground">Comentário</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Autor</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Conteúdo</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground">Status</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Post</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Data</th>
-                      <th className="text-right p-4 font-medium text-muted-foreground w-[140px]">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow className="border-b border-border">
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">Comentário</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.author')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('nav.content')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Post</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.publishedAt')}</TableHead>
+                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {data?.data.map(comment => (
-                      <tr key={comment.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
-                        <td className="p-4">
+                      <TableRow key={comment.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                        <TableCell className="p-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                               {comment.authorName?.[0]?.toUpperCase() || '?'}
@@ -154,18 +157,18 @@ export function CommentsPage() {
                               <p className="text-xs text-muted-foreground">{comment.authorEmail}</p>
                             </div>
                           </div>
-                        </td>
-                        <td className="p-4 hidden md:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden md:table-cell">
                           {comment.author ? (
                             <p className="text-sm">{comment.author.name || comment.author.email}</p>
                           ) : (
                             <p className="text-sm text-muted-foreground">Anônimo</p>
                           )}
-                        </td>
-                        <td className="p-4 hidden lg:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell">
                           <p className="text-sm line-clamp-2 max-w-[300px]">{comment.body || comment.excerpt || '—'}</p>
-                        </td>
-                        <td className="p-4">
+                        </TableCell>
+                        <TableCell className="p-4">
                           <Badge className={
                             comment.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
                             comment.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
@@ -176,16 +179,16 @@ export function CommentsPage() {
                              comment.status === 'PENDING' ? 'Pendente' :
                              comment.status === 'SPAM' ? 'Spam' : 'Lixeira'}
                           </Badge>
-                        </td>
-                        <td className="p-4 hidden md:table-cell">
+                        </TableCell>
+                        <TableCell className="p-4 hidden md:table-cell">
                           <Link to={`/content/edit/${comment.content.id}`} className="text-sm font-medium hover:underline">
                             {comment.content.title}
                           </Link>
-                        </td>
-                        <td className="p-4 hidden lg:table-cell text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="p-4 hidden lg:table-cell text-muted-foreground">
                           {formatRelativeTime(comment.createdAt)}
-                        </td>
-                        <td className="p-4 text-right">
+                        </TableCell>
+                        <TableCell className="p-4 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" className="h-8 w-8 p-0">
@@ -216,11 +219,11 @@ export function CommentsPage() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
               {/* Pagination */}
@@ -231,10 +234,10 @@ export function CommentsPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Anterior
+                      {t('common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      Próximo
+                      {t('common.next')}
                     </Button>
                   </div>
                 </div>

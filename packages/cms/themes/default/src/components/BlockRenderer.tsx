@@ -5,9 +5,9 @@ interface BlockRendererProps {
 }
 
 /**
- * Registro de renderização de blocos por tipo.
- * Cada tipo de bloco (hero, cta, gallery, text, image) tem seu próprio componente.
- * Para adicionar um novo tipo de bloco, crie o componente e adicione o case abaixo.
+ * Block rendering registry by type.
+ * Core block types have dedicated components; any other registered block type
+ * (for example one provided by a plugin) is rendered by GenericBlock.
  */
 export function BlockRenderer({ block }: BlockRendererProps) {
   switch (block.type) {
@@ -22,17 +22,11 @@ export function BlockRenderer({ block }: BlockRendererProps) {
     case 'image':
       return <ImageBlock content={block.content as ImageContent} />;
     default:
-      return (
-        <div className="p-4 rounded-lg border bg-muted/30">
-          <h3 className="font-medium">{block.name}</h3>
-          <p className="text-sm text-muted-foreground">{block.type}</p>
-          <pre className="mt-2 text-xs overflow-auto">{JSON.stringify(block.content, null, 2)}</pre>
-        </div>
-      );
+      return <GenericBlock block={block} />;
   }
 }
 
-// ---------------- Tipos de conteúdo por bloco ----------------
+// ---------------- Content types per block ----------------
 
 interface HeroContent {
   title?: string;
@@ -142,6 +136,71 @@ function TextBlock({ content }: { content: TextContent }) {
     <section className="py-16">
       <div className="mx-auto max-w-2xl px-4">
         <div className="prose prose-lg dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: String(content.content || '') }} />
+      </div>
+    </section>
+  );
+}
+
+type GenericContent = Record<string, unknown>;
+
+function firstString(content: GenericContent, keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = content[key];
+    if (typeof value === 'string' && value.trim()) return value;
+  }
+  return undefined;
+}
+
+/**
+ * Renders block types that do not have a dedicated component, using the common
+ * content keys so plugin-registered blocks still show their data on the site.
+ */
+function GenericBlock({ block }: BlockRendererProps) {
+  const content = block.content ?? {};
+  const title = firstString(content, ['title', 'heading', 'name']);
+  const text = firstString(content, ['text', 'content', 'body', 'description']);
+  const image = firstString(content, ['image', 'src', 'url']);
+  const link = firstString(content, ['link', 'buttonLink', 'ctaLink', 'href']);
+  const buttonText = firstString(content, ['buttonText', 'ctaText']);
+  const images = Array.isArray(content.images)
+    ? content.images.filter((value): value is string => typeof value === 'string' && value.length > 0)
+    : [];
+  const isEmpty = !title && !text && !image && images.length === 0;
+
+  return (
+    <section className="py-16">
+      <div className="mx-auto max-w-3xl px-4 space-y-6">
+        {title && <h2 className="text-3xl font-bold">{title}</h2>}
+        {image && (
+          <img
+            src={image}
+            alt={firstString(content, ['alt', 'caption']) ?? title ?? block.name}
+            className="w-full rounded-xl border object-cover"
+          />
+        )}
+        {images.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {images.map((src, index) => (
+              <div key={`${src}-${index}`} className="aspect-square overflow-hidden rounded-xl border bg-background">
+                <img src={src} alt={`${block.name} ${index + 1}`} className="h-full w-full object-cover" />
+              </div>
+            ))}
+          </div>
+        )}
+        {text && <p className="whitespace-pre-line text-muted-foreground">{text}</p>}
+        {buttonText && (
+          <a
+            href={link || '#'}
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {buttonText}
+          </a>
+        )}
+        {isEmpty && (
+          <div className="rounded-xl border border-dashed bg-muted/30 p-8 text-center text-sm text-muted-foreground">
+            {block.name}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Languages, Plus, X } from 'lucide-react';
+import { Languages, Plus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ContentItem {
   id: string;
@@ -29,6 +31,7 @@ interface TranslationItem {
 }
 
 export function TranslationsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [selected, setSelected] = useState<ContentItem | null>(null);
@@ -77,22 +80,22 @@ export function TranslationsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Languages className="h-5 w-5" />
-            Conteúdo
+            {t('nav.content')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : content.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum conteúdo encontrado.</p>
+            <p className="text-sm text-muted-foreground">{t('content.noResults')}.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Título</TableHead>
+                  <TableHead>{t('common.title')}</TableHead>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -114,25 +117,20 @@ export function TranslationsPage() {
         </CardContent>
       </Card>
 
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-2xl rounded-lg bg-background p-6 shadow-xl">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-semibold">Traduções de “{selected.title}”</h2>
-                <p className="text-sm text-muted-foreground">Idioma original: {selected.locale}</p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+      <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        {selected && (
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Traduções de “{selected.title}”</DialogTitle>
+            <DialogDescription>Idioma original: {selected.locale}</DialogDescription>
+          </DialogHeader>
 
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('common.title')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -164,7 +162,7 @@ export function TranslationsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tr-title">Título (opcional)</Label>
+                <Label htmlFor="tr-title">{t('common.title')} (opcional)</Label>
                 <Input
                   id="tr-title"
                   value={title}
@@ -177,9 +175,9 @@ export function TranslationsPage() {
                 Nova tradução
               </Button>
             </form>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Loader2, ArrowRight, CheckCircle, AlertCircle, HardDrive, Cloud, Database, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,21 +21,46 @@ interface DriverInfo {
   error?: string;
 }
 
+type MigrationStatus = 'idle' | 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+interface MigrationState {
+  status: MigrationStatus;
+  migrated: number;
+  failed: number;
+  total: number;
+  error?: string;
+}
+
+interface MigrationJobResponse {
+  data: {
+    jobId: string;
+    state: 'created' | 'retry' | 'active' | 'completed' | 'cancelled' | 'failed';
+    output: {
+      migrated?: number;
+      failed?: number;
+      total?: number;
+      dryRun?: boolean;
+    };
+    startedOn?: string;
+    completedOn?: string | null;
+  };
+}
+
+const initialState: MigrationState = {
+  status: 'idle',
+  migrated: 0,
+  failed: 0,
+  total: 0,
+};
+
 export function MediaMigration() {
   const { toast } = useToast();
   const [drivers, setDrivers] = useState<DriverInfo[]>([]);
   const [defaultDriver, setDefaultDriver] = useState('local');
   const [fallbackOrder, setFallbackOrder] = useState<string[]>(['local']);
-  const [isLoading, setIsLoading] = useState(false);
-  const [migrationState, setMigrationState] = useState<{
-    status: 'idle' | 'running' | 'completed' | 'failed';
-    progress: number;
-    migrated: number;
-    failed: number;
-    total: number;
-    currentFile?: string;
-    error?: string;
-  }>({ status: 'idle', progress: 0, migrated: 0, failed: 0, total: 0 });
+  const [isStarting, setIsStarting] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [migrationState, setMigrationState] = useState<MigrationState>(initialState);
   const [formData, setFormData] = useState({
     from: '',
     to: '',
@@ -43,8 +68,8 @@ export function MediaMigration() {
     dryRun: false,
   });
 
-  // Load drivers on mount
-  const loadDrivers = async () => {
+  // Load configured storage drivers
+  const loadDrivers = useCallback(async () => {
     try {
       const response = await api.get('/api/v1/media/storage/drivers');
       setDrivers(response.data.data);
@@ -53,9 +78,65 @@ export function MediaMigration() {
     } catch {
       toast.error('Erro ao carregar drivers de armazenamento');
     }
-  };
+  }, [toast]);
 
-  // Start migration
+  useEffect(() => {
+    void loadDrivers();
+  }, [loadDrivers]);
+
+  // Poll the queued pg-boss job until it finishes
+  useEffect(() => {
+    if (!jobId) return;
+
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const response = await api.get(`/api/v1/media/migrate/${jobId}`);
+        if (cancelled) return;
+
+        const job = (response.data as MigrationJobResponse).data;
+        const migrated = Number(job.output?.migrated ?? 0);
+        const failed = Number(job.output?.failed ?? 0);
+        const total = Number(job.output?.total ?? migrated + failed);
+
+        if (job.state === 'completed') {
+          setMigrationState({ status: 'completed', migrated, failed, total });
+          setJobId(null);
+          toast.success('Migração concluída');
+        } else if (job.state === 'cancelled') {
+          setMigrationState({ status: 'cancelled', migrated, failed, total });
+          setJobId(null);
+        } else if (job.state === 'failed') {
+          setMigrationState({ status: 'failed', migrated, failed, total, error: 'O job de migração falhou' });
+          setJobId(null);
+        } else {
+          setMigrationState({
+            status: job.state === 'active' || job.state === 'retry' ? 'running' : 'queued',
+            migrated,
+            failed,
+            total,
+          });
+        }
+      } catch {
+        if (cancelled) return;
+        setMigrationState((prev) => ({
+          ...prev,
+          status: 'failed',
+          error: 'Não foi possível consultar o status da migração',
+        }));
+        setJobId(null);
+      }
+    };
+
+    void poll();
+    const timer = setInterval(() => void poll(), 1500);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [jobId, toast]);
+
   const handleMigrate = async () => {
     if (!formData.from || !formData.to) {
       toast.error('Selecione os drivers de origem e destino');
@@ -66,49 +147,52 @@ export function MediaMigration() {
       return;
     }
 
-    setMigrationState({ status: 'running', progress: 0, migrated: 0, failed: 0, total: 0 });
-    setIsLoading(true);
+    setIsStarting(true);
+    setMigrationState({ status: 'queued', migrated: 0, failed: 0, total: 0 });
 
     try {
       const response = await api.post('/api/v1/media/migrate', formData);
-      toast.success(response.data.message || 'Migração iniciada');
+      const startedJobId = response.data.jobId as string | null;
 
-      // Poll for progress (in a real app, this would use WebSocket or SSE)
-      // For now, we'll simulate progress
-      simulateProgress();
-    } catch (error) {
-      setMigrationState(prev => ({ ...prev, status: 'failed', error: (error as Error).message }));
+      if (!startedJobId) {
+        setMigrationState({
+          status: 'failed',
+          migrated: 0,
+          failed: 0,
+          total: 0,
+          error: 'O scheduler de jobs não está ativo neste servidor',
+        });
+        toast.error('Scheduler de jobs não está ativo');
+        return;
+      }
+
+      setJobId(startedJobId);
+      toast.success(response.data.message || 'Migração enfileirada');
+    } catch {
+      setMigrationState({
+        status: 'failed',
+        migrated: 0,
+        failed: 0,
+        total: 0,
+        error: 'Falha ao iniciar a migração',
+      });
       toast.error('Erro ao iniciar migração');
     } finally {
-      setIsLoading(false);
+      setIsStarting(false);
     }
   };
 
-  // Simulate progress for demo (replace with actual progress polling in production)
-  const simulateProgress = () => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += Math.random() * 15;
-      if (progress >= 100) {
-        progress = 100;
-        clearInterval(interval);
-        setMigrationState(prev => ({
-          ...prev,
-          status: 'completed',
-          progress: 100,
-          migrated: prev.total,
-          currentFile: undefined,
-        }));
-        toast.success('Migração concluída!');
-      } else {
-        setMigrationState(prev => ({
-          ...prev,
-          progress: Math.min(progress, 99),
-          migrated: Math.floor((progress / 100) * prev.total),
-          currentFile: `arquivo-${Math.floor(progress / 10)}.jpg`,
-        }));
-      }
-    }, 500);
+  const handleCancelMigration = async () => {
+    if (!jobId) return;
+
+    try {
+      await api.delete(`/api/v1/media/migrate/${jobId}`);
+      setMigrationState((prev) => ({ ...prev, status: 'cancelled' }));
+      setJobId(null);
+      toast.info('Migração cancelada');
+    } catch {
+      toast.error('Erro ao cancelar migração');
+    }
   };
 
   const getDriverIcon = (driver: string) => {
@@ -123,7 +207,14 @@ export function MediaMigration() {
     }
   };
 
-  const availableDrivers = drivers.filter(d => d.success);
+  const availableDrivers = drivers.filter((driver) => driver.success);
+  const isRunning = migrationState.status === 'queued' || migrationState.status === 'running';
+  const processed = migrationState.migrated + migrationState.failed;
+  const progress = migrationState.total > 0
+    ? Math.round((processed / migrationState.total) * 100)
+    : isRunning
+      ? 5
+      : 0;
 
   return (
     <Card className="w-full">
@@ -138,7 +229,7 @@ export function MediaMigration() {
         <div>
           <h4 className="font-medium mb-3">Drivers configurados</h4>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {drivers.map(driver => (
+            {drivers.map((driver) => (
               <div
                 key={driver.driver}
                 className={cn(
@@ -165,6 +256,11 @@ export function MediaMigration() {
               </div>
             ))}
           </div>
+          {fallbackOrder.length > 1 && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Ordem de fallback: {fallbackOrder.join(' → ')}
+            </p>
+          )}
         </div>
 
         <Separator />
@@ -177,16 +273,16 @@ export function MediaMigration() {
               <Label htmlFor="fromDriver">Driver de origem</Label>
               <Select
                 value={formData.from}
-                onValueChange={value => setFormData(prev => ({ ...prev, from: value }))}
-                disabled={migrationState.status === 'running'}
+                onValueChange={(value) => setFormData((prev) => ({ ...prev, from: value }))}
+                disabled={isRunning}
               >
                 <SelectTrigger id="fromDriver">
                   <SelectValue placeholder="Selecionar driver de origem" />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDrivers.map(d => (
-                    <SelectItem key={d.driver} value={d.driver}>
-                      {d.driver.toUpperCase()} {d.driver === defaultDriver && '(padrão)'}
+                  {availableDrivers.map((driver) => (
+                    <SelectItem key={driver.driver} value={driver.driver}>
+                      {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(padrão)'}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -197,16 +293,16 @@ export function MediaMigration() {
               <Label htmlFor="toDriver">Driver de destino</Label>
               <Select
                 value={formData.to}
-                onValueChange={value => setFormData(prev => ({ ...prev, to: value }))}
-                disabled={migrationState.status === 'running'}
+                onValueChange={(value) => setFormData((prev) => ({ ...prev, to: value }))}
+                disabled={isRunning}
               >
                 <SelectTrigger id="toDriver">
                   <SelectValue placeholder="Selecionar driver de destino" />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDrivers.filter(d => d.driver !== formData.from).map(d => (
-                    <SelectItem key={d.driver} value={d.driver}>
-                      {d.driver.toUpperCase()} {d.driver === defaultDriver && '(padrão)'}
+                  {availableDrivers.filter((driver) => driver.driver !== formData.from).map((driver) => (
+                    <SelectItem key={driver.driver} value={driver.driver}>
+                      {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(padrão)'}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -221,8 +317,10 @@ export function MediaMigration() {
                 min="1"
                 max="1000"
                 value={formData.batchSize}
-                onChange={e => setFormData(prev => ({ ...prev, batchSize: parseInt(e.target.value) || 100 }))}
-                disabled={migrationState.status === 'running'}
+                onChange={(event) =>
+                  setFormData((prev) => ({ ...prev, batchSize: parseInt(event.target.value) || 100 }))
+                }
+                disabled={isRunning}
               />
             </div>
 
@@ -230,8 +328,10 @@ export function MediaMigration() {
               <Checkbox
                 id="dryRun"
                 checked={formData.dryRun}
-                onCheckedChange={(checked: boolean | 'indeterminate') => setFormData(prev => ({ ...prev, dryRun: checked === true }))}
-                disabled={migrationState.status === 'running'}
+                onCheckedChange={(checked: boolean | 'indeterminate') =>
+                  setFormData((prev) => ({ ...prev, dryRun: checked === true }))
+                }
+                disabled={isRunning}
               />
               <Label htmlFor="dryRun" className="text-sm">
                 Simulação (dry-run) - não move arquivos, apenas conta
@@ -242,13 +342,13 @@ export function MediaMigration() {
           <div className="flex gap-3 mt-4">
             <Button
               onClick={handleMigrate}
-              disabled={migrationState.status === 'running' || isLoading || !formData.from || !formData.to}
+              disabled={isRunning || isStarting || !formData.from || !formData.to}
               className="flex-1"
             >
-              {migrationState.status === 'running' ? (
+              {isRunning || isStarting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Migrando...
+                  {migrationState.status === 'queued' ? 'Na fila...' : 'Migrando...'}
                 </>
               ) : (
                 <>
@@ -257,8 +357,8 @@ export function MediaMigration() {
                 </>
               )}
             </Button>
-            {migrationState.status === 'running' && (
-              <Button variant="outline" onClick={() => { /* TODO: cancel */ }} disabled>
+            {isRunning && (
+              <Button variant="outline" onClick={handleCancelMigration}>
                 Cancelar
               </Button>
             )}
@@ -270,22 +370,23 @@ export function MediaMigration() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {migrationState.status === 'running' && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+                {isRunning && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
                 {migrationState.status === 'completed' && <CheckCircle className="h-4 w-4 text-green-600" />}
-                {migrationState.status === 'failed' && <AlertCircle className="h-4 w-4 text-red-600" />}
+                {(migrationState.status === 'failed' || migrationState.status === 'cancelled') && (
+                  <AlertCircle className="h-4 w-4 text-red-600" />
+                )}
                 <span className="font-medium capitalize">{migrationState.status}</span>
               </div>
               <span className="text-sm text-muted-foreground">
-                {migrationState.migrated}/{migrationState.total} arquivos
+                {migrationState.total > 0
+                  ? `${processed}/${migrationState.total} arquivos`
+                  : 'Calculando total...'}
                 {migrationState.failed > 0 && (
                   <span className="ml-2 text-red-600">({migrationState.failed} falharam)</span>
                 )}
               </span>
             </div>
-            <Progress value={migrationState.progress} className="h-3" />
-            {migrationState.currentFile && (
-              <p className="text-xs text-muted-foreground font-mono">Processando: {migrationState.currentFile}</p>
-            )}
+            <Progress value={progress} className="h-3" />
             {migrationState.error && (
               <p className="text-sm text-red-600">Erro: {migrationState.error}</p>
             )}
@@ -299,7 +400,7 @@ export function MediaMigration() {
             <li>Selecione o driver de origem (onde os arquivos estão agora) e o de destino</li>
             <li>O processo move arquivo por arquivo, mantendo a estrutura de pastas</li>
             <li>Use <strong>dry-run</strong> para testar sem mover arquivos reais</li>
-            <li>O progresso é mostrado em tempo real; falhas são reportadas individualmente</li>
+            <li>O progresso é consultado a partir do job em execução no servidor</li>
             <li>Após a migração, o driver de destino passa a ser usado para novos uploads</li>
           </ul>
         </div>

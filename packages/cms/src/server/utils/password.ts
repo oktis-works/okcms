@@ -1,9 +1,9 @@
-import argon2 from 'argon2';
+import { hash, verify, argon2id, type HashOptions } from 'argon2';
 import bcrypt from 'bcryptjs';
 import { logger } from './logger';
 
-const ARGON2_CONFIG = {
-  type: argon2.argon2id,
+const ARGON2_CONFIG: HashOptions = {
+  type: argon2id,
   memoryCost: 2 ** 16, // 64 MB
   timeCost: 3,
   parallelism: 1,
@@ -11,7 +11,7 @@ const ARGON2_CONFIG = {
 
 export async function hashPassword(password: string): Promise<string> {
   try {
-    return await argon2.hash(password, ARGON2_CONFIG);
+    return await hash(password, ARGON2_CONFIG);
   } catch (error) {
     // MANDATORY LOG: Argon2 fallback
     logger.argon2Fallback(
@@ -26,7 +26,7 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   try {
     if (hash.startsWith('$argon2')) {
-      return await argon2.verify(hash, password);
+      return await verify(hash, password);
     }
     return await bcrypt.compare(password, hash);
   } catch (error) {

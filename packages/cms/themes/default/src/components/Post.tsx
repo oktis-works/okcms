@@ -101,14 +101,100 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
   );
 }
 
+function humanizeKey(key: string): string {
+  return key
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function renderFieldValue(value: unknown): React.ReactNode {
+  if (value === null || value === undefined || value === '') return null;
+
+  if (typeof value === 'string') {
+    // Rich text fields store HTML produced by the editor.
+    return /<[a-z][\s\S]*>/i.test(value) ? (
+      <div className="prose prose-lg dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: value }} />
+    ) : (
+      <p>{value}</p>
+    );
+  }
+
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return <p>{String(value)}</p>;
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) return null;
+    const isGallery = value.every(
+      (item) => item !== null && typeof item === 'object' && typeof (item as Record<string, unknown>).url === 'string'
+    );
+
+    if (isGallery) {
+      return (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {value.map((item, index) => (
+            <div key={index}>{renderFieldValue(item)}</div>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <ul className="list-disc pl-6 space-y-2">
+        {value.map((item, index) => (
+          <li key={index}>{renderFieldValue(item)}</li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+
+    if (typeof record.url === 'string') {
+      return (
+        <img
+          src={record.url}
+          alt={typeof record.alt === 'string' ? record.alt : ''}
+          className="rounded-lg w-full h-auto"
+        />
+      );
+    }
+
+    const entries = Object.entries(record).filter(
+      ([, item]) => item !== null && item !== undefined && item !== ''
+    );
+    if (entries.length === 0) return null;
+
+    return (
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {entries.map(([key, item]) => (
+          <div key={key} className={typeof item === 'string' && /<[a-z][\s\S]*>/i.test(item) ? 'sm:col-span-2' : ''}>
+            <dt className="text-sm font-medium text-muted-foreground">{humanizeKey(key)}</dt>
+            <dd>{renderFieldValue(item)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+
+  return null;
+}
+
 function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
-  // This would render flexible_content, repeater, group fields
-  // For now, show JSON representation
-  if (Object.keys(body).length === 0) return null;
-  
+  const entries = Object.entries(body).filter(
+    ([, value]) => value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)
+  );
+  if (entries.length === 0) return null;
+
   return (
-    <div className="text-sm text-muted-foreground">
-      <p>Conteúdo flexível: {JSON.stringify(body, null, 2)}</p>
+    <div className="space-y-8">
+      {entries.map(([key, value]) => (
+        <section key={key} className="space-y-2">
+          <h2 className="text-xl font-semibold tracking-tight">{humanizeKey(key)}</h2>
+          {renderFieldValue(value)}
+        </section>
+      ))}
     </div>
   );
 }

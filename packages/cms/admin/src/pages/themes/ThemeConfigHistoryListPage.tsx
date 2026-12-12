@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
 import { ArrowLeft, Palette, History } from 'lucide-react';
 
 interface ThemeInfo {
@@ -16,6 +17,7 @@ interface ThemeInfo {
 }
 
 export function ThemeConfigHistoryListPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [themes, setThemes] = useState<ThemeInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,7 +93,7 @@ export function ThemeConfigHistoryListPage() {
                 <TableRow>
                   <TableHead>Tema</TableHead>
                   <TableHead>Slug</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
                   <TableHead className="text-right">Ação</TableHead>
                 </TableRow>
               </TableHeader>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,10 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ContentType {
   id: string;
@@ -42,6 +44,7 @@ const emptyForm: FormState = {
 };
 
 export function ContentTypesPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -115,33 +118,33 @@ export function ContentTypesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Tipos de Conteúdo</h1>
-          <p className="text-muted-foreground">Defina os tipos usados para organizar o conteúdo do site.</p>
+          <h1 className="text-2xl font-bold">{t('nav.content.types')}</h1>
+          <p className="text-muted-foreground">{t('content.typesDescription')}</p>
         </div>
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4 mr-2" />
-          Novo Tipo
+          {t('nav.content.create')}
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>{types.length} tipo(s)</CardTitle>
+          <CardTitle>{types.length} {t('common.type')}(s)</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : types.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum tipo de conteúdo criado ainda.</p>
+            <p className="text-sm text-muted-foreground">{t('content.noTypesCreated')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Slug</TableHead>
-                  <TableHead>Arquivo</TableHead>
-                  <TableHead>Único</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('common.slug')}</TableHead>
+                  <TableHead>{t('content.hasArchive')}</TableHead>
+                  <TableHead>{t('content.isSingleton')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -156,12 +159,12 @@ export function ContentTypesPage() {
                     <TableCell><code className="text-xs">{type.slug}</code></TableCell>
                     <TableCell>
                       <Badge variant={type.hasArchive ? 'default' : 'secondary'}>
-                        {type.hasArchive ? 'Sim' : 'Não'}
+                        {type.hasArchive ? t('common.yes') : t('common.no')}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant={type.singleton ? 'default' : 'secondary'}>
-                        {type.singleton ? 'Sim' : 'Não'}
+                        {type.singleton ? t('common.yes') : t('common.no')}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right space-x-2">
@@ -174,8 +177,8 @@ export function ContentTypesPage() {
                         className="text-destructive"
                         onClick={() =>
                           confirm({
-                            title: 'Excluir tipo de conteúdo',
-                            description: `Excluir "${type.name}"? Esta ação não pode ser desfeita.`,
+                            title: t('content.deleteTypeTitle'),
+                            description: t('content.deleteTypeConfirm', { name: type.name }),
                             variant: 'destructive',
                             onConfirm: () => deleteMutation.mutate(type.id),
                           })
@@ -192,17 +195,13 @@ export function ContentTypesPage() {
         </CardContent>
       </Card>
 
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-lg bg-background p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{editing ? 'Editar Tipo' : 'Novo Tipo de Conteúdo'}</h2>
-              <Button variant="ghost" size="sm" onClick={closeForm}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+      <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Editar Tipo' : 'Novo Tipo de Conteúdo'}</DialogTitle>
+          </DialogHeader>
 
-            <form
+          <form
               className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -259,22 +258,21 @@ export function ContentTypesPage() {
                     checked={form.singleton}
                     onCheckedChange={(checked) => setForm({ ...form, singleton: checked })}
                   />
-                  Conteúdo único
+                  {t('nav.content')} único
                 </label>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={closeForm}>
-                  Cancelar
+                  {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={saveMutation.isPending}>
                   {saveMutation.isPending ? 'Salvando…' : 'Salvar'}
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
