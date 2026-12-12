@@ -5,6 +5,7 @@ import { db } from '../db';
 import { content, contentSchedules } from '../db/schema';
 import { eq, asc, count, and, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { createNotification } from '../utils/notifications';
 import { requirePermission } from '../middleware/auth';
 import { queueJob, queueJobLater, cancelJob } from '../jobs';
 
@@ -241,6 +242,7 @@ export const schedulingRoutes = new Hono()
   .post('/:id/retry', requirePermission('content:publish'), async (c) => {
     const id = c.req.param('id');
     const requestId = c.get('requestId');
+    const user = c.get('user');
 
     const existing = await db.query.contentSchedules.findFirst({
       where: eq(contentSchedules.id, id),
@@ -268,6 +270,26 @@ export const schedulingRoutes = new Hono()
       contentId: existing.contentId,
       action: existing.action,
     });
+
+    try {
+      const contentItem = await db.query.content.findFirst({
+        where: eq(content.id, existing.contentId),
+        columns: { authorId: true, title: true },
+      });
+
+      if (contentItem?.authorId && contentItem.authorId !== user.id) {
+        await createNotification({
+          userId: contentItem.authorId,
+          type: 'content.schedule_retry',
+          title: `Agendamento reenfileirado: ${contentItem.title}`,
+          body: 'A ação agendada falhou e foi reenfileirada para uma nova tentativa.',
+          entityType: 'content',
+          entityId: existing.contentId,
+        });
+      }
+    } catch (notificationError) {
+      logger.error('scheduling.retry', 'Failed to create retry notification', notificationError as Error, { scheduleId: id, requestId });
+    }
 
     logger.info('scheduling.retry', 'Scheduled action retry queued', { scheduleId: id, requestId });
 

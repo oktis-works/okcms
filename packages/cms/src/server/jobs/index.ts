@@ -115,6 +115,21 @@ export const jobs: Record<string, JobDefinition> = {
           .set({ status: 'completed', updatedAt: new Date() })
           .where(eq(contentSchedules.id, scheduleId));
 
+        try {
+          if (contentItem.authorId) {
+            await createNotification({
+              userId: contentItem.authorId,
+              type: 'content.schedule_completed',
+              title: `Agendamento concluído: ${contentItem.title}`,
+              body: `A ação agendada de ${action === 'publish' ? 'publicação' : 'despublicação'} foi executada com sucesso.`,
+              entityType: 'content',
+              entityId: contentId,
+            });
+          }
+        } catch (notificationError) {
+          logger.error('jobs.content.scheduled_action', 'Failed to create success notification', notificationError as Error, { scheduleId, contentId });
+        }
+
         logger.info('jobs.content.scheduled_action', `Content ${action}ed via schedule`, { scheduleId, contentId, action });
       } catch (error) {
         const errorMessage = (error as Error).message;

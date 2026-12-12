@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { comments, users, content } from '../db/schema';
+import { comments, users, content, userRoles, rolePermissions, permissions } from '../db/schema';
 import { eq, desc, count, like, or, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -19,6 +19,13 @@ const commentQuerySchema = z.object({
 const commentUpdateSchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'SPAM', 'TRASHED']).optional(),
   content: z.string().optional(),
+});
+
+const commentCreateSchema = z.object({
+  contentId: z.string().uuid(),
+  content: z.string().min(1).max(10000),
+  authorName: z.string().min(1).max(255).optional(),
+  authorEmail: z.string().email().optional(),
 });
 
 export const commentsRoutes = new Hono()
@@ -87,6 +94,60 @@ export const commentsRoutes = new Hono()
       data: items,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
+  })
+
+  // POST /api/v1/comments - Create a pending comment
+  .post('/', zValidator('json', commentCreateSchema), async (c) => {
+    const data = c.req.valid('json');
+    const user = c.get('user');
+    const requestId = c.get('requestId');
+
+    const contentItem = await db.query.content.findFirst({
+      where: eq(content.id, data.contentId),
+      columns: { id: true, title: true },
+    });
+
+    if (!contentItem) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    const [created] = await db.insert(comments).values({
+      contentId: data.contentId,
+      authorId: user.id,
+      authorName: data.authorName ?? user.name ?? 'Anônimo',
+      authorEmail: data.authorEmail ?? user.email,
+      content: data.content,
+      status: 'PENDING',
+    }).returning();
+
+    try {
+      const moderators = await db
+        .selectDistinct({ id: users.id })
+        .from(users)
+        .innerJoin(userRoles, eq(users.id, userRoles.userId))
+        .innerJoin(rolePermissions, eq(userRoles.roleId, rolePermissions.roleId))
+        .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+        .where(and(eq(permissions.slug, 'comments:write'), eq(users.status, 'ACTIVE')));
+
+      await Promise.all(
+        moderators
+          .filter((moderator) => moderator.id !== user.id)
+          .map((moderator) => createNotification({
+            userId: moderator.id,
+            type: 'comment.pending',
+            title: `Novo comentário aguardando moderação: ${contentItem.title}`,
+            body: `${created.authorName}: ${created.content.slice(0, 140)}`,
+            entityType: 'comment',
+            entityId: created.id,
+          }))
+      );
+    } catch (notificationError) {
+      logger.error('comment.notify_moderators', 'Failed to notify moderators', notificationError as Error, { commentId: created.id, requestId });
+    }
+
+    logger.info('comment.created', 'Comment created', { commentId: created.id, contentId: data.contentId, requestId });
+
+    return c.json({ data: created }, 201);
   })
 
   // GET /api/v1/comments/:id - Get comment
