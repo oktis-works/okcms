@@ -20,17 +20,12 @@ export async function copyTemplate(
     } else if (entry.isFile()) {
       let content = await fs.readFile(srcPath, 'utf-8');
       
-      // Process handlebars templates
+      // Process handlebars templates only (.hbs files)
       if (entry.name.endsWith('.hbs')) {
         const template = Handlebars.compile(content);
         content = template(data);
         await fs.writeFile(destPath.replace('.hbs', ''), content);
       } else {
-        // Check if file contains template syntax
-        if (content.includes('{{') && content.includes('}}')) {
-          const template = Handlebars.compile(content);
-          content = template(data);
-        }
         await fs.writeFile(destPath, content);
       }
     }
