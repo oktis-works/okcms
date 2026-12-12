@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { StorageService, LocalStorageDriver, type FileInfo } from './storage';
 import { promises as fs } from 'fs';
-import { join, resolve } from 'path';
+import { join } from 'path';
 import { tmpdir } from 'os';
 
 describe('Storage Service', () => {

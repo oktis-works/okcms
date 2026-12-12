@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Clock, User, ArrowLeft, Plus } from 'lucide-react';
+
+import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -29,6 +30,7 @@ interface OptionInfo {
 }
 
 export function SettingsHistoryPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [history, setHistory] = useState<OptionHistoryEntry[]>([]);
@@ -127,7 +129,7 @@ export function SettingsHistoryPage() {
                 <TableRow>
                   <TableHead>Alterado em</TableHead>
                   <TableHead>Usuário</TableHead>
-                  <TableHead>Valor Anterior</TableHead>
+                  <TableHead>Valor {t('common.previous')}</TableHead>
                   <TableHead>Valor Novo</TableHead>
                 </TableRow>
               </TableHeader>

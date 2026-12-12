@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
+
+
 import { requirePermission } from '../middleware/auth';
 import { logger } from '../utils/logger';
 import { getCollaborationStats, persistDoc } from '../collaboration';

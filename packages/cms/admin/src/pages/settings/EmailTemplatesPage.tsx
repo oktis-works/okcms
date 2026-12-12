@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
 import { Edit2, Trash2, FileText, Plus } from 'lucide-react';
 
 interface EmailTemplate {
@@ -18,6 +19,7 @@ interface EmailTemplate {
 }
 
 export function EmailTemplatesPage() {
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -110,10 +112,10 @@ export function EmailTemplatesPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nome</TableHead>
-                  <TableHead className="text-center">Tipo</TableHead>
+                  <TableHead className="text-center">{t('common.type')}</TableHead>
                   <TableHead className="text-center">Assunto</TableHead>
                   <TableHead className="text-center">Última Atualização</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -152,7 +154,7 @@ export function EmailTemplatesPage() {
                             size="icon"
                             onClick={() => editTemplate(template.name)}
                             className="text-primary hover:text-primary-foreground"
-                            title="Editar"
+                            title={t('common.edit')}
                           >
                             <Edit2 className="h-4 w-4" />
                           </Button>
@@ -161,7 +163,7 @@ export function EmailTemplatesPage() {
                             size="icon"
                             onClick={() => deleteTemplate(template.name)}
                             className="text-red-600 hover:text-red-700"
-                            title="Excluir"
+                            title={t('common.delete')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

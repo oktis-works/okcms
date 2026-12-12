@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import * as React from 'react';
 import { forwardRef, useState, type ReactNode } from 'react';
 
 interface TooltipProps {
@@ -56,6 +57,10 @@ interface TooltipTriggerProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const TooltipTrigger = forwardRef<HTMLDivElement, TooltipTriggerProps>(
   ({ children, asChild, ...props }, ref) => {
+    if (asChild && React.isValidElement(children)) {
+      const child = children as React.ReactElement<Record<string, unknown>>;
+      return React.cloneElement(child, { ...props, ...child.props, ref } as Record<string, unknown>);
+    }
     return (
       <div ref={ref} {...props}>
         {children}
@@ -86,6 +91,7 @@ export const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
           align === 'end' && (side === 'top' || side === 'bottom') && 'right-0 -translate-x-0',
           align === 'start' && (side === 'left' || side === 'right') && 'top-0 -translate-y-0',
           align === 'end' && (side === 'left' || side === 'right') && 'bottom-0 -translate-y-0',
+          className,
         )}
         {...props}
       >

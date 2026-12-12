@@ -1,5 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface ConfirmOptions {
   title?: string;
@@ -53,15 +61,6 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     void confirm(next);
   };
 
-  useEffect(() => {
-    if (!options) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') finish(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [options]);
-
   return (
     <ConfirmContext.Provider
       value={{
@@ -74,17 +73,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      {options && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-title"
-        >
-          <div className="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
-            <h2 id="confirm-title" className="text-lg font-semibold">{options.title}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{options.message ?? options.description}</p>
-            <div className="mt-6 flex justify-end gap-2">
+      <Dialog open={!!options} onOpenChange={(open) => { if (!open) finish(false); }}>
+        {options && (
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>{options.title}</DialogTitle>
+              <DialogDescription>{options.message ?? options.description}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => finish(false)}>
                 {options.cancelLabel ?? 'Cancelar'}
               </Button>
@@ -94,10 +90,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               >
                 {options.confirmLabel ?? 'Confirmar'}
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </ConfirmContext.Provider>
   );
 }

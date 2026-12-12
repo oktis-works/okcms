@@ -64,7 +64,7 @@ export function CollaborativeEditor({
       setConnectedUsers(states);
     });
 
-    doc.getText().observe((event: any) => {
+    doc.getText().observe((_event: any) => {
       const text = doc.getText().toString();
       try {
         const parsed = JSON.parse(text);
@@ -109,7 +109,7 @@ export function CollaborativeEditor({
           ref={editorRef}
           className="min-h-[400px] w-full p-4 font-mono text-sm bg-gray-50 border rounded-lg"
           value={contentString}
-          onChange={(e) => {
+          onChange={() => {
             const text = editorRef.current?.value || '';
             if (editorRef.current) {
               editorRef.current.value = text;

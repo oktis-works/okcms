@@ -8,7 +8,7 @@
     "sourceMap": true,
     "composite": true,
     "allowImportingTsExtensions": false,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
@@ -21,28 +21,27 @@
       "node",
       "vitest/globals"
     ],
-    "baseUrl": ".",
     "paths": {
       "@/*": [
-        "src/*"
+        "./src/*"
       ],
       "@oktis-works/okcms/*": [
-        "src/*"
+        "./src/*"
       ],
       "@/admin/*": [
-        "admin/src/*"
+        "./admin/src/*"
       ],
       "@/lib/*": [
-        "admin/src/lib/*"
+        "./admin/src/lib/*"
       ],
       "@/components/*": [
-        "admin/src/components/*"
+        "./admin/src/components/*"
       ],
       "@/hooks/*": [
-        "admin/src/hooks/*"
+        "./admin/src/hooks/*"
       ],
       "@/pages/*": [
-        "admin/src/pages/*"
+        "./admin/src/pages/*"
       ]
     }
   },

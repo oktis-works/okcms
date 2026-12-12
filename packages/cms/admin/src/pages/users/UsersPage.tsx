@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, User, Mail, Lock, Eye } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, User, Mail, X } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -12,8 +12,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
-import { cn, formatDate } from '@/lib/utils';
+
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface User {
   id: string;
@@ -40,6 +41,7 @@ interface Role {
 }
 
 export function UsersPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -77,6 +79,100 @@ export function UsersPage() {
     onError: () => toast.error('Erro ao atualizar status'),
   });
 
+  const [showForm, setShowForm] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    status: 'ACTIVE' as User['status'],
+    roleIds: [] as string[],
+  });
+
+  const { data: availableRoles = [] } = useQuery<Role[]>({
+    queryKey: ['roles-for-users'],
+    enabled: showForm,
+    queryFn: async () => {
+      const response = await api.get('/api/v1/users/roles/list?limit=100');
+      const payload = response.data;
+      return (Array.isArray(payload) ? payload : payload.data ?? []) as Role[];
+    },
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: (payload: { email: string; password: string; name?: string; status: User['status']; roleIds: string[] }) =>
+      api.post('/api/v1/users', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success('Usuário criado');
+      closeForm();
+    },
+    onError: () => toast.error('Erro ao criar usuário'),
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { email: string; name?: string; status: User['status']; roleIds: string[] } }) =>
+      api.put(`/api/v1/users/${id}`, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success('Usuário atualizado');
+      closeForm();
+    },
+    onError: () => toast.error('Erro ao atualizar usuário'),
+  });
+
+  const openCreate = () => {
+    setEditingUser(null);
+    setForm({ name: '', email: '', password: '', status: 'ACTIVE', roleIds: [] });
+    setShowForm(true);
+  };
+
+  const openEdit = (user: User) => {
+    setEditingUser(user);
+    setForm({
+      name: user.name ?? '',
+      email: user.email,
+      password: '',
+      status: user.status,
+      roleIds: user.roles.map((role) => role.id),
+    });
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingUser(null);
+  };
+
+  const handleUserSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!form.email) return;
+
+    if (editingUser) {
+      updateUserMutation.mutate({
+        id: editingUser.id,
+        payload: {
+          email: form.email,
+          name: form.name || undefined,
+          status: form.status,
+          roleIds: form.roleIds,
+        },
+      });
+    } else {
+      if (form.password.length < 8) {
+        toast.error('A senha deve ter pelo menos 8 caracteres');
+        return;
+      }
+      createUserMutation.mutate({
+        email: form.email,
+        password: form.password,
+        name: form.name || undefined,
+        status: form.status,
+        roleIds: form.roleIds,
+      });
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
@@ -84,10 +180,10 @@ export function UsersPage() {
           <h1 className="text-3xl font-bold">Usuários</h1>
           <p className="text-muted-foreground">Gerencie os usuários do sistema</p>
         </div>
-        <Link to="/users/create" className="btn btn-primary">
+        <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
           Adicionar Usuário
-        </Link>
+        </Button>
       </div>
 
       {/* Filters */}
@@ -106,10 +202,10 @@ export function UsersPage() {
             </div>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder={t('common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
                 <SelectItem value="ACTIVE">Ativo</SelectItem>
                 <SelectItem value="INACTIVE">Inativo</SelectItem>
               </SelectContent>
@@ -124,20 +220,20 @@ export function UsersPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[50px]">#</TableHead>
+                    <TableHead className="w-[50px]">{t('common.number')}</TableHead>
                     <TableHead>Usuário</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead className="hidden md:table-cell">Papéis</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
                     <TableHead className="hidden lg:table-cell">Último Login</TableHead>
-                    <TableHead className="w-[140px]">Ações</TableHead>
+                    <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -185,11 +281,9 @@ export function UsersPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem asChild>
-                              <Link to={`/users/edit/${user.id}`}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                Editar
-                              </Link>
+                            <DropdownMenuItem onClick={() => openEdit(user)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              {t('common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(user.email); toast.success('Email copiado'); }}>
@@ -208,7 +302,7 @@ export function UsersPage() {
                               onConfirm: () => deleteMutation.mutate(user.id),
                             })} className="text-destructive">
                               <Trash2 className="h-4 w-4 mr-2" />
-                              Excluir
+                              {t('common.delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -226,10 +320,10 @@ export function UsersPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Anterior
+                      {t('common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      Próximo
+                      {t('common.next')}
                     </Button>
                   </div>
                 </div>
@@ -238,6 +332,102 @@ export function UsersPage() {
           )}
         </CardContent>
       </Card>
+
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b flex items-center justify-between">
+              <h2 className="text-lg font-semibold">{editingUser ? 'Editar Usuário' : 'Novo Usuário'}</h2>
+              <Button variant="ghost" size="sm" onClick={closeForm}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <form onSubmit={handleUserSubmit} className="p-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="user-name">Nome</Label>
+                <Input
+                  id="user-name"
+                  value={form.name}
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="user-email">Email *</Label>
+                <Input
+                  id="user-email"
+                  type="email"
+                  value={form.email}
+                  onChange={(event) => setForm({ ...form, email: event.target.value })}
+                  required
+                />
+              </div>
+              {!editingUser && (
+                <div className="space-y-2">
+                  <Label htmlFor="user-password">Senha *</Label>
+                  <Input
+                    id="user-password"
+                    type="password"
+                    value={form.password}
+                    onChange={(event) => setForm({ ...form, password: event.target.value })}
+                    minLength={8}
+                    required
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select
+                  value={form.status}
+                  onValueChange={(value) => setForm({ ...form, status: value as User['status'] })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">Ativo</SelectItem>
+                    <SelectItem value="INACTIVE">Inativo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Papéis</Label>
+                <div className="flex flex-wrap gap-3 border rounded-lg p-3">
+                  {availableRoles.length === 0 ? (
+                    <span className="text-sm text-muted-foreground">Nenhum papel disponível</span>
+                  ) : (
+                    availableRoles.map((role) => (
+                      <label key={role.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.roleIds.includes(role.id)}
+                          onChange={(event) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              roleIds: event.target.checked
+                                ? [...prev.roleIds, role.id]
+                                : prev.roleIds.filter((id) => id !== role.id),
+                            }))
+                          }
+                          className="rounded border-input"
+                        />
+                        {role.name}
+                      </label>
+                    ))
+                  )}
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={closeForm}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" disabled={createUserMutation.isPending || updateUserMutation.isPending}>
+                  {createUserMutation.isPending || updateUserMutation.isPending ? 'Salvando…' : 'Salvar'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

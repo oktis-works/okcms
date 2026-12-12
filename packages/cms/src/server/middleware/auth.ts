@@ -1,5 +1,5 @@
 import { MiddlewareHandler } from 'hono';
-import { verifyAccessToken, TokenPayload } from '../utils/jwt';
+import { verifyAccessToken } from '../utils/jwt';
 import { getCookie } from '../utils/cookies';
 import { logger } from '../utils/logger';
 import { db } from '../db';

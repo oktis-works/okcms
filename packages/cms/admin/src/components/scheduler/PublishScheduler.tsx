@@ -1,27 +1,24 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Calendar, Clock, RotateCcw, Trash2, RefreshCw, AlertCircle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Calendar, RotateCcw, Trash2, RefreshCw, AlertCircle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
 import { cn, formatDate } from '@/lib/utils';
 import { useScheduling, ScheduleConfig, ScheduledAction } from '@/hooks/useScheduling';
 
 interface PublishSchedulerProps {
   contentId: string;
   currentStatus: 'DRAFT' | 'PUBLISHED' | 'TRASHED' | 'PENDING';
-  onScheduleChange?: (config: ScheduleConfig | null) => void;
 }
 
-export function PublishScheduler({ contentId, currentStatus, onScheduleChange }: PublishSchedulerProps) {
-  const { schedules, createSchedule, cancelSchedule, retrySchedule, isLoading, isCreating, isCancelling, isRetrying, refetch } = useScheduling(contentId);
+export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerProps) {
+  const { schedules, createSchedule, cancelSchedule, retrySchedule, isLoading, isCreating, isCancelling, isRetrying } = useScheduling(contentId);
   const [activeTab, setActiveTab] = useState<'config' | 'list'>('config');
   const [config, setConfig] = useState<ScheduleConfig>({
     mode: 'single',
@@ -29,12 +26,6 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
     unpublishAt: '',
     recurrence: undefined,
   });
-  const [showRecurrence, setShowRecurrence] = useState(false);
-
-  // Notify parent of config changes
-  useEffect(() => {
-    onScheduleChange?.(config.mode === 'single' && !config.publishAt ? null : config);
-  }, [config, onScheduleChange]);
 
   // Default publishAt to tomorrow 9am if empty
   useEffect(() => {
@@ -56,9 +47,6 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
 
   const handleModeChange = (mode: ScheduleConfig['mode']) => {
     setConfig(prev => ({ ...prev, mode }));
-    if (mode === 'recurring') {
-      setShowRecurrence(true);
-    }
   };
 
   const handleRecurrenceChange = (field: keyof NonNullable<ScheduleConfig['recurrence']>, value: unknown) => {
@@ -75,6 +63,7 @@ export function PublishScheduler({ contentId, currentStatus, onScheduleChange }:
   };
 
   const isFormValid = () => {
+    if (currentStatus === 'TRASHED') return false;
     if (config.mode === 'recurring') {
       return !!config.recurrence?.frequency && !!config.recurrence?.interval;
     }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Search, MoreHorizontal, Edit, Trash2, Check, Flag, MessageSquare, User, Mail, Calendar, Eye } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Search, MoreHorizontal, Trash2, Check, Flag } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +11,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
-import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { useTranslation } from '@/hooks/useTranslation';
+import { formatRelativeTime } from '@/lib/utils';
 
 interface Comment {
   id: string;
@@ -34,6 +35,7 @@ interface CommentListResponse {
 }
 
 export function CommentsPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -104,14 +106,14 @@ export function CommentsPage() {
             </div>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder={t('common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
-                <SelectItem value="PENDING">Pendente</SelectItem>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
+                <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
                 <SelectItem value="APPROVED">Aprovado</SelectItem>
                 <SelectItem value="SPAM">Spam</SelectItem>
-                <SelectItem value="TRASHED">Lixeira</SelectItem>
+                <SelectItem value="TRASHED">{t('common.trashed')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -124,7 +126,7 @@ export function CommentsPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : (
             <>
@@ -133,12 +135,12 @@ export function CommentsPage() {
                   <thead>
                     <tr className="border-b border-border">
                       <th className="text-left p-4 font-medium text-muted-foreground">Comentário</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Autor</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Conteúdo</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground">Status</th>
+                      <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.author')}</th>
+                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('nav.content')}</th>
+                      <th className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</th>
                       <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Post</th>
-                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Data</th>
-                      <th className="text-right p-4 font-medium text-muted-foreground w-[140px]">Ações</th>
+                      <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.publishedAt')}</th>
+                      <th className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -231,10 +233,10 @@ export function CommentsPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Anterior
+                      {t('common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      Próximo
+                      {t('common.next')}
                     </Button>
                   </div>
                 </div>

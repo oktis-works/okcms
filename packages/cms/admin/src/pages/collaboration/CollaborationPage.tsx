@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Users, Wifi, WifiOff, Trash2, RefreshCw, Eye } from 'lucide-react';
+import { Users, Wifi, Trash2, RefreshCw, Eye } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -26,6 +27,7 @@ interface CollaborationSession {
 }
 
 export function CollaborationPage() {
+  const { t } = useTranslation();
   const [sessions, setSessions] = useState<CollaborationSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,19 +102,19 @@ export function CollaborationPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Conteúdo</TableHead>
-                    <TableHead>Tipo</TableHead>
+                    <TableHead>{t('nav.content')}</TableHead>
+                    <TableHead>{t('common.type')}</TableHead>
                     <TableHead className="text-center">Usuários</TableHead>
                     <TableHead>Iniciada</TableHead>
                     <TableHead>Última Atividade</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {sessions.map((session) => (
                     <TableRow key={session.contentId}>
                       <TableCell>
-                        <Link to={`/content/${session.contentId}/edit`} className="font-medium hover:underline">
+                        <Link to={`/content/edit/${session.contentId}`} className="font-medium hover:underline">
                           {session.contentTitle}
                         </Link>
                       </TableCell>
@@ -136,8 +138,8 @@ export function CollaborationPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Link to={`/content/${session.contentId}/edit`} className="text-sm text-primary hover:underline">
-                            <Eye className="h-4 w-4 inline mr-1" /> Editar
+                          <Link to={`/content/edit/${session.contentId}`} className="text-sm text-primary hover:underline">
+                            <Eye className="h-4 w-4 inline mr-1" /> {t('common.edit')}
                           </Link>
                           <Button
                             variant="ghost"
@@ -188,7 +190,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Tipos de Conteúdo</p>
+                <p className="text-sm font-medium text-muted-foreground">Tipos de {t('nav.content')}</p>
                 <p className="text-3xl font-bold">
                   {new Set(sessions.map(s => s.contentType)).size}
                 </p>

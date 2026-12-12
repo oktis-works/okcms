@@ -2,11 +2,11 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { content, contentSchedules, users } from '../db/schema';
-import { eq, desc, asc, count, and, sql, gte, lte } from 'drizzle-orm';
+import { content, contentSchedules } from '../db/schema';
+import { eq, asc, count, and, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
-import { jobs, queueJob, queueJobLater, cancelJob } from '../jobs';
+import { queueJob, queueJobLater, cancelJob } from '../jobs';
 
 const scheduleQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -194,8 +194,8 @@ export const schedulingRoutes = new Hono()
 
     // Reschedule job if time changed
     if (data.scheduledAt) {
-      // TODO: Implement job cancellation
-      // await jobs.cancel(`content-scheduled-action-${existing.id}`);
+      // Cancel the old job if it exists
+      await cancelJob('content.scheduled-action', existing.id);
       await queueJobLater('content.scheduled-action', {
         scheduleId: updated.id,
         contentId: updated.contentId,

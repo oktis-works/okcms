@@ -1,4 +1,4 @@
-import { Github, Twitter, MessageCircle } from 'lucide-react';
+import { GitBranch, AppWindowX, MessageCircle } from 'lucide-react';
 
 interface FooterProps {
   site: {
@@ -20,10 +20,10 @@ export function Footer({ site }: FooterProps) {
             <p className="text-sm text-muted-foreground">{site.tagline}</p>
             <div className="flex gap-4">
               <a href="https://github.com/oktis-works/cms" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" aria-label="GitHub">
-                <Github className="h-5 w-5" />
+                <GitBranch className="h-5 w-5" />
               </a>
-              <a href="https://twitter.com/okcms" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Twitter">
-                <Twitter className="h-5 w-5" />
+              <a href="https://x.com/okcms" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" aria-label="X">
+                <AppWindowX className="h-5 w-5" />
               </a>
               <a href="https://discord.gg/okcms" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" aria-label="MessageCircle">
                 <MessageCircle className="h-5 w-5" />

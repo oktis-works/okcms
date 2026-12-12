@@ -1,12 +1,12 @@
-import pgBoss from 'pg-boss';
+import { PgBoss, type JobResult } from 'pg-boss';
 import type { PoolClient } from 'pg';
 import { logger } from '../utils/logger';
 import { storageService } from '../services/storage';
 import { db, pool } from '../db';
 import { content, media, contentSchedules, webhooks, sessions, auditLogs, webhookLogs } from '../db/schema';
-import { eq, and, sql } from 'drizzle-orm';
-import { promises as fs } from 'fs';
-import { join } from 'path';
+import { eq, sql } from 'drizzle-orm';
+
+
 
 async function collectFiles(driver: string) {
   const files: Array<{ key: string; size: number; contentType: string }> = [];
@@ -40,7 +40,7 @@ interface JobPayload {
 
 interface JobDefinition {
   schedule: string | null;
-  handler: (payload: JobPayload) => Promise<void>;
+  handler: (payload: JobPayload) => Promise<unknown>;
 }
 
 export const jobs: Record<string, JobDefinition> = {
@@ -195,6 +195,8 @@ export const jobs: Record<string, JobDefinition> = {
       }
 
       logger.info('jobs.media.migrate', 'Media migration finished', { from, to, migrated, failed, dryRun });
+
+      return { from, to, migrated, failed, total: migrated + failed, dryRun };
     },
   },
 
@@ -327,7 +329,6 @@ export const jobs: Record<string, JobDefinition> = {
 };
 
 async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string, payload: unknown) {
-  const { url, authType, authConfig } = webhook;
   const maxRetries = 3;
   const retryDelay = 1000; // 1 second base delay
 
@@ -426,7 +427,7 @@ async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string,
   throw new Error('Webhook delivery failed after all retries');
 }
 
-let boss: pgBoss | null = null;
+let boss: PgBoss | null = null;
 let schedulerLock: PoolClient | null = null;
 
 export async function startJobs(): Promise<void> {
@@ -449,21 +450,31 @@ export async function startJobs(): Promise<void> {
 
     const dbUrl = process.env.DATABASE_URL;
     if (!dbUrl) throw new Error('DATABASE_URL is required');
-    boss = new pgBoss(dbUrl);
+    boss = new PgBoss(dbUrl);
 
     await boss.start();
 
-    // Register all jobs
+    // Register all jobs. pg-boss requires work() to process a queue and
+    // schedule() only enqueues on a cron — handlers are no longer passed to
+    // schedule() (rejected as payload since v9).
     for (const [name, definition] of Object.entries(jobs)) {
-      if (definition.schedule) {
-        await boss.schedule(name, definition.schedule, async () => {
+      await boss.work(name, async (jobList) => {
+        const results: JobResult[] = [];
+        for (const job of jobList) {
           try {
-            logger.debug('jobs.execute', `Executing scheduled job: ${name}`);
-            await definition.handler({});
+            logger.debug('jobs.execute', `Executing job: ${name}`);
+            const output = await definition.handler((job.data ?? {}) as JobPayload);
+            results.push({ id: job.id, status: 'completed', output });
           } catch (error) {
-            logger.error('jobs.execute', `Scheduled job ${name} failed`, error as Error);
+            logger.error('jobs.execute', `Job ${name} failed`, error as Error);
+            results.push({ id: job.id, status: 'failed' });
           }
-        });
+        }
+        return results;
+      });
+
+      if (definition.schedule) {
+        await boss.schedule(name, definition.schedule);
       }
     }
 
@@ -503,14 +514,24 @@ export async function queueJobLater(name: string, payload: JobPayload, delayMs: 
   logger.debug('jobs.queued', `Job queued for later execution`, { name, delayMs });
 }
 
-export async function queueJob(name: string, payload: JobPayload): Promise<void> {
+export async function queueJob(name: string, payload: JobPayload): Promise<string | null> {
   if (!boss) {
     logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
-    return;
+    return null;
   }
 
-  await boss.send(name, payload, { retryLimit: 3, retryDelay: 5000, retryBackoff: true });
-  logger.debug('jobs.queued', `Job queued for immediate execution`, { name });
+  const jobId = await boss.send(name, payload, { retryLimit: 3, retryDelay: 5000, retryBackoff: true });
+  logger.debug('jobs.queued', `Job queued for immediate execution`, { name, jobId });
+  return jobId;
+}
+
+export async function getJob(name: string, jobId: string) {
+  if (!boss) {
+    logger.warn('jobs.get', 'Job scheduler not running, cannot read job', { name, jobId });
+    return null;
+  }
+
+  return boss.getJobById(name, jobId);
 }
 
 export async function cancelJob(name: string, jobId: string): Promise<void> {
@@ -520,7 +541,7 @@ export async function cancelJob(name: string, jobId: string): Promise<void> {
   }
 
   try {
-    await boss.cancel([jobId]);
+    await boss.cancel(name, jobId);
     logger.debug('jobs.cancelled', `Job cancelled`, { name, jobId });
   } catch (error) {
     logger.error('jobs.cancel_failed', `Failed to cancel job`, error as Error, { name, jobId });

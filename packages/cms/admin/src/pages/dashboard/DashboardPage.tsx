@@ -1,9 +1,11 @@
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, FileText, Image as ImageIcon, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { renderDashboardWidgets } from '@/lib/component-registry.tsx';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DashboardStats {
   users: number;
@@ -13,7 +15,8 @@ interface DashboardStats {
 }
 
 export function DashboardPage() {
-  const { data: stats, isLoading } = useQuery({
+  const { t } = useTranslation();
+  const { data: stats } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: async () => {
       const response = await api.get('/api/v1/dashboard/stats');
@@ -62,7 +65,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <span className="p-1 rounded bg-primary/10 text-primary">⚡</span>
-              Ações Rápidas
+              {t('common.actions')} Rápidas
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -78,10 +81,10 @@ export function DashboardPage() {
               <ImageIcon className="h-5 w-5 text-muted-foreground" />
               <span>Upload de Mídia</span>
             </a>
-            <a href="/users/create" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
+            <Link to="/users" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <Users className="h-5 w-5 text-muted-foreground" />
               <span>Novo Usuário</span>
-            </a>
+            </Link>
           </CardContent>
         </Card>
 

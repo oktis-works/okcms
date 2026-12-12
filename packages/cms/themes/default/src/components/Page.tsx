@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { formatDate } from '../lib/utils';
+
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';
 
@@ -23,7 +23,7 @@ interface PageProps {
   isRTL: boolean;
 }
 
-export function Page({ page, blocks, locale, isRTL }: PageProps) {
+export function Page({ page, blocks, isRTL }: PageProps) {
   if (!page) return <NotFound />;
 
   return (

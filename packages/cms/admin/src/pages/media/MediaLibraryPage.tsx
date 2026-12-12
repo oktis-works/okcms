@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
-import { Upload, Search, Filter, MoreHorizontal, Download, Trash2, Image, FileText, Video, Music, Archive, Copy, Edit2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Upload, Search, MoreHorizontal, Download, Trash2, Image, FileText, Video, Music, Copy } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
-import { cn, formatDate, formatRelativeTime } from '@/lib/utils';
+import { useTranslation } from '@/hooks/useTranslation';
+import { cn, formatRelativeTime } from '@/lib/utils';
 
 interface MediaItem {
   id: string;
@@ -43,6 +44,7 @@ function getMimeIcon(mimeType: string) {
 }
 
 export function MediaLibraryPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [mimeType, setMimeType] = useState('');
@@ -162,10 +164,10 @@ export function MediaLibraryPage() {
             </div>
             <Select value={mimeType} onValueChange={setMimeType}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Tipo de arquivo" />
+                <SelectValue placeholder={t('common.type')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
                 <SelectItem value="image/">Imagens</SelectItem>
                 <SelectItem value="video/">Vídeos</SelectItem>
                 <SelectItem value="audio/">Áudios</SelectItem>
@@ -190,7 +192,7 @@ export function MediaLibraryPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : data?.data.length === 0 ? (
             <div className="py-16 text-center">
@@ -216,10 +218,10 @@ export function MediaLibraryPage() {
                     <thead>
                       <tr className="border-b border-border">
                         <th className="text-left p-4 font-medium text-muted-foreground">Arquivo</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Tipo</th>
+                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</th>
                         <th className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Tamanho</th>
-                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Data</th>
-                        <th className="text-right p-4 font-medium text-muted-foreground w-[120px]">Ações</th>
+                        <th className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.publishedAt')}</th>
+                        <th className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -261,10 +263,10 @@ export function MediaLibraryPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Anterior
+                      {t('common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      Próximo
+                      {t('common.next')}
                     </Button>
                   </div>
                 </div>
@@ -278,6 +280,7 @@ export function MediaLibraryPage() {
 }
 
 function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
+  const { t } = useTranslation();
   const MimeIcon = getMimeIcon(item.mimeType);
   const isImage = item.mimeType.startsWith('image/');
 
@@ -304,11 +307,11 @@ function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: str
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => navigator.clipboard.writeText(item.url)}>
                 <Copy className="h-4 w-4 mr-2" />
-                Copiar URL
+                {t('common.copy')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { if (confirm('Excluir este arquivo?')) onDelete(item.id); }} className="text-destructive">
+              <DropdownMenuItem onClick={() => { if (confirm(t('modal.deleteConfirm', { name: item.originalFilename }))) onDelete(item.id); }} className="text-destructive">
                 <Trash2 className="h-4 w-4 mr-2" />
-                Excluir
+                {t('common.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -323,6 +326,7 @@ function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: str
 }
 
 function MediaActions({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
+  const { t } = useTranslation();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -333,15 +337,15 @@ function MediaActions({ item, onDelete }: { item: MediaItem; onDelete: (id: stri
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => navigator.clipboard.writeText(item.url)}>
           <Copy className="h-4 w-4 mr-2" />
-          Copiar URL
+          {t('common.copy')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => window.open(item.url, '_blank')}>
           <Download className="h-4 w-4 mr-2" />
-          Baixar
+          {t('common.download')}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => { if (confirm('Excluir este arquivo?')) onDelete(item.id); }} className="text-destructive">
+        <DropdownMenuItem onClick={() => { if (confirm(t('modal.deleteConfirm', { name: 'this file' }))) onDelete(item.id); }} className="text-destructive">
           <Trash2 className="h-4 w-4 mr-2" />
-          Excluir
+          {t('common.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

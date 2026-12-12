@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { themes, themeConfigHistory, users, previewTokens } from '../db/schema';
-import { eq, desc, asc, count } from 'drizzle-orm';
+import { themes, themeConfigHistory, previewTokens } from '../db/schema';
+import { eq, desc, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
@@ -16,8 +16,30 @@ const themeQuerySchema = z.object({
 });
 
 const themeConfigSchema = z.object({
-  config: z.record(z.unknown()),
-});
+  config: z.object({
+    colors: z.object({
+      primary: z.string().optional(),
+      secondary: z.string().optional(),
+      accent: z.string().optional(),
+      background: z.string().optional(),
+      text: z.string().optional(),
+    }).optional(),
+    typography: z.object({
+      fontFamily: z.string().optional(),
+      fontSize: z.string().optional(),
+      lineHeight: z.string().optional(),
+    }).optional(),
+    spacing: z.object({
+      unit: z.string().optional(),
+    }).optional(),
+    layout: z.object({
+      containerWidth: z.string().optional(),
+      sidebarWidth: z.string().optional(),
+    }).optional(),
+    custom: z.record(z.string(), z.unknown()).optional(),
+  }).optional(),
+  // Allow any additional properties for flexibility
+}).passthrough();
 
 export const themesRoutes = new Hono()
 
@@ -129,7 +151,7 @@ export const themesRoutes = new Hono()
       .set({ status: 'ACTIVE', activatedAt: new Date(), updatedAt: new Date() })
       .where(eq(themes.id, id));
 
-    logger.info('theme.activated', 'Theme activated', { themeId: id, requestId });
+    logger.info('theme.activated', 'Theme activated', { themeId: id, userId: user.id, requestId });
 
     return c.json({ success: true });
   })
@@ -202,7 +224,7 @@ export const themesRoutes = new Hono()
       return c.json({ error: 'Theme not found' }, 404);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const contentId = body.contentId as string | undefined;
     const expiresInMinutes = body.expiresInMinutes as number | undefined;
     const isMultiUse = body.isMultiUse as boolean | undefined;

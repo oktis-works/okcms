@@ -3,10 +3,10 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { webhooks, webhookLogs } from '../db/schema';
-import { eq, desc, asc, count, sql } from 'drizzle-orm';
+import { eq, desc, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
-import { jobs, queueJob } from '../jobs';
+import { queueJob } from '../jobs';
 
 const webhookQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -18,7 +18,7 @@ const webhookCreateSchema = z.object({
   url: z.string().url(),
   events: z.array(z.string()).default([]),
   authType: z.enum(['none', 'bearer', 'basic', 'api_key', 'hmac_sha256']).default('none'),
-  authConfig: z.record(z.unknown()).default({}),
+  authConfig: z.record(z.string(), z.unknown()).default({}),
 });
 
 const webhookUpdateSchema = webhookCreateSchema.partial();

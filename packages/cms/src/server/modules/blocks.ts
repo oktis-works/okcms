@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { blocks, content } from '../db/schema';
-import { eq, desc, asc, and, sql } from 'drizzle-orm';
+import { blocks } from '../db/schema';
+import { eq, asc } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -11,7 +11,7 @@ const blockSchema = z.object({
   contentId: z.string().uuid(),
   name: z.string().min(1).max(255),
   type: z.string().min(1).max(100),
-  content: z.record(z.unknown()).default({}),
+  content: z.record(z.string(), z.unknown()).default({}),
   orderPosition: z.number().int().min(0).default(0),
 });
 

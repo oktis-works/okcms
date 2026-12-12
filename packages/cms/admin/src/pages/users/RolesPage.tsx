@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, Key, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, Key } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Role {
   id: string;
@@ -36,6 +36,7 @@ interface Permission {
 }
 
 export function RolesPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
@@ -90,6 +91,7 @@ export function RolesPage() {
   });
 
   const [showCreate, setShowCreate] = useState(false);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
@@ -97,12 +99,44 @@ export function RolesPage() {
     permissionIds: [] as string[],
   });
 
+  const openCreate = () => {
+    setEditingRole(null);
+    setFormData({ name: '', slug: '', description: '', permissionIds: [] });
+    setShowCreate(true);
+  };
+
+  const openEdit = (role: Role) => {
+    setEditingRole(role);
+    setFormData({
+      name: role.name,
+      slug: role.slug,
+      description: role.description ?? '',
+      permissionIds: role.permissions.map((permission) => permission.id),
+    });
+    setShowCreate(true);
+  };
+
+  const closeForm = () => {
+    setShowCreate(false);
+    setEditingRole(null);
+    setFormData({ name: '', slug: '', description: '', permissionIds: [] });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.name && formData.slug) {
-      createMutation.mutate(formData);
-      setShowCreate(false);
-      setFormData({ name: '', slug: '', description: '', permissionIds: [] });
+    if (!formData.name || !formData.slug) return;
+
+    const payload = {
+      name: formData.name,
+      slug: formData.slug,
+      description: formData.description || undefined,
+      permissionIds: formData.permissionIds,
+    };
+
+    if (editingRole) {
+      updateMutation.mutate({ id: editingRole.id, data: payload }, { onSuccess: () => closeForm() });
+    } else {
+      createMutation.mutate(payload, { onSuccess: () => closeForm() });
     }
   };
 
@@ -119,10 +153,20 @@ export function RolesPage() {
           <h1 className="text-3xl font-bold">Papéis e Permissões</h1>
           <p className="text-muted-foreground">Gerencie papéis e controle de acesso</p>
         </div>
-        <Button onClick={() => setShowCreate(true)} className="btn btn-primary">
+        <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
           Novo Papel
         </Button>
+      </div>
+
+      <div className="relative max-w-sm mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Buscar papéis..."
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          className="pl-10"
+        />
       </div>
 
       {/* Create Role Modal */}
@@ -130,7 +174,7 @@ export function RolesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="bg-background rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b">
-              <h2 className="text-xl font-bold">Criar Novo Papel</h2>
+              <h2 className="text-xl font-bold">{editingRole ? 'Editar Papel' : 'Criar Novo Papel'}</h2>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div>
@@ -187,9 +231,13 @@ export function RolesPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancelar</Button>
-                <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Criando...' : 'Criar Papel'}
+                <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
+                <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                  {createMutation.isPending || updateMutation.isPending
+                    ? 'Salvando...'
+                    : editingRole
+                      ? 'Salvar Alterações'
+                      : 'Criar Papel'}
                 </Button>
               </div>
             </form>
@@ -209,7 +257,7 @@ export function RolesPage() {
           {rolesLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">Carregando...</p>
+              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : (
             <>
@@ -221,7 +269,7 @@ export function RolesPage() {
                     <TableHead>Descrição</TableHead>
                     <TableHead>Sistema</TableHead>
                     <TableHead>Permissões</TableHead>
-                    <TableHead className="w-[140px]">Ações</TableHead>
+                    <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -244,11 +292,9 @@ export function RolesPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem asChild>
-                              <Link to={`/roles/edit/${role.id}`}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                Editar
-                              </Link>
+                            <DropdownMenuItem onClick={() => openEdit(role)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              {t('common.edit')}
                             </DropdownMenuItem>
                             {!role.isSystem && (
                               <DropdownMenuItem onClick={() => confirm({
@@ -258,7 +304,7 @@ export function RolesPage() {
                                 onConfirm: () => deleteMutation.mutate(role.id),
                               })} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Excluir
+                                {t('common.delete')}
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
@@ -277,10 +323,10 @@ export function RolesPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Anterior
+                      {t('common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(rolesData!.pagination.totalPages, p + 1))} disabled={page === rolesData.pagination.totalPages}>
-                      Próximo
+                      {t('common.next')}
                     </Button>
                   </div>
                 </div>

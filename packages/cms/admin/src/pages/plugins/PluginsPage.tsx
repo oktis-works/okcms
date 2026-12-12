@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Check, Download, Upload, Plug, Zap, Puzzle, RotateCcw, Shield, AlertTriangle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, X, Loader2 } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Plugin {
   id: string;
@@ -34,10 +36,31 @@ interface PluginListResponse {
 }
 
 export function PluginsPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [installSource, setInstallSource] = useState('');
+  const [installVersion, setInstallVersion] = useState('');
+  const [isInstalling, setIsInstalling] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+
+  const handleInstall = async () => {
+    if (!installSource.trim()) return;
+    setIsInstalling(true);
+    try {
+      await installMutation.mutateAsync({ source: installSource, version: installVersion || undefined });
+      toast.success(t('toast.pluginInstalled'));
+      setShowInstallModal(false);
+      setInstallSource('');
+      setInstallVersion('');
+    } catch {
+      toast.error(t('toast.pluginInstallError'));
+    } finally {
+      setIsInstalling(false);
+    }
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['plugins', page],
@@ -49,12 +72,12 @@ export function PluginsPage() {
   });
 
   const installMutation = useMutation({
-    mutationFn: (source: string) => api.post('/api/v1/plugins/install', { source }),
+    mutationFn: (params: { source: string; version?: string }) => api.post('/api/v1/plugins/install', params),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success('Plugin instalado');
+      toast.success(t('toast.pluginInstalled'));
     },
-    onError: () => toast.error('Erro ao instalar'),
+    onError: () => toast.error(t('toast.pluginInstallError')),
   });
 
   const activateMutation = useMutation({
@@ -100,9 +123,9 @@ export function PluginsPage() {
           <p className="text-muted-foreground">Gerencie os plugins do seu site</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => { /* TODO: Install modal */ }} className="btn btn-primary">
+          <Button onClick={() => setShowInstallModal(true)} className="btn btn-primary">
             <Plus className="h-4 w-4 mr-2" />
-            Instalar Plugin
+            {t('plugins.install')}
           </Button>
         </div>
       </div>
@@ -132,11 +155,74 @@ export function PluginsPage() {
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            Anterior
+            {t('common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            Próximo
+            {t('common.next')}
           </Button>
+        </div>
+      )}
+
+      {/* Install Modal */}
+      {showInstallModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-lg bg-background p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold">{t('plugins.install')}</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowInstallModal(false)}>
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="source">{t('plugins.installSource')}</Label>
+                <Input
+                  id="source"
+                  value={installSource}
+                  onChange={e => setInstallSource(e.target.value)}
+                  placeholder="ex: meu-plugin, github:usuario/repo, ./caminho/local"
+                  className="mt-1"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t('plugins.installSourceHint')}
+                </p>
+              </div>
+              
+              <div>
+                <Label htmlFor="version">{t('plugins.installVersion')}</Label>
+                <Input
+                  id="version"
+                  value={installVersion}
+                  onChange={e => setInstallVersion(e.target.value)}
+                  placeholder="opcional (ex: 1.0.0, latest)"
+                  className="mt-1"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t('plugins.installVersionHint')}
+                </p>
+              </div>
+              
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setShowInstallModal(false)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button 
+                  onClick={handleInstall} 
+                  disabled={isInstalling || !installSource.trim()}
+                >
+                  {isInstalling ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      {t('common.loading')}
+                    </>
+                  ) : (
+                    t('plugins.install')
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -150,7 +236,7 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
   onUninstall: () => void;
   onBuild: () => void;
 }) {
-  const isActive = plugin.enabled && plugin.status === 'ACTIVE';
+  const { t } = useTranslation();
   const hasIssues = plugin.status === 'INSTALLED' && !plugin.enabled;
 
   return (
@@ -213,7 +299,7 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         {/* Details */}
         <div className="mt-4 pt-4 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div>
-            <p className="text-muted-foreground">Status</p>
+            <p className="text-muted-foreground">{t('common.status')}</p>
             <p className="font-medium">{plugin.status}</p>
           </div>
           <div>

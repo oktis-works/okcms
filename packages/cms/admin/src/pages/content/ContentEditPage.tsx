@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Eye, Calendar, Tag, Image, Globe, Shield, AlertTriangle, Clock, Globe as GlobeIcon, Languages, ExternalLink, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Tag, Image, Globe, AlertTriangle, Languages, ExternalLink, RotateCcw, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DynamicFields } from '@/components/content/DynamicFields';
@@ -18,7 +18,10 @@ import { cn, formatDate, slugify } from '@/lib/utils';
 import { PublishScheduler } from '@/components/scheduler/PublishScheduler';
 import { TranslationsTab } from '@/components/i18n/TranslationsTab';
 import { PreviewTokenModal } from '@/components/preview/PreviewTokenModal';
-import { usePreview } from '@/hooks/usePreview';
+
+import { useTranslation } from '@/hooks/useTranslation';
+import { useTranslations } from '@/hooks/useTranslations';
+import { useConfirm } from '@/hooks/useConfirm';
 import { renderMetaBoxes } from '@/lib/component-registry.tsx';
 import { BlocksEditor } from '@/components/blocks/BlocksEditor';
 import { CollaborativeEditor } from '@/components/blocks/CollaborativeEditor';
@@ -47,10 +50,27 @@ interface Content {
 }
 
 export function ContentEditPage() {
+  const { t } = useTranslation();
   const { id, typeId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { translations } = useTranslations(id);
+
+  const { data: blocks = [] } = useQuery({
+    queryKey: ['content-blocks', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/blocks?contentId=${id}`);
+      return (response.data.data ?? []) as Array<{
+        id: string;
+        name: string;
+        type: string;
+        content: Record<string, unknown>;
+        orderPosition: number;
+      }>;
+    },
+  });
   const isEditing = !!id;
 
   // Preview modal state
@@ -85,14 +105,6 @@ export function ContentEditPage() {
     seo: { title: '', description: '', ogImage: '', ogTitle: '', ogDescription: '', twitterCard: 'summary_large_image' },
     featuredImageId: '',
     meta: {},
-  });
-
-  const { data: contentTypes } = useQuery({
-    queryKey: ['content-types'],
-    queryFn: async () => {
-      const response = await api.get('/api/v1/content/types/list');
-      return response.data as ContentType[];
-    },
   });
 
   const { data: content } = useQuery({
@@ -218,7 +230,7 @@ export function ContentEditPage() {
             {isEditing && formData.status === 'PUBLISHED' && (
               <Link to={`/${formData.slug}`} target="_blank" className="btn btn-outline">
                 <Eye className="h-4 w-4 mr-2" />
-                Visualizar no site
+                {t('common.preview')} no site
               </Link>
             )}
             {isEditing && (
@@ -248,7 +260,7 @@ export function ContentEditPage() {
               <CardContent className="pt-6">
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Título *</label>
+                    <label className="block text-sm font-medium mb-1">{t('common.title')} *</label>
                     <Input
                       value={formData.title}
                       onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
@@ -293,7 +305,7 @@ export function ContentEditPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Globe className="h-4 w-4" />
-                  Conteúdo (Edição Colaborativa)
+                  {t('nav.content')} (Edição Colaborativa)
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
@@ -325,13 +337,13 @@ export function ContentEditPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <span className="p-1 rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">📢</span>
-                  Publicar
+                  {t('common.publish')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium">Status</p>
+                    <p className="font-medium">{t('common.status')}</p>
                     <p className="text-sm text-muted-foreground">
                       {formData.status === 'PUBLISHED' ? 'Publicado' : formData.status === 'DRAFT' ? 'Rascunho' : 'Lixeira'}
                     </p>
@@ -351,11 +363,11 @@ export function ContentEditPage() {
                   <>
                     {formData.status === 'PUBLISHED' ? (
                       <Button variant="outline" onClick={handleUnpublish} disabled={unpublishMutation.isPending} className="w-full">
-                        Despublicar
+                        {t('common.unpublish')}
                       </Button>
                     ) : (
                       <Button onClick={handlePublish} disabled={publishMutation.isPending} className="w-full">
-                        Publicar
+                        {t('common.publish')}
                       </Button>
                     )}
                   </>
@@ -368,9 +380,6 @@ export function ContentEditPage() {
               <PublishScheduler
                 contentId={id!}
                 currentStatus={formData.status}
-                onScheduleChange={(config) => {
-                  // Could store in formData if needed
-                }}
               />
             )}
 
@@ -385,11 +394,11 @@ export function ContentEditPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Título SEO</label>
+                    <label className="block text-sm font-medium mb-1">{t('common.title')} SEO</label>
                     <Input
                       value={formData.seo.title}
                       onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, title: e.target.value } }))}
-                      placeholder="Título para buscadores (máx. 60 chars)"
+                      placeholder={t('common.title')}
                       maxLength={60}
                     />
                   </div>
@@ -490,39 +499,25 @@ export function ContentEditPage() {
               <TranslationsTab
                 contentId={id!}
                 currentLocale={content?.locale || 'pt-BR'}
-                currentTitle={formData.title}
-                currentBody={formData.body}
-                currentSeo={formData.seo}
-                currentFeaturedImageId={formData.featuredImageId}
                 onNavigateToTranslation={(locale) => {
-                  navigate(`/content/${id}/translate/${locale}`);
+                  const translation = translations.find((item) => item.locale === locale);
+                  const translationId = translation?.content?.id;
+                  if (translationId && translationId !== id) {
+                    navigate(`/content/edit/${translationId}`);
+                  } else {
+                    toast.info('Tradução criada. Recarregue a página para editá-la.');
+                  }
                 }}
               />
             </TabsContent>
             {(contentTypeSupports.revisions !== false) && (
               <TabsContent value="revisions" className="pt-4">
-                <div className="p-4 text-muted-foreground text-sm">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    <span>Revisões de conteúdo</span>
-                  </div>
-                  <p className="text-sm mt-2">
-                    Histórico de revisões será exibido aqui. Cada salvamento automático cria uma revisão que pode ser restaurada posteriormente.
-                  </p>
-                </div>
+                <ContentRevisionsTab contentId={id!} />
               </TabsContent>
             )}
             {(contentTypeSupports.comments !== false) && (
               <TabsContent value="comments" className="pt-4">
-                <div className="p-4 text-muted-foreground text-sm">
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" />
-                    <span>Comentários</span>
-                  </div>
-                  <p className="text-sm mt-2">
-                    Comentários sobre este conteúdo serão exibidos aqui.
-                  </p>
-                </div>
+                <ContentCommentsTab contentId={id!} />
               </TabsContent>
             )}
           </Tabs>
@@ -543,14 +538,184 @@ export function ContentEditPage() {
         <div className="mt-8">
           <BlocksEditor
             contentId={id!}
-            blocks={[]}
-            onBlocksChange={(blocks) => {
-              // Salvar blocos via API quando necessário
-              console.log('Blocos atualizados:', blocks);
+            blocks={blocks}
+            onBlocksChange={() => {
+              queryClient.invalidateQueries({ queryKey: ['content-blocks', id] });
             }}
           />
         </div>
       )}
+    </div>
+  );
+}
+
+interface ContentRevision {
+  id: string;
+  title: string | null;
+  status: string;
+  changeSummary: string | null;
+  createdAt: string;
+  author: { name: string | null; email: string } | null;
+}
+
+function ContentRevisionsTab({ contentId }: { contentId: string }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { confirm } = useConfirm();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['content-revisions', contentId],
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/revisions/content/${contentId}/revisions?limit=50`);
+      return response.data as { data: ContentRevision[] };
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: (revisionId: string) =>
+      api.post(`/api/v1/revisions/content/${contentId}/revisions/${revisionId}/restore`, { revisionId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content-revisions', contentId] });
+      toast.success('Revisão restaurada');
+    },
+    onError: () => toast.error('Erro ao restaurar revisão'),
+  });
+
+  const revisions = data?.data ?? [];
+
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground">Carregando revisões…</p>;
+  }
+
+  if (revisions.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nenhuma revisão registrada para este conteúdo.</p>;
+  }
+
+  return (
+    <div className="space-y-2">
+      {revisions.map((revision) => (
+        <div key={revision.id} className="flex items-center justify-between gap-3 border rounded-lg p-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant="secondary" className="text-xs">{revision.status}</Badge>
+              <span className="text-sm font-medium truncate">{revision.title || 'Sem título'}</span>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {formatDate(revision.createdAt)} · {revision.author?.name || revision.author?.email || 'Sistema'}
+              {revision.changeSummary ? ` · ${revision.changeSummary}` : ''}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={restoreMutation.isPending}
+            onClick={() =>
+              confirm({
+                title: 'Restaurar revisão',
+                description: `Substituir o conteúdo atual pela revisão de ${formatDate(revision.createdAt)}?`,
+                onConfirm: () => restoreMutation.mutate(revision.id),
+              })
+            }
+          >
+            <RotateCcw className="h-4 w-4 mr-1" />
+            Restaurar
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface ContentComment {
+  id: string;
+  authorName: string;
+  authorEmail: string;
+  body?: string;
+  excerpt?: string;
+  status: 'PENDING' | 'APPROVED' | 'SPAM' | 'TRASHED';
+  createdAt: string;
+  author: { name: string | null; email: string } | null;
+}
+
+function ContentCommentsTab({ contentId }: { contentId: string }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['content-comments', contentId],
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/comments?contentId=${contentId}&limit=100`);
+      return response.data as { data: ContentComment[] };
+    },
+  });
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['content-comments', contentId] });
+
+  const approveMutation = useMutation({
+    mutationFn: (commentId: string) => api.post(`/api/v1/comments/${commentId}/approve`),
+    onSuccess: () => {
+      invalidate();
+      toast.success('Comentário aprovado');
+    },
+    onError: () => toast.error('Erro ao aprovar comentário'),
+  });
+
+  const spamMutation = useMutation({
+    mutationFn: (commentId: string) => api.post(`/api/v1/comments/${commentId}/spam`),
+    onSuccess: () => {
+      invalidate();
+      toast.success('Comentário marcado como spam');
+    },
+    onError: () => toast.error('Erro ao marcar como spam'),
+  });
+
+  const comments = data?.data ?? [];
+
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground">Carregando comentários…</p>;
+  }
+
+  if (comments.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nenhum comentário neste conteúdo.</p>;
+  }
+
+  const statusVariant = (status: ContentComment['status']) => {
+    if (status === 'APPROVED') return 'default' as const;
+    if (status === 'SPAM' || status === 'TRASHED') return 'destructive' as const;
+    return 'secondary' as const;
+  };
+
+  return (
+    <div className="space-y-3">
+      {comments.map((comment) => (
+        <div key={comment.id} className="border rounded-lg p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Badge variant={statusVariant(comment.status)} className="text-xs">{comment.status}</Badge>
+              <span className="text-sm font-medium truncate">
+                {comment.author?.name || comment.authorName}
+              </span>
+              <span className="text-xs text-muted-foreground truncate">{comment.author?.email || comment.authorEmail}</span>
+            </div>
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(comment.createdAt)}</span>
+          </div>
+          <p className="text-sm">{comment.body || comment.excerpt || '—'}</p>
+          <div className="flex gap-2">
+            {comment.status !== 'APPROVED' && (
+              <Button size="sm" variant="outline" onClick={() => approveMutation.mutate(comment.id)} disabled={approveMutation.isPending}>
+                <Check className="h-4 w-4 mr-1" />
+                Aprovar
+              </Button>
+            )}
+            {comment.status !== 'SPAM' && (
+              <Button size="sm" variant="outline" onClick={() => spamMutation.mutate(comment.id)} disabled={spamMutation.isPending}>
+                <AlertTriangle className="h-4 w-4 mr-1" />
+                Spam
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

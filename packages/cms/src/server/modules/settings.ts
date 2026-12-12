@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { options, optionHistory, users } from '../db/schema';
-import { eq, desc, asc, like, or, and, count, inArray, sql } from 'drizzle-orm';
+import { options, optionHistory } from '../db/schema';
+import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -142,7 +142,7 @@ export const settingsRoutes = new Hono()
       visibility: data.visibility || 'admin',
     }).returning();
 
-    logger.info('settings.created', 'Option created', { optionKey: data.optionKey, requestId });
+    logger.info('settings.created', 'Option created', { optionKey: data.optionKey, userId: user.id, requestId });
 
     return c.json({ data: newOption }, 201);
   })

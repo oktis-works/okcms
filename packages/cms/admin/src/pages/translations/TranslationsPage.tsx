@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ContentItem {
   id: string;
@@ -29,6 +30,7 @@ interface TranslationItem {
 }
 
 export function TranslationsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [selected, setSelected] = useState<ContentItem | null>(null);
@@ -77,22 +79,22 @@ export function TranslationsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Languages className="h-5 w-5" />
-            Conteúdo
+            {t('nav.content')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : content.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum conteúdo encontrado.</p>
+            <p className="text-sm text-muted-foreground">{t('content.noResults')}.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Título</TableHead>
+                  <TableHead>{t('common.title')}</TableHead>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,8 +133,8 @@ export function TranslationsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('common.title')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -164,7 +166,7 @@ export function TranslationsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tr-title">Título (opcional)</Label>
+                <Label htmlFor="tr-title">{t('common.title')} (opcional)</Label>
                 <Input
                   id="tr-title"
                   value={title}

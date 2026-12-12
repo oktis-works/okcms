@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 
 interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
@@ -43,7 +43,20 @@ interface AvatarFallbackProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const AvatarFallback = forwardRef<HTMLDivElement, AvatarFallbackProps>(
-  ({ className, delayMs, children, ...props }, ref) => {
+  ({ className, delayMs = 0, children, ...props }, ref) => {
+    const [visible, setVisible] = useState(delayMs === 0);
+
+    useEffect(() => {
+      if (delayMs === 0) {
+        setVisible(true);
+        return;
+      }
+      const timer = setTimeout(() => setVisible(true), delayMs);
+      return () => clearTimeout(timer);
+    }, [delayMs]);
+
+    if (!visible) return null;
+
     return (
       <div
         ref={ref}

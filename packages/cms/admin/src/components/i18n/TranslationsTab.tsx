@@ -1,41 +1,31 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle, Circle, Loader2, Copy, Edit, Trash2, Globe, ArrowRight, Flag } from 'lucide-react';
+import { CheckCircle, Circle, Copy, Edit, Globe, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+
 import { cn } from '@/lib/utils';
-import { useTranslations, TranslationLocale, SUPPORTED_LOCALES } from '@/hooks/useTranslations';
+import { useTranslations, SUPPORTED_LOCALES } from '@/hooks/useTranslations';
 
 interface TranslationsTabProps {
   contentId: string;
   currentLocale: string;
-  currentTitle: string;
-  currentBody: Record<string, unknown>;
-  currentSeo: Record<string, unknown>;
-  currentFeaturedImageId: string | null;
   onNavigateToTranslation?: (locale: string) => void;
 }
 
 export function TranslationsTab({
   contentId,
   currentLocale,
-  currentTitle,
-  currentBody,
-  currentSeo,
-  currentFeaturedImageId,
   onNavigateToTranslation,
 }: TranslationsTabProps) {
-  const { translations, createTranslation, isCreating, refetch } = useTranslations(contentId);
+  const { translations, createTranslation, isCreating } = useTranslations(contentId);
   const [copyContent, setCopyContent] = useState(true);
   const [syncNonTranslatable, setSyncNonTranslatable] = useState(true);
 
-  const baseTranslation = translations.find(t => t.locale === currentLocale);
-
   const handleCreateTranslation = (locale: string) => {
-    createTranslation({ contentId, locale, copyContent }, {
+    createTranslation({ contentId, locale, copyContent, syncNonTranslatable }, {
       onSuccess: () => {
         if (onNavigateToTranslation) {
           // Small delay to let the backend create the translation
@@ -59,12 +49,6 @@ export function TranslationsTab({
       return <CheckCircle className="h-5 w-5 text-blue-600" />;
     }
     return <Circle className="h-5 w-5 text-gray-300 dark:text-gray-600" />;
-  };
-
-  const getStatusLabel = (locale: TranslationStatus) => {
-    if (locale.locale === currentLocale) return 'Original';
-    if (locale.exists) return 'Traduzido';
-    return 'Não traduzido';
   };
 
   const getStatusBadge = (locale: TranslationStatus) => {

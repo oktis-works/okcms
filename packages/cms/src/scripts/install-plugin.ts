@@ -1,5 +1,5 @@
 import { join, resolve } from 'path';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, cpSync } from 'fs';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
@@ -95,7 +95,6 @@ async function installFromNpm(packageName: string, version?: string) {
 
 async function installFromGitHub(repoSpec: string, version?: string) {
   let repoUrl: string;
-  let ref = version || 'main';
 
   if (repoSpec.startsWith('http://') || repoSpec.startsWith('https://')) {
     repoUrl = repoSpec;

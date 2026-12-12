@@ -1,14 +1,25 @@
-import { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react';
+import {
+  Component,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react';
 import { api } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
 
-export type SlotName = 
-  | 'sidebar' 
-  | 'dashboardWidget' 
-  | 'metaBox' 
-  | 'actionLink' 
-  | 'column' 
-  | 'fieldType' 
+export type SlotName =
+  | 'sidebar'
+  | 'dashboardWidget'
+  | 'metaBox'
+  | 'actionLink'
+  | 'column'
+  | 'fieldType'
   | 'editor';
 
 export interface SlotComponent {
@@ -16,7 +27,7 @@ export interface SlotComponent {
   pluginSlug: string;
   slotName: SlotName;
   componentId: string;
-  component: ReactNode | (() => ReactNode);
+  component: ReactNode | ComponentType<Record<string, unknown>>;
   config: Record<string, unknown>;
   priority?: number;
 }
@@ -31,6 +42,19 @@ export interface SlotRegistry {
   editor: SlotComponent[];
 }
 
+interface PluginSlotRecord {
+  slotName: string;
+  componentId: string;
+  config: Record<string, unknown> | null;
+}
+
+interface PluginWithSlots {
+  id: string;
+  slug: string;
+  enabled: boolean;
+  slots?: PluginSlotRecord[];
+}
+
 const emptyRegistry: SlotRegistry = {
   sidebar: [],
   dashboardWidget: [],
@@ -41,6 +65,98 @@ const emptyRegistry: SlotRegistry = {
   editor: [],
 };
 
+/**
+ * Components registered by plugin admin bundles.
+ *
+ * Keys follow the contract documented in PLUGIN.md:
+ * `<plugin-slug>:<componentId>` (e.g. `seo-tools:SeoToolsMetaBox`).
+ * A `<slotName>:<componentId>` key is also accepted as a fallback.
+ */
+const pluginComponents = new Map<string, ComponentType<Record<string, unknown>>>();
+const componentListeners = new Set<() => void>();
+
+function notifyComponentsChanged() {
+  for (const listener of componentListeners) listener();
+}
+
+function subscribeAdminComponents(listener: () => void): () => void {
+  componentListeners.add(listener);
+  return () => {
+    componentListeners.delete(listener);
+  };
+}
+
+/**
+ * Entry point used by plugin admin bundles (see PLUGIN.md §5).
+ * Bundles are built as IIFE with the admin SDK externalized, so this function
+ * is reached through `window.OkCMSAdminSDK.registerAdminComponents`.
+ */
+export function registerAdminComponents(
+  components: Record<string, ComponentType<Record<string, unknown>>>
+): void {
+  let registered = 0;
+  for (const [key, component] of Object.entries(components)) {
+    if (typeof component !== 'function' && typeof component !== 'object') continue;
+    pluginComponents.set(key, component);
+    registered += 1;
+  }
+  if (registered > 0) notifyComponentsChanged();
+}
+
+export function getAdminComponent(
+  key: string
+): ComponentType<Record<string, unknown>> | undefined {
+  return pluginComponents.get(key);
+}
+
+export function getAllAdminComponents(): Record<string, ComponentType<Record<string, unknown>>> {
+  return Object.fromEntries(pluginComponents);
+}
+
+/**
+ * Plugin admin bundles are emitted by scripts/build-plugin.ts as
+ * `dist/plugins/<slug>/admin/index.js` and served from `/plugins/<slug>/admin/index.js`.
+ * Loading is deduplicated per slug so a re-render never injects a second script.
+ */
+const loadedBundles = new Set<string>();
+const loadingBundles = new Map<string, Promise<void>>();
+const failedBundles = new Set<string>();
+
+export function getFailedBundles(): string[] {
+  return [...failedBundles];
+}
+
+function loadPluginAdminBundle(slug: string): Promise<void> {
+  if (loadedBundles.has(slug)) return Promise.resolve();
+  const inFlight = loadingBundles.get(slug);
+  if (inFlight) return inFlight;
+
+  const promise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = `/plugins/${encodeURIComponent(slug)}/admin/index.js`;
+    script.async = true;
+    script.dataset.okcmsPluginBundle = slug;
+    script.onload = () => resolve();
+    script.onerror = () =>
+      reject(new Error(`Falha ao carregar o bundle admin do plugin "${slug}"`));
+    document.head.appendChild(script);
+  })
+    .then(() => {
+      loadedBundles.add(slug);
+    })
+    .catch((error: Error) => {
+      failedBundles.add(slug);
+      console.warn(error.message);
+      throw error;
+    })
+    .finally(() => {
+      loadingBundles.delete(slug);
+    });
+
+  loadingBundles.set(slug, promise);
+  return promise;
+}
+
 const SlotRegistryContext = createContext<{
   registry: SlotRegistry;
   registerSlot: (slot: SlotComponent) => void;
@@ -49,12 +165,17 @@ const SlotRegistryContext = createContext<{
   isLoading: boolean;
 }>(null as any);
 
+function byPriority(a: SlotComponent, b: SlotComponent) {
+  return (b.priority || 0) - (a.priority || 0);
+}
+
 export function SlotProvider({ children }: { children: ReactNode }) {
-  const [registry, setRegistry] = useState<SlotRegistry>(emptyRegistry);
+  const [manualSlots, setManualSlots] = useState<SlotRegistry>(emptyRegistry);
+  const [failedSlugs, setFailedSlugs] = useState<string[]>([]);
+  const [componentsVersion, setComponentsVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch plugin slots from API
-  const { data: slotsData, isLoading: slotsLoading } = useQuery({
+  const { data: plugins = [], isLoading: pluginsLoading } = useQuery<PluginWithSlots[]>({
     queryKey: ['plugin-slots'],
     queryFn: async () => {
       const response = await api.get('/api/v1/plugins?limit=100');
@@ -62,87 +183,141 @@ export function SlotProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  useEffect(() => subscribeAdminComponents(() => setComponentsVersion((v) => v + 1)), []);
+
   useEffect(() => {
-    if (slotsData && !slotsLoading) {
-      const newRegistry: SlotRegistry = { ...emptyRegistry };
-      
-      for (const plugin of slotsData) {
-        if (!plugin.enabled) continue;
-        
-        for (const slot of plugin.slots || []) {
-          const slotName = slot.slotName as SlotName;
-          if (!newRegistry[slotName]) continue;
+    if (pluginsLoading) return;
 
-          // Dynamic import of plugin component
-          let component: ReactNode | (() => ReactNode) = null;
-          
-          try {
-            // The plugin admin bundle should be loaded and register itself
-            // For now, we store the config and let the plugin register its components
-            newRegistry[slotName].push({
-              pluginId: plugin.id,
-              pluginSlug: plugin.slug,
-              slotName,
-              componentId: slot.componentId,
-              component: () => <PluginSlotPlaceholder pluginSlug={plugin.slug} componentId={slot.componentId} config={slot.config} />,
-              config: slot.config,
-              priority: slot.config.priority as number || 0,
-            });
-          } catch (e) {
-            console.warn(`Failed to load slot ${slot.componentId} from plugin ${plugin.slug}`, e);
-          }
-        }
-      }
-
-      // Sort by priority
-      for (const key of Object.keys(newRegistry) as SlotName[]) {
-        newRegistry[key].sort((a, b) => (b.priority || 0) - (a.priority || 0));
-      }
-
-      setRegistry(newRegistry);
-      setIsLoading(false);
+    const slugs = new Set<string>();
+    for (const plugin of plugins) {
+      if (!plugin.enabled) continue;
+      if ((plugin.slots ?? []).length > 0) slugs.add(plugin.slug);
     }
-  }, [slotsData, slotsLoading]);
+
+    if (slugs.size === 0) {
+      setFailedSlugs([]);
+      setIsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+
+    void Promise.all(
+      [...slugs].map(async (slug) => {
+        try {
+          await loadPluginAdminBundle(slug);
+          return null;
+        } catch {
+          return slug;
+        }
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      setFailedSlugs(results.filter((slug): slug is string => slug !== null));
+      setIsLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [plugins, pluginsLoading]);
+
+  const derivedRegistry = useMemo(() => {
+    const next: SlotRegistry = {
+      sidebar: [],
+      dashboardWidget: [],
+      metaBox: [],
+      actionLink: [],
+      column: [],
+      fieldType: [],
+      editor: [],
+    };
+
+    for (const plugin of plugins) {
+      if (!plugin.enabled) continue;
+
+      for (const slot of plugin.slots ?? []) {
+        const slotName = slot.slotName as SlotName;
+        const bucket = next[slotName];
+        if (!bucket) continue;
+
+        const config = slot.config ?? {};
+        const Registered =
+          getAdminComponent(`${plugin.slug}:${slot.componentId}`) ??
+          getAdminComponent(`${slotName}:${slot.componentId}`);
+
+        bucket.push({
+          pluginId: plugin.id,
+          pluginSlug: plugin.slug,
+          slotName,
+          componentId: slot.componentId,
+          component:
+            Registered ??
+            (() => (
+              <PluginSlotFallback
+                pluginSlug={plugin.slug}
+                componentId={slot.componentId}
+                bundleFailed={failedSlugs.includes(plugin.slug)}
+              />
+            )),
+          config,
+          priority: Number(config.priority) || 0,
+        });
+      }
+    }
+
+    for (const key of Object.keys(next) as SlotName[]) {
+      next[key].sort(byPriority);
+    }
+
+    return next;
+  }, [plugins, componentsVersion, failedSlugs]);
+
+  const registry = useMemo<SlotRegistry>(() => {
+    const merged = { ...derivedRegistry };
+    for (const key of Object.keys(merged) as SlotName[]) {
+      merged[key] = [...manualSlots[key], ...derivedRegistry[key]].sort(byPriority);
+    }
+    return merged;
+  }, [manualSlots, derivedRegistry]);
 
   const registerSlot = useCallback((slot: SlotComponent) => {
-    setRegistry(prev => {
-      const newRegistry = { ...prev };
-      if (!newRegistry[slot.slotName]) return prev;
-      
-      // Check if already registered
-      const exists = newRegistry[slot.slotName].some(
-        s => s.pluginId === slot.pluginId && s.componentId === slot.componentId
+    setManualSlots((prev) => {
+      if (!prev[slot.slotName]) return prev;
+      const exists = prev[slot.slotName].some(
+        (s) => s.pluginId === slot.pluginId && s.componentId === slot.componentId
       );
       if (exists) return prev;
 
-      newRegistry[slot.slotName] = [
-        ...newRegistry[slot.slotName],
-        slot,
-      ].sort((a, b) => (b.priority || 0) - (a.priority || 0));
-      
-      return newRegistry;
+      return {
+        ...prev,
+        [slot.slotName]: [...prev[slot.slotName], slot].sort(byPriority),
+      };
     });
   }, []);
 
-  const unregisterSlot = useCallback((pluginId: string, slotName: SlotName, componentId: string) => {
-    setRegistry(prev => {
-      const newRegistry = { ...prev };
-      if (!newRegistry[slotName]) return prev;
-      
-      newRegistry[slotName] = newRegistry[slotName].filter(
-        s => !(s.pluginId === pluginId && s.componentId === componentId)
-      );
-      
-      return newRegistry;
-    });
-  }, []);
+  const unregisterSlot = useCallback(
+    (pluginId: string, slotName: SlotName, componentId: string) => {
+      setManualSlots((prev) => {
+        if (!prev[slotName]) return prev;
+        return {
+          ...prev,
+          [slotName]: prev[slotName].filter(
+            (s) => !(s.pluginId === pluginId && s.componentId === componentId)
+          ),
+        };
+      });
+    },
+    []
+  );
 
-  const getSlots = useCallback((slotName: SlotName) => {
-    return registry[slotName] || [];
-  }, [registry]);
+  const getSlots = useCallback((slotName: SlotName) => registry[slotName] || [], [registry]);
 
   return (
-    <SlotRegistryContext.Provider value={{ registry, registerSlot, unregisterSlot, getSlots, isLoading }}>
+    <SlotRegistryContext.Provider
+      value={{ registry, registerSlot, unregisterSlot, getSlots, isLoading }}
+    >
       {children}
     </SlotRegistryContext.Provider>
   );
@@ -156,13 +331,26 @@ export function useSlotRegistry() {
   return context;
 }
 
-// Placeholder component shown while plugin bundle loads
-function PluginSlotPlaceholder({ pluginSlug, componentId, config }: { pluginSlug: string; componentId: string; config: Record<string, unknown> }) {
+// Shown when a plugin declares a slot but its admin bundle did not register a
+// component for it (missing bundle, failed download or wrong component id).
+function PluginSlotFallback({
+  pluginSlug,
+  componentId,
+  bundleFailed,
+}: {
+  pluginSlug: string;
+  componentId: string;
+  bundleFailed: boolean;
+}) {
   return (
-    <div className="p-4 border rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
+    <div className="p-4 border border-dashed rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
       <div className="font-medium mb-1">Plugin: {pluginSlug}</div>
-      <div>Component: {componentId}</div>
-      <div className="text-xs mt-2">Carregando componente do plugin...</div>
+      <div>Componente: {componentId}</div>
+      <div className="text-xs mt-2">
+        {bundleFailed
+          ? 'O bundle admin do plugin não pôde ser carregado. Recompile o plugin (Plugins → Build).'
+          : 'O plugin não registrou este componente via registerAdminComponents().'}
+      </div>
     </div>
   );
 }
@@ -170,119 +358,134 @@ function PluginSlotPlaceholder({ pluginSlug, componentId, config }: { pluginSlug
 // Slot Renderer Components
 export function renderSidebarSlots(): ReactNode[] {
   const { getSlots, isLoading } = useSlotRegistry();
-  if (isLoading) return [<div key="loading" className="p-2 text-center text-muted-foreground">Carregando...</div>];
-  
-  const slots = getSlots('sidebar');
-  return slots.map((slot, index) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}-${index}`} slot={slot} />
+  if (isLoading) {
+    return [
+      <div key="loading" className="p-2 text-center text-xs text-muted-foreground">
+        Carregando...
+      </div>,
+    ];
+  }
+  return getSlots('sidebar').map((slot) => (
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
   ));
 }
 
 export function renderDashboardWidgets(): ReactNode[] {
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
-  
-  const slots = getSlots('dashboardWidget');
-  return slots.map((slot, index) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}-${index}`} slot={slot} />
+  return getSlots('dashboardWidget').map((slot) => (
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
   ));
 }
 
 export function renderMetaBoxes(context?: string): ReactNode[] {
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
-  
-  const slots = getSlots('metaBox');
-  return slots
-    .filter(slot => {
+
+  return getSlots('metaBox')
+    .filter((slot) => {
       if (!context) return true;
       if (slot.config.context === context) return true;
       const screens = slot.config.screens;
       return Array.isArray(screens) && screens.includes(context);
     })
-    .map((slot, index) => (
-      <SlotWrapper key={`${slot.pluginId}-${slot.componentId}-${index}`} slot={slot} />
-    ));
+    .map((slot) => <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />);
 }
 
 export function renderActionLinks(): ReactNode[] {
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
-  
-  const slots = getSlots('actionLink');
-  return slots.map((slot, index) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}-${index}`} slot={slot} />
+  return getSlots('actionLink').map((slot) => (
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
   ));
 }
 
 export function renderColumnExtensions(): ReactNode[] {
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
-  
-  const slots = getSlots('column');
-  return slots.map((slot, index) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}-${index}`} slot={slot} />
+  return getSlots('column').map((slot) => (
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
   ));
 }
 
 function SlotWrapper({ slot }: { slot: SlotComponent }) {
-  try {
-    const component = typeof slot.component === 'function' ? slot.component() : slot.component;
-    return (
-      <div data-plugin-slot={slot.slotName} data-plugin-id={slot.pluginId} data-component-id={slot.componentId}>
-        {component}
+  const Component = typeof slot.component === 'function' ? slot.component : null;
+
+  return (
+    <SlotErrorBoundary pluginSlug={slot.pluginSlug} componentId={slot.componentId}>
+      <div
+        data-plugin-slot={slot.slotName}
+        data-plugin-id={slot.pluginId}
+        data-component-id={slot.componentId}
+      >
+        {Component ? <Component config={slot.config} /> : (slot.component as ReactNode)}
       </div>
+    </SlotErrorBoundary>
+  );
+}
+
+class SlotErrorBoundary extends Component<
+  { pluginSlug: string; componentId: string; children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error(
+      `Erro ao renderizar o componente ${this.props.componentId} do plugin ${this.props.pluginSlug}:`,
+      error,
+      info.componentStack
     );
-  } catch (error) {
-    console.error(`Error rendering slot ${slot.componentId} from plugin ${slot.pluginSlug}:`, error);
-    return (
-      <div className="p-4 border border-red-200 bg-red-50 rounded-lg text-red-800 text-sm">
-        Erro ao renderizar componente do plugin {slot.pluginSlug}: {slot.componentId}
-      </div>
-    );
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-4 border border-red-200 bg-red-50 rounded-lg text-red-800 text-sm">
+          Erro ao renderizar o componente {this.props.componentId} do plugin{' '}
+          {this.props.pluginSlug}: {this.state.error.message}
+        </div>
+      );
+    }
+    return this.props.children;
   }
 }
 
-// Higher-order component for plugin authors to register their components
+/**
+ * Registers a plugin's components outside of the bundle entry point
+ * (e.g. from a module loaded lazily by the plugin itself).
+ */
 export function withSlotRegistration<T extends Record<string, any>>(
   PluginComponents: T,
   pluginId: string,
   pluginSlug: string
 ): T {
-  const { registerSlot } = useSlotRegistry();
-  
-  // This would be called by the plugin's admin entry point
-  // For now, it's a placeholder for the pattern
-  
+  const prefixed: Record<string, ComponentType<Record<string, unknown>>> = {};
+  for (const [componentId, component] of Object.entries(PluginComponents)) {
+    prefixed[`${pluginSlug}:${componentId}`] = component;
+  }
+  registerAdminComponents(prefixed);
   return PluginComponents;
 }
 
-// Hook for plugins to register their components at runtime
+/**
+ * Hook for plugin pages that receive components from configuration instead of
+ * a static import. Registers each component under `<pluginSlug>:<componentId>`.
+ */
 export function useRegisterPluginComponents(
-  pluginId: string,
+  _pluginId: string,
   pluginSlug: string,
-  components: Record<string, () => ReactNode>
+  components: Record<string, ComponentType<Record<string, unknown>>>
 ) {
-  const { registerSlot, unregisterSlot } = useSlotRegistry();
-  
   useEffect(() => {
-    // Register all components
-    for (const [componentId, componentFactory] of Object.entries(components)) {
-      registerSlot({
-        pluginId,
-        pluginSlug,
-        slotName: 'metaBox', // Default, plugins should specify
-        componentId,
-        component: componentFactory,
-        config: {},
-      });
+    const prefixed: Record<string, ComponentType<Record<string, unknown>>> = {};
+    for (const [componentId, component] of Object.entries(components)) {
+      prefixed[`${pluginSlug}:${componentId}`] = component;
     }
-    
-    return () => {
-      for (const componentId of Object.keys(components)) {
-        // Note: we don't know the slotName here, so this is simplified
-        // In practice, plugins should call unregisterSlot with full details
-      }
-    };
-  }, [pluginId, pluginSlug, components, registerSlot]);
+    registerAdminComponents(prefixed);
+  }, [pluginSlug, components]);
 }

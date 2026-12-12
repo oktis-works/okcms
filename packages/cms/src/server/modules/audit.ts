@@ -3,8 +3,8 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { auditLogs, users } from '../db/schema';
-import { eq, desc, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
-import { logger } from '../utils/logger';
+import { eq, desc, count, like, and, sql } from 'drizzle-orm';
+
 import { requirePermission } from '../middleware/auth';
 
 const auditQuerySchema = z.object({

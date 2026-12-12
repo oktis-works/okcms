@@ -1,5 +1,5 @@
 import { useCollaboration, UserInfo } from '@/hooks/useCollaboration';
-import { User, Users, Wifi, WifiOff, Eye, EyeOff } from 'lucide-react';
+import { Users, Wifi, WifiOff, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -72,7 +72,7 @@ export function CollaborationToolbar({
             </div>
             <ScrollArea className="max-h-64">
               <div className="p-2 space-y-2">
-                {allUsers.map((u, index) => (
+                {allUsers.map((u) => (
                   <div key={u.id} className="flex items-center gap-3">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={u.avatarUrl} alt={u.name} />

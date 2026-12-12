@@ -1,6 +1,6 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menus, menuItems, options, themes, media, taxonomies, taxonomyTerms, locales, fieldTypeGroups, previewTokens, users, blocks } from './db/schema';
-import { eq, desc, asc, and, inArray, sql } from 'drizzle-orm';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks } from './db/schema';
+import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
 
 export interface PageData {
@@ -200,14 +200,14 @@ export async function buildPageData(
 
   // 4. Fetch auxiliary data in parallel
   const [menusData, siteSettings, translationsData, userData] = await Promise.all([
-    getMenusForFrontend(locale),
+    getMenusForFrontend(),
     getSiteSettings(),
     getTranslations(locale),
     user ? getUserProfile(user.id) : Promise.resolve(null),
   ]);
 
   // Build SEO data with preview/draft awareness
-  const seoData = buildSeoData(page, siteSettings, path, locale);
+  const seoData = buildSeoData(page, siteSettings, path);
   if (isPreview) {
     seoData.robots = 'noindex, nofollow';
   }
@@ -531,7 +531,7 @@ async function getContentMeta(contentId: string) {
   return result;
 }
 
-async function getMenusForFrontend(locale: string): Promise<MenuData[]> {
+async function getMenusForFrontend(): Promise<MenuData[]> {
   const menusList = await db.query.menus.findMany({
     with: {
       items: {
@@ -637,7 +637,7 @@ async function getSiteSettings(): Promise<SiteSettings> {
 
 async function getTranslations(locale: string): Promise<TranslationMap> {
   const { readFile } = await import('fs/promises');
-  const { join, resolve } = await import('path');
+  const { resolve } = await import('path');
 
   const candidates = [
     resolve(process.cwd(), 'src/server/i18n/locales', `${locale}.json`),
@@ -729,7 +729,7 @@ async function isLocaleRTL(locale: string): Promise<boolean> {
   return localeData?.isRtl || false;
 }
 
-function buildSeoData(page: ContentPage | null, site: SiteSettings, path: string, locale: string): SeoData {
+function buildSeoData(page: ContentPage | null, site: SiteSettings, path: string): SeoData {
   const pageTitle = page?.seo?.title as string || page?.title || site.title;
   const pageDescription = page?.seo?.description as string || page?.excerpt || site.tagline;
   const pageImage = page?.seo?.ogImage as string || (page?.featuredImage?.url || null);

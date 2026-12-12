@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { menus, menuItems, content } from '../db/schema';
-import { eq, desc, asc, count, inArray, and, sql } from 'drizzle-orm';
+import { eq, asc, count, inArray, and, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -16,7 +16,7 @@ const menuCreateSchema = z.object({
   name: z.string().min(1).max(100),
   slug: z.string().min(1).max(100),
   location: z.string().optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 });
 
 const menuUpdateSchema = menuCreateSchema.partial();
@@ -29,7 +29,7 @@ const menuItemCreateSchema = z.object({
   contentId: z.string().uuid().optional(),
   orderPosition: z.number().default(0),
   parentId: z.string().uuid().optional(),
-  meta: z.record(z.unknown()).default({}),
+  meta: z.record(z.string(), z.unknown()).default({}),
 });
 
 const menuItemUpdateSchema = menuItemCreateSchema.partial();
@@ -37,7 +37,7 @@ const menuItemUpdateSchema = menuItemCreateSchema.partial();
 const reorderSchema = z.object({
   items: z.array(z.object({
     id: z.string().uuid(),
-    parentId: z.string().uuid().optional(),
+    parentId: z.string().uuid().nullable().optional(),
     orderPosition: z.number(),
   })),
 });

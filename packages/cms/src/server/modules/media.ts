@@ -2,13 +2,13 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { media, mediaMeta, users } from '../db/schema';
+import { media, users } from '../db/schema';
 import { eq, desc, asc, like, or, and, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { getClientIp } from '../utils/rate-limit';
-import { promises as fs } from 'fs';
-import { join, extname } from 'path';
+
+import { extname } from 'path';
 import { randomUUID } from 'crypto';
 import mime from 'mime-types';
 import { storageService } from '../services/storage';
@@ -27,7 +27,7 @@ const mediaUpdateSchema = z.object({
   altText: z.string().optional(),
   caption: z.string().optional(),
   description: z.string().optional(),
-  meta: z.record(z.unknown()).optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 
 const mediaMigrateSchema = z.object({
@@ -307,7 +307,7 @@ export const mediaRoutes = new Hono()
           url: uploadResult.url,
           title: baseName,
           metadata: {
-            ...(existing.metadata || {}),
+            ...(existing.metadata as Record<string, unknown>),
             originalMimeType: file.type,
             ip,
             userAgent: c.req.header('user-agent') || '',
@@ -370,9 +370,49 @@ export const mediaRoutes = new Hono()
 
     // Queue the migration job
     const { queueJob } = await import('../jobs');
-    await queueJob('media.migrate', { from, to, batchSize, dryRun });
+    const jobId = await queueJob('media.migrate', { from, to, batchSize, dryRun });
 
-    logger.info('media.migrate.triggered', 'Media migration queued', { from, to, batchSize, dryRun, userId: user.id, requestId });
+    logger.info('media.migrate.triggered', 'Media migration queued', { from, to, batchSize, dryRun, jobId, userId: user.id, requestId });
 
-    return c.json({ success: true, message: 'Migração enfileirada. Verifique os logs para acompanhar o progresso.' });
+    return c.json({
+      success: true,
+      jobId,
+      message: 'Migração enfileirada. Acompanhe o progresso abaixo.',
+    });
+  })
+
+  // GET /api/v1/media/migrate/:jobId - Status of a migration job
+  .get('/migrate/:jobId', requirePermission('media:read'), async (c) => {
+    const jobId = c.req.param('jobId');
+    const { getJob } = await import('../jobs');
+    const job = await getJob('media.migrate', jobId);
+
+    if (!job) {
+      return c.json({ error: 'Migration job not found' }, 404);
+    }
+
+    const output = (job.output ?? {}) as Record<string, unknown>;
+
+    return c.json({
+      data: {
+        jobId: job.id,
+        state: job.state,
+        output,
+        startedOn: job.startedOn,
+        completedOn: job.completedOn,
+      },
+    });
+  })
+
+  // DELETE /api/v1/media/migrate/:jobId - Cancel a migration job
+  .delete('/migrate/:jobId', requirePermission('media:write'), async (c) => {
+    const jobId = c.req.param('jobId');
+    const requestId = c.get('requestId');
+    const { cancelJob } = await import('../jobs');
+
+    await cancelJob('media.migrate', jobId);
+
+    logger.info('media.migrate.cancelled', 'Media migration cancelled', { jobId, requestId });
+
+    return c.json({ success: true });
   });

@@ -73,7 +73,7 @@ export const ssrRoutes = new Hono()
   });
 
 import type { Context } from 'hono';
-import type { PageData } from '../page-data';
+
 
 async function renderPage(c: Context, path: string, options: { preview?: boolean; previewToken?: string } = {}): Promise<Response> {
   const startTime = Date.now();

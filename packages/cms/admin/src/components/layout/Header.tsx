@@ -12,15 +12,15 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuClick, collapsed }: HeaderProps) {
-  const { locale, setLocale } = useTranslation();
+  const { t, locale, setLocale } = useTranslation();
   const { resolvedTheme, setTheme } = useTheme();
   const { user } = useAuth();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifications, setNotifications] = useState([
-    { id: 1, title: 'Novo comentário', time: '5 min atrás', unread: true },
-    { id: 2, title: 'Post publicado com sucesso', time: '1 hora atrás', unread: false },
-    { id: 3, title: 'Backup concluído', time: '3 horas atrás', unread: false },
+    { id: 1, title: t('notifications.newComment'), time: t('date.minutesAgo', { count: 5 }), unread: true },
+    { id: 2, title: t('notifications.postPublished'), time: t('date.hoursAgo', { count: 1 }), unread: false },
+    { id: 3, title: t('notifications.backupCompleted'), time: t('date.hoursAgo', { count: 3 }), unread: false },
   ]);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -32,7 +32,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
           <button
             onClick={onMenuClick}
             className="lg:hidden p-2 rounded-lg hover:bg-accent transition-colors"
-            aria-label="Toggle menu"
+            aria-label={t('sidebar.toggleMenu')}
           >
             <Menu className="h-6 w-6" />
           </button>
@@ -48,18 +48,18 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <input
               type="search"
-              placeholder="Buscar..."
+              placeholder={t('header.search')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-64 pl-10 pr-4 py-2 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
-              aria-label="Buscar"
+              aria-label={t('header.search')}
             />
           </div>
 
           <button
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             className="p-2 rounded-lg hover:bg-accent transition-colors"
-            aria-label={resolvedTheme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+            aria-label={resolvedTheme === 'dark' ? t('header.lightMode') : t('header.darkMode')}
           >
             {resolvedTheme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>
@@ -68,11 +68,11 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             value={locale}
             onChange={(e) => setLocale(e.target.value)}
             className="hidden sm:block px-3 py-1.5 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
-            aria-label="Idioma"
+            aria-label={t('header.language')}
           >
             {LOCALES.map((l) => (
               <option key={l.code} value={l.code}>
-                {l.nativeName}
+                {t(`locale.${l.code}`)}
               </option>
             ))}
           </select>
@@ -81,7 +81,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             <button
               onClick={() => setNotificationsOpen(!notificationsOpen)}
               className="p-2 rounded-lg hover:bg-accent transition-colors relative"
-              aria-label="Notificações"
+              aria-label={t('header.notifications')}
               aria-expanded={notificationsOpen}
             >
               <Bell className="h-5 w-5" />
@@ -94,17 +94,17 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             {notificationsOpen && (
               <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border bg-popover p-4 shadow-lg animate-slide-in-from-top">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-medium">Notificações</h3>
+                  <h3 className="font-medium">{t('header.notifications')}</h3>
                   <button
                     className="text-xs text-primary hover:underline"
                     onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))}
                   >
-                    Marcar todas como lidas
+                    {t('header.markAllRead')}
                   </button>
                 </div>
                 <div className="space-y-2">
                   {notifications.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nenhuma notificação.</p>
+                    <p className="text-sm text-muted-foreground">{t('header.noNotifications')}</p>
                   ) : (
                     notifications.map((notification) => (
                       <NotificationItem key={notification.id} title={notification.title} time={notification.time} unread={notification.unread} />
@@ -144,6 +144,7 @@ interface HeaderUserMenuUser {
 function UserMenu({ user }: { user: HeaderUserMenuUser | null }) {
   const [open, setOpen] = useState(false);
   const { logout } = useAuth();
+  const { t } = useTranslation();
 
   if (!user) return null;
 
@@ -174,17 +175,17 @@ function UserMenu({ user }: { user: HeaderUserMenuUser | null }) {
       {open && (
         <div className="absolute right-0 mt-2 w-48 rounded-md border bg-popover p-1 shadow-lg animate-slide-in-from-top z-50">
           <div className="px-3 py-2 border-b">
-            <p className="text-sm font-medium">{user.name || 'Usuário'}</p>
+            <p className="text-sm font-medium">{user.name || t('common.unknown')}</p>
             <p className="text-xs text-muted-foreground truncate">{user.email}</p>
           </div>
-          <a href="/admin/profile" className="block px-3 py-2 text-sm hover:bg-accent rounded">Perfil</a>
-          <a href="/admin/settings" className="block px-3 py-2 text-sm hover:bg-accent rounded">Configurações</a>
+          <a href="/admin/profile" className="block px-3 py-2 text-sm hover:bg-accent rounded">{t('header.profile')}</a>
+          <a href="/admin/settings" className="block px-3 py-2 text-sm hover:bg-accent rounded">{t('header.settings')}</a>
           <hr className="my-1" />
           <button
             onClick={handleLogout}
             className="w-full text-left px-3 py-2 text-sm text-destructive hover:bg-accent rounded"
           >
-            Sair
+            {t('header.logout')}
           </button>
         </div>
       )}

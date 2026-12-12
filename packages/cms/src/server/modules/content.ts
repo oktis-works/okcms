@@ -2,11 +2,11 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, users, media } from '../db/schema';
-import { eq, desc, asc, like, or, and, inArray, count, sql } from 'drizzle-orm';
+import { content, contentTypes, contentMeta, contentRevisions, users } from '../db/schema';
+import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
-import { buildPageData } from '../page-data';
+
 import { emitHook } from '../plugins/hooks';
 
 /** Mirror the `meta` object into `content_meta` rows (one row per key). */
@@ -46,13 +46,13 @@ const contentCreateSchema = z.object({
   title: z.string().min(1).max(500),
   slug: z.string().min(1).max(500).optional(),
   excerpt: z.string().optional(),
-  body: z.record(z.unknown()).default({}),
+  body: z.record(z.string(), z.unknown()).default({}),
   status: z.enum(['DRAFT', 'PUBLISHED', 'TRASHED', 'PENDING']).default('DRAFT'),
-  seo: z.record(z.unknown()).default({}),
+  seo: z.record(z.string(), z.unknown()).default({}),
   featuredImageId: z.string().uuid().optional(),
   parentId: z.string().uuid().optional(),
   locale: z.string().default('pt-BR'),
-  meta: z.record(z.unknown()).default({}),
+  meta: z.record(z.string(), z.unknown()).default({}),
 });
 
 const contentUpdateSchema = contentCreateSchema.partial();
@@ -547,9 +547,9 @@ export const contentRoutes = new Hono()
     singularLabel: z.string().optional(),
     hasArchive: z.boolean().default(false),
     singleton: z.boolean().default(false),
-    supports: z.record(z.unknown()).default({}),
-    defaultFields: z.record(z.unknown()).default({}),
-    meta: z.record(z.unknown()).default({}),
+    supports: z.record(z.string(), z.unknown()).default({}),
+    defaultFields: z.record(z.string(), z.unknown()).default({}),
+    meta: z.record(z.string(), z.unknown()).default({}),
   })), async (c) => {
     const data = c.req.valid('json');
     const requestId = c.get('requestId');
@@ -577,9 +577,9 @@ export const contentRoutes = new Hono()
     singularLabel: z.string().optional(),
     hasArchive: z.boolean().optional(),
     singleton: z.boolean().optional(),
-    supports: z.record(z.unknown()).optional(),
-    defaultFields: z.record(z.unknown()).optional(),
-    meta: z.record(z.unknown()).optional(),
+    supports: z.record(z.string(), z.unknown()).optional(),
+    defaultFields: z.record(z.string(), z.unknown()).optional(),
+    meta: z.record(z.string(), z.unknown()).optional(),
   })), async (c) => {
     const id = c.req.param('id');
     const data = c.req.valid('json');

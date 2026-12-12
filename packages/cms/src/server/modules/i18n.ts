@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { locales, content } from '../db/schema';
-import { eq, desc, asc, count, inArray, and } from 'drizzle-orm';
+import { eq, asc, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -46,7 +46,7 @@ const localeUpdateSchema = z.object({
   currency: z.string().length(3).optional(),
   isActive: z.boolean().optional(),
   isRtl: z.boolean().optional(),
-  pluralRules: z.record(z.unknown()).optional(),
+  pluralRules: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const i18nRoutes = new Hono()
@@ -201,9 +201,10 @@ export const i18nRoutes = new Hono()
   .post('/content/:id/translate', requirePermission('content:write'), zValidator('json', z.object({
     locale: z.string(),
     copyContent: z.boolean().default(true),
+    syncNonTranslatable: z.boolean().default(true),
   })), async (c) => {
     const id = c.req.param('id');
-    const { locale, copyContent } = c.req.valid('json');
+    const { locale, copyContent, syncNonTranslatable } = c.req.valid('json');
     const user = c.get('user');
     const requestId = c.get('requestId');
 
@@ -247,8 +248,8 @@ export const i18nRoutes = new Hono()
       body: copyContent ? original.body : {},
       status: 'DRAFT' as const,
       seo: copyContent ? original.seo : {},
-      featuredImageId: copyContent ? original.featuredImageId : null,
-      meta: copyContent ? original.meta : {},
+      featuredImageId: copyContent && syncNonTranslatable ? original.featuredImageId : null,
+      meta: copyContent && syncNonTranslatable ? original.meta : {},
     };
 
     const [translation] = await db.insert(content).values(newContent).returning();

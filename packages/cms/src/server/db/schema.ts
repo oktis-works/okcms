@@ -9,7 +9,6 @@ import {
   integer,
   index,
   uniqueIndex,
-  primaryKey,
   pgEnum,
   AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -565,7 +564,7 @@ export const blocks = pgTable('blocks', {
 }));
 
 // Relations
-export const usersRelations = relations(users, ({ many, one }) => ({
+export const usersRelations = relations(users, ({ many, one: _one }) => ({
   userRoles: many(userRoles),
   content: many(content),
   media: many(media),
@@ -714,11 +713,11 @@ export const pluginSlotsRelations = relations(pluginSlots, ({ one }) => ({
   plugin: one(plugins, { fields: [pluginSlots.pluginId], references: [plugins.id] }),
 }));
 
-export const fieldTypeGroupsRelations = relations(fieldTypeGroups, ({ many }) => ({
+export const fieldTypeGroupsRelations = relations(fieldTypeGroups, ({ many: _many }) => ({
   // Relations via location rules are handled at application level
 }));
 
-export const fieldTypeExtensionsRelations = relations(fieldTypeExtensions, ({ many }) => ({
+export const fieldTypeExtensionsRelations = relations(fieldTypeExtensions, ({ many: _many }) => ({
   // Relations handled at application level
 }));
 

@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Save, Globe, Database, Image, Shield, Search, Bell, Palette, Languages, Key, Trash2, ArrowRight } from 'lucide-react';
+import { Save, Globe, Image, Shield, Search, Languages } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
-import { cn } from '@/lib/utils';
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { StorageSettings } from '@/components/settings/StorageSettings';
 import { MediaMigration } from '@/components/media/MediaMigration';
 
@@ -77,6 +78,7 @@ function Edit2({ className }: { className?: string }) {
 }
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('general');
@@ -168,7 +170,7 @@ export function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="site_title">Título do Site</Label>
+                  <Label htmlFor="site_title">{t('common.title')} do Site</Label>
                   <Input
                     id="site_title"
                     value={settings.site_title || ''}
@@ -232,7 +234,7 @@ export function SettingsPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="date_format">Formato de Data</Label>
+                  <Label htmlFor="date_format">Formato de {t('common.publishedAt')}</Label>
                   <Select value={settings.date_format || 'DD/MM/YYYY'} onValueChange={v => handleChange('date_format', v)}>
                     <SelectTrigger>
                       <SelectValue />

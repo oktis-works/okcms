@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ContentItem {
   id: string;
@@ -26,6 +27,7 @@ interface Revision {
 }
 
 export function RevisionsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -50,7 +52,7 @@ export function RevisionsPage() {
 
   const restoreMutation = useMutation({
     mutationFn: (revisionId: string) =>
-      api.post(`/api/v1/revisions/content/${selected!.id}/revisions/${revisionId}/restore`),
+      api.post(`/api/v1/revisions/content/${selected!.id}/revisions/${revisionId}/restore`, { revisionId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['revisions', selected?.id] });
       queryClient.invalidateQueries({ queryKey: ['content'] });
@@ -70,22 +72,22 @@ export function RevisionsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            Conteúdo
+            {t('nav.content')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : content.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum conteúdo encontrado.</p>
+            <p className="text-sm text-muted-foreground">{t('content.noResults')}.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Título</TableHead>
+                  <TableHead>{t('common.title')}</TableHead>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -127,10 +129,10 @@ export function RevisionsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Quando</TableHead>
-                    <TableHead>Autor</TableHead>
+                    <TableHead>{t('common.author')}</TableHead>
                     <TableHead>Resumo</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

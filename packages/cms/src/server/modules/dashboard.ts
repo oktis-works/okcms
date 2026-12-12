@@ -8,8 +8,6 @@ export const dashboardRoutes = new Hono()
 
   // GET /api/v1/dashboard/stats
   .get('/stats', requirePermission('content:read'), async (c) => {
-    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-
     const [
       usersCount,
       contentCount,
