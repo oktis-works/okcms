@@ -1,6 +1,6 @@
 {
   "name": "@oktis-works/okcms",
-  "version": "2.1.10",
+  "version": "2.1.11",
   "description": "OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n",
   "repository": {
     "type": "git",
