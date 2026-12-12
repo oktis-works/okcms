@@ -38,3 +38,11 @@ Rules:
 - When adding new CLI commands, update `packages/create-okcms/src/templates/base/package.json.hbs` and the corresponding `README.md` sections in all scaffold templates.
 - When adding new API endpoints, update `API.md` and the corresponding `README.md` sections in all scaffold templates.
 - All `.md` files in the scaffold templates (`packages/create-okcms/src/templates/base/` and each template folder) must be kept in sync with the root-level docs.
+
+## Versionamento e publicação (create-okcms)
+
+- Qualquer alteração em `packages/create-okcms` que precise ser publicada exige **bump de versão** no `packages/create-okcms/package.json` **antes** de qualquer `npm publish` ou merge em `main`. O npm rejeita versão duplicada (ex.: republicar `2.0.0` quando já existe).
+- As versões de todos os pacotes publicados devem ficar **sempre sincronizadas**: `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json` e o root `package.json` devem ter a mesma versão.
+- Nunca pule o `sync-version`. Antes de publicar, rode `bun run sync-version --write` na raiz para alinhar todas as versões, depois commit e push em `main`.
+- O workflow `.github/workflows/publish.yml` dispara automaticamente em `main` e publica via OIDC (não precisa logar no npm local). Ele roda `prepublishOnly` (`bun run build`) antes de publicar, gerando o `dist/` automaticamente.
+- O `bin/create-okcms.js` importa `../dist/index.js`. Se o `dist` não existir no tarball publicado, o `bunx create-okcms` quebra com `ERR_MODULE_NOT_FOUND`. Sempre verifique que o `dist` está incluído antes de publicar.
