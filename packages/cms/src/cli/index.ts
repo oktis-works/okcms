@@ -97,6 +97,22 @@ program
   });
 
 program
+  .command('plugin:create')
+  .description('Create a new plugin skeleton')
+  .argument('<name>', 'Plugin name')
+  .action(async (name) => {
+    await createPlugin(name);
+  });
+
+program
+  .command('theme:create')
+  .description('Create a new theme skeleton')
+  .argument('<name>', 'Theme name')
+  .action(async (name) => {
+    await createTheme(name);
+  });
+
+program
   .command('theme:build')
   .description('Build theme for production')
   .argument('[theme]', 'Theme name', 'default')
@@ -155,6 +171,16 @@ async function activatePlugin(plugin: string) {
 async function deactivatePlugin(plugin: string) {
   const { deactivatePlugin: runDeactivatePlugin } = await import('../scripts/deactivate-plugin');
   await runDeactivatePlugin(plugin);
+}
+
+async function createTheme(name: string) {
+  const { createTheme: runCreateTheme } = await import('../scripts/create-theme');
+  await runCreateTheme(name);
+}
+
+async function createPlugin(name: string) {
+  const { createPlugin: runCreatePlugin } = await import('../scripts/create-plugin');
+  await runCreatePlugin(name);
 }
 
 async function buildTheme(theme: string) {

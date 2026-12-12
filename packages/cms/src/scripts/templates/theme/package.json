@@ -1,0 +1,19 @@
+{
+  "name": "@oktis-works/theme-{{themeName}}",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tema {{themeName}} para OkCMS",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite dev"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}

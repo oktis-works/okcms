@@ -1,31 +1,31 @@
 # Graph Report - proposal-cms-dev  (2026-12-12)
 
 ## Corpus Check
-- 305 files · ~207,233 words
+- 349 files · ~209,689 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 109 file(s) not represented in the graph (top: .map 70, .mmd 16, .hbs 12)
-- WARNING: 109 of 417 files seen (26%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 109 of 461 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 2835 nodes · 6890 edges · 196 communities (95 shown, 101 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
+- 3195 nodes · 7302 edges · 215 communities (108 shown, 107 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 479 edges (avg confidence: 0.98)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a1f9e7c3`
+- Built from commit: `1602d8f1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - ref_react
-- ContentTypesPage.tsx
+- tr
 - schema.ts
 - useToast
 - modules/api.ts
 - Card
 - page-data.ts
 - modules/auth.ts
-- cn
+- PLUGIN.md — Guia Completo de Desenvolvimento de Plugins
 - cms
 - dependencies
 - layout/Header.tsx
@@ -40,7 +40,7 @@
 - create-okcms/package.json
 - plugin-sdk/index.ts
 - steps
-- logger.ts
+- services/storage.ts
 - FUNCIONALIDADES.md
 - plugin-system.ts
 - StorageService
@@ -59,26 +59,26 @@
 - theme-sdk/index.ts
 - content.ts
 - .eslintrc.json
-- @radix-ui/react-dropdown-menu
+- {{projectName}}
 - sync-version.ts
 - compilerOptions
 - THEME.md
 - compilerOptions
 - main.tsx
-- @radix-ui/react-scroll-area
+- scroll-area.tsx
 - compilerOptions
 - @azure/storage-blob
 - scripts
 - static.ts
-- useToast.tsx
+- baseToast
 - S3StorageDriver
 - BlockRenderer.tsx
 - updates
-- cookie
+- users.ts
 - FailingDriver
-- @radix-ui/react-slot
-- @radix-ui/react-accordion@^1.3.4
-- ref_url
+- {{projectName}}
+- {{projectName}}
+- ref_path
 - etag@^2.0.0
 - providers/ThemeProvider.tsx
 - CLI.md
@@ -111,58 +111,75 @@
 - vaul@^1.1.2
 - repository
 - CHANGELOG.md
-- src/index.ts
+- {{projectName}}
 - TranslationProvider
 - SlotWrapper
-- TaxonomiesPage.tsx
+- theme/package.json
 - cms/tsconfig.json
 - Sidebar.tsx
-- build.ts
+- theme/src/App.tsx
 - AGENTS.md
 - docs/SECRETS_ROTATION.md
-- @radix-ui/react-aspect-ratio@^1.2.3
+- theme/src/entry-server.tsx
 - @radix-ui/react-avatar
 - useDraftMode.d.ts
-- clsx@^2.1.1
-- prosemirror-schema-list@^1.6.1
-- @radix-ui/react-context-menu@^2.4.4
-- @radix-ui/react-hover-card@^1.2.4
+- plugin.json
+- THEME.md — Guia Completo de Desenvolvimento de Temas
+- theme-runtime.ts
+- compilerOptions
 - @radix-ui/react-menubar@^1.2.4
-- @radix-ui/react-navigation-menu@^1.4.4
-- @radix-ui/react-switch
+- compilerOptions
+- plugin/package.json
 - @radix-ui/react-toast
-- react-resizable-panels@^4.27.2
-- recharts@^3.11.3
+- compilerOptions
+- compilerOptions
 - y-prosemirror@^1.3.7
 - @radix-ui/react-select
-- tooltip.tsx
-- sonner
-- @radix-ui/react-tabs
+- admin
+- AzureStorageDriver
+- GCSStorageDriver
 - Header.d.ts
 - useTranslation.d.ts
 - commander@^15.1.0
-- csrf
+- LocalStorageDriver
 - @hono/node-server@^2.1.11
-- on-finished@^2.4.2
-- Post.tsx
+- providers/LocaleProvider.tsx
+- Blog Template
 - flattenForReorder
-- @tiptap/extension-table-cell@^3.35.2
-- parseurl@^1.3.3
+- BlockRenderer
+- i18n-translations.ts
 - lib0
 - prosemirror-commands@^1.7.2
-- prosemirror-dropcursor@^1.8.4
+- @radix-ui/react-checkbox
 - prosemirror-state@^1.4.4
 - send@^1.2.1
-- @tiptap/extension-collaboration-cursor@2.26.2
-- @tiptap/extension-image@^3.35.2
+- @radix-ui/react-popover
+- argon2
 - @types/ws@^8.18.2
-- @tiptap/extension-table-row@^3.35.2
-- ws@^8.23.2
+- formidable@^3.5.4
+- fresh@^3.0.0
 - @tiptap/extension-task-item@^3.35.2
 - @tiptap/extension-task-list@^3.35.2
-- y-websocket
+- @google-cloud/storage
 - @tiptap/extension-underline@^3.35.2
-- @tiptap/extension-text-style@^3.35.2
+- lowlight@^3.3.0
+- negotiator@^1.1.0
+- pg
+- pg-boss
+- prosemirror-gapcursor@^1.4.1
+- prosemirror-history@^1.5.3
+- prosemirror-schema-basic@^1.2.5
+- serve-static@^2.2.1
+- @tiptap/extension-color@^3.35.2
+- @tiptap/extension-font-family@^3.35.2
+- @tiptap/extension-highlight@^3.35.2
+- @tiptap/extension-link@^3.35.2
+- @tiptap/extension-placeholder@^3.35.2
+- @tiptap/extension-table@^3.35.2
+- @tiptap/extension-table-header@^3.35.2
+- @tiptap/starter-kit@3.35.2
+- @types/semver@^7.8.0
+- services.ts
 
 ## God Nodes (most connected - your core abstractions)
 1. `tr()` - 119 edges
@@ -177,57 +194,57 @@
 10. `CardHeader` - 58 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `TipTapEditor` --references--> `tr()`  [EXTRACTED]
-  packages/cms/admin/src/components/collaboration/CollaborationToolbar.tsx → packages/cms/admin/src/lib/translate.ts
-- `PluginAPI` --references--> `db`  [EXTRACTED]
-  packages/cms/src/plugin-sdk/index.ts → packages/cms/src/server/db/index.ts
-- `handleCancelMigration()` --calls--> `tr()`  [EXTRACTED]
-  packages/cms/admin/src/components/media/MediaMigration.tsx → packages/cms/admin/src/lib/translate.ts
-- `handleMigrate()` --calls--> `tr()`  [EXTRACTED]
-  packages/cms/admin/src/components/media/MediaMigration.tsx → packages/cms/admin/src/lib/translate.ts
+- `17. Checklist de Entrega` --references--> `authMiddleware()`  [INFERRED]
+  packages/create-okcms/src/templates/base/PLUGIN.md → packages/cms/src/server/middleware/auth.ts
+- `Segurança` --references--> `authMiddleware()`  [INFERRED]
+  packages/create-okcms/src/templates/base/PLUGIN.md → packages/cms/src/server/middleware/auth.ts
 - `saveBlocks()` --calls--> `tr()`  [EXTRACTED]
   packages/cms/admin/src/components/blocks/BlocksEditor.tsx → packages/cms/admin/src/lib/translate.ts
+- `TipTapEditor` --references--> `tr()`  [EXTRACTED]
+  packages/cms/admin/src/components/collaboration/CollaborationToolbar.tsx → packages/cms/admin/src/lib/translate.ts
+- `getStatusBadge()` --calls--> `Badge()`  [EXTRACTED]
+  packages/cms/admin/src/components/scheduler/PublishScheduler.tsx → packages/cms/admin/src/components/ui/badge.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (196 total, 101 thin omitted)
+## Communities (215 total, 107 thin omitted)
 
 ### Community 0 - "ref_react"
-Cohesion: 0.05
-Nodes (76): CollaborativeEditor(), CollaborativeEditorProps, PreviewTokenModal(), formatExpiry(), getStatusBadge(), PreviewTokenModalProps, Alert, AlertDescription (+68 more)
+Cohesion: 0.06
+Nodes (62): PreviewTokenModal(), formatExpiry(), getStatusBadge(), PreviewTokenModalProps, Alert, AlertDescription, AlertTitle, alertVariants (+54 more)
 
-### Community 1 - "ContentTypesPage.tsx"
-Cohesion: 0.09
-Nodes (23): coerceNumber(), DynamicFields(), DynamicFieldsProps, evaluateCondition(), FieldDefinition, FieldGroup, fieldMatchesLogic(), Operator (+15 more)
+### Community 1 - "tr"
+Cohesion: 0.05
+Nodes (45): TranslationsTab(), getStatusBadge(), TranslationsTabProps, handleCancelMigration(), handleMigrate(), PreviewToken, usePreview(), ScheduleConfig (+37 more)
 
 ### Community 2 - "schema.ts"
 Cohesion: 0.02
-Nodes (102): seed(), ApiKey, apiKeyLogsRelations, apiKeysRelations, Comment, commentsRelations, commentStatusEnum, Content (+94 more)
+Nodes (89): ApiKey, apiKeyLogsRelations, apiKeysRelations, Comment, commentsRelations, commentStatusEnum, Content, ContentMeta (+81 more)
 
 ### Community 3 - "useToast"
-Cohesion: 0.14
-Nodes (31): defaults, driverLabels, DriverName, fieldsByDriver, StorageConfig, StorageSettings(), ButtonProps, buttonVariants (+23 more)
+Cohesion: 0.10
+Nodes (35): App(), ProtectedRoute(), PublicRoute(), CardDescription, CardFooter, CardHeader, CardTitle, Label (+27 more)
 
 ### Community 4 - "modules/api.ts"
 Cohesion: 0.04
-Nodes (95): db, apiKeyLogs, apiKeys, auditLogs, blocks, comments, content, contentTerms (+87 more)
+Nodes (84): @hono/zod-validator@^0.9.1, PluginAPI, routes, getCollaborationStats(), db, apiKeyLogs, apiKeys, comments (+76 more)
 
 ### Community 5 - "Card"
-Cohesion: 0.10
-Nodes (70): App(), ProtectedRoute(), PublicRoute(), Badge(), Button, Card, CardContent, DropdownMenuContent (+62 more)
+Cohesion: 0.09
+Nodes (78): Badge(), BadgeProps, badgeVariants, Button, Card, CardContent, DropdownMenuContent, DropdownMenuItem (+70 more)
 
 ### Community 6 - "page-data.ts"
-Cohesion: 0.05
-Nodes (55): devTheme(), appUrl(), cookieSecure(), FieldTypeGroup, FieldTypeGroupField, extractLocaleFromPath(), getActiveTheme(), renderPage() (+47 more)
+Cohesion: 0.06
+Nodes (50): blocks, contentTerms, FieldTypeGroup, FieldTypeGroupField, fieldTypeGroups, locales, fieldGroupCreateSchema, fieldGroupQuerySchema (+42 more)
 
 ### Community 7 - "modules/auth.ts"
-Cohesion: 0.11
-Nodes (31): jose@^6.3.1, passwordResetTokens, authRoutes, loginSchema, registerSchema, usersRoutes, AUTH_COOKIES, baseOptions() (+23 more)
+Cohesion: 0.08
+Nodes (36): devTheme(), appUrl(), cookieSecure(), passwordResetTokens, sessions, hasPermission(), authRoutes, loginSchema (+28 more)
 
-### Community 8 - "cn"
-Cohesion: 0.10
-Nodes (24): Header(), HeaderProps, HeaderUserMenuUser, Notification, NotificationItem(), notificationParams(), NotificationsResponse, UserMenu() (+16 more)
+### Community 8 - "PLUGIN.md — Guia Completo de Desenvolvimento de Plugins"
+Cohesion: 0.06
+Nodes (32): authenticateApiKey(), authMiddleware(), buildAuthUser(), 10. Field Types Customizados, 11. Admin Components — Widgets, Meta Boxes, Pages, 12. Serviços e Schema de Banco, 13. Build e Deploy, 14. Hooks Disponíveis no Sistema (+24 more)
 
 ### Community 9 - "cms"
 Cohesion: 0.06
@@ -235,31 +252,31 @@ Nodes (37): context, dockerfile, target, build, command, depends_on, environment
 
 ### Community 10 - "dependencies"
 Cohesion: 0.04
-Nodes (54): dependencies, argon2@^0.45.2, bcryptjs@^3.0.3, diff@^9.0.0, drizzle-orm@^0.45.4, formidable@^3.5.4, fresh@^3.0.0, hono@^5.0.1 (+46 more)
+Nodes (47): dependencies, @aws-sdk/s3-request-presigner@^3.1189.0, cookie@^2.0.2, csrf@^3.1.0, hono@^5.0.1, jose@^6.3.1, mime-types@^3.0.2, ms@^2.1.3 (+39 more)
 
 ### Community 11 - "layout/Header.tsx"
-Cohesion: 0.13
-Nodes (18): @radix-ui/react-popover@^1.3.4, CollaborationToolbar(), CollaborationToolbarProps, TipTapEditor, toggleCursors(), Avatar, AvatarFallback, AvatarImage (+10 more)
+Cohesion: 0.11
+Nodes (20): @radix-ui/react-tooltip@^1.4.4, CollaborationToolbar(), CollaborationToolbarProps, TipTapEditor, toggleCursors(), UserMenu(), Avatar, AvatarFallback (+12 more)
 
 ### Community 12 - "cms/package.json"
-Cohesion: 0.05
-Nodes (38): bin, okcms, @google-cloud/storage@^9.0.0, mime-types@^3.0.2, prosemirror-history@^1.5.3, prosemirror-inputrules@^1.7.0, prosemirror-keymap@^1.2.3, @tiptap/extension-code-block-lowlight@^3.35.2 (+30 more)
+Cohesion: 0.06
+Nodes (31): bin, okcms, bcryptjs@^3.0.3, diff@^9.0.0, prosemirror-inputrules@^1.7.0, @tiptap/core@3.35.2, @tiptap/extension-code-block-lowlight@^3.35.2, @tiptap/extension-font-size@3.0.0-next.3 (+23 more)
 
 ### Community 13 - "jobs/index.ts"
-Cohesion: 0.08
-Nodes (30): pool, contentMeta, contentRevisions, contentSchedules, sessions, webhookLogs, webhooks, cancelJob() (+22 more)
+Cohesion: 0.09
+Nodes (33): drizzle-orm@^0.45.4, pool, contentMeta, contentSchedules, notifications, webhookLogs, webhooks, cancelJob() (+25 more)
 
 ### Community 14 - "cli/index.ts"
-Cohesion: 0.12
-Nodes (14): activatePlugin(), buildPlugin(), buildTheme(), deactivatePlugin(), devTheme(), __dirname, migrate(), pkgJson (+6 more)
+Cohesion: 0.09
+Nodes (17): build(), createPlugin(), createTheme(), __dirname, migrate(), pkgJson, program, ROOT (+9 more)
 
 ### Community 15 - "entry-client.tsx"
-Cohesion: 0.13
-Nodes (23): ThemePageData, Archive(), ArchiveProps, BlocksArea(), BlocksAreaProps, Home(), HomeProps, NotFound() (+15 more)
+Cohesion: 0.12
+Nodes (30): ThemePageData, App(), Archive(), ArchiveProps, BlocksArea(), BlocksAreaProps, Home(), HomeProps (+22 more)
 
 ### Community 16 - "dependencies"
-Cohesion: 0.05
-Nodes (42): dependencies, axios@^1.22.0, class-variance-authority@^0.7.1, cmdk@^1.1.1, date-fns@^4.4.0, embla-carousel-react@^8.6.0, @hookform/resolvers@^7.0.14, input-otp@^1.5.0 (+34 more)
+Cohesion: 0.04
+Nodes (69): dependencies, axios@^1.22.0, clsx@^2.1.1, cmdk@^1.1.1, date-fns@^4.4.0, embla-carousel-react@^8.6.0, @hookform/resolvers@^7.0.14, input-otp@^1.5.0 (+61 more)
 
 ### Community 17 - "devDependencies"
 Cohesion: 0.04
@@ -270,8 +287,8 @@ Cohesion: 0.07
 Nodes (26): jobs, publish, name, on, push, permissions, contents, id-token (+18 more)
 
 ### Community 19 - "devDependencies"
-Cohesion: 0.09
-Nodes (30): lucide-react@^1.90.0, devDependencies, autoprefixer@^10.7.1, esbuild@^0.28.2, oxlint@^1.97.0, postcss@^8.5.35, tailwindcss@^4.3.5, @tailwindcss/postcss@^4.3.5 (+22 more)
+Cohesion: 0.08
+Nodes (25): devDependencies, autoprefixer@^10.7.1, esbuild@^0.28.2, oxlint@^1.97.0, postcss@^8.5.35, tailwindcss@^4.3.5, @tailwindcss/postcss@^4.3.5, @types/react@^19.3.3 (+17 more)
 
 ### Community 20 - "create-okcms/package.json"
 Cohesion: 0.05
@@ -279,35 +296,31 @@ Nodes (48): bin, create-okcms, dependencies, chalk@^6.0.1, @clack/prompts@^1.9.0
 
 ### Community 21 - "plugin-sdk/index.ts"
 Cohesion: 0.07
-Nodes (23): ActionLink, AdminManifest, AdminMenuItem, ContentColumn, DashboardWidget, DashboardWidgetComponent, DependencyManifest, Editor (+15 more)
+Nodes (25): ActionLink, AdminManifest, AdminMenuItem, ContentColumn, DashboardWidget, DashboardWidgetComponent, DependencyManifest, Editor (+17 more)
 
 ### Community 22 - "steps"
 Cohesion: 0.11
 Nodes (24): runs-on, steps, jobs, build-and-test, npm-publish-dry-run, vlt-security-audit, name, runs-on (+16 more)
 
-### Community 23 - "logger.ts"
-Cohesion: 0.06
-Nodes (36): options, apiLimiter, authLimiter, rateLimitMiddleware(), DEFAULT_LOCALES, flattenTranslations(), i18nRoutes, loadTranslationCatalog() (+28 more)
+### Community 23 - "services/storage.ts"
+Cohesion: 0.18
+Nodes (4): FileInfo, PutOptions, PutResult, UrlOptions
 
 ### Community 24 - "FUNCIONALIDADES.md"
 Cohesion: 0.02
 Nodes (92): 10.10 Configuração de Locale do Site, 10.11 Accessibility (a11y) + i18n, 10.1 Visão Geral, 10.2 Locales Suportados (14), 10.3 Arquitetura de Tradução, 10.4 Sistema de Carregamento (Lazy + Cache), 10.5 Detecção e Troca de Locale, 10.6 Suporte RTL (Right-to-Left) Completo (+84 more)
 
 ### Community 25 - "plugin-system.ts"
-Cohesion: 0.19
-Nodes (14): PluginManifest, pluginDependencies, pluginSlots, pluginConfigSchema, pluginInstallSchema, pluginQuerySchema, pluginSystemRoutes, downloadGitHubRepo() (+6 more)
-
-### Community 26 - "StorageService"
-Cohesion: 0.06
-Nodes (6): AzureStorageDriver, GCSStorageDriver, LocalStorageDriver, StorageDriver, StorageService, toBuffer()
+Cohesion: 0.13
+Nodes (17): version, activatePlugin(), deactivatePlugin(), PluginManifest, pluginDependencies, plugins, pluginSlots, pluginConfigSchema (+9 more)
 
 ### Community 27 - "init.ts"
-Cohesion: 0.27
-Nodes (10): __dirname, getProjectConfig(), initCommand(), initGit(), runInstall(), copyCoreTheme(), copyDir(), CopyDirOptions (+2 more)
+Cohesion: 0.15
+Nodes (17): __dirname, getProjectConfig(), initCommand(), initGit(), runInstall(), templateCommand, __dirname, program (+9 more)
 
 ### Community 28 - "default/src/App.tsx"
-Cohesion: 0.12
-Nodes (15): App(), ThemePageData, Footer(), FooterProps, Header(), HeaderProps, MobileNavItem(), NavItem() (+7 more)
+Cohesion: 0.11
+Nodes (14): ThemePageData, Footer(), FooterProps, Header(), HeaderProps, MobileNavItem(), NavItem(), LocaleContext (+6 more)
 
 ### Community 29 - "component-registry.tsx"
 Cohesion: 0.11
@@ -323,15 +336,15 @@ Nodes (49): authorizeCollaborationAccess(), awarenessStore, broadcastAwareness()
 
 ### Community 33 - "README.md"
 Cohesion: 0.03
-Nodes (77): 1. Lint + TypeCheck, 2. Unit + Integration tests, 3. Build, 4. Docker build (dev/prod), 5. Deploy preview, 6. On tag: npm publish + GitHub Release, Access Points, 🙏 Acknowledgments (+69 more)
+Nodes (76): 1. Lint + TypeCheck, 2. Unit + Integration tests, 3. Build, 4. Docker build (dev/prod), 5. Deploy preview, 6. On tag: npm publish + GitHub Release, Access Points, 🙏 Acknowledgments (+68 more)
 
 ### Community 34 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, lib, module, moduleResolution, noEmit (+12 more)
 
 ### Community 35 - "ref_fs"
-Cohesion: 0.16
-Nodes (16): installPlugin(), adminGlobalName(), buildAdminBundle(), buildPlugin(), copyServerFiles(), copyRecursive(), __dirname, PluginManifest (+8 more)
+Cohesion: 0.17
+Nodes (17): buildPlugin(), installPlugin(), adminGlobalName(), buildAdminBundle(), buildPlugin(), copyServerFiles(), copyRecursive(), __dirname (+9 more)
 
 ### Community 36 - "compilerOptions"
 Cohesion: 0.10
@@ -346,12 +359,12 @@ Cohesion: 0.05
 Nodes (43): devDependencies, @changesets/cli@^3.2.0, oxlint@^1.97.0, @playwright/test@^1.66.0, prettier@^3.10.2, @types/bun@^1.4.5, @types/node@^26.6.12, typescript@^7.0.2 (+35 more)
 
 ### Community 39 - "Logger"
-Cohesion: 0.15
-Nodes (10): requireSecret(), csrfMiddleware(), EXEMPT_PATHS, MUTATION_METHODS, CsrfRequest, getCsrfTokenFromRequest(), SECRET, tokens (+2 more)
+Cohesion: 0.08
+Nodes (28): auditLogs, AUDIT_METHODS, AUDIT_PATHS, auditMiddleware(), csrfMiddleware(), EXEMPT_PATHS, MUTATION_METHODS, apiLimiter (+20 more)
 
 ### Community 40 - "theme-sdk/index.ts"
 Cohesion: 0.11
-Nodes (9): Block, BlockData, ContentPage, MenuData, MenuItemData, SeoData, SiteSettings, TranslationMap (+1 more)
+Nodes (8): Block, BlockData, ContentPage, MenuData, MenuItemData, SeoData, SiteSettings, UserData
 
 ### Community 41 - "content.ts"
 Cohesion: 0.21
@@ -361,9 +374,13 @@ Nodes (14): clearHooks(), getLoadedPlugins(), HookHandler, HookName, listHooks()
 Cohesion: 0.12
 Nodes (16): extends, ignorePatterns, parser, parserOptions, ecmaVersion, project, sourceType, plugins (+8 more)
 
+### Community 43 - "{{projectName}}"
+Cohesion: 0.07
+Nodes (26): Access Points, Admin Interface, 📚 API Documentation, 🏗️ Architecture, CLI & DevOps, Collaborative Editing (Yjs/CRDT), 🔧 Configuration, 🤝 Contributing (+18 more)
+
 ### Community 44 - "sync-version.ts"
-Cohesion: 0.33
-Nodes (9): syncVersion(), bumpVersion(), PACKAGES, PKG_ROOT, readJson(), readVersion(), ROOT, syncVersion() (+1 more)
+Cohesion: 0.39
+Nodes (8): bumpVersion(), PACKAGES, PKG_ROOT, readJson(), readVersion(), ROOT, syncVersion(), writeVersion()
 
 ### Community 45 - "compilerOptions"
 Cohesion: 0.12
@@ -378,8 +395,12 @@ Cohesion: 0.12
 Nodes (16): compilerOptions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, lib, module, moduleResolution (+8 more)
 
 ### Community 48 - "main.tsx"
-Cohesion: 0.18
-Nodes (7): ModalContext, ModalContextType, ModalProvider(), useModal(), useModalState(), globals, queryClient
+Cohesion: 0.16
+Nodes (8): useCurrentUser(), ModalContext, ModalContextType, ModalProvider(), useModal(), useModalState(), globals, queryClient
+
+### Community 49 - "scroll-area.tsx"
+Cohesion: 0.50
+Nodes (4): @radix-ui/react-scroll-area@^1.4.3, ScrollArea, ScrollBar, @radix-ui/react-scroll-area
 
 ### Community 50 - "compilerOptions"
 Cohesion: 0.13
@@ -393,13 +414,13 @@ Nodes (14): scripts, build, db:seed, dev, lint, migrate, plugin:build, plugin:in
 Cohesion: 0.18
 Nodes (11): adminDir, faviconSvg, firstExisting(), pluginsDir, resolveAdminDir(), resolveFaviconSvg(), resolvePluginsDir(), resolveThemesDir() (+3 more)
 
-### Community 54 - "useToast.tsx"
-Cohesion: 0.08
-Nodes (27): Toast, ToastAction, ToastActionElement, ToastClose, ToastDescription, ToastProps, ToastTitle, toastVariants (+19 more)
+### Community 54 - "baseToast"
+Cohesion: 0.23
+Nodes (8): addToRemoveQueue(), baseToast(), dismiss(), update(), dispatch(), genId(), reducer(), toast
 
 ### Community 55 - "S3StorageDriver"
-Cohesion: 0.28
-Nodes (5): @aws-sdk/client-s3@^3.1189.0, @aws-sdk/s3-request-presigner@^3.1189.0, S3StorageDriver, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner
+Cohesion: 0.35
+Nodes (3): @aws-sdk/client-s3@^3.1189.0, S3StorageDriver, @aws-sdk/client-s3
 
 ### Community 56 - "BlockRenderer.tsx"
 Cohesion: 0.18
@@ -409,9 +430,21 @@ Nodes (15): BlockRenderer(), BlockRendererProps, CtaBlock(), CtaContent, firstSt
 Cohesion: 0.17
 Nodes (11): registries, vlt-mirror, interval, updates, directory, package-ecosystem, registries, schedule (+3 more)
 
-### Community 62 - "ref_url"
-Cohesion: 0.32
-Nodes (3): __dirname, buildTheme(), __dirname
+### Community 58 - "users.ts"
+Cohesion: 0.13
+Nodes (21): seed(), seed(), contentTypes, fieldTypeExtensions, permissions, rolePermissions, roles, userRoles (+13 more)
+
+### Community 60 - "{{projectName}}"
+Cohesion: 0.08
+Nodes (25): Access Points, Admin Interface, 🏗️ Architecture, CLI & DevOps, Collaborative Editing (Yjs/CRDT), 🔧 Configuration, 🤝 Contributing, Core CMS (+17 more)
+
+### Community 61 - "{{projectName}}"
+Cohesion: 0.08
+Nodes (24): Access Points, Admin Interface, 🏗️ Architecture, CLI & DevOps, 🔧 Configuration, 🤝 Contributing, Core CMS, 🚀 Deployment (+16 more)
+
+### Community 62 - "ref_path"
+Cohesion: 0.21
+Nodes (3): __dirname, devTheme(), __dirname
 
 ### Community 64 - "providers/ThemeProvider.tsx"
 Cohesion: 0.29
@@ -453,10 +486,6 @@ Nodes (7): DEFAULT_SETTINGS, Settings, SettingsContext, SettingsContextType, Set
 Cohesion: 0.22
 Nodes (8): compilerOptions, allowSyntheticDefaultImports, composite, module, moduleResolution, skipLibCheck, strict, include
 
-### Community 76 - "FieldGroupsPage.tsx"
-Cohesion: 0.10
-Nodes (9): emptyForm, FieldGroup, FieldGroupField, FieldGroupFormState, FieldGroupListResponse, FieldGroupsPage(), FieldType, LocationRule (+1 more)
-
 ### Community 77 - "cms/.oxlintrc.json"
 Cohesion: 0.22
 Nodes (8): categories, correctness, env, builtin, plugins, rules, no-unused-vars, $schema
@@ -474,8 +503,8 @@ Cohesion: 0.31
 Nodes (7): bumpVersion(), main(), PACKAGES, PKG_ROOT, readVersion(), ROOT, writeVersion()
 
 ### Community 81 - "Layout.tsx"
-Cohesion: 0.11
-Nodes (22): Layout(), LocaleSelector(), Location, navigation, NavigationItem, NavItem(), SidebarContent(), SidebarContentProps (+14 more)
+Cohesion: 0.08
+Nodes (32): class-variance-authority@^0.7.1, Header(), NotificationItem(), notificationParams(), Layout(), LocaleSelector(), Location, navigation (+24 more)
 
 ### Community 82 - "useDraftMode.tsx"
 Cohesion: 0.25
@@ -491,11 +520,7 @@ Nodes (5): add_link(), add_node(), node_id(), process_md(), process_mmd()
 
 ### Community 85 - "cn"
 Cohesion: 0.04
-Nodes (68): Block, BlocksEditor(), saveBlocks(), BlocksEditorProps, BlockType, FieldTypeExtension, TranslationsTab(), getStatusBadge() (+60 more)
-
-### Community 86 - "AuthProvider"
-Cohesion: 0.17
-Nodes (5): AuthContext, AuthContextType, AuthProvider(), useCurrentUser(), User
+Nodes (95): Block, BlocksEditor(), saveBlocks(), BlocksEditorProps, BlockType, FieldTypeExtension, CollaborativeEditor(), CollaborativeEditorProps (+87 more)
 
 ### Community 87 - "conditional-logic.ts"
 Cohesion: 0.43
@@ -525,33 +550,33 @@ Nodes (3): repository, type, url
 Cohesion: 0.15
 Nodes (12): [0.0.0] - 2026-12-09, [1.0.0] - 2026-12-10, [1.0.11] - 2026-12-11, [2.0.0] - 2026-12-12, Added, Changed, Changelog, Deprecated (+4 more)
 
-### Community 95 - "src/index.ts"
-Cohesion: 0.27
-Nodes (7): templateCommand, __dirname, program, __dirname, getTemplatePath(), getTemplates(), Template
+### Community 95 - "{{projectName}}"
+Cohesion: 0.08
+Nodes (24): Access Points, Admin Interface, 🏗️ Architecture, CLI & DevOps, 🔧 Configuration, 🤝 Contributing, Core CMS, 🚀 Deployment (+16 more)
 
 ### Community 96 - "TranslationProvider"
 Cohesion: 0.50
 Nodes (4): TranslationProvider(), loadTranslations(), setLocaleFn(), setTranslationCatalog()
 
 ### Community 97 - "SlotWrapper"
-Cohesion: 0.29
-Nodes (8): renderActionLinks(), renderColumnExtensions(), renderDashboardWidgets(), renderMetaBoxes(), renderSidebarSlots(), SlotErrorBoundary, SlotWrapper(), useSlotRegistry()
+Cohesion: 0.31
+Nodes (7): renderActionLinks(), renderColumnExtensions(), renderDashboardWidgets(), renderMetaBoxes(), SlotErrorBoundary, SlotWrapper(), useSlotRegistry()
 
-### Community 98 - "TaxonomiesPage.tsx"
-Cohesion: 0.29
-Nodes (6): emptyTaxonomyForm, emptyTermForm, Taxonomy, TaxonomyListResponse, Term, TermListResponse
+### Community 98 - "theme/package.json"
+Cohesion: 0.12
+Nodes (21): description, devDependencies, autoprefixer@^10.7.1, postcss@^8.5.35, tailwindcss@^4.3.5, @tailwindcss/postcss@^4.3.5, vite@^8.4.2, @vitejs/plugin-react@^6.3.1 (+13 more)
 
 ### Community 99 - "cms/tsconfig.json"
 Cohesion: 0.50
 Nodes (3): exclude, extends, include
 
 ### Community 100 - "Sidebar.tsx"
-Cohesion: 0.40
-Nodes (5): Location, navigation, NavigationItem, NavItem(), Sidebar()
+Cohesion: 0.38
+Nodes (6): Location, navigation, NavigationItem, NavItem(), Sidebar(), renderSidebarSlots()
 
-### Community 101 - "build.ts"
-Cohesion: 0.33
-Nodes (4): build(), __dirname, DIST_DIR, ROOT
+### Community 101 - "theme/src/App.tsx"
+Cohesion: 0.13
+Nodes (11): App(), ThemePageData, Footer(), Header(), root, LocaleContext, LocaleContextType, LocaleProvider() (+3 more)
 
 ### Community 102 - "AGENTS.md"
 Cohesion: 0.40
@@ -561,37 +586,81 @@ Nodes (4): Code language, Git identity, graphify, Language
 Cohesion: 0.40
 Nodes (4): Em produção, Procedimento de rotação, Rotação de Secrets — OkCMS, Secrets que devem ser rotacionados periodicamente
 
-### Community 120 - "tooltip.tsx"
-Cohesion: 0.40
-Nodes (5): @radix-ui/react-tooltip@^1.4.4, Tooltip(), TooltipContent, TooltipProps, @radix-ui/react-tooltip
+### Community 104 - "theme/src/entry-server.tsx"
+Cohesion: 0.18
+Nodes (12): Archive(), Home(), NotFound(), Page(), Post(), Search(), payload, root (+4 more)
 
-### Community 129 - "Post.tsx"
-Cohesion: 0.52
-Nodes (6): humanizeKey(), NotFound(), Post(), PostProps, renderFieldValue(), renderFlexibleContent()
+### Community 108 - "plugin.json"
+Cohesion: 0.10
+Nodes (20): author, compatibility, cms, dependencies, description, entrypoints, admin, server (+12 more)
+
+### Community 109 - "THEME.md — Guia Completo de Desenvolvimento de Temas"
+Cohesion: 0.10
+Nodes (19): 10. Configuração do Tema (Settings), 11. Traduções do Tema, 12. Checklist de Entrega, 13. Referências, 1. Estrutura de Pastas do Tema, 2. theme.json — Manifesto Obrigatório, 3. entry-server.tsx — SSR Entry Point, 4. entry-client.tsx — Hidratação Client-Side (+11 more)
+
+### Community 110 - "theme-runtime.ts"
+Cohesion: 0.18
+Nodes (13): buildTheme(), buildTheme(), PACKAGE_ROOT, PageData, buildThemeInDev(), clearThemeCache(), getThemeRenderer(), preloadThemes() (+5 more)
+
+### Community 111 - "compilerOptions"
+Cohesion: 0.12
+Nodes (15): compilerOptions, allowImportingTsExtensions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, isolateModules, jsx, lib (+7 more)
+
+### Community 113 - "compilerOptions"
+Cohesion: 0.12
+Nodes (15): compilerOptions, allowImportingTsExtensions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, isolateModules, jsx, lib (+7 more)
+
+### Community 114 - "plugin/package.json"
+Cohesion: 0.16
+Nodes (13): description, devDependencies, vite@^8.4.2, @vitejs/plugin-react@^6.3.1, vite, @vitejs/plugin-react, name, private (+5 more)
+
+### Community 116 - "compilerOptions"
+Cohesion: 0.14
+Nodes (13): compilerOptions, allowImportingTsExtensions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, lib, module (+5 more)
+
+### Community 117 - "compilerOptions"
+Cohesion: 0.14
+Nodes (13): compilerOptions, allowImportingTsExtensions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, lib, module (+5 more)
+
+### Community 120 - "admin"
+Cohesion: 0.18
+Nodes (11): admin, actionLinks, columns, dashboardWidgets, editors, metaBoxes, sidebar, icon (+3 more)
+
+### Community 128 - "providers/LocaleProvider.tsx"
+Cohesion: 0.25
+Nodes (4): LocaleContext, LocaleContextType, LocaleProvider(), LOCALES
+
+### Community 129 - "Blog Template"
+Cohesion: 0.33
+Nodes (5): Blog Template, Content Types, Features, Getting Started, Theme
 
 ### Community 130 - "flattenForReorder"
 Cohesion: 0.67
 Nodes (3): flattenForReorder(), handleMoveItem(), moveAmongSiblings()
 
+### Community 132 - "i18n-translations.ts"
+Cohesion: 0.83
+Nodes (3): flatten(), i18nTranslationRoutes, readCatalog()
+
 ## Knowledge Gaps
-- **427 isolated node(s):** `plugin:prettier/recommended`, `plugin:@typescript-eslint/recommended`, `graphify`, `Language`, `Code language` (+422 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1494 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **101 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **426 isolated node(s):** `plugin:@typescript-eslint/recommended`, `plugin:prettier/recommended`, `Code language`, `Git identity`, `graphify` (+421 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1735 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **107 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@clack/prompts` connect `create-okcms/package.json` to `init.ts`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
-- **What connects `plugin:prettier/recommended`, `plugin:@typescript-eslint/recommended`, `graphify` to the rest of the system?**
-  _427 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `hono` connect `modules/api.ts` to `i18n-translations.ts`, `page-data.ts`, `Logger`, `modules/auth.ts`, `dependencies`, `cms/package.json`, `jobs/index.ts`, `render.ts`, `plugin-sdk/index.ts`, `static.ts`, `plugin-system.ts`, `users.ts`, `ref_path`, `server/index.ts`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **What connects `plugin:@typescript-eslint/recommended`, `plugin:prettier/recommended`, `Code language` to the rest of the system?**
+  _426 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ref_react` be split into smaller, more focused modules?**
-  _Cohesion score 0.05339805825242718 - nodes in this community are weakly interconnected._
-- **Why does `tr()` connect `ref_react` to `ContentTypesPage.tsx`, `SlotWrapper`, `useToast`, `Sidebar.tsx`, `Card`, `TaxonomiesPage.tsx`, `cn`, `layout/Header.tsx`, `FieldGroupsPage.tsx`, `Layout.tsx`, `cn`, `component-registry.tsx`, `MenusPage`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
-- **Should `ContentTypesPage.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.08571428571428572 - nodes in this community are weakly interconnected._
-- **Why does `yjs` connect `cms/package.json` to `ref_react`, `layout/Header.tsx`, `server/index.ts`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+  _Cohesion score 0.058426966292134834 - nodes in this community are weakly interconnected._
+- **Why does `tr()` connect `tr` to `ref_react`, `useToast`, `Sidebar.tsx`, `Card`, `layout/Header.tsx`, `FieldGroupsPage.tsx`, `Layout.tsx`, `cn`, `component-registry.tsx`, `MenusPage`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Should `tr` be split into smaller, more focused modules?**
+  _Cohesion score 0.05028248587570622 - nodes in this community are weakly interconnected._
+- **Why does `@clack/prompts` connect `create-okcms/package.json` to `init.ts`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `schema.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.021245421245421246 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.022222222222222223 - nodes in this community are weakly interconnected._

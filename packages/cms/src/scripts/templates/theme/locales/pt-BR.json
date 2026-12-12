@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "home": "Início",
+    "about": "Sobre",
+    "contact": "Contato",
+    "readMore": "Leia mais",
+    "publishedOn": "Publicado em",
+    "byAuthor": "Por"
+  }
+}

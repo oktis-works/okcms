@@ -1,0 +1,44 @@
+{
+  "name": "{{themeName}}",
+  "slug": "{{themeName}}",
+  "version": "1.0.0",
+  "description": "Tema {{themeName}} para OkCMS",
+  "author": "",
+  "type": "theme",
+  "compatibility": {
+    "cms": "^1.0.0 || ^2.0.0"
+  },
+  "render": {
+    "engine": "react",
+    "apiVersion": 2,
+    "hydration": "islands",
+    "entry": "src/entry-server.tsx"
+  },
+  "stylesConfig": {
+    "engine": "css",
+    "entry": "src/theme.css",
+    "output": "dist/theme.css"
+  },
+  "provides": {
+    "layouts": ["home", "single", "page", "archive", "404", "search"],
+    "assets": ["dist/theme.css"]
+  },
+  "settings": [
+    {
+      "name": "primaryColor",
+      "type": "color",
+      "label": "Cor Primária",
+      "default": "#2563eb"
+    },
+    {
+      "name": "showSidebar",
+      "type": "boolean",
+      "label": "Mostrar Sidebar",
+      "default": true
+    }
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite dev"
+  }
+}

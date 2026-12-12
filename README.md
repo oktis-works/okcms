@@ -416,6 +416,9 @@ mkdir my-plugin && cd my-plugin
   }
 }
 
+# Create plugin skeleton
+okcms create:plugin my-plugin
+
 # Build and install
 bun run plugin:build
 okcms plugin:install ./my-plugin
@@ -454,6 +457,9 @@ themes/my-theme/
     ├── pt-BR.json
     ├── en.json
     └── ...
+
+# Create theme skeleton
+okcms create:theme my-theme
 
 # Build
 bun run theme:build
