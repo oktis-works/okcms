@@ -91,6 +91,8 @@ async function getProjectConfig(projectName: string, options: any, okcmsVersion?
     projectVersion: projectVersion || '0.1.0',
     jwtSecret: generateSecret(),
     jwtRefreshSecret: generateSecret(),
+    adminJwtSecret: generateSecret(),
+    csrfSecret: generateSecret(),
   };
 
   return config;

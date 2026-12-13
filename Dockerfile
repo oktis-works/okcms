@@ -7,9 +7,8 @@ WORKDIR /app
 
 # Install cloudflared for tunnel support
 RUN apk add --no-cache curl && \
-    curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb && \
-    dpkg -i cloudflared.deb && \
-    rm cloudflared.deb && \
+    curl -fsSL -o /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && \
+    chmod +x /usr/local/bin/cloudflared && \
     apk del curl
 
 # ===========================================
