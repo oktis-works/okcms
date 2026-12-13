@@ -2,11 +2,13 @@
 /**
  * Dev:all script for okcms
  * Starts full dev environment: Docker Compose (postgres + redis) + okcms dev (enhanced)
+ * Auto-configures .env for Docker Compose if missing
  */
 
 import { spawn, execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { resolve } from 'path';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(__dirname, '../../..');
@@ -17,6 +19,7 @@ interface DevAllOptions {
   skipDocker?: boolean;
   composeFile?: string;
   waitTimeout?: number;
+  autoEnv?: boolean;
 }
 
 async function devAll(options: DevAllOptions = {}) {
@@ -26,12 +29,19 @@ async function devAll(options: DevAllOptions = {}) {
     skipDocker = false,
     composeFile = 'docker-compose.yml',
     waitTimeout = 60000,
+    autoEnv = true,
   } = options;
 
   console.log('🚀 Iniciando okcms dev:all (ambiente completo)...');
   console.log(`   Porta: ${port}`);
   console.log(`   Tema: ${theme}`);
   console.log(`   Compose: ${composeFile}`);
+  console.log(`   Auto-env: ${autoEnv}`);
+
+  // 0. Auto-configurar .env para Docker Compose
+  if (autoEnv && !skipDocker) {
+    await setupEnvForDockerCompose(composeFile);
+  }
 
   let composeProcess: ReturnType<typeof spawn> | null = null;
 
@@ -39,7 +49,6 @@ async function devAll(options: DevAllOptions = {}) {
   if (!skipDocker) {
     console.log('\n🐳 Subindo PostgreSQL + Redis via Docker Compose...');
     
-    // Verificar se compose file existe
     const composePath = resolve(ROOT, composeFile);
     const { existsSync } = await import('fs');
     if (!existsSync(composePath)) {
@@ -76,6 +85,80 @@ async function devAll(options: DevAllOptions = {}) {
     skipSeed: false,
     skipThemeBuild: false,
   });
+}
+
+async function setupEnvForDockerCompose(composeFile: string): Promise<void> {
+  const envPath = resolve(ROOT, '.env');
+  const envExamplePath = resolve(ROOT, '.env.example');
+
+  // Se .env já existe, não sobrescrever
+  if (existsSync(envPath)) {
+    console.log('\n📄 .env já existe, mantendo configuração atual');
+    return;
+  }
+
+  // Se não tem .env.example, não pode fazer nada
+  if (!existsSync(envExamplePath)) {
+    console.warn('\n⚠️ .env.example não encontrado, pulando auto-config');
+    return;
+  }
+
+  console.log('\n🔧 Configurando .env para Docker Compose...');
+
+  let envContent = readFileSync(envExamplePath, 'utf-8');
+
+  // Extrair config do docker-compose para obter DB name, user, password
+  let dbName = 'okcms';
+  let dbUser = 'postgres';
+  let dbPass = 'postgres';
+  let dbHost = 'postgres';
+  let dbPort = '5432';
+  let redisUrl = 'redis://redis:6379';
+
+  try {
+    const composeContent = readFileSync(resolve(ROOT, composeFile), 'utf-8');
+    
+    // Parse básico do docker-compose.yml para pegar env vars do postgres
+    const dbMatch = composeContent.match(/POSTGRES_DB:\s*["']?([^"'\s]+)["']?/);
+    if (dbMatch) dbName = dbMatch[1];
+    
+    const userMatch = composeContent.match(/POSTGRES_USER:\s*["']?([^"'\s]+)["']?/);
+    if (userMatch) dbUser = userMatch[1];
+    
+    const passMatch = composeContent.match(/POSTGRES_PASSWORD:\s*["']?([^"'\s]+)["']?/);
+    if (passMatch) dbPass = passMatch[1];
+  } catch {
+    // Usar defaults
+  }
+
+  // Substituir DATABASE_URL no .env
+  const databaseUrl = `postgresql://${dbUser}:${dbPass}@${dbHost}:${dbPort}/${dbName}`;
+  
+  envContent = envContent.replace(
+    /^DATABASE_URL=.*$/m,
+    `DATABASE_URL="${databaseUrl}"`
+  );
+
+  // Substituir REDIS_URL
+  envContent = envContent.replace(
+    /^REDIS_URL=.*$/m,
+    `REDIS_URL="${redisUrl}"`
+  );
+
+  // Garantir NODE_ENV=development
+  envContent = envContent.replace(
+    /^NODE_ENV=.*$/m,
+    `NODE_ENV="development"`
+  );
+
+  // Garantir PORT
+  envContent = envContent.replace(
+    /^PORT=.*$/m,
+    `PORT="3000"`
+  );
+
+  writeFileSync(envPath, envContent);
+  console.log(`✅ .env criado com DATABASE_URL="${databaseUrl}"`);
 }
 
 async function waitForHealthChecks(composeFile: string, timeout: number): Promise<void> {
@@ -117,6 +200,7 @@ if (import.meta.main) {
     else if (arg === '--skip-docker') options.skipDocker = true;
     else if (arg === '--compose-file') options.composeFile = args[++i];
     else if (arg === '--wait-timeout') options.waitTimeout = parseInt(args[++i]);
+    else if (arg === '--no-auto-env') options.autoEnv = false;
   }
 
   devAll(options).catch(err => {
