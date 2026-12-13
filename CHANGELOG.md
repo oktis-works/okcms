@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.23] - 2026-12-13
+
+### Fixed
+- Package: Move `drizzle-kit` to `dependencies` so it's available in published package for migrations to run from `node_modules/@oktis-works/okcms`
+
 ## [2.1.22] - 2026-12-13
 
 ### Fixed
