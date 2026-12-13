@@ -31,7 +31,7 @@ import { FieldGroupsPage } from '@/pages/field-groups/FieldGroupsPage';
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
 import { CollaborationPage } from '@/pages/collaboration/CollaborationPage';
 import { useAuth } from '@/hooks/useAuth';
-import { SlotProvider } from '@/lib/component-registry.tsx';
+
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -71,8 +71,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 
 export function App() {
   return (
-    <SlotProvider>
-      <Routes>
+    <Routes>
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
@@ -107,7 +106,6 @@ export function App() {
           <Route path="collaboration" element={<CollaborationPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </SlotProvider>
+    </Routes>
   );
 }

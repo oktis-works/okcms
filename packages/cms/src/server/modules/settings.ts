@@ -99,6 +99,22 @@ export const settingsRoutes = new Hono()
     });
   })
 
+  // GET /api/v1/settings/groups/public - Options visible to every visitor
+  // (the admin SPA reads these before the user signs in).
+  .get('/groups/public', async (c) => {
+    const items = await db
+      .select({
+        optionKey: options.optionKey,
+        optionValue: options.optionValue,
+        group: options.group,
+      })
+      .from(options)
+      .where(eq(options.visibility, 'public'))
+      .orderBy(asc(options.group), asc(options.optionKey));
+
+    return c.json({ data: items });
+  })
+
   // GET /api/v1/settings/:key - Get single option
   .get('/:key', requirePermission('settings:read'), async (c) => {
     const key = c.req.param('key');

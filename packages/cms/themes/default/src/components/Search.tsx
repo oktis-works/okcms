@@ -70,7 +70,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
       <header className="mb-12">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Busca</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Search</h1>
         
         <form onSubmit={handleSearch} className="mt-8 relative max-w-2xl">
           <div className="relative">
@@ -79,7 +79,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Digite sua busca..."
+              placeholder="Type your search..."
               className={cn(
                 'w-full rounded-lg border border-border bg-background px-12 py-3 text-lg placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring',
                 isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'
@@ -92,7 +92,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
                 type="button"
                 onClick={() => setQuery('')}
                 className={cn('absolute top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground hover:text-foreground', isRTL ? 'left-4' : 'right-4')}
-                aria-label="Clear busca"
+                aria-label="Clear search"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -205,7 +205,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
         <div className="text-center py-16">
           <div className="mx-auto max-w-md">
             <SearchIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h2 className="text-2xl font-semibold mb-2">No resultado</h2>
+            <h2 className="text-2xl font-semibold mb-2">No results</h2>
             <p className="text-muted-foreground">
               We found no results for <strong>"{query}"</strong>. Try different terms.
             </p>

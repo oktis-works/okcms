@@ -54,6 +54,12 @@ export const ssrRoutes = new Hono()
 
   // Catch-all for SSR pages (?preview=<token> or X-Preview-Token header)
   .get('*', async (c) => {
+    // A path with a file extension is an asset request, not a page. Rendering a
+    // page here would answer 500 (or HTML) for a missing .css/.js file.
+    if (/\.[a-zA-Z0-9]+$/.test(c.req.path)) {
+      return c.json({ error: 'Not found' }, 404);
+    }
+
     const previewToken = c.req.query('preview') || c.req.header('X-Preview-Token');
 
     if (previewToken) {

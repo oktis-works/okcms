@@ -34,9 +34,11 @@ export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { chi
     try {
       const response = await fetch(`/api/v1/i18n/translations/${newLocale}`);
       if (response.ok) {
-        const data = await response.json();
-        setTranslations(data);
-        setTranslationCatalog(data);
+        // The endpoint answers `{ data: catalog, locale }`.
+        const payload = await response.json();
+        const catalog = payload.data ?? payload;
+        setTranslations(catalog);
+        setTranslationCatalog(catalog);
       }
     } catch {
       // Ignore errors, fallback to default

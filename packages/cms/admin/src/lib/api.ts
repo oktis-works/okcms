@@ -2,8 +2,10 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 export const ADMIN_BASE_PATH = '/admin';
 
+// Callers pass the full API path (`/api/v1/...`), so the instance must not
+// prepend a prefix; a baseURL would duplicate it (`/api/v1/api/v1/...`).
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: '',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

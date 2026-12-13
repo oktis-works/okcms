@@ -5,10 +5,10 @@ import { BlocksArea } from './BlocksArea';
 interface NotFoundProps {
   locale: string;
   isRTL: boolean;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
+  blocks?: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
 }
 
-export function NotFound({ isRTL }: NotFoundProps) {
+export function NotFound({ isRTL, blocks = [] }: NotFoundProps) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4 text-center">
       <div className="max-w-md">
@@ -32,7 +32,7 @@ export function NotFound({ isRTL }: NotFoundProps) {
             Back to home
           </a>
           <a
-            href="/busca"
+            href="/search"
             className={cn(
               'inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-lg font-medium hover:bg-accent w-full sm:w-auto',
               isRTL && 'flex-row-reverse'
@@ -49,7 +49,7 @@ export function NotFound({ isRTL }: NotFoundProps) {
           </div>
           <div className="flex items-center gap-1">
             <Home className="h-4 w-4" aria-hidden="true" />
-            <span>Ir para home</span>
+            <span>Back to home</span>
           </div>
         </div>
 

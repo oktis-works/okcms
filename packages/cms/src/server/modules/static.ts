@@ -106,6 +106,10 @@ export const staticRoutes = new Hono()
     })
   )
 
+  // A missing theme asset is not a page: stop here instead of falling through
+  // to the SSR catch-all, which would render a 500 error page for a stylesheet.
+  .get('/themes/*', (c) => c.notFound())
+
   // Plugin admin bundles: /plugins/<slug>/admin/index.js -> <dist>/plugins/<slug>/admin/index.js
   .get(
     '/plugins/*',
@@ -115,6 +119,8 @@ export const staticRoutes = new Hono()
     })
   )
 
+  .get('/plugins/*', (c) => c.notFound())
+
   // Serve media files (local driver)
   .get(
     '/storage/media/*',
@@ -123,6 +129,8 @@ export const staticRoutes = new Hono()
       rewriteRequestPath: (path) => path.replace(/^\/storage\/media/, ''),
     })
   )
+
+  .get('/storage/media/*', (c) => c.notFound())
 
   // Favicon (shared by the admin SPA and themes)
   .get('/favicon.ico', fileResponse(resolve(process.cwd(), 'public/favicon.ico'), 'image/x-icon'))

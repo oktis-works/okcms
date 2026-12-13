@@ -65,7 +65,7 @@ export function render(data: ThemePageData, templateKey: string): string {
   ${seo.jsonLd ? `<script type="application/ld+json">${JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
-  ${body}
+  <div id="root">${body}</div>
   <script id="okcms-theme-hydration" type="application/json">${hydrationPayload}</script>
   <script type="module" src="/themes/${escapeHtml(site.theme)}/client/entry.js"></script>
 </body>

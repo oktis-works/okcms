@@ -140,7 +140,7 @@ export function Home({ page, blocks, locale, isRTL }: HomeProps) {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between mb-8">
               <div>
-                <h2 className="text-3xl font-bold">Posts Recentes</h2>
+                <h2 className="text-3xl font-bold">Recent Posts</h2>
                 <p className="text-muted-foreground">Latest blog posts</p>
               </div>
               <a href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">

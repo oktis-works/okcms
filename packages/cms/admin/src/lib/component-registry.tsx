@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 
 import { tr } from '@/lib/translate';
@@ -177,8 +178,13 @@ export function SlotProvider({ children }: { children: ReactNode }) {
   const [componentsVersion, setComponentsVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Plugin slots need an authenticated session; querying them on the login
+  // page only produces 401 responses.
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+
   const { data: plugins = [], isLoading: pluginsLoading } = useQuery<PluginWithSlots[]>({
     queryKey: ['plugin-slots'],
+    enabled: isAuthenticated && !authLoading,
     queryFn: async () => {
       const response = await api.get('/api/v1/plugins?limit=100');
       return response.data.data;

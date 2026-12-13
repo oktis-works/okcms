@@ -28,7 +28,12 @@ export async function devTheme(theme: string, port: string): Promise<void> {
 
   const vite = await createServer({
     root: themeDir,
-    server: { middlewareMode: true },
+    server: {
+      middlewareMode: true,
+      // A port next to the preview server keeps the HMR socket away from the
+      // default Vite port, which another project may already own.
+      hmr: { port: parseInt(port, 10) + 1 },
+    },
     appType: 'custom',
   });
 
@@ -109,11 +114,26 @@ export async function devTheme(theme: string, port: string): Promise<void> {
     return c.html(html);
   });
 
-  const server = Bun.serve({
-    fetch: app.fetch,
-    port: parseInt(port, 10),
-    hostname: '0.0.0.0',
-  });
+  let server: ReturnType<typeof Bun.serve>;
+  try {
+    server = Bun.serve({
+      fetch: app.fetch,
+      port: parseInt(port, 10),
+      hostname: '0.0.0.0',
+    });
+  } catch (error) {
+    // Another project may already own the preview port. Keep the main server
+    // alive and serve the prebuilt theme instead of crashing `dev:all`.
+    if ((error as { code?: string }).code === 'EADDRINUSE') {
+      logger.warn(
+        'theme.dev',
+        `Port ${port} is already in use; the theme preview server is disabled`
+      );
+      await vite.close();
+      return;
+    }
+    throw error;
+  }
 
   logger.info('theme.dev', `Theme dev server for "${theme}" on http://localhost:${port}`, { upstream });
 
