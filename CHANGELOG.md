@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.22] - 2026-12-13
+
+### Fixed
+- Package: Add `drizzle` folder and `drizzle.config.ts` to published files so migrations work from `node_modules/@oktis-works/okcms`
+
 ## [2.1.21] - 2026-12-13
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "@oktis-works/okcms",
-  "version": "2.1.21",
+  "version": "2.1.22",
   "description": "OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n",
   "repository": {
     "type": "git",
@@ -33,7 +33,9 @@
   },
   "files": [
     "dist",
-    "themes/default"
+    "themes/default",
+    "drizzle",
+    "drizzle.config.ts"
   ],
   "scripts": {
     "dev": "bun run src/cli/index.ts dev",
