@@ -54,7 +54,9 @@ async function devAll(options: DevAllOptions = {}) {
       throw new Error(`❌ ${composeFile} não encontrado`);
     }
 
-    composeProcess = spawn('docker', ['compose', '-f', composeFile, 'up', '-d', '--build'], {
+    // Only start infrastructure. The `cms` service runs the app itself, so
+    // starting it here would run a second server (and recurse into dev:all).
+    composeProcess = spawn('docker', ['compose', '-f', composeFile, 'up', '-d', 'postgres', 'redis'], {
       cwd: ROOT,
       stdio: 'inherit',
       shell: true,
@@ -110,9 +112,11 @@ async function setupEnvForDockerCompose(composeFile: string): Promise<void> {
   let dbName = 'okcms';
   let dbUser = 'postgres';
   let dbPass = 'postgres';
-  let dbHost = 'postgres';
+  // dev:all runs on the host, so the published ports are used. The `cms`
+  // container gets its own service hostnames from docker-compose.yml.
+  let dbHost = 'localhost';
   let dbPort = '5432';
-  let redisUrl = 'redis://redis:6379';
+  let redisUrl = 'redis://localhost:6379';
 
   try {
     const composeContent = readFileSync(resolve(ROOT, composeFile), 'utf-8');

@@ -47,6 +47,38 @@ Rules:
 - The `.github/workflows/publish.yml` workflow triggers automatically on `main` and publishes via OIDC (no need to log into npm locally). It runs `prepublishOnly` (`bun run build`) before publishing, generating the `dist/` automatically.
 - The `bin/create-okcms.js` imports `../dist/index.js`. If `dist` does not exist in the published tarball, `bunx create-okcms` breaks with `ERR_MODULE_NOT_FOUND`. Always verify `dist` is included before publishing.
 
+## Versioning Rules (MANDATORY)
+
+| Type | When | Requirements |
+|------|------|--------------|
+| **Patch** | Bug fix | 1. Bug confirmed with failing test<br>2. Fix implemented<br>2. Regression test added (fails before, passes after)<br>4. `scripts/verify-release.sh` passes (full e2e: `bunx create-okcms test --skip-install && cd test && bun install && timeout 120 bun run dev:all`)<br>5. CHANGELOG entry with fix description + test commit hash |
+| **Minor** | New feature | 1. Feature implemented with tests<br>2. All existing tests pass<br>3. `scripts/verify-release.sh` passes<br>4. CHANGELOG entry with feature description |
+| **Major** | Breaking change | 1. Migration guide written (`MIGRATION.md` or docs)<br>2. All packages updated for breaking change<br>3. `scripts/verify-release.sh` passes<br>3. CHANGELOG entry with breaking changes + migration guide link |
+
+## Release Verification Gate (MANDATORY)
+
+**Before ANY version bump or PR merge to main:**
+
+```bash
+# MANDATORY - must pass before version bump or merge
+./scripts/verify-release.sh
+```
+
+This script runs:
+```bash
+bunx create-okcms test-e2e --template=default --skip-install
+cd test-e2e && bun install && timeout 180 bun run dev:all
+```
+
+**Requirements:**
+- Must reach "servidor rodando" without migration errors
+- Must create database tables successfully
+- Must start dev server without errors
+- Exit code 0
+
+**CHANGELOG Rule:** No `Fixed X` entry without verified fix (test commit hash in log).
+**CI Gate:** `verify-release.sh` runs in CI before merge to main.
+
 ## Tags and Releases on GitHub
 
 - All tags and releases created on GitHub must have **title and description in English**.

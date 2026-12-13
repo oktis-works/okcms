@@ -45,8 +45,9 @@ export async function copyCoreTheme(projectRoot: string) {
   // The core theme comes from @oktis-works/okcms package
   // In development, we copy from the local packages/cms/themes/default
   const candidates = [
+    resolve(__dirname, '../themes/default'), // published package (themes/ is shipped)
     resolve(__dirname, '../../../cms/themes/default'), // running from src/commands
-    resolve(__dirname, '../../cms/themes/default'), // running from dist bundle
+    resolve(__dirname, '../../cms/themes/default'), // running from dist bundle in the monorepo
     resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes/default'),
   ];
 

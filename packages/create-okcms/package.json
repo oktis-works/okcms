@@ -1,6 +1,6 @@
 {
   "name": "create-okcms",
-  "version": "2.1.26",
+  "version": "2.1.27",
   "description": "Scaffolding CLI for OkCMS projects",
   "repository": {
     "type": "git",
@@ -13,11 +13,12 @@
   "files": [
     "dist",
     "bin",
-    "src/templates"
+    "src/templates",
+    "themes"
   ],
   "scripts": {
     "dev": "bun run src/index.ts",
-    "build": "bun build src/index.ts --outdir dist --target node",
+    "build": "bun build src/index.ts --outdir dist --target node && bun run scripts/copy-theme.ts",
     "prepublishOnly": "bun run build",
     "test": "vitest run",
     "lint": "oxlint .",

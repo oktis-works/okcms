@@ -494,6 +494,10 @@ export async function startJobs(): Promise<void> {
     // schedule() only enqueues on a cron — handlers are no longer passed to
     // schedule() (rejected as payload since v9).
     for (const [name, definition] of Object.entries(jobs)) {
+      // pg-boss v10+ requires the queue row to exist before work() or
+      // schedule() reference it, otherwise schedule inserts fail the FK.
+      await boss.createQueue(name);
+
       await boss.work(name, async (jobList) => {
         const results: JobResult[] = [];
         for (const job of jobList) {

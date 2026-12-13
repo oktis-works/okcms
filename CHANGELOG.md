@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.27] - 2026-12-13
+
+### Fixed
+- CLI: `dev` and `dev:all` now run migrations, seed, theme watcher and the server inside the user's project directory; the published package resolves the server entry from `dist/` instead of the missing `src/server/index.ts`
+- CLI: `dev:all` starts only Postgres and Redis in Docker and writes a `.env` that points to `localhost`, so the host dev server can reach the containers
+- Scaffold: `create-okcms` now ships the default theme, so `bunx create-okcms` creates a project with `themes/default`
+- Jobs: create each pg-boss queue before registering its worker or schedule, so a fresh database starts the scheduler without an FK error
+- Package: move runtime modules (`zod`, `handlebars`, `vite`, `postcss`, `autoprefixer`, `@tailwindcss/postcss`) to `dependencies`, so the published package starts without missing modules
+- Scaffold: add `clsx`, `tailwind-merge` and `lucide-react` to the project dev dependencies, which the default theme imports
+- Migration: `drizzle.config.ts` resolves `schema` and `out` from the package directory, not from the caller working directory
+- Verify release: the gate packs both packages, installs them the way a user does, waits for `/health` and checks the migrated tables
+
 ## [2.1.26] - 2026-12-13
 
 ### Fixed
