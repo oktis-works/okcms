@@ -1,9 +1,23 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import Handlebars from 'handlebars';
+import { PACKAGE_ROOT } from '../config';
 
-const TEMPLATES_DIR = join(process.cwd(), 'packages/cms/src/server/email-templates');
 const TEMPLATE_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function findTemplatesDir(): string {
+  const candidates = [
+    join(PACKAGE_ROOT, 'dist', 'server', 'email-templates'), // published package
+    join(PACKAGE_ROOT, 'src', 'server', 'email-templates'),   // development
+  ];
+  for (const dir of candidates) {
+    if (existsSync(dir)) return dir;
+  }
+  // Fallback to development path
+  return join(PACKAGE_ROOT, 'src', 'server', 'email-templates');
+}
+
+const TEMPLATES_DIR = findTemplatesDir();
 
 function templatePath(templateName: string): string {
   if (!TEMPLATE_NAME_PATTERN.test(templateName)) {

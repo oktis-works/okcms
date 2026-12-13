@@ -9,6 +9,7 @@ import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
 import type { TranslationMap } from '../../theme-sdk';
+import { PACKAGE_ROOT } from '../config';
 
 // Default locales configuration
 const DEFAULT_LOCALES: Array<{
@@ -292,6 +293,7 @@ function flattenTranslations(input: Record<string, unknown>, prefix = ''): Recor
  *
  * Later sources override earlier ones for the same key.
  */
+
 export async function loadTranslationCatalog(
   locale: string,
   themeName: string = 'default'
@@ -300,9 +302,21 @@ export async function loadTranslationCatalog(
   const { existsSync } = await import('fs');
   const merged: TranslationMap = {};
 
+  // Helper to find locale files in both src (dev) and dist (production)
+  function findLocaleFile(basePath: string): string | null {
+    const candidates = [
+      join(PACKAGE_ROOT, 'dist', basePath),     // published package
+      join(PACKAGE_ROOT, 'src', basePath),       // development
+    ];
+    for (const path of candidates) {
+      if (existsSync(path)) return path;
+    }
+    return null;
+  }
+
   // 1. Core server locales
-  const corePath = resolve(process.cwd(), 'src/server/i18n/locales', `${locale}.json`);
-  if (existsSync(corePath)) {
+  const corePath = findLocaleFile(`server/i18n/locales/${locale}.json`);
+  if (corePath) {
     try {
       const content = JSON.parse(await readFile(corePath, 'utf-8')) as Record<string, unknown>;
       Object.assign(merged, flattenTranslations(content));
