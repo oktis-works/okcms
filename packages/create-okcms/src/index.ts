@@ -28,7 +28,7 @@ program
   .action(async (projectName, options) => {
     // Pass a range that resolves to latest published 2.1.x, not the exact local version
     const okcmsRange = '^2.1.0';
-    await initCommand(projectName, options, okcmsRange);
+    await initCommand(projectName, options, okcmsRange, pkg.version);
   });
 
 program
@@ -42,7 +42,7 @@ program
   .option('-a, --author <name>', 'Author name')
   .action(async (projectName, options) => {
     const okcmsRange = '^2.1.0';
-    await initCommand(projectName, options, okcmsRange);
+    await initCommand(projectName, options, okcmsRange, pkg.version);
   });
 
 program
