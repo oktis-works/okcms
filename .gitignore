@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-ssr/
+graphify-out/
 .env
 .env.local
 .env.*.local
