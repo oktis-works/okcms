@@ -35,7 +35,8 @@
     "dist",
     "themes/default",
     "drizzle",
-    "drizzle.config.ts"
+    "drizzle.config.ts",
+    "src/server/i18n/locales"
   ],
   "scripts": {
     "dev": "bun run src/cli/index.ts dev",

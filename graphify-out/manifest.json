@@ -36,9 +36,9 @@
     "semantic_hash": "339c9bb7970b084b5f92f0fdd3afc12b"
   },
   "package.json": {
-    "mtime": 1797132054.6741028,
-    "seen": 1797132317.8278031,
-    "ast_hash": "e84b903e699afb07ff1314b059428db3",
+    "mtime": 1797180654.5161967,
+    "seen": 1797180823.6923614,
+    "ast_hash": "733ee7cf1e30b88b67209010487dd84f",
     "semantic_hash": ""
   },
   "packages/cms/.oxlintrc.json": {
@@ -60,9 +60,9 @@
     "semantic_hash": "c5fffb9b64b96a1a982e27f75e31ef28"
   },
   "packages/cms/admin/package.json": {
-    "mtime": 1797132054.6781027,
-    "seen": 1797132317.8280067,
-    "ast_hash": "69d0c9c9526dcce1902866f6060e99e1",
+    "mtime": 1797180654.5161967,
+    "seen": 1797180823.6924815,
+    "ast_hash": "a8fe46878d0cabd8e2e51d04edd3a11c",
     "semantic_hash": ""
   },
   "packages/cms/admin/postcss.config.js": {
@@ -799,10 +799,10 @@
     "semantic_hash": ""
   },
   "packages/cms/drizzle.config.ts": {
-    "mtime": 1797097602.419814,
-    "seen": 1797099524.3760347,
-    "ast_hash": "ea3c127cfd3c722f7ea2c4c9189cf4b8",
-    "semantic_hash": "ea3c127cfd3c722f7ea2c4c9189cf4b8"
+    "mtime": 1797180453.45626,
+    "seen": 1797180823.700237,
+    "ast_hash": "58f65fd2b81e09c6e1fe1bbc8c270702",
+    "semantic_hash": ""
   },
   "packages/cms/drizzle/meta/0000_snapshot.json": {
     "mtime": 1797097602.423814,
@@ -825,9 +825,9 @@
     "semantic_hash": ""
   },
   "packages/cms/package.json": {
-    "mtime": 1797132054.6741028,
-    "seen": 1797132317.8369844,
-    "ast_hash": "5ba2c575950512d07ed9057a450b501d",
+    "mtime": 1797180654.5161967,
+    "seen": 1797180823.7004027,
+    "ast_hash": "49e428501fe5b541448adf2f9de2bc07",
     "semantic_hash": ""
   },
   "packages/cms/playwright.config.ts": {
@@ -1572,9 +1572,9 @@
     "semantic_hash": ""
   },
   "packages/create-okcms/package.json": {
-    "mtime": 1797132054.6781027,
-    "seen": 1797132317.8474512,
-    "ast_hash": "fcfd9bf7dd560423f4fbf56716298439",
+    "mtime": 1797180654.5161967,
+    "seen": 1797180823.710207,
+    "ast_hash": "5377376605153a77a31df9c41090b108",
     "semantic_hash": ""
   },
   "packages/create-okcms/src/commands/init.ts": {
@@ -1669,9 +1669,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797124587.4081898,
-    "seen": 1797127752.1481457,
-    "ast_hash": "41853b5fa0049ca3053f405de3eba882",
+    "mtime": 1797180669.2601929,
+    "seen": 1797180823.7110114,
+    "ast_hash": "5612217ca3e12485aa2802d31566e22b",
     "semantic_hash": ""
   },
   "CLI.md": {
@@ -2161,9 +2161,9 @@
     "semantic_hash": ""
   },
   "packages/cms/src/scripts/dev-all.ts": {
-    "mtime": 1797127574.6273594,
-    "seen": 1797127752.1369522,
-    "ast_hash": "511a1093c8594096894c783d9a84e41e",
+    "mtime": 1797176090.425474,
+    "seen": 1797180823.7010868,
+    "ast_hash": "26b49a7485680846be385d0778989817",
     "semantic_hash": ""
   },
   "packages/cms/src/scripts/dev-enhanced.ts": {
