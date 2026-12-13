@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.17] - 2026-12-13
+
+### Added
+- CLI: `okcms deploy` command for production deployment with Cloudflare tunnel
+- CLI: `okcms dev:all` command for full dev environment (Docker + okcms dev)
+- CLI: Enhanced `okcms dev` with auto-migrate, auto-seed (if empty), theme:watch
+- Scripts: `deploy.ts`, `dev-enhanced.ts`, `dev-all.ts` in packages/cms/src/scripts
+- Docker: cloudflared installed in runner stage for tunnel support
+- Docker Compose: `docker-compose.prod.yml` for production deployments
+- GitHub Actions: `.github/workflows/deploy.yml` for CI/CD pipeline
+- Scaffold templates: Updated README.md.hbs with deploy/dev:all commands
+- Scaffold templates: Dockerfile.hbs with cloudflared
+- Scaffold templates: docker-compose.yml.hbs uses `dev:all`
+
+### Changed
+- CLI: Refactored commands into separate modules (dev.ts, deploy.ts)
+- CLI: `db:seed` now supports `--if-empty` flag
+- CLI: `dev` command now runs migrate + seedIfEmpty + theme:dev + server
+
+### Fixed
+- Deploy: Health check before exposing Cloudflare tunnel
+- Deploy: Rollback on failure support
+- Deploy: Graceful shutdown handling
+
 ## [2.1.1] - 2026-12-12
 
 ### Added

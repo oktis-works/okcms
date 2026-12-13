@@ -63,6 +63,9 @@
 
 ### CLI & DevOps
 - **create-okcms**: Scaffolding with 4 templates (default, blog, ecommerce, minimal)
+- **okcms dev**: Enhanced dev with auto-migrate, seed, theme:watch
+- **okcms dev:all**: Full dev environment (Docker + okcms dev)
+- **okcms deploy**: Deploy to production with Cloudflare tunnel
 - **Docker**: Multi-stage build (dev/prod), docker-compose with PostgreSQL + Redis
 - **CI/CD**: GitHub Actions (lint, typecheck, test, build, deploy)
 - **Vitest + Playwright**: Unit, integration, E2E, visual regression tests
@@ -235,6 +238,72 @@ Configure in Admin → Settings → Media or via env:
 | Azure | `account_name`, `account_key`, `container`, `url` |
 | B2 | `endpoint`, `key_id`, `application_key`, `bucket`, `url` |
 
+## 🛠️ CLI Commands
+
+### Development
+```bash
+# Enhanced dev - auto migrate, seed, theme:watch, server
+bunx okcms dev
+
+# Full dev environment - Docker (postgres+redis) + okcms dev
+bunx okcms dev:all
+
+# Options:
+#   -p, --port <port>        Port (default: 3000)
+#   -t, --theme <theme>      Theme name (default: default)
+#   --skip-migrate           Skip migrations
+#   --skip-seed              Skip seed
+#   --skip-theme             Skip theme build
+#   --skip-docker            Skip Docker Compose (dev:all)
+#   --compose-file <file>    Docker Compose file (dev:all)
+```
+
+### Production Deploy
+```bash
+# Deploy with Cloudflare tunnel
+bunx okcms deploy
+
+# Options:
+#   -v, --version <tag>      Docker image version (default: latest)
+#   --env-file <file>        Env file (default: .env.prod)
+#   --tunnel-token <token>   Cloudflare tunnel token
+#   --tunnel-name <name>     Tunnel name (default: okcms)
+#   -p, --port <port>        Local port (default: 3000)
+#   --skip-build             Skip Docker build
+#   --skip-migrate           Skip migrations
+#   --seed                   Run database seed
+#   --health-timeout <ms>    Health check timeout (default: 60000)
+#   --no-rollback            Disable rollback on failure
+```
+
+### Other Commands
+```bash
+# Build for production
+bunx okcms build
+
+# Start production server
+bunx okcms start
+
+# Database
+bunx okcms migrate [--push]
+bunx okcms db:seed [--if-empty]
+
+# Themes
+bunx okcms theme:build [theme]
+bunx okcms theme:dev [theme] [-p <port>]
+bunx okcms theme:create <name>
+
+# Plugins
+bunx okcms plugin:build <plugin>
+bunx okcms plugin:install <source> [-v <version>]
+bunx okcms plugin:activate <plugin>
+bunx okcms plugin:deactivate <plugin>
+bunx okcms plugin:create <name>
+
+# Version sync
+bunx okcms sync-version [--write] [--bump <patch|minor|major>]
+```
+
 ## 🧪 Testing
 
 ```bash
@@ -267,6 +336,19 @@ tests/
 ```
 
 ## 🚀 Deployment
+
+### Quick Deploy (Cloudflare Tunnel)
+```bash
+# 1. Configure production env
+cp .env.example .env.prod
+# Edit .env.prod with your DATABASE_URL, JWT_SECRET, etc.
+# Add CLOUDFLARE_TUNNEL_TOKEN from Cloudflare Zero Trust dashboard
+
+# 2. Deploy (builds image, runs migrations, starts with tunnel)
+bunx okcms deploy --tunnel-token $CLOUDFLARE_TUNNEL_TOKEN
+
+# Your site is now live at https://your-tunnel.trycloudflare.com
+```
 
 ### Docker (Recommended)
 ```bash
