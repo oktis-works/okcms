@@ -125,5 +125,3 @@ jobs:
         run: |
           chmod +x scripts/verify-release.sh
           ./scripts/verify-release.sh
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/okcms

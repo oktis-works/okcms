@@ -5,11 +5,27 @@
  */
 
 import { spawn } from 'child_process';
+import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { resolve } from 'path';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../../..');
+// Commands must run in the user's project, not in the package directory:
+// the project owns .env, themes/, storage/ and plugins/.
+const ROOT = process.cwd();
+
+// When installed from npm only dist/ exists, so the server entry lives beside
+// this script. In development the TypeScript entry is used instead.
+function resolveServerEntry(): string {
+  const candidates = [
+    resolve(__dirname, '../server/index.js'),
+    resolve(__dirname, '../server/index.ts'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  throw new Error(`Server entry not found. Checked: ${candidates.join(', ')}`);
+}
 
 interface DevEnhancedOptions {
   port?: number;
@@ -65,7 +81,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   process.env.PORT = String(port);
   process.env.NODE_ENV = 'development';
 
-  const serverProcess = spawn('bun', ['run', 'src/server/index.ts'], {
+  const serverProcess = spawn('bun', ['run', resolveServerEntry()], {
     cwd: ROOT,
     stdio: 'inherit',
     shell: true,
