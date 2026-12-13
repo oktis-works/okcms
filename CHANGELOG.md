@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.26] - 2026-12-13
+
+### Fixed
+- Migration: Fix `migrate.ts` to use package's own `drizzle.config.ts` (not project root) so `bunx okcms migrate` works from `node_modules/@oktis-works/okcms`
+
 ## [2.1.25] - 2026-12-13
 
 ### Fixed

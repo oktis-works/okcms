@@ -3,8 +3,9 @@ import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../..');
-const CONFIG = resolve(ROOT, 'drizzle.config.ts');
+const PACKAGE_ROOT = resolve(__dirname, '../..');
+// Config is at package root (both in development and published package)
+const CONFIG = resolve(PACKAGE_ROOT, 'drizzle.config.ts');
 
 async function migrate(push = false) {
   console.log('🗄️  Running database migrations...');
