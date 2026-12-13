@@ -60,14 +60,14 @@ export function DashboardPage() {
   });
 
   const statsCards = [
-    { name: 'Users', value: stats?.users || 0, icon: Users, color: 'bg-blue-500', change: '+12%', changeType: 'up' as const },
-    { name: 'Posts', value: stats?.posts || 0, icon: FileText, color: 'bg-green-500', change: '+5%', changeType: 'up' as const },
-    { name: 'Published', value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-500', change: '+8%', changeType: 'up' as const },
-    { name: 'Drafts', value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: '-2%', changeType: 'down' as const },
-    { name: 'Media', value: stats?.media || 0, icon: ImageIcon, color: 'bg-purple-500', change: '+23%', changeType: 'up' as const },
-    { name: 'Comments', value: stats?.comments || 0, icon: MessageSquare, color: 'bg-orange-500', change: '-3%', changeType: 'down' as const },
-    { name: 'Pending', value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: '+5', changeType: 'up' as const },
-    { name: 'Scheduled', value: stats?.scheduled || 0, icon: Clock, color: 'bg-indigo-500', change: '+3', changeType: 'up' as const },
+    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-blue-500', change: '+12%', changeType: 'up' as const },
+    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-green-500', change: '+5%', changeType: 'up' as const },
+    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-500', change: '+8%', changeType: 'up' as const },
+    { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: '-2%', changeType: 'down' as const },
+    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-purple-500', change: '+23%', changeType: 'up' as const },
+    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-orange-500', change: '-3%', changeType: 'down' as const },
+    { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: '+5', changeType: 'up' as const },
+    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-indigo-500', change: '+3', changeType: 'up' as const },
   ];
 
   if (statsLoading) {
