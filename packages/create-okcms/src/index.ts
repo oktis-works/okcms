@@ -26,7 +26,9 @@ program
   .option('-d, --description <text>', 'Project description')
   .option('-a, --author <name>', 'Author name')
   .action(async (projectName, options) => {
-    await initCommand(projectName, options, pkg.version);
+    // Pass a range that resolves to latest published 2.1.x, not the exact local version
+    const okcmsRange = '^2.1.0';
+    await initCommand(projectName, options, okcmsRange);
   });
 
 program
@@ -38,7 +40,10 @@ program
   .option('--skip-install', 'Skip dependency installation')
   .option('-d, --description <text>', 'Project description')
   .option('-a, --author <name>', 'Author name')
-  .action(initCommand);
+  .action(async (projectName, options) => {
+    const okcmsRange = '^2.1.0';
+    await initCommand(projectName, options, okcmsRange);
+  });
 
 program
   .command('template')

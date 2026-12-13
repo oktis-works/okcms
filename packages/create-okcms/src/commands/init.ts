@@ -79,12 +79,14 @@ export async function initCommand(
 }
 
 async function getProjectConfig(projectName: string, options: any, okcmsVersion?: string) {
+  // Use a range that resolves to latest published 2.1.x, not the local dev version
+  const okcmsRange = okcmsVersion || '^2.1.0';
   const config: Record<string, any> = {
     projectName,
     description: options.description || projectName,
     author: options.author || '',
     license: 'MIT',
-    okcmsVersion: okcmsVersion || '^2.0.0',
+    okcmsVersion: okcmsRange,
     jwtSecret: generateSecret(),
     jwtRefreshSecret: generateSecret(),
   };
