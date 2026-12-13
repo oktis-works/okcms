@@ -6,12 +6,11 @@
  */
 
 import { spawn, execSync } from 'child_process';
-import { fileURLToPath } from 'url';
 import { resolve } from 'path';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 
-const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../../..');
+// Use process.cwd() so it works from the project directory
+const ROOT = process.cwd();
 
 interface DevAllOptions {
   port?: number;
