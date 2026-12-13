@@ -71,7 +71,7 @@ cd test-e2e && bun install && timeout 180 bun run dev:all
 ```
 
 **Requirements:**
-- Must reach "servidor rodando" without migration errors
+- Must reach "server running" without migration errors
 - Must create database tables successfully
 - Must start dev server without errors
 - Exit code 0
