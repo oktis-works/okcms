@@ -380,11 +380,6 @@ i18nRoutes.get('/translations/:locale', async (c) => {
   const locale = c.req.param('locale');
 
   // Get active theme from settings
-  const themeSetting = await db.query.options.findFirst({
-    where: eq(locales.code, locale),
-    columns: {},
-  });
-  // Fallback: query options table for active_theme
   const activeThemeSetting = await db.query.options.findFirst({
     where: eq(options.optionKey, 'active_theme'),
     columns: { optionValue: true },

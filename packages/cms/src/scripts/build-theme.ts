@@ -33,6 +33,7 @@ export async function buildTheme(theme: string): Promise<void> {
         entry: resolve(themeDir, manifest.render?.entry || 'src/entry-server.tsx'),
         formats: ['es'],
         fileName: () => 'entry-server.js',
+        cssFileName: 'theme',
       },
       rollupOptions: {
         output: { entryFileNames: 'server/entry.js' },
@@ -41,33 +42,52 @@ export async function buildTheme(theme: string): Promise<void> {
   });
 
   // Client bundle for hydration (loaded by the document shell).
-  await build({
-    root: themeDir,
-    logLevel: 'info',
-    build: {
-      outDir,
-      emptyOutDir: false,
-      ssr: false,
-      lib: {
-        entry: resolve(themeDir, 'src/entry-client.tsx'),
-        formats: ['es'],
-        fileName: () => 'entry-client.js',
+  //
+  // The theme's own Vite config externalises React for the SSR runtime. The
+  // browser cannot resolve a bare `import "react"`, so this build ignores that
+  // config and bundles every dependency into `client/entry.js`.
+  const clientEntry = resolve(themeDir, 'src/entry-client.tsx');
+  if (existsSync(clientEntry)) {
+    await build({
+      root: themeDir,
+      configFile: false,
+      esbuild: { jsx: 'automatic' },
+      // Bundled libraries check `process.env.NODE_ENV`; the browser has no
+      // `process`, so replace it at build time.
+      define: { 'process.env.NODE_ENV': '"production"' },
+      logLevel: 'info',
+      build: {
+        outDir,
+        emptyOutDir: false,
+        ssr: false,
+        lib: {
+          entry: clientEntry,
+          formats: ['es'],
+          fileName: () => 'entry-client.js',
+          cssFileName: 'theme',
+        },
+        rollupOptions: {
+          output: { entryFileNames: 'client/entry.js' },
+        },
       },
-      rollupOptions: {
-        output: { entryFileNames: 'client/entry.js' },
-      },
-    },
-  });
+    });
+  }
 
   // Keep the manifest next to the bundle so runtime/admin can read it.
   await fs.writeFile(join(outDir, 'theme.json'), JSON.stringify(manifest, null, 2) + '\n');
 
-  // Vite emits `style.css` for lib builds; the document shell loads theme.css.
-  const styleSource = join(outDir, 'style.css');
-  if (existsSync(styleSource)) {
-    await fs.rename(styleSource, join(outDir, 'theme.css'));
-  } else {
-    console.warn('No compiled theme stylesheet found in', outDir);
+  // The document shell loads `theme.css`, but the emitted name depends on the
+  // Vite version (`style.css`, `app.css`, `theme.css`). Normalise it here.
+  const themeCss = join(outDir, 'theme.css');
+  if (!existsSync(themeCss)) {
+    const emitted = (await fs.readdir(outDir)).find(
+      (file) => file.endsWith('.css') && !file.includes('/')
+    );
+    if (emitted) {
+      await fs.rename(join(outDir, emitted), themeCss);
+    } else {
+      console.warn('No compiled theme stylesheet found in', outDir);
+    }
   }
 
   console.log(`Theme "${theme}" built at ${outDir}`);

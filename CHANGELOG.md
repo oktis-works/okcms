@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.30] - 2026-12-13
+
+### Fixed
+- Theme: `theme:build` emitted the stylesheet as `app.css` (the name depends on the Vite version), so `/themes/<theme>/theme.css` was missing and the request fell through to the SSR catch-all as a 500. The build now emits and normalises `theme.css`
+- Theme: the hydration bundle kept bare `react` imports from the theme `vite.config.ts` externals, so the browser threw `Failed to resolve module specifier "react"`. The client build now bundles its dependencies and defines `process.env.NODE_ENV`
+- Theme: `NotFound` read an undeclared `blocks` value, so every 404 page threw `ReferenceError: blocks is not defined` and answered 500
+- Theme: the document shell nested the `#root` element that `App` also rendered, so hydration logged React error #418 on every page
+- Server: a missing `/themes/*`, `/plugins/*` or `/storage/media/*` asset rendered the SSR page (500 or HTML) instead of 404
+- Server: any path with a file extension that reaches the SSR catch-all now answers 404
+- Admin: `LocaleProvider` called `useTranslation` without a `TranslationProvider`, so the SPA crashed with "useTranslation must be used within a TranslationProvider"
+- Admin: `AuthProvider` existed twice (`components/providers` and `hooks`), so `useAuth` threw "must be used within an AuthProvider"
+- Admin: the axios instance used `baseURL: '/api/v1'` while every caller already passed `/api/v1/...`, so requests hit `/api/v1/api/v1/...` and failed
+- Admin: the translation catalog read `{ data, locale }` as if it were a flat map, so the UI showed raw keys such as `nav.dashboard`
+- Admin: the slot registry queried plugins before sign-in and produced a 401 on the login page
+- API: `GET /api/v1/i18n/translations/:locale` queried the wrong table and returned 500
+- API: add the public `GET /api/v1/settings/groups/public` endpoint used by the admin SPA, and allow the public i18n catalog without a session
+- API: plugins list accepts `limit=100`, matching the admin request
+- Admin: remove 104 compiled `.js`/`.d.ts`/`.map` files committed inside `admin/src`
+- CLI: `theme:dev` no longer crashes `dev:all` when its port is taken, and its HMR socket uses a port next to the preview server
+- Theme: default theme copy is now English only (footer, search, archive and 404 labels)
+
+### Tests
+- `scripts/verify-release.sh` now checks the theme stylesheet, the client bundle, the 404 page and the admin shell
+- new `scripts/e2e-browser.mjs` runs Playwright against a scaffolded project: theme hydration, 404 page, admin sign-in and API paths
+- the gate runs on dedicated ports (`GATE_PORT`, default 3311), so it can run next to a dev server on port 3000
+
 ## [2.1.29] - 2026-12-13
 
 ### Fixed

@@ -20,6 +20,10 @@ PROJECT_NAME="verify-test"
 PROJECT_DIR="$TEST_ROOT/$PROJECT_NAME"
 DEV_PID=""
 SERVER_READY=0
+# A dedicated port keeps the gate independent from a dev server the user may
+# already have running on 3000.
+GATE_PORT="${GATE_PORT:-3311}"
+BASE_URL="http://localhost:$GATE_PORT"
 
 cleanup() {
     echo "🧹 Cleaning up test artifacts..."
@@ -84,16 +88,16 @@ docker compose down -v --remove-orphans >/dev/null 2>&1 || true
 
 LOG="$TEST_ROOT/devall.log"
 echo "🐳 Running dev:all (timeout 240s)..."
-setsid timeout 240 bun run dev:all > "$LOG" 2>&1 &
+setsid timeout 240 bun run dev:all --port "$GATE_PORT" > "$LOG" 2>&1 &
 DEV_PID=$!
 
 DEADLINE=$((SECONDS + 240))
 while [ "$SECONDS" -lt "$DEADLINE" ]; do
-    if grep -q "Server running on" "$LOG" 2>/dev/null && curl -fsS http://localhost:3000/health >/dev/null 2>&1; then
+    if grep -q "Server running on" "$LOG" 2>/dev/null && curl -fsS "$BASE_URL/health" >/dev/null 2>&1; then
         SERVER_READY=1
         break
     fi
-    if grep -qE "Migration failed|Failed to start server|exited with code [1-9]|Dev:all falhou|error:" "$LOG" 2>/dev/null; then
+    if grep -qE "Migration failed|Failed to start server|exited with code [1-9]|Dev:all falhou|^error: |Error: " "$LOG" 2>/dev/null; then
         break
     fi
     if ! kill -0 "$DEV_PID" 2>/dev/null; then
@@ -118,5 +122,55 @@ if [ "${TABLES:-0}" -lt 10 ]; then
     exit 1
 fi
 echo "✅ Database migrated ($TABLES tables)"
+
+# Theme + admin regressions (2.1.30). These were invisible to the old gate,
+# which only checked /health and the table count.
+echo "🎨 Checking theme assets..."
+CSS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL"/themes/default/theme.css)"
+if [ "$CSS_STATUS" != "200" ]; then
+    echo "❌ FAIL: /themes/default/theme.css returned $CSS_STATUS (expected 200)"
+    exit 1
+fi
+
+curl -s "$BASE_URL"/themes/default/client/entry.js -o "$TEST_ROOT/client-entry.js"
+if grep -qE "from ?[\"']react[\"']" "$TEST_ROOT/client-entry.js"; then
+    echo "❌ FAIL: theme client bundle keeps a bare react import; the browser cannot resolve it"
+    exit 1
+fi
+
+MISSING_ASSET="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL"/themes/default/missing.css)"
+if [ "$MISSING_ASSET" != "404" ]; then
+    echo "❌ FAIL: missing theme asset returned $MISSING_ASSET (expected 404)"
+    exit 1
+fi
+
+echo "📄 Checking the 404 page..."
+NOT_FOUND_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL"/nao-existe-verify)"
+if [ "$NOT_FOUND_STATUS" != "200" ]; then
+    echo "❌ FAIL: 404 page returned $NOT_FOUND_STATUS (expected 200)"
+    exit 1
+fi
+
+ADMIN_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL"/admin/)"
+if [ "$ADMIN_STATUS" != "200" ]; then
+    echo "❌ FAIL: /admin/ returned $ADMIN_STATUS (expected 200)"
+    exit 1
+fi
+
+echo "✅ Theme, 404 page and admin shell respond"
+
+# Real browser check (theme hydration + admin sign-in) when Playwright is set up.
+if [ -d "$REPO_ROOT/node_modules/@playwright/test" ]; then
+    echo "🌐 Seeding demo data for the browser check..."
+    (cd "$PROJECT_DIR" && bunx okcms db:seed >/dev/null 2>&1) || echo "⚠️  Could not seed demo data; the browser check only verifies the sign-in form"
+
+    echo "🌐 Running browser e2e..."
+    if ! (cd "$REPO_ROOT" && bun scripts/e2e-browser.mjs "$BASE_URL"); then
+        echo "❌ FAIL: browser e2e failed"
+        exit 1
+    fi
+else
+    echo "⚠️  @playwright/test not installed; skipping browser e2e"
+fi
 
 echo "✅ SUCCESS: release verification passed"

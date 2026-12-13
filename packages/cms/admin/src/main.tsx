@@ -19,6 +19,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useModal } from '@/hooks/useModal';
 import { useSettings } from '@/hooks/useSettings';
+import { TranslationProvider } from '@/hooks/useTranslation';
 import { useAuth, useCurrentUser } from '@/hooks/useAuth';
 import { useDraftMode } from '@/hooks/useDraftMode';
 import { App } from './App';
@@ -59,20 +60,23 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename="/admin">
         <ThemeProvider>
-          <LocaleProvider>
-            <AuthProvider>
-              <SettingsProvider>
-                <SlotProvider>
-                  <ConfirmProvider>
-                    <ModalProvider>
-                      <App />
-                      <Toaster position="top-right" richColors />
-                    </ModalProvider>
-                  </ConfirmProvider>
-                </SlotProvider>
-              </SettingsProvider>
-            </AuthProvider>
-          </LocaleProvider>
+          {/* LocaleProvider reads the translation context, so it must be nested here. */}
+          <TranslationProvider>
+            <LocaleProvider>
+              <AuthProvider>
+                <SettingsProvider>
+                  <SlotProvider>
+                    <ConfirmProvider>
+                      <ModalProvider>
+                        <App />
+                        <Toaster position="top-right" richColors />
+                      </ModalProvider>
+                    </ConfirmProvider>
+                  </SlotProvider>
+                </SettingsProvider>
+              </AuthProvider>
+            </LocaleProvider>
+          </TranslationProvider>
         </ThemeProvider>
       </BrowserRouter>
     </QueryClientProvider>

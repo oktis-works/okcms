@@ -32,9 +32,9 @@ export function Footer({ site }: FooterProps) {
           </div>
 
           <nav aria-label="Product">
-            <h4 className="text-sm font-semibold mb-4">Produto</h4>
+            <h4 className="text-sm font-semibold mb-4">Product</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="/features" className="hover:text-foreground transition-colors">Funcionalidades</a></li>
+              <li><a href="/features" className="hover:text-foreground transition-colors">Features</a></li>
               <li><a href="/pricing" className="hover:text-foreground transition-colors">Pricing</a></li>
               <li><a href="/docs" className="hover:text-foreground transition-colors">Documentation</a></li>
               <li><a href="/changelog" className="hover:text-foreground transition-colors">Changelog</a></li>
@@ -42,20 +42,20 @@ export function Footer({ site }: FooterProps) {
           </nav>
 
           <nav aria-label="Company">
-            <h4 className="text-sm font-semibold mb-4">Empresa</h4>
+            <h4 className="text-sm font-semibold mb-4">Company</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="/about" className="hover:text-foreground transition-colors">Sobre</a></li>
+              <li><a href="/about" className="hover:text-foreground transition-colors">About</a></li>
               <li><a href="/blog" className="hover:text-foreground transition-colors">Blog</a></li>
-              <li><a href="/careers" className="hover:text-foreground transition-colors">Carreiras</a></li>
-              <li><a href="/contact" className="hover:text-foreground transition-colors">Contato</a></li>
+              <li><a href="/careers" className="hover:text-foreground transition-colors">Careers</a></li>
+              <li><a href="/contact" className="hover:text-foreground transition-colors">Contact</a></li>
             </ul>
           </nav>
 
           <nav aria-label="Legal">
             <h4 className="text-sm font-semibold mb-4">Legal</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="/privacy" className="hover:text-foreground transition-colors">Privacidade</a></li>
-              <li><a href="/terms" className="hover:text-foreground transition-colors">Termos</a></li>
+              <li><a href="/privacy" className="hover:text-foreground transition-colors">Privacy</a></li>
+              <li><a href="/terms" className="hover:text-foreground transition-colors">Terms</a></li>
               <li><a href="/cookies" className="hover:text-foreground transition-colors">Cookies</a></li>
               <li><a href="/license" className="hover:text-foreground transition-colors">License</a></li>
             </ul>
@@ -63,8 +63,8 @@ export function Footer({ site }: FooterProps) {
         </div>
 
         <div className="mt-8 border-t pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; {currentYear} {site.title}. All os direitos reservados.</p>
-          <p className="mt-1">Desenvolvido com ❤️ pela equipe OkCMS</p>
+          <p>&copy; {currentYear} {site.title}. All rights reserved.</p>
+          <p className="mt-1">Made with ❤️ by the OkCMS team</p>
         </div>
       </div>
     </footer>

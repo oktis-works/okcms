@@ -90,7 +90,7 @@ export default function App({
   return (
     <LocaleProvider locale={locale} translations={translations}>
       <ThemeProvider isRTL={isRTL} settings={site.themeConfig}>
-        <div id="root" className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col">
           <Header menus={menus} user={user} />
           <main className="flex-1">{children}</main>
           <Footer site={site} />

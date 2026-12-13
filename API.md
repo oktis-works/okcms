@@ -256,6 +256,9 @@ List settings by group.
 
 **Query param:** `group`
 
+### GET /api/v1/settings/groups/public
+List the options whose visibility is `public`. No session required; the admin SPA reads them before sign-in.
+
 ### PUT /api/v1/settings
 Batch update settings.
 

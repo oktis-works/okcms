@@ -32,6 +32,8 @@ const PUBLIC_PATHS = [
   '/api/v1/auth/refresh',
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
+  '/api/v1/i18n/translations',
+  '/api/v1/settings/groups/public',
 ];
 
 async function buildAuthUser(userId: string): Promise<AuthUser | null> {
