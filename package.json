@@ -1,6 +1,6 @@
 {
   "name": "okcms",
-  "version": "2.1.18",
+  "version": "2.1.19",
   "private": true,
   "type": "module",
   "workspaces": [

@@ -42,6 +42,7 @@ export function devCommand(program: Command) {
     .option('--skip-docker', 'Skip Docker Compose (use external DB/Redis)')
     .option('--compose-file <file>', 'Docker Compose file', 'docker-compose.yml')
     .option('--wait-timeout <ms>', 'Health check timeout', '60000')
+    .option('--no-auto-env', 'Skip automatic .env configuration for Docker')
     .action(async (options) => {
       try {
         await devAll({
@@ -50,6 +51,7 @@ export function devCommand(program: Command) {
           skipDocker: options.skipDocker,
           composeFile: options.composeFile,
           waitTimeout: parseInt(options.waitTimeout),
+          autoEnv: options.autoEnv !== false,
         });
       } catch (error) {
         console.error('❌ Dev:all falhou:', error instanceof Error ? error.message : error);
