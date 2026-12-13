@@ -18,16 +18,19 @@ cleanup() {
 
 trap cleanup EXIT
 
+# Get the repository root
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
 # Build create-okcms locally
 echo "🔨 Building create-okcms locally..."
-cd packages/create-okcms
+cd "$REPO_ROOT/packages/create-okcms"
 bun run build 2>&1 | tail -3
 
 # Create test project using local CLI directly
 TEST_DIR="/tmp/okcms-verify-$(date +%s)"
 echo "📦 Creating test project in $TEST_DIR..."
 
-bun ../packages/create-okcms/dist/index.js verify-test --template=default --skip-install --no-git 2>&1 | tail -5
+bun "$REPO_ROOT/packages/create-okcms/dist/index.js" verify-test --template=default --skip-install --no-git 2>&1 | tail -5
 
 if [ ! -d "$TEST_DIR" ]; then
     echo "❌ FAIL: Project creation failed"
