@@ -18,6 +18,16 @@ cleanup() {
 
 trap cleanup EXIT
 
+# Build and link create-okcms locally first
+echo "🔨 Building create-okcms locally..."
+cd packages/create-okcms
+bun run build 2>&1 | tail -3
+
+# Link globally for bunx to use local version
+bun link 2>&1 | tail -3
+
+cd ../..
+
 # Create test project
 TEST_DIR="/tmp/okcms-verify-$(date +%s)"
 echo "📦 Creating test project in $TEST_DIR..."
@@ -39,12 +49,12 @@ echo "🐳 Running dev:all (with timeout 180s)..."
 timeout 180 bun run dev:all 2>&1 | while IFS= read -r line; do
     echo "$line"
     # Check for success indicators
-    if [[ "$line" == *"servidor rodando"* ]] || [[ "$line" == *"server running"* ]] || [[ "$line" == *"dev server running"* ]]; then
+    if [[ "$line" == *"server running"* ]] || [[ "$line" == *"dev server running"* ]] || [[ "$line" == *"server started"* ]]; then
         echo "✅ SUCCESS: Dev server started successfully"
         exit 0
     fi
     # Check for migration success
-    if [[ "$line" == *"Migrações aplicadas"* ]] || [[ "$line" == *"Migrations applied"* ]] || [[ "$line" == *"No pending migrations"* ]]; then
+    if [[ "$line" == *"Migrations applied"* ]] || [[ "$line" == *"No pending migrations"* ]]; then
         echo "✅ Migrations successful"
     fi
     # Check for failures
