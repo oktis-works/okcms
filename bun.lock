@@ -17,9 +17,9 @@
     },
     "packages/cms": {
       "name": "@oktis-works/okcms",
-      "version": "1.0.11",
+      "version": "2.1.23",
       "bin": {
-        "okcms": "./dist/cli/index.js",
+        "okcms": "dist/cli/index.js",
       },
       "dependencies": {
         "@aws-sdk/client-s3": "^3.1189.0",
@@ -42,7 +42,6 @@
         "@tiptap/extension-table": "^3.35.2",
         "@tiptap/extension-table-cell": "^3.35.2",
         "@tiptap/extension-table-header": "^3.35.2",
-        "@tiptap/extension-table-row": "^3.35.2",
         "@tiptap/extension-task-item": "^3.35.2",
         "@tiptap/extension-task-list": "^3.35.2",
         "@tiptap/extension-text-align": "^3.35.2",
@@ -59,6 +58,7 @@
         "cookie": "^2.0.2",
         "csrf": "^3.1.0",
         "diff": "^9.0.0",
+        "drizzle-kit": "^0.31.11",
         "drizzle-orm": "^0.45.4",
         "etag": "^2.0.0",
         "formidable": "^3.5.4",
@@ -110,7 +110,6 @@
         "autoprefixer": "^10.7.1",
         "clsx": "^2.1.1",
         "dotenv": "^18.0.10",
-        "drizzle-kit": "^0.31.11",
         "handlebars": "^4.7.10",
         "lucide-react": "^1.90.0",
         "postcss": "^8.5.35",
@@ -124,7 +123,7 @@
     },
     "packages/create-okcms": {
       "name": "create-okcms",
-      "version": "1.0.11",
+      "version": "2.1.23",
       "bin": {
         "create-okcms": "bin/create-okcms.js",
       },
@@ -596,8 +595,6 @@
     "@tiptap/extension-table-cell": ["@tiptap/extension-table-cell@3.35.2", "", { "peerDependencies": { "@tiptap/extension-table": "3.35.2" } }, "sha512-59X17GnJglIq4X/QIUAKxK5yrGex0oODLFoG/iYMITjV/b4nnCR7U4MVwylRljqucFhNZIE+aMiEbaFr2XoOOQ=="],
 
     "@tiptap/extension-table-header": ["@tiptap/extension-table-header@3.35.2", "", { "peerDependencies": { "@tiptap/extension-table": "3.35.2" } }, "sha512-2GvrvA/WvHTq0cOo3gzC+FDTKMTSJUm78glvvXuYrBUUNI5gXUbSTgXRw3ITktzuZfF3xJrbf2y5/S1tdoFfqQ=="],
-
-    "@tiptap/extension-table-row": ["@tiptap/extension-table-row@3.35.2", "", { "peerDependencies": { "@tiptap/extension-table": "3.35.2" } }, "sha512-MahQv+T7bH/f4Y0Wdg2VOeAsCb3WHswoBfXU1PsaCQ8odoc2Gusv+NDwo2PlAzXbFXlbjgjUHsLs7WGiup5ScA=="],
 
     "@tiptap/extension-task-item": ["@tiptap/extension-task-item@3.35.2", "", { "peerDependencies": { "@tiptap/extension-list": "3.35.2" } }, "sha512-QoQUBhtK9uhqLL9qIjly4ttksYntphlgOtdfx6Ls1m/fVsTyHAwnj1wO01/YTZBV9IxrpFtdjocX1zKNFD+sYQ=="],
 
