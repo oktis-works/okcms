@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.24] - 2026-12-13
+
+### Fixed
+- Migration: Fix drizzle.config.ts schema path to `./dist/server/db/schema.js` for published package
+
 ## [2.1.23] - 2026-12-13
 
 ### Fixed
