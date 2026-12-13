@@ -98,3 +98,32 @@ jobs:
         run: |
           cd packages/create-okcms
           npm publish --dry-run --access public
+
+  # Job 4: Release verification gate (mandatory e2e test)
+  verify-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install dependencies with Bun
+        run: bun install --frozen-lockfile
+
+      - name: Install admin workspace dependencies
+        run: bun install --frozen-lockfile
+        working-directory: packages/cms/admin
+
+      - name: Build
+        run: bun run build
+
+      - name: Run release verification (e2e test)
+        run: |
+          chmod +x scripts/verify-release.sh
+          ./scripts/verify-release.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/okcms
