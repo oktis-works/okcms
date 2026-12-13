@@ -4,6 +4,9 @@ import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { readFileSync } from 'fs';
 
+import { devCommand } from './commands/dev';
+import { deployCommand } from './commands/deploy';
+
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(__dirname, '../..');
 const pkgJson = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf-8'));
@@ -15,31 +18,13 @@ program
   .description('OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n')
   .version(pkgJson.version);
 
-program
-  .command('dev')
-  .description('Start development server')
-  .option('-p, --port <port>', 'Port to listen on', '3000')
-  .action(async (options) => {
-    process.env.PORT = options.port;
-    process.env.NODE_ENV = 'development';
-    
-    // Import and start the server
-    const { start } = await import('../server/index');
-    await start();
-  });
+// Dev commands (enhanced + dev:all)
+devCommand(program);
 
-program
-  .command('start')
-  .description('Start production server')
-  .option('-p, --port <port>', 'Port to listen on', '3000')
-  .action(async (options) => {
-    process.env.PORT = options.port;
-    process.env.NODE_ENV = 'production';
-    
-    const { start } = await import('../server/index');
-    await start();
-  });
+// Deploy command (Cloudflare tunnel)
+deployCommand(program);
 
+// Build
 program
   .command('build')
   .description('Build for production')
@@ -48,6 +33,19 @@ program
     await build();
   });
 
+// Start (production server)
+program
+  .command('start')
+  .description('Start production server')
+  .option('-p, --port <port>', 'Port to listen on', '3000')
+  .action(async (options) => {
+    process.env.PORT = options.port;
+    process.env.NODE_ENV = 'production';
+    const { start } = await import('../server/index');
+    await start();
+  });
+
+// Database
 program
   .command('migrate')
   .description('Run database migrations')
@@ -59,10 +57,12 @@ program
 program
   .command('db:seed')
   .description('Seed database with initial data')
-  .action(async () => {
-    await seed();
+  .option('--if-empty', 'Only seed if database is empty')
+  .action(async (options) => {
+    await seed(options.ifEmpty);
   });
 
+// Plugins
 program
   .command('plugin:build')
   .description('Build plugin admin bundle')
@@ -104,6 +104,7 @@ program
     await createPlugin(name);
   });
 
+// Themes
 program
   .command('theme:create')
   .description('Create a new theme skeleton')
@@ -129,6 +130,7 @@ program
     await devTheme(theme, options.port);
   });
 
+// Version sync
 program
   .command('sync-version')
   .description('Sync package versions')
@@ -148,9 +150,9 @@ async function migrate(push?: boolean) {
   await runMigrate(push);
 }
 
-async function seed() {
+async function seed(ifEmpty?: boolean) {
   const { seed: runSeed } = await import('../scripts/seed');
-  await runSeed();
+  await runSeed(ifEmpty);
 }
 
 async function buildPlugin(plugin: string) {

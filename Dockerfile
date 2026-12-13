@@ -5,6 +5,13 @@
 FROM oven/bun:1.1-alpine AS base
 WORKDIR /app
 
+# Install cloudflared for tunnel support
+RUN apk add --no-cache curl && \
+    curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb && \
+    dpkg -i cloudflared.deb && \
+    rm cloudflared.deb && \
+    apk del curl
+
 # ===========================================
 # Stage 2: Dependencies
 # ===========================================

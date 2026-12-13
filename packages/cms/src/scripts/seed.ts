@@ -7,8 +7,19 @@ import {
 import { hashPassword } from '../server/utils/password';
 import { eq, and } from 'drizzle-orm';
 
-async function seed() {
+async function seed(ifEmpty?: boolean) {
   console.log('🌱 Seeding database...');
+
+  // Check if database already has data (for --if-empty)
+  if (ifEmpty) {
+    const { users: usersTable } = await import('../server/db/schema');
+    const { db } = await import('../server/db');
+    const existingUser = await db.query.users.findFirst();
+    if (existingUser) {
+      console.log('✅ Database already seeded, skipping (--if-empty)');
+      return;
+    }
+  }
 
   try {
     // 1. Create permissions

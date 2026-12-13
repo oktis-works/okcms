@@ -65,27 +65,68 @@ bun run dev
 
 ## 🛠️ Available Commands
 
+### Development
 ```bash
-# Development
-bun run dev          # Start all servers (API + Admin + Theme SSR)
-bun run start        # Start production server
-bun run build        # Build for production
+# Enhanced dev - auto migrate, seed, theme:watch
+bun run dev
+
+# Full dev environment - Docker (postgres+redis) + okcms dev
+bun run dev:all
+
+# Options:
+#   -p, --port <port>        Port (default: 3000)
+#   -t, --theme <theme>      Theme name (default: default)
+#   --skip-migrate           Skip migrations
+#   --skip-seed              Skip seed
+#   --skip-theme             Skip theme build
+#   --skip-docker            Skip Docker Compose (dev:all)
+#   --compose-file <file>    Docker Compose file (dev:all)
+```
+
+### Production Deploy
+```bash
+# Deploy with Cloudflare tunnel
+bun run deploy
+
+# Options:
+#   -v, --version <tag>      Docker image version (default: latest)
+#   --env-file <file>        Env file (default: .env.prod)
+#   --tunnel-token <token>   Cloudflare tunnel token
+#   --tunnel-name <name>     Tunnel name (default: okcms)
+#   -p, --port <port>        Local port (default: 3000)
+#   --skip-build             Skip Docker build
+#   --skip-migrate           Skip migrations
+#   --seed                   Run database seed
+#   --health-timeout <ms>    Health check timeout (default: 60000)
+#   --no-rollback            Disable rollback on failure
+```
+
+### Other Commands
+```bash
+# Build for production
+bun run build
+
+# Start production server
+bun run start
 
 # Database
-bun run migrate      # Run migrations
-bun run db:seed      # Seed database
+bun run migrate [--push]
+bun run db:seed [--if-empty]
 
 # Themes
-bun run theme:build  # Build theme for production
-bun run theme:dev    # Start theme dev server
+bun run theme:build [theme]
+bun run theme:dev [theme] [-p <port>]
+bun run theme:create <name>
 
 # Plugins
 bun run plugin:install <source>  # Install plugin
 bun run plugin:build <plugin>    # Build plugin admin bundle
+bun run plugin:activate <plugin>
+bun run plugin:deactivate <plugin>
+bun run plugin:create <name>
 
-# Quality
-bun run lint         # Run linter
-bun run test         # Run tests
+# Version sync
+bun run sync-version [--write] [--bump <patch|minor|major>]
 ```
 
 ## 🎨 Theming
@@ -137,6 +178,20 @@ Supports 14 locales out of the box:
 Configure in Admin → Settings → i18n.
 
 ## 📦 Deployment
+
+### Quick Deploy (Cloudflare Tunnel)
+
+```bash
+# 1. Configure production env
+cp .env.example .env.prod
+# Edit .env.prod with your DATABASE_URL, JWT_SECRET, etc.
+# Add CLOUDFLARE_TUNNEL_TOKEN from Cloudflare Zero Trust dashboard
+
+# 2. Deploy (builds image, runs migrations, starts with tunnel)
+bun run deploy --tunnel-token $CLOUDFLARE_TUNNEL_TOKEN
+
+# Your site is now live at https://your-tunnel.trycloudflare.com
+```
 
 ### Docker
 
