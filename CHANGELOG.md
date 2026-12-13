@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.29] - 2026-12-13
+
+### Fixed
+- Deploy: run Docker from the project directory, check `/health` and pass env values to Docker without quotes
+- Deploy: start the Cloudflare tunnel with the token; the previous command failed with a `ReferenceError` before the container started
+- Scaffold: the Dockerfile installs cloudflared in the runner stage and keeps devDependencies so `theme:build` works
+- Scaffold: `.env.example` now includes `ADMIN_JWT_SECRET`, `CSRF_SECRET` and `MAIL_TRANSPORT`, so the server can boot with `NODE_ENV=production`
+- Scaffold: add `.dockerignore` and ignore `.env.prod`
+
 ## [2.1.28] - 2026-12-13
 
 ### Fixed

@@ -10,6 +10,8 @@ ENV NODE_ENV=production
 # Stage 2: Dependencies
 # ===========================================
 FROM base AS deps
+# The theme build needs Vite/TypeScript from devDependencies.
+ENV NODE_ENV=development
 COPY package.json bun.lock* ./
 RUN bun install
 
@@ -36,6 +38,12 @@ CMD ["bun", "run", "dev"]
 # ===========================================
 FROM base AS runner
 ENV NODE_ENV=production
+
+# cloudflared serves the app through the Cloudflare tunnel used by `okcms deploy`.
+RUN apk add --no-cache curl && \
+    curl -fsSL -o /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && \
+    chmod +x /usr/local/bin/cloudflared && \
+    apk del curl
 
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist

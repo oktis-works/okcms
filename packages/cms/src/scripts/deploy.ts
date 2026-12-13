@@ -4,13 +4,12 @@
  * Builds production image, runs migrations, starts container with cloudflared tunnel
  */
 
-import { execSync, spawn } from 'child_process';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { execSync, execFileSync } from 'child_process';
+import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
-import { fileURLToPath } from 'url';
 
-const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../../..');
+// Deploy runs from the user's project (Dockerfile, .env.prod, storage).
+const ROOT = process.cwd();
 
 interface DeployOptions {
   version?: string;
@@ -53,6 +52,11 @@ async function deploy(options: DeployOptions = {}) {
     throw new Error(`❌ Arquivo ${envFile} não encontrado. Crie a partir do .env.example`);
   }
 
+  // Docker keeps the quotes of an env file value, Bun removes them. Write a
+  // normalized copy so the container gets the same values as the dev server.
+  const dockerEnvPath = normalizeEnvFile(envPath, version);
+  const publicUrl = readEnvValue(envPath, 'APP_URL');
+
   // 2. Verificar tunnel token
   if (!tunnelToken) {
     throw new Error('❌ CLOUDFLARE_TUNNEL_TOKEN não definido. Configure no .env.prod ou variável de ambiente');
@@ -77,20 +81,20 @@ async function deploy(options: DeployOptions = {}) {
   // 5. Rodar migrações
   if (!skipMigrate) {
     console.log('\n🔄 Rodando migrações...');
-    execSync(
-      `docker run --rm --env-file ${envPath} -v $(pwd)/storage:/app/storage ${imageName} bunx okcms migrate`,
-      { cwd: ROOT, stdio: 'inherit' }
-    );
+    execFileSync('docker', [
+      'run', '--rm', '--env-file', dockerEnvPath,
+      '-v', `${resolve(ROOT, 'storage')}:/app/storage`,
+      imageName, 'bunx', 'okcms', 'migrate',
+    ], { cwd: ROOT, stdio: 'inherit' });
     console.log('✅ Migrações aplicadas');
   }
 
   // 6. Seed (opcional)
   if (runSeed) {
     console.log('\n🌱 Seed do banco...');
-    execSync(
-      `docker run --rm --env-file ${envPath} ${imageName} bunx okcms db:seed`,
-      { cwd: ROOT, stdio: 'inherit' }
-    );
+    execFileSync('docker', [
+      'run', '--rm', '--env-file', dockerEnvPath, imageName, 'bunx', 'okcms', 'db:seed',
+    ], { cwd: ROOT, stdio: 'inherit' });
     console.log('✅ Seed concluído');
   }
 
@@ -102,15 +106,14 @@ async function deploy(options: DeployOptions = {}) {
   const containerId = await startContainerWithTunnel({
     imageName,
     containerName,
-    envPath,
+    envPath: dockerEnvPath,
     tunnelToken,
-    tunnelName,
     port,
   });
 
   // 9. Health check
   console.log('\n🏥 Verificando health check...');
-  const healthy = await waitForHealthCheck(`http://localhost:${port}/api/health`, healthCheckTimeout);
+  const healthy = await waitForHealthCheck(`http://localhost:${port}/health`, healthCheckTimeout);
 
   if (!healthy) {
     console.error('❌ Health check falhou');
@@ -123,12 +126,11 @@ async function deploy(options: DeployOptions = {}) {
     throw new Error('Deploy falhou: health check não passou');
   }
 
-  // 10. Obter URL do tunnel
-  const tunnelUrl = await getTunnelUrl(tunnelToken, tunnelName);
+  const tunnelUrl = publicUrl ?? null;
 
   console.log('\n✅ Deploy concluído com sucesso!');
   console.log(`   Local: http://localhost:${port}`);
-  console.log(`   Tunnel: ${tunnelUrl || 'Verifique no dashboard do Cloudflare'}`);
+  console.log(`   Público: ${tunnelUrl || 'Verifique o hostname no dashboard do Cloudflare'}`);
   console.log(`   Admin: ${tunnelUrl ? `${tunnelUrl}/admin` : 'N/A'}`);
 
   return {
@@ -143,43 +145,25 @@ async function startContainerWithTunnel(params: {
   containerName: string;
   envPath: string;
   tunnelToken: string;
-  tunnelName: string;
   port: number;
 }): Promise<string> {
-  const { imageName, containerName, envPath, tunnelToken, tunnelName, port } = params;
+  const { imageName, containerName, envPath, tunnelToken, port } = params;
 
-  // Criar config do cloudflared
-  const cloudflaredConfig = `
-tunnel: ${tunnelName}
-credentials-file: /etc/cloudflared/credentials.json
-ingress:
-  - hostname: ${tunnelName}.trycloudflare.com
-    service: http://localhost:${port}
-  - service: http_status:404
-`;
+  // The tunnel is created in the Cloudflare dashboard and it knows the public
+  // hostname, so the container only needs the token.
+  execFileSync('docker', [
+    'run', '-d',
+    '--name', containerName,
+    '--env-file', envPath,
+    '-e', `CLOUDFLARE_TUNNEL_TOKEN=${tunnelToken}`,
+    '-p', `${port}:${port}`,
+    '-v', `${resolve(ROOT, 'storage')}:/app/storage`,
+    '-v', `${resolve(ROOT, 'logs')}:/app/logs`,
+    '--restart', 'unless-stopped',
+    imageName,
+    'sh', '-c', 'cloudflared tunnel --no-autoupdate run --token "$CLOUDFLARE_TUNNEL_TOKEN" & exec bunx okcms start',
+  ], { cwd: ROOT, stdio: 'inherit' });
 
-  // Escrever config temporário
-  const configDir = '/tmp/cloudflared-config';
-  mkdirSync(configDir, { recursive: true });
-  writeFileSync(join(configDir, 'config.yml'), cloudflaredConfig);
-
-  // Iniciar container
-  const cmd = [
-    'docker run -d',
-    `--name ${containerName}`,
-    `--env-file ${envPath}`,
-    `-p ${port}:${port}`,
-    `-v ${configDir}:/etc/cloudflared/config:ro`,
-    `-v $(pwd)/storage:/app/storage`,
-    `-v $(pwd)/logs:/app/logs`,
-    `--restart unless-stopped`,
-    `${imageName}`,
-    'sh -c "cloudflared tunnel --config /etc/cloudflared/config/config.yml run ${CLOUDFLARE_TUNNEL_TOKEN} & bunx okcms start"',
-  ].join(' ');
-
-  execSync(cmd, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CLOUDFLARE_TUNNEL_TOKEN: tunnelToken } });
-
-  // Obter container ID
   const containerId = execSync(`docker ps -q -f name=${containerName}`, { encoding: 'utf-8' }).trim();
   return containerId;
 }
@@ -226,20 +210,26 @@ async function waitForHealthCheck(url: string, timeout: number): Promise<boolean
   return false;
 }
 
-async function getTunnelUrl(token: string, tunnelName: string): Promise<string | null> {
-  try {
-    // Tentar obter URL via API do Cloudflare
-    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-    // Implementação simplificada - na prática, usaria a API para obter o hostname
-    return `https://${tunnelName}.trycloudflare.com`;
-  } catch {
-    return null;
-  }
+function readEnvValue(envPath: string, key: string): string | null {
+  const match = readFileSync(envPath, 'utf-8').match(new RegExp(`^${key}\\s*=\\s*(.*)$`, 'm'));
+  if (!match) return null;
+  const value = match[1].trim().replace(/^(['\"])(.*)\1$/, '$2');
+  return value || null;
+}
+
+// Docker does not strip quotes from --env-file values, Bun does. Normalize the
+// file so production reads the same values as the dev server.
+function normalizeEnvFile(envPath: string, version: string): string {
+  const lines = readFileSync(envPath, 'utf-8').split('\n').map((line) => {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) return line;
+    const value = match[2].trim().replace(/^(['\"])(.*)\1$/, '$2');
+    return `${match[1]}=${value}`;
+  });
+
+  const target = join('/tmp', `okcms-deploy-${version}-${process.pid}.env`);
+  writeFileSync(target, lines.join('\n'), { mode: 0o600 });
+  return target;
 }
 
 // CLI
