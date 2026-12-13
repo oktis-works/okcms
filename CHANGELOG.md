@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.21] - 2026-12-13
+
+### Fixed
+- CLI: `dev:all` now uses `process.cwd()` instead of hardcoded CMS root path, so it works from the project directory
+- Scripts: `dev-all.ts` uses working directory for docker-compose, .env, and health checks
+
+## [2.1.20] - 2026-12-13
+
+### Added
+- Template: Project `package.json` version now syncs with product version via `{{projectVersion}}`
+- CLI: `initCommand` passes `projectVersion` to template config
+
+### Changed
+- Template: Project version now matches product version (e.g., 2.1.20)
+- Dependency `@oktis-works/okcms` keeps `^2.1.0` range for latest 2.1.x
+
+## [2.1.19] - 2026-12-13
+
+### Added
+- Scaffold: `dev:all` and `deploy` scripts added to template `package.json`
+- Scaffold: `docker-compose.yml` uses `dev:all` command
+- Scaffold: `.github/workflows/deploy.yml` and `ci.yml` added to base template
+
+### Changed
+- Scaffold: `docker-compose.yml.hbs` now runs `dev:all` instead of `dev`
+- Template: `README.md.hbs` updated with new commands documentation
+
+## [2.1.18] - 2026-12-13
+
+### Added
+- CLI: `dev:all` auto-configures `.env` for Docker Compose (parses db name/user/pass from compose file)
+- Flag `--no-auto-env` to skip automatic .env configuration
+
+### Fixed
+- `dev:all` creates `.env` with correct `DATABASE_URL` pointing to Docker Compose postgres service
+- `dev:all` sets `REDIS_URL`, `NODE_ENV`, `PORT` automatically
+
 ## [2.1.17] - 2026-12-13
 
 ### Added
