@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.25] - 2026-12-13
+
+### Fixed
+- Build: Fix duplicate `TEMPLATE_NAME_PATTERN` in email-templates/render.ts
+- Build: Restore `PACKAGE_ROOT` import in i18n.ts
+
 ## [2.1.24] - 2026-12-13
 
 ### Fixed
