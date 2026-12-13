@@ -20,7 +20,8 @@ const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 export async function initCommand(
   projectName: string,
   options: { template?: string; git?: boolean; packageManager?: string; skipInstall?: boolean },
-  okcmsVersion?: string
+  okcmsVersion?: string,
+  projectVersion?: string
 ) {
   const cwd = resolve(process.cwd(), projectName);
   
@@ -47,7 +48,7 @@ export async function initCommand(
   }
 
   // 3. Get project configuration
-  const config = await getProjectConfig(projectName, options, okcmsVersion);
+  const config = await getProjectConfig(projectName, options, okcmsVersion, projectVersion);
 
   // 4. Copy base template
   const templatePath = resolve(__dirname, '../src/templates', template);
@@ -78,7 +79,7 @@ export async function initCommand(
   console.log(`  bun run dev`);
 }
 
-async function getProjectConfig(projectName: string, options: any, okcmsVersion?: string) {
+async function getProjectConfig(projectName: string, options: any, okcmsVersion?: string, projectVersion?: string) {
   // Use a range that resolves to latest published 2.1.x, not the local dev version
   const okcmsRange = okcmsVersion || '^2.1.0';
   const config: Record<string, any> = {
@@ -87,6 +88,7 @@ async function getProjectConfig(projectName: string, options: any, okcmsVersion?
     author: options.author || '',
     license: 'MIT',
     okcmsVersion: okcmsRange,
+    projectVersion: projectVersion || '0.1.0',
     jwtSecret: generateSecret(),
     jwtRefreshSecret: generateSecret(),
   };

@@ -36,9 +36,9 @@
     "semantic_hash": "339c9bb7970b084b5f92f0fdd3afc12b"
   },
   "package.json": {
-    "mtime": 1797126423.2276807,
-    "seen": 1797127752.1273582,
-    "ast_hash": "1f547bc90967f9aaf23d527f5115b21f",
+    "mtime": 1797132054.6741028,
+    "seen": 1797132317.8278031,
+    "ast_hash": "e84b903e699afb07ff1314b059428db3",
     "semantic_hash": ""
   },
   "packages/cms/.oxlintrc.json": {
@@ -60,9 +60,9 @@
     "semantic_hash": "c5fffb9b64b96a1a982e27f75e31ef28"
   },
   "packages/cms/admin/package.json": {
-    "mtime": 1797126423.2316806,
-    "seen": 1797127752.1275012,
-    "ast_hash": "7b91c79072569f240c44903a6178d41e",
+    "mtime": 1797132054.6781027,
+    "seen": 1797132317.8280067,
+    "ast_hash": "69d0c9c9526dcce1902866f6060e99e1",
     "semantic_hash": ""
   },
   "packages/cms/admin/postcss.config.js": {
@@ -825,9 +825,9 @@
     "semantic_hash": ""
   },
   "packages/cms/package.json": {
-    "mtime": 1797126423.2316806,
-    "seen": 1797127752.136388,
-    "ast_hash": "2f25fb55afc29288cece6f67ee814a9c",
+    "mtime": 1797132054.6741028,
+    "seen": 1797132317.8369844,
+    "ast_hash": "5ba2c575950512d07ed9057a450b501d",
     "semantic_hash": ""
   },
   "packages/cms/playwright.config.ts": {
@@ -1572,15 +1572,15 @@
     "semantic_hash": ""
   },
   "packages/create-okcms/package.json": {
-    "mtime": 1797126423.2316806,
-    "seen": 1797127752.1474314,
-    "ast_hash": "532f807c99c499a5a889c5c871e63a8c",
+    "mtime": 1797132054.6781027,
+    "seen": 1797132317.8474512,
+    "ast_hash": "fcfd9bf7dd560423f4fbf56716298439",
     "semantic_hash": ""
   },
   "packages/create-okcms/src/commands/init.ts": {
-    "mtime": 1797120928.557271,
-    "seen": 1797127752.1474338,
-    "ast_hash": "0cdc4f1097bb44a29f3c25b107bf669b",
+    "mtime": 1797132108.198088,
+    "seen": 1797132317.8474543,
+    "ast_hash": "e483b5e7009cab990676e85a103129c0",
     "semantic_hash": ""
   },
   "packages/create-okcms/src/commands/template.ts": {
@@ -1590,9 +1590,9 @@
     "semantic_hash": "775e58bb51974c57456e0dd615a0aec0"
   },
   "packages/create-okcms/src/index.ts": {
-    "mtime": 1797120956.8732624,
-    "seen": 1797127752.1474924,
-    "ast_hash": "d17540b718c4de83a0e28cbe05ec3e2d",
+    "mtime": 1797132126.4060829,
+    "seen": 1797132317.8475082,
+    "ast_hash": "bc84739be6693d3ccca8025a4ec458d7",
     "semantic_hash": ""
   },
   "packages/create-okcms/src/templates/base/tsconfig.json": {
