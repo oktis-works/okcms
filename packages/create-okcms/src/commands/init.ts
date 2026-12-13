@@ -3,12 +3,17 @@ import { fileURLToPath } from 'url';
 import { promises as fs } from 'fs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import { randomBytes } from 'crypto';
 import { select, confirm } from '@clack/prompts';
 import { copyTemplate, renderTemplate } from '../utils/fs';
 import { getTemplates } from '../templates';
 import { copyCoreTheme } from '../utils/fs';
 
 const execAsync = promisify(exec);
+
+function generateSecret(): string {
+  return randomBytes(32).toString('hex');
+}
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 
@@ -80,6 +85,8 @@ async function getProjectConfig(projectName: string, options: any, okcmsVersion?
     author: options.author || '',
     license: 'MIT',
     okcmsVersion: okcmsVersion || '^2.0.0',
+    jwtSecret: generateSecret(),
+    jwtRefreshSecret: generateSecret(),
   };
 
   return config;
