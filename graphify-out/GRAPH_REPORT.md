@@ -1,7 +1,7 @@
-# Graph Report - proposal-cms-dev  (2026-12-12)
+# Graph Report - proposal-cms-dev  (2026-12-13)
 
 ## Corpus Check
-- 365 files · ~234,091 words
+- 365 files · ~234,102 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 112 file(s) not represented in the graph (top: .map 70, .mmd 16, .hbs 16)
 - WARNING: 112 of 480 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b518cc3a`
+- Built from commit: `79aace10`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
