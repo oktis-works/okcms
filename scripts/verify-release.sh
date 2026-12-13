@@ -18,21 +18,16 @@ cleanup() {
 
 trap cleanup EXIT
 
-# Build and link create-okcms locally first
+# Build create-okcms locally
 echo "🔨 Building create-okcms locally..."
 cd packages/create-okcms
 bun run build 2>&1 | tail -3
 
-# Link globally for bunx to use local version
-bun link 2>&1 | tail -3
-
-cd ../..
-
-# Create test project
+# Create test project using local CLI directly
 TEST_DIR="/tmp/okcms-verify-$(date +%s)"
 echo "📦 Creating test project in $TEST_DIR..."
 
-bunx create-okcms verify-test --template=default --skip-install --no-git 2>&1 | tail -5
+bun ../packages/create-okcms/dist/index.js verify-test --template=default --skip-install --no-git 2>&1 | tail -5
 
 if [ ! -d "$TEST_DIR" ]; then
     echo "❌ FAIL: Project creation failed"
