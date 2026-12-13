@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.28] - 2026-12-13
+
+### Fixed
+- Scaffold: the bundled `create-okcms` CLI resolved the default theme from a path on the build machine, so the published 2.1.27 created projects without `themes/default`. Paths are now resolved at runtime
+- Verify release: the gate fails when the `create-okcms` bundle contains an absolute build path
+
 ## [2.1.27] - 2026-12-13
 
 ### Fixed

@@ -1,6 +1,12 @@
 import { promises as fs } from 'fs';
-import { resolve } from 'path';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import Handlebars from 'handlebars';
+
+// Compute the directory at runtime. When Bun bundles the CLI it replaces the
+// global __dirname with the build machine path, which does not exist on the
+// user's machine.
+const currentDir = dirname(fileURLToPath(import.meta.url));
 
 export async function copyTemplate(
   src: string,
@@ -45,9 +51,9 @@ export async function copyCoreTheme(projectRoot: string) {
   // The core theme comes from @oktis-works/okcms package
   // In development, we copy from the local packages/cms/themes/default
   const candidates = [
-    resolve(__dirname, '../themes/default'), // published package (themes/ is shipped)
-    resolve(__dirname, '../../../cms/themes/default'), // running from src/commands
-    resolve(__dirname, '../../cms/themes/default'), // running from dist bundle in the monorepo
+    resolve(currentDir, '../themes/default'), // published package (themes/ is shipped)
+    resolve(currentDir, '../../../cms/themes/default'), // running from src/utils
+    resolve(currentDir, '../../cms/themes/default'), // running from the dist bundle in the monorepo
     resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes/default'),
   ];
 

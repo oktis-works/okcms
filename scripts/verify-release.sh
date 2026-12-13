@@ -38,6 +38,14 @@ echo "🔨 Building packages..."
 (cd "$REPO_ROOT/packages/cms" && bun run build >/dev/null)
 (cd "$REPO_ROOT/packages/create-okcms" && bun run build >/dev/null)
 
+# A bundle that embeds the build path works on this machine and fails for
+# users, so reject it before packing.
+echo "🔎 Checking the bundle for absolute build paths..."
+if grep -qF "$REPO_ROOT" "$REPO_ROOT/packages/create-okcms/dist/index.js"; then
+    echo "❌ FAIL: create-okcms dist embeds the build path $REPO_ROOT"
+    exit 1
+fi
+
 echo "📦 Packing packages..."
 CMS_TGZ="$PACK_DIR/$(cd "$REPO_ROOT/packages/cms" && npm pack --pack-destination "$PACK_DIR" | tail -1)"
 CREATE_TGZ="$PACK_DIR/$(cd "$REPO_ROOT/packages/create-okcms" && npm pack --pack-destination "$PACK_DIR" | tail -1)"
