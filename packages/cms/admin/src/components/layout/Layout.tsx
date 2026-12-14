@@ -1,14 +1,13 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { useState, useEffect } from 'react';
-import { ChevronDown, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock } from 'lucide-react';
+import { ChevronDown, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { tr } from '@/lib/translate';
 import {
   Sheet,
   SheetContent,
@@ -35,20 +34,26 @@ const navigation = [
   { name: 'nav.taxonomies', href: '/taxonomies', icon: Tags },
   { name: 'nav.menus', href: '/menus', icon: List },
   { name: 'nav.fieldGroups', href: '/field-groups', icon: Database },
-  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock },
+  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, children: [
+    { name: 'nav.scheduling.list', href: '/scheduling/list' },
+    { name: 'nav.content.create', href: '/content/create' },
+  ]},
   { name: 'nav.settings', href: '/settings', icon: SettingsIcon, children: [
     { name: 'settings.general', href: '/settings?tab=general' },
-    { name: 'settings.reading', href: '/settings?tab=reading' },
-    { name: 'settings.writing', href: '/settings?tab=writing' },
     { name: 'settings.media', href: '/settings?tab=media' },
-    { name: 'settings.i18n', href: '/settings?tab=i18n' },
     { name: 'settings.seo', href: '/settings?tab=seo' },
+    { name: 'settings.history', href: '/settings/history' },
+    { name: 'settings.emailTemplates', href: '/settings/email-templates' },
   ]},
-  { name: 'nav.themes', href: '/themes', icon: Palette },
+  { name: 'nav.themes', href: '/themes', icon: Palette, children: [
+    { name: 'nav.themes.list', href: '/themes' },
+    { name: 'nav.themes.configHistory', href: '/themes/history' },
+  ]},
   { name: 'nav.plugins', href: '/plugins', icon: Package },
   { name: 'nav.webhooks', href: '/webhooks', icon: Webhook },
   { name: 'nav.apiKeys', href: '/api-keys', icon: Key },
   { name: 'nav.auditLogs', href: '/audit-logs', icon: History },
+  { name: 'nav.collaboration', href: '/collaboration', icon: Users2 },
 ];
 
 type Location = ReturnType<typeof useLocation>;
@@ -71,7 +76,7 @@ export function Layout() {
           'fixed inset-y-0 left-0 z-40 hidden bg-card border-r transition-all duration-200 lg:block',
           collapsed ? 'w-16' : 'w-64'
         )}
-        aria-label={tr('Sidebar')}
+        aria-label={t('sidebar.mainNavigation')}
       >
         <SidebarContent
           collapsed={collapsed}
@@ -88,8 +93,8 @@ export function Layout() {
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="sr-only">
-            <SheetTitle>{tr('Navigation menu')}</SheetTitle>
-            <SheetDescription>{tr('Admin main navigation')}</SheetDescription>
+            <SheetTitle>{t('sidebar.mainNavigation')}</SheetTitle>
+            <SheetDescription>{t('sidebar.mainNavigation')}</SheetDescription>
           </SheetHeader>
           <SidebarContent
             collapsed={false}
@@ -130,7 +135,7 @@ function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, set
       <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
         {!collapsed && (
           <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-            {tr('OkCMS')}
+            OkCMS
           </NavLink>
         )}
         {onToggleCollapsed && (
@@ -146,7 +151,7 @@ function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, set
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={tr('Main navigation')}>
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('sidebar.mainNavigation')}>
         {navigation.map((item) => (
           <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
         ))}
