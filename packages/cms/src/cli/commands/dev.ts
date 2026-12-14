@@ -18,6 +18,8 @@ export function devCommand(program: Command) {
     .option('--skip-migrate', 'Skip database migrations')
     .option('--skip-seed', 'Skip database seed')
     .option('--skip-theme', 'Skip theme build')
+    .option('--skip-jobs', 'Skip job scheduler startup')
+    .option('--skip-sitemaps', 'Skip initial sitemap generation')
     .action(async (options) => {
       try {
         await devEnhanced({
@@ -26,6 +28,8 @@ export function devCommand(program: Command) {
           skipMigrate: options.skipMigrate,
           skipSeed: options.skipSeed,
           skipThemeBuild: options.skipTheme,
+          skipJobs: options.skipJobs,
+          skipSitemaps: options.skipSitemaps,
         });
       } catch (error) {
         console.error('❌ Dev falhou:', error instanceof Error ? error.message : error);
@@ -43,6 +47,8 @@ export function devCommand(program: Command) {
     .option('--compose-file <file>', 'Docker Compose file', 'docker-compose.yml')
     .option('--wait-timeout <ms>', 'Health check timeout', '60000')
     .option('--no-auto-env', 'Skip automatic .env configuration for Docker')
+    .option('--skip-jobs', 'Skip job scheduler startup')
+    .option('--skip-sitemaps', 'Skip initial sitemap generation')
     .action(async (options) => {
       try {
         await devAll({
@@ -52,6 +58,8 @@ export function devCommand(program: Command) {
           composeFile: options.composeFile,
           waitTimeout: parseInt(options.waitTimeout),
           autoEnv: options.autoEnv !== false,
+          skipJobs: options.skipJobs,
+          skipSitemaps: options.skipSitemaps,
         });
       } catch (error) {
         console.error('❌ Dev:all falhou:', error instanceof Error ? error.message : error);

@@ -469,6 +469,29 @@ Fluxo:
 
 O script é exposto no `package.json` do projeto gerado como `"update": "okcms update"`.
 
+### `okcms dev` e `okcms dev:all` — flags de inicialização
+
+Os comandos `okcms dev` e `okcms dev:all` aceitam as seguintes flags para acelerar a subida do servidor:
+
+| Flag | Descrição |
+|------|-----------|
+| `--skip-jobs` | Pula a inicialização do agendador de jobs (pg-boss). O servidor fica disponível imediatamente; os jobs não rodam até reiniciar sem a flag. |
+| `--skip-sitemaps` | Pula a geração inicial de sitemaps (SEO). Os sitemaps podem ser gerados depois via `POST /api/v1/seo/sitemap/generate`. |
+| `--skip-migrate` | Pula a execução de migrations do banco. |
+| `--skip-seed` | Pula o seed do banco (`--if-empty`). |
+| `--skip-theme` | Pula o `theme:build` em modo watch. |
+
+Exemplos:
+```bash
+# Servidor sobe o mais rápido possível (sem jobs, sem sitemaps)
+okcms dev --skip-jobs --skip-sitemaps
+
+# Dev:all com Docker, mas sem jobs nem sitemaps
+okcms dev:all --skip-jobs --skip-sitemaps
+```
+
+Quando essas etapas são puladas, o `/health` responde imediatamente. Jobs e sitemaps inicializam em background quando as flags não são usadas, sem bloquear a disponibilidade HTTP. O tempo de boot de cada etapa é logado (`server.timing`) para diagnóstico.
+
 ---
 
 ## 11. Publishing to npm

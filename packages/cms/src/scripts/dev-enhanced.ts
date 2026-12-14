@@ -32,6 +32,8 @@ interface DevEnhancedOptions {
   skipMigrate?: boolean;
   skipSeed?: boolean;
   skipThemeBuild?: boolean;
+  skipJobs?: boolean;
+  skipSitemaps?: boolean;
   theme?: string;
 }
 
@@ -41,6 +43,8 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     skipMigrate = false,
     skipSeed = false,
     skipThemeBuild = false,
+    skipJobs = false,
+    skipSitemaps = false,
     theme = 'default',
   } = options;
 
@@ -85,7 +89,13 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     cwd: ROOT,
     stdio: 'inherit',
     shell: true,
-    env: { ...process.env, PORT: String(port), NODE_ENV: 'development' },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      NODE_ENV: 'development',
+      OKCMS_SKIP_JOBS: skipJobs ? '1' : '0',
+      OKCMS_SKIP_SITEMAPS: skipSitemaps ? '1' : '0',
+    },
   });
 
   // Graceful shutdown
