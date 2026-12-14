@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface TranslationContextType {
   locale: string;
@@ -6,6 +6,7 @@ interface TranslationContextType {
   t: (key: string, params?: Record<string, string | number>) => string;
   setLocale: (locale: string) => void;
   loadTranslations: (locale: string) => Promise<void>;
+  isLoading: boolean;
 }
 
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
@@ -13,6 +14,7 @@ const TranslationContext = createContext<TranslationContextType | undefined>(und
 export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { children: ReactNode; initialLocale?: string }) {
   const [locale, setLocale] = useState(initialLocale);
   const [translations, setTranslations] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(true);
 
   const t = (key: string, params?: Record<string, string | number>): string => {
     let translation = translations[key] || key;
@@ -30,6 +32,7 @@ export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { chi
   };
 
   const loadTranslations = async (newLocale: string) => {
+    setIsLoading(true);
     try {
       const response = await fetch(`/api/v1/i18n/translations/${newLocale}`);
       if (response.ok) {
@@ -40,8 +43,15 @@ export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { chi
       }
     } catch {
       // Ignore errors, fallback to default
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  // Load initial locale on mount
+  useEffect(() => {
+    loadTranslations(initialLocale);
+  }, [initialLocale]);
 
   const value = {
     locale,
@@ -49,6 +59,7 @@ export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { chi
     t,
     setLocale: setLocaleFn,
     loadTranslations,
+    isLoading,
   };
 
   return (
