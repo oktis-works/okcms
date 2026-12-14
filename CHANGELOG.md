@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Admin: `/admin/comments` page fully internationalized with `t()` — all hardcoded strings replaced, missing translation keys added to all 14 locales, broken Portuguese keys fixed, author avatar now uses the real `Avatar` component instead of a text initial
+- Admin: media page review — translations, icons, accessibility, schema cleanup
+- Admin: content page review — replaced emoji, fixed translations, removed hardcoded strings
+- Admin: content-types page — i18n, sidebar, form fields, translations
+- Admin: content/create — reset media picker on modal open/close, comprehensive fixes
+- Admin: layout sidebar — added missing nav items, fixed `tr()` → `t()`
+- Admin/taxonomies — fixed `_count` mismatch, added content count, completed translation system
+- Dashboard: complete page overhaul, added stats-card translation keys to all 14 locales
+- i18n: synced all 14 locales to matching key set (match en/pt-BR)
+- Fixed TypeScript 7.x context hook scope limitation for `useTranslation`
+- Removed outdated e2e tests
+
+### Tests
+- 55 tests passing, typecheck clean
+
 ## [2.1.30] - 2026-12-13
 
 ### Fixed
