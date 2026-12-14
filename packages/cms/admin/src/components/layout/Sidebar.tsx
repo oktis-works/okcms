@@ -1,49 +1,48 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { ChevronDown, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Settings, Database, Palette, Package, Webhook, Key, History, CalendarClock, Users2 } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Settings, Database, Palette, Package, Webhook, Key, History, CalendarClock, Users2, FileStack } from 'lucide-react';
 import { renderSidebarSlots } from '@/lib/component-registry.tsx';
 
-import { tr } from '@/lib/translate';
+import { useTranslation } from '@/hooks/useTranslation';
+
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Content', href: '/content', icon: FileText, children: [
-    { name: 'All', href: '/content' },
-    { name: 'Types Content', href: '/content-types' },
-    { name: 'Translations', href: '/translations' },
-    { name: 'Revisions', href: '/revisions' },
-    { name: 'Add New', href: '/content/create' },
-    { name: 'Categories', href: '/taxonomies?type=category' },
-    { name: 'Tags', href: '/taxonomies?type=tag' },
+  { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'nav.content', href: '/content', icon: FileText, children: [
+    { name: 'nav.content.list', href: '/content' },
+    { name: 'nav.content.types', href: '/content-types' },
+    { name: 'nav.content.create', href: '/content/create' },
+    { name: 'nav.content.categories', href: '/taxonomies?type=category' },
+    { name: 'nav.content.tags', href: '/taxonomies?type=tag' },
   ]},
-  { name: 'Media', href: '/media', icon: ImageIcon },
-  { name: 'Comments', href: '/comments', icon: MessageSquare },
-  { name: 'Users', href: '/users', icon: Users, children: [
-    { name: 'All', href: '/users' },
-    { name: 'Roles', href: '/roles' },
+  { name: 'nav.media', href: '/media', icon: ImageIcon },
+  { name: 'nav.comments', href: '/comments', icon: MessageSquare },
+  { name: 'nav.users', href: '/users', icon: Users, children: [
+    { name: 'nav.users.list', href: '/users' },
+    { name: 'nav.users.roles', href: '/roles' },
   ]},
-  { name: 'Taxonomies', href: '/taxonomies', icon: Tags },
-  { name: 'Menus', href: '/menus', icon: List },
-  { name: 'Groups Fields', href: '/field-groups', icon: Database },
-  { name: 'Schedules', href: '/scheduling', icon: CalendarClock, children: [
-    { name: 'Lista', href: '/scheduling/list' },
-    { name: 'New Schedule', href: '/content/create' },
+  { name: 'nav.taxonomies', href: '/taxonomies', icon: Tags },
+  { name: 'nav.menus', href: '/menus', icon: List },
+  { name: 'nav.fieldGroups', href: '/field-groups', icon: Database },
+  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, children: [
+    { name: 'nav.scheduling.list', href: '/scheduling/list' },
+    { name: 'nav.content.create', href: '/content/create' },
   ]},
-  { name: 'Settings', href: '/settings', icon: Settings, children: [
-    { name: 'Geral', href: '/settings?tab=general' },
-    { name: 'Media', href: '/settings?tab=media' },
-    { name: 'SEO', href: '/settings?tab=seo' },
-    { name: 'Change history', href: '/settings/history' },
-    { name: 'Templates de E-mail', href: '/settings/email-templates' },
+  { name: 'nav.settings', href: '/settings', icon: Settings, children: [
+    { name: 'settings.general', href: '/settings?tab=general' },
+    { name: 'settings.media', href: '/settings?tab=media' },
+    { name: 'settings.seo', href: '/settings?tab=seo' },
+    { name: 'settings.history', href: '/settings/history' },
+    { name: 'settings.emailTemplates', href: '/settings/email-templates' },
   ]},
-  { name: 'Themes', href: '/themes', icon: Palette, children: [
-    { name: 'Lista', href: '/themes' },
-    { name: 'Configuration history', href: '/themes/history' },
+  { name: 'nav.themes', href: '/themes', icon: Palette, children: [
+    { name: 'nav.themes.list', href: '/themes' },
+    { name: 'nav.themes.configHistory', href: '/themes/history' },
   ]},
-  { name: 'Plugins', href: '/plugins', icon: Package },
-  { name: 'Webhooks', href: '/webhooks', icon: Webhook },
-  { name: 'API Keys', href: '/api-keys', icon: Key },
-  { name: 'Logs de Audit', href: '/audit-logs', icon: History },
-  { name: 'Collaboration', href: '/collaboration', icon: Users2 },
+  { name: 'nav.plugins', href: '/plugins', icon: Package },
+  { name: 'nav.webhooks', href: '/webhooks', icon: Webhook },
+  { name: 'nav.apiKeys', href: '/api-keys', icon: Key },
+  { name: 'nav.auditLogs', href: '/audit-logs', icon: History },
+  { name: 'nav.collaboration', href: '/collaboration', icon: Users2 },
 ];
 
 type NavigationItem = (typeof navigation)[number];
@@ -51,12 +50,13 @@ type Location = ReturnType<typeof useLocation>;
 
 export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   const location = useLocation();
+  const { t } = useTranslation();
   const pluginSidebarItems = renderSidebarSlots();
 
   return (
-    <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={tr('Main navigation')}>
+    <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('sidebar.mainNavigation') || 'Main navigation'}>
       {navigation.map((item) => (
-        <NavItem key={item.name} item={item} location={location} collapsed={collapsed} />
+        <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
       ))}
 
       {/* Plugin Sidebar Items */}
@@ -76,7 +76,7 @@ export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   );
 }
 
-function NavItem({ item, location, collapsed }: { item: NavigationItem; location: Location; collapsed: boolean }) {
+function NavItem({ item, location, collapsed, t }: { item: NavigationItem; location: Location; collapsed: boolean; t: (key: string) => string }) {
   const isActive = location.pathname === item.href || (item.children ? location.pathname.startsWith(item.href) && item.href !== '/' : false);
   const hasChildren = item.children && item.children.length > 0;
 
@@ -88,7 +88,7 @@ function NavItem({ item, location, collapsed }: { item: NavigationItem; location
           isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         )}>
           <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-          {!collapsed && <span className="flex-1 truncate font-medium">{item.name}</span>}
+          {!collapsed && <span className="flex-1 truncate font-medium">{t(item.name)}</span>}
           {!collapsed && <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />}
         </summary>
         {!collapsed && (
@@ -102,7 +102,7 @@ function NavItem({ item, location, collapsed }: { item: NavigationItem; location
                     isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   )}
                 >
-                  {child.name}
+                  {t(child.name)}
                 </NavLink>
               </li>
             ))}
@@ -121,10 +121,10 @@ function NavItem({ item, location, collapsed }: { item: NavigationItem; location
         isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         collapsed && 'justify-center'
       )}
-      title={collapsed ? item.name : undefined}
+      title={collapsed ? t(item.name) : undefined}
     >
       <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-      {!collapsed && <span className="truncate font-medium">{item.name}</span>}
+      {!collapsed && <span className="truncate font-medium">{t(item.name)}</span>}
     </NavLink>
   );
 }

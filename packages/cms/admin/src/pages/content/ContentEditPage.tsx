@@ -771,6 +771,7 @@ function ContentRevisionsTab({ contentId }: { contentId: string }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const { t } = useTranslation();
 
   const { data, isLoading } = useQuery({
     queryKey: ['content-revisions', contentId],
@@ -849,6 +850,7 @@ interface ContentComment {
 function ContentCommentsTab({ contentId }: { contentId: string }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const { data, isLoading } = useQuery({
     queryKey: ['content-comments', contentId],
