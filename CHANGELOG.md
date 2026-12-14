@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- i18n: `en.json` had 215 values in Portuguese — 15 of them nested in `auth`, `menus`, `plugins`, `roles`, `translations`, `users` and `scheduler` — such as `users.passwordMinLength`, `webhooks.noDeliveries`, `settings.adminUrl`, `preview.tokenRevoked` and `auditLogs.mostActiveUsers`; all of them are now in English. The key names were kept unchanged, so existing `t()` lookups still work
+- i18n: the 59 new keys in `pt-PT.json` were translated to European Portuguese
+- i18n: all 14 locale files now share the same 1853 key paths — 13 files were missing 59 keys (17 missing in `en.json`), filled with the English text from `en.json` as a placeholder until each locale is translated
 - Admin: `/admin/roles` crashed on open with `u?.reduce is not a function` — `GET /api/v1/users/permissions/list` answers `{ data: [...] }` and the page read the wrapper as an array; the page now unwraps it, and the roles query unwraps `{ data, pagination }` and tolerates missing `permissions`
 - API: `GET /api/v1/users/roles/list` returns each role's `permissions` (the page read `role.permissions.length` on an undefined array) and honours the `search` parameter
 - Admin: `/admin/audit-logs` crashed on open with `Cannot read properties of undefined (reading 'toLocaleString')` — the stats query read `{ data: {...} }` as the stats object; it now unwraps `data`, and the page reads the list `isError` flag it used without destructuring

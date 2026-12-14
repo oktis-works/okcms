@@ -855,7 +855,9 @@
     "add": "Add",
     "use": "Use",
     "retry": "Tentar novamente",
-    "update": "Update"
+    "update": "Update",
+    "saveChanges": "Save changes",
+    "size": "Size"
   },
   "common.actions": "Actions",
   "common.active": "Active",
@@ -885,6 +887,7 @@
   "common.updatedAt": "Updated At",
   "common.id": "ID",
   "common.entityType": "Entity Type",
+  "common.number": "No.",
   "content": {
     "author": "Author",
     "body": "Body",
@@ -1130,7 +1133,8 @@
     "deleted": "Media deleted",
     "library": "Biblioteca Media",
     "description": "Manage your images, videos and documents",
-    "supports": "Supports images, videos, audio and PDFs"
+    "supports": "Supports images, videos, audio and PDFs",
+    "paginationInfo": "Showing {start} to {end} of {total}"
   },
   "media.addFiles": "Add Files",
   "media.allowedTypes": "Allowed types",
@@ -1212,7 +1216,15 @@
   "migration": {
     "completed": "Migration completed",
     "cancelled": "Migration cancelled",
-    "new": "New migration"
+    "new": "New migration",
+    "calculating": "Calculating total...",
+    "errorPrefix": "Error",
+    "failedCount": "{count} failed",
+    "fallbackOrder": "Fallback order: {order}",
+    "progress": "{processed} of {total} files",
+    "running": "Migrating...",
+    "simulate": "Simulate migration",
+    "start": "Start migration"
   },
   "migration.batchSize": "Tamanho do lote",
   "migration.destDriver": "Driver de destino",
@@ -1261,6 +1273,7 @@
   "nav.content": "Content",
   "nav.fieldGroups": "Field Groups",
   "nav.themes.configHistory": "Configuration History",
+  "nav.themes.list": "Themes",
   "nome do campo": "nome do campo",
   "notifications.commentApproved": "Comment approved: {title}",
   "notifications.commentPending": "New comment awaiting moderation: {title}",
@@ -1382,6 +1395,17 @@
   "roles.noResults": "No roles found",
   "roles.permissionsReference": "Permissions reference",
   "roles.searchPlaceholder": "Search roles...",
+  "roles.action": "Action",
+  "roles.columnDescription": "Description",
+  "roles.createRole": "Create Role",
+  "roles.deleteConfirmTitle": "Delete role",
+  "roles.editRole": "Edit Role",
+  "roles.permissionsCount": "{{count}} permissions",
+  "roles.resource": "Resource",
+  "roles.roles": "roles",
+  "roles.saveChanges": "Save changes",
+  "roles.system": "System",
+  "roles.titleWithCount": "Roles ({{count}})",
   "scheduler": {
     "title": "Scheduled publishing",
     "configure": "Configurar",
@@ -1458,7 +1482,9 @@
     "tagline": "Slogan / Description",
     "security": "Security",
     "utc": "UTC",
-    "spanish": "Español"
+    "spanish": "Español",
+    "saveChanges": "Save changes",
+    "saving": "Saving..."
   },
   "settings.activeLocales": "Locales Ativos",
   "settings.adminEmail": "Admin Email",
@@ -1529,6 +1555,7 @@
   "settingsHistory.newValue": "Valor New",
   "settingsHistory.noChanges": "No changes recorded",
   "settingsHistory.title": "Change history",
+  "settingsHistory.changesRecorded": "{count} change(s) recorded",
   "seu@email.com": "seu@email.com",
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -1538,7 +1565,11 @@
   "sidebar.toggleMenu": "Toggle menu",
   "slug-automatico": "slug-automatico",
   "storage": {
-    "saved": "Storage configuration saved"
+    "saved": "Storage configuration saved",
+    "save": "Save storage",
+    "saving": "Saving...",
+    "testConnection": "Test connection",
+    "testing": "Testing..."
   },
   "storage.activeDriver": "Driver ativo",
   "storage.couldNotTestDriver": "Could not test o driver",
@@ -1730,6 +1761,22 @@
   "users.passwordRequired": "Password *",
   "users.searchPlaceholder": "Search users...",
   "users.statusUpdated": "Status atualizado",
+  "users.activate": "Activate",
+  "users.changePassword": "Change Password",
+  "users.currentPassword": "Current Password *",
+  "users.deactivate": "Deactivate",
+  "users.deleteConfirmDescription": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
+  "users.deleteConfirmTitle": "Delete user",
+  "users.editUser": "Edit User",
+  "users.failedToChangePassword": "Failed to change password",
+  "users.never": "Never",
+  "users.newPassword": "New Password *",
+  "users.newUser": "New User",
+  "users.noName": "No name",
+  "users.passwordChanged": "Password changed successfully",
+  "users.save": "Save",
+  "users.user": "User",
+  "users.users": "users",
   "validation": {
     "email": "Invalid email address",
     "pattern": "Invalid format",
