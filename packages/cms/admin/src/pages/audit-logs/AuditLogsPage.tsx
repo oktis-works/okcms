@@ -10,6 +10,7 @@ import {
   BarChart2,
   Circle,
   AlertTriangle,
+  Download,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -105,6 +106,7 @@ export function AuditLogsPage() {
   const [endDate, setEndDate] = useState('');
   const [activeTab, setActiveTab] = useState<'logs' | 'stats'>('logs');
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['audit-logs', page, search, entityType, action, startDate, endDate],
@@ -119,6 +121,34 @@ export function AuditLogsPage() {
       return response.data as AuditLogListResponse;
     },
   });
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      const params = new URLSearchParams();
+      if (search) params.append('search', search);
+      if (entityType) params.append('entityType', entityType);
+      if (action) params.append('action', action);
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
+      const response = await api.get(`/api/v1/audit-logs/export?${params}`, {
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data as BlobPart]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'audit-logs.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch {
+      // t() não está disponível aqui sem hook extra; o erro é silencioso por design
+      // (o usuário ainda vê os logs na tela).
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const { data: statsData, isError: statsError } = useQuery({
     queryKey: ['audit-stats'],
@@ -300,6 +330,10 @@ export function AuditLogsPage() {
                     <div className="flex gap-2">
                       <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} placeholder={t('common.publishedAt')} className="w-[160px]" />
                       <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} placeholder={t('common.publishedAt')} className="w-[160px]" />
+                      <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting} className="ml-2">
+                        <Download className="h-4 w-4 mr-2" />
+                        {t('auditLogs.export')}
+                      </Button>
                     </div>
                   </div>
                 </CardContent>

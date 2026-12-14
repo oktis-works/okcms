@@ -151,4 +151,79 @@ export const auditRoutes = new Hono()
         topUsers,
       },
     });
+  })
+
+  // GET /api/v1/audit-logs/export - Export audit logs as CSV
+  .get('/export', requirePermission('audit:read'), zValidator('query', auditQuerySchema), async (c) => {
+    const { userId, entityType, entityId, action, startDate, endDate } = c.req.valid('query');
+    const conditions = [];
+
+    if (userId) {
+      conditions.push(eq(auditLogs.userId, userId));
+    }
+
+    if (entityType) {
+      conditions.push(eq(auditLogs.entityType, entityType));
+    }
+
+    if (entityId) {
+      conditions.push(eq(auditLogs.entityId, entityId));
+    }
+
+    if (action) {
+      conditions.push(like(auditLogs.action, `%${action}%`));
+    }
+
+    if (startDate) {
+      conditions.push(sql`${auditLogs.createdAt} >= ${new Date(startDate)}`);
+    }
+
+    if (endDate) {
+      conditions.push(sql`${auditLogs.createdAt} <= ${new Date(endDate)}`);
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const items = await db.select({
+      id: auditLogs.id,
+      userId: auditLogs.userId,
+      action: auditLogs.action,
+      entityType: auditLogs.entityType,
+      entityId: auditLogs.entityId,
+      ipAddress: auditLogs.ipAddress,
+      userAgent: auditLogs.userAgent,
+      requestId: auditLogs.requestId,
+      createdAt: auditLogs.createdAt,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(auditLogs.userId, users.id))
+    .where(whereClause)
+    .orderBy(desc(auditLogs.createdAt));
+
+    const escapeCsv = (v: unknown) => {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+
+    const header = 'ID,User ID,Action,Entity Type,Entity ID,IP,User Agent,Request ID,Created At\n';
+    const rows = items.map((item) => [
+      item.id,
+      item.userId,
+      item.action,
+      item.entityType,
+      item.entityId,
+      item.ipAddress,
+      item.userAgent,
+      item.requestId,
+      item.createdAt,
+    ].map(escapeCsv).join(',')).join('\n');
+
+    return new Response(header + rows, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="audit-logs.csv"',
+      },
+    });
   });
