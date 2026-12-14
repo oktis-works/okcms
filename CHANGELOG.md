@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin/taxonomies — fixed `_count` mismatch, added content count, completed translation system
 - Dashboard: complete page overhaul, added stats-card translation keys to all 14 locales
 - i18n: synced all 14 locales to matching key set (match en/pt-BR)
+- Admin: `/admin/webhooks` page review — replaced `Wifi` icon with `Webhook`, added active/inactive status icons, fetch available events from `GET /api/v1/webhooks/events/list` instead of a hardcoded list, all user-facing strings now go through `t()` with keys added to all 14 locales, fixed webhook-logs query invalidation on test, added `webhooks.active` DB index, and added backend route tests
 - Fixed TypeScript 7.x context hook scope limitation for `useTranslation`
 - Removed outdated e2e tests
 

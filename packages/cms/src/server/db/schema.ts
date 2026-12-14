@@ -479,17 +479,23 @@ export const locales = pgTable('locales', {
 });
 
 // Webhooks
-export const webhooks = pgTable('webhooks', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  name: varchar('name', { length: 100 }).notNull(),
-  url: varchar('url', { length: 500 }).notNull().unique(),
-  events: jsonb('events').default([]).notNull(),
-  authType: webhookAuthTypeEnum('auth_type').default('none').notNull(),
-  authConfig: jsonb('auth_config').default({}).notNull(),
-  active: boolean('active').default(true).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+export const webhooks = pgTable(
+  'webhooks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 100 }).notNull(),
+    url: varchar('url', { length: 500 }).notNull().unique(),
+    events: jsonb('events').default([]).notNull(),
+    authType: webhookAuthTypeEnum('auth_type').default('none').notNull(),
+    authConfig: jsonb('auth_config').default({}).notNull(),
+    active: boolean('active').default(true).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    activeIdx: index('idx_webhooks_active').on(table.active),
+  })
+);
 
 export const webhookLogs = pgTable('webhook_logs', {
   id: uuid('id').primaryKey().defaultRandom(),
