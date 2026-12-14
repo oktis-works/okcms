@@ -338,7 +338,7 @@ export function UsersPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell text-muted-foreground">
-                        {user.lastLoginAt ? formatRelativeTime(user.lastLoginAt) : 'Nunca'}
+                        {user.lastLoginAt ? formatRelativeTime(user.lastLoginAt) : t('users.never')}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>

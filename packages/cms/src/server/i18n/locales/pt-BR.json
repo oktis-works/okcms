@@ -1822,6 +1822,7 @@
   "users.activate": "Ativar",
   "users.deactivate": "Desativar",
   "users.email": "E-mail",
+  "users.never": "Nunca",
   "users.deleteConfirmTitle": "Excluir usuário",
   "users.deleteConfirmDescription": "Tem certeza que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita.",
   "users.editUser": "Editar Usuário",

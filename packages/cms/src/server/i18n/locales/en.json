@@ -1709,6 +1709,7 @@
   "users.activate": "Activate",
   "users.deactivate": "Deactivate",
   "users.email": "Email",
+  "users.never": "Never",
   "users.deleteConfirmTitle": "Delete user",
   "users.deleteConfirmDescription": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
   "users.editUser": "Edit User",
