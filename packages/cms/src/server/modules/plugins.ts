@@ -506,4 +506,43 @@ export const pluginsRoutes = new Hono()
     logger.info('plugin.uninstalled', 'Plugin uninstalled', { pluginId: id, requestId });
 
     return c.json({ success: true });
+  })
+
+  // POST /api/v1/plugins/:id/build - Build plugin admin bundle
+  .post('/:id/build', requirePermission('plugins:write'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const plugin = await db.query.plugins.findFirst({
+      where: eq(plugins.id, id),
+    });
+
+    if (!plugin) {
+      return c.json({ error: 'Plugin not found' }, 404);
+    }
+
+    logger.info('plugin.build_started', 'Plugin build started', { pluginId: id, pluginSlug: plugin.slug, requestId });
+
+    try {
+      // Run build in background (non-blocking)
+      const { buildPlugin } = await import('../../scripts/build-plugin');
+
+      // Execute build asynchronously
+      buildPlugin(plugin.slug)
+        .then(() => {
+          logger.info('plugin.build_completed', 'Plugin build completed', { pluginId: id, pluginSlug: plugin.slug });
+        })
+        .catch((error) => {
+          logger.error('plugin.build_failed', 'Plugin build failed', error as Error, { pluginId: id, pluginSlug: plugin.slug });
+        });
+
+      await db.update(plugins)
+        .set({ meta: { ...(plugin.meta as Record<string, unknown>), lastBuiltAt: new Date().toISOString() }, updatedAt: new Date() })
+        .where(eq(plugins.id, id));
+
+      return c.json({ success: true, message: 'Build iniciado em background. Verifique os logs para acompanhar o progresso.' });
+    } catch (error) {
+      logger.error('plugin.build_failed', 'Plugin build failed', error as Error, { pluginId: id, pluginSlug: plugin.slug });
+      return c.json({ error: 'Build failed' }, 500);
+    }
   });

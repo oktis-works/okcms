@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, Loader2 } from 'lucide-react';
+import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, Loader2, User, Settings, Package, Layout, FileText, Image, Users, MessageSquare, Tags, List, Database, CalendarClock, Palette, Webhook, Key, History, Shield, Globe, Code } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,6 +36,37 @@ interface Plugin {
 interface PluginListResponse {
   data: Plugin[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+/**
+ * Maps a plugin manifest sidebar icon string to a lucide-react component.
+ * Falls back to Puzzle when the icon name is unknown or missing.
+ */
+const PLUGIN_ICONS: Record<string, React.ElementType> = {
+  user: User,
+  settings: Settings,
+  package: Package,
+  layout: Layout,
+  file: FileText,
+  image: Image,
+  users: Users,
+  message: MessageSquare,
+  tag: Tags,
+  list: List,
+  database: Database,
+  calendar: CalendarClock,
+  palette: Palette,
+  webhook: Webhook,
+  key: Key,
+  history: History,
+  shield: Shield,
+  globe: Globe,
+  code: Code,
+};
+
+function PluginIcon({ name }: { name: string }) {
+  const Icon = PLUGIN_ICONS[name.toLowerCase()] || Puzzle;
+  return <Icon className="h-6 w-6 text-primary" />;
 }
 
 export function PluginsPage() {
@@ -113,6 +144,7 @@ export function PluginsPage() {
   const buildMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/build`),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['plugins'] });
       toast.success(t('plugins.buildStarted'));
     },
     onError: () => toast.error(t('plugins.buildError')),
@@ -144,8 +176,8 @@ export function PluginsPage() {
             onActivate={() => activateMutation.mutate(plugin.id)}
             onDeactivate={() => deactivateMutation.mutate(plugin.id)}
             onUninstall={() => confirm({
-              title: 'Desinstalar plugin',
-              description: `Are you sure you want to desinstalar "${plugin.name}"?`,
+              title: t('plugins.uninstallConfirmTitle'),
+              description: t('plugins.uninstallConfirm', { name: plugin.name }),
               variant: 'destructive',
               onConfirm: () => uninstallMutation.mutate(plugin.id),
             })}
@@ -243,20 +275,20 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-lg bg-primary/10">
-              <Puzzle className="h-6 w-6 text-primary" />
+              <PluginIcon name={String(plugin.manifest?.admin?.sidebar?.icon || '')} />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{plugin.name}</h3>
                 <Badge variant={plugin.enabled ? 'default' : 'secondary'}>
-                  {plugin.enabled ? 'Active' : 'Inactive'}
+                  {plugin.enabled ? t('common.active') : t('common.inactive')}
                 </Badge>
-                {plugin.isSystem && <Badge variant="secondary">Sistema</Badge>}
+                {plugin.isSystem && <Badge variant="secondary">{t('plugins.system')}</Badge>}
               </div>
-              <p className="text-sm text-muted-foreground">{plugin.description || 'No description'}</p>
+              <p className="text-sm text-muted-foreground">{plugin.description || t('plugins.noDescription')}</p>
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
                 <span>v{plugin.version}</span>
-                <span>por {String(plugin.manifest?.author || 'Desconhecido')}</span>
+                <span>{t('plugins.by', { author: String(plugin.manifest?.author || t('common.unknown')) })}</span>
               </div>
             </div>
           </div>
@@ -301,15 +333,15 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
             <p className="font-medium">{plugin.status}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">Dependencies</p>
+            <p className="text-muted-foreground">{t('plugins.dependencies')}</p>
             <p className="font-medium">{plugin.dependencies?.length || 0}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">Slots</p>
+            <p className="text-muted-foreground">{t('plugins.slots')}</p>
             <p className="font-medium">{plugin.slots?.length || 0}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">Atualizado</p>
+            <p className="text-muted-foreground">{t('common.updated')}</p>
             <p className="font-medium">{new Date(plugin.updatedAt).toLocaleDateString()}</p>
           </div>
         </div>

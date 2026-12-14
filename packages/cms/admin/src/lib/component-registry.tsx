@@ -121,7 +121,7 @@ export function getAllAdminComponents(): Record<string, ComponentType<Record<str
 
 /**
  * Plugin admin bundles are emitted by scripts/build-plugin.ts as
- * `dist/plugins/<slug>{t('notifications.pluginRoute')}<slug>/admin/index.js`.
+ * `dist/plugins/<slug>/admin/index.js`.
  * Loading is deduplicated per slug so a re-render never injects a second script.
  */
 const loadedBundles = new Set<string>();
@@ -362,8 +362,8 @@ function PluginSlotFallback({
       <div>Componente: {componentId}</div>
       <div className="text-xs mt-2">
         {bundleFailed
-          ? 'The plugin admin bundle could not be loaded. Rebuild the plugin (Plugins → Build).'
-          : 'The plugin did not register this component via registerAdminComponents().'}
+          ? t('notifications.pluginBundleFailed')
+          : t('notifications.pluginNotRegistered')}
       </div>
     </div>
   );
@@ -468,7 +468,7 @@ class SlotErrorBoundary extends Component<
         <Alert variant="destructive">
           <AlertTitle>{t('notifications.errorRenderingPlugin')}</AlertTitle>
           <AlertDescription>
-            Component {this.props.componentId} from plugin {this.props.pluginSlug} falhou: {this.state.error.message}
+            {t('notifications.pluginRenderFailed', { componentId: this.props.componentId, pluginSlug: this.props.pluginSlug, error: this.state.error.message })}
           </AlertDescription>
         </Alert>
       );
