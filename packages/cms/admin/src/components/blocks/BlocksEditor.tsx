@@ -213,13 +213,13 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                         });
                         setEditData(null);
                         setEditingId(null);
-                      }}>
+                      }} aria-label={tr('Save changes')}>
                         <Check className="h-4 w-4 text-green-600" />
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => {
                         setEditData(null);
                         setEditingId(null);
-                      }}>
+                      }} aria-label={tr('Cancel editing')}>
                         <X className="h-4 w-4" />
                       </Button>
                     </>
@@ -227,17 +227,17 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                     <Button variant="ghost" size="icon" onClick={() => {
                       setEditData({ name: block.name, type: block.type, content: block.content });
                       setEditingId(block.id);
-                    }}>
+                    }} aria-label={tr('Edit block')}>
                       <Edit2 className="h-4 w-4" />
                     </Button>
                   )}
-                  <Button variant="ghost" size="icon" onClick={() => moveBlock(block.id, 'up')} disabled={index === 0}>
+                  <Button variant="ghost" size="icon" onClick={() => moveBlock(block.id, 'up')} disabled={index === 0} aria-label={tr('Move block up')}>
                     <ArrowUp className="h-3 w-3" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => moveBlock(block.id, 'down')} disabled={index === localBlocks.length - 1}>
+                  <Button variant="ghost" size="icon" onClick={() => moveBlock(block.id, 'down')} disabled={index === localBlocks.length - 1} aria-label={tr('Move block down')}>
                     <ArrowDown className="h-3 w-3" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => deleteBlock(block.id)} className="text-red-500 hover:text-red-700">
+                  <Button variant="ghost" size="icon" onClick={() => deleteBlock(block.id)} className="text-red-500 hover:text-red-700" aria-label={tr('Delete block')}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
