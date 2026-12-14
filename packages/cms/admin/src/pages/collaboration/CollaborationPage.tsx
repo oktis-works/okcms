@@ -11,9 +11,7 @@ import { Users, Wifi, Trash2, RefreshCw, Eye } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useToast } from '@/hooks/useToast';
-import { ptBR } from 'date-fns/locale';
 
-import { tr } from '@/lib/translate';
 interface CollaborationSession {
   contentId: string;
   contentTitle: string;
@@ -40,10 +38,11 @@ export function CollaborationPage() {
   const fetchSessions = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/collaboration/sessions');
-      setSessions(response.data);
+      const response = await api.get('/api/v1/collaboration/sessions');
+      // The route answers `{ sessions: [...] }`.
+      setSessions(response.data?.sessions ?? []);
     } catch (err) {
-      setError(tr('Failed to load collaboration sessions'));
+      setError(t('collab.failedToLoadSessions'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -52,17 +51,17 @@ export function CollaborationPage() {
 
   const terminateSession = async (contentId: string) => {
     const confirmed = await confirm({
-      title: 'End session',
-      description: 'Are you sure you want to end this collaboration session?',
+      title: t('collab.endSessionTitle'),
+      description: t('collab.endSessionConfirm'),
       variant: 'destructive',
     });
     if (!confirmed) return;
 
     try {
-      await api.post(`/collaboration/sessions/${contentId}/terminate`);
+      await api.post(`/api/v1/collaboration/sessions/${contentId}/terminate`);
       await fetchSessions();
     } catch (err) {
-      toast.error(tr('Failed to end session'));
+      toast.error(t('collab.failedToEndSession'));
       console.error(err);
     }
   };
@@ -79,11 +78,11 @@ export function CollaborationPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{tr('Real-time collaboration')}</h1>
-          <p className="text-muted-foreground">{tr('Manage active collaborative editing sessions')}</p>
+          <h1 className="text-3xl font-bold">{t('collab.realTime')}</h1>
+          <p className="text-muted-foreground">{t('collab.manageSessions')}</p>
         </div>
         <Button onClick={refreshSessions} disabled={loading} variant="outline">
-          <RefreshCw className="h-4 w-4 mr-2" /> {tr('Update')}
+          <RefreshCw className="h-4 w-4 mr-2" /> {t('common.update')}
         </Button>
       </div>
 
@@ -95,7 +94,7 @@ export function CollaborationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{tr('Active sessions')}</CardTitle>
+          <CardTitle>{t('collab.activeSessions')}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -105,8 +104,8 @@ export function CollaborationPage() {
           ) : sessions.length === 0 ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">{tr('No active session')}</h3>
-              <p className="text-muted-foreground">{tr('Collaboration sessions will appear here when users edit content together.')}</p>
+              <h3 className="text-lg font-medium mb-2">{t('collab.noActiveSession')}</h3>
+              <p className="text-muted-foreground">{t('collab.sessionsAppearHere')}</p>
             </div>
           ) : (
             <ScrollArea className="max-h-[600px]">
@@ -115,9 +114,9 @@ export function CollaborationPage() {
                   <TableRow>
                     <TableHead>{t('nav.content')}</TableHead>
                     <TableHead>{t('common.type')}</TableHead>
-                    <TableHead className="text-center">Users</TableHead>
-                    <TableHead>Started</TableHead>
-                    <TableHead>{tr('Last activity')}</TableHead>
+                    <TableHead className="text-center">{t('collab.users')}</TableHead>
+                    <TableHead>{t('collab.started')}</TableHead>
+                    <TableHead>{t('collab.lastActivity')}</TableHead>
                     <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -137,15 +136,15 @@ export function CollaborationPage() {
                           <Wifi className="h-4 w-4 text-green-500" />
                           <span className="font-medium">{session.activeUsers}</span>
                           <Badge variant="outline" className="ml-1">
-                            {session.connectedUsers.length} online
+                            {t('collab.online', { count: session.connectedUsers.length })}
                           </Badge>
                         </div>
                       </TableCell>
                       <TableCell>
-                        {formatDistanceToNow(new Date(session.createdAt), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(session.createdAt), { addSuffix: true })}
                       </TableCell>
                       <TableCell>
-                        {formatDistanceToNow(new Date(session.lastActivity), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(session.lastActivity), { addSuffix: true })}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
@@ -177,7 +176,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{tr('Total sessions')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('collab.totalSessions')}</p>
                 <p className="text-3xl font-bold">{sessions.length}</p>
               </div>
               <Users className="h-12 w-12 text-muted-foreground" />
@@ -188,7 +187,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{tr('Users editing')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('collab.usersEditing')}</p>
                 <p className="text-3xl font-bold">
                   {sessions.reduce((sum, s) => sum + s.activeUsers, 0)}
                 </p>
@@ -201,7 +200,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Content types {t('nav.content')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('collab.contentTypes')}</p>
                 <p className="text-3xl font-bold">
                   {new Set(sessions.map(s => s.contentType)).size}
                 </p>

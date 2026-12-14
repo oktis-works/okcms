@@ -92,6 +92,38 @@ export const revisionsRoutes = new Hono()
     });
   })
 
+  // GET /api/v1/revisions/content/revisions/:id/diff - Diff of a revision against current content
+  .get('/content/revisions/:id/diff', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const revision = await db.query.contentRevisions.findFirst({
+      where: eq(contentRevisions.id, id),
+      with: {
+        content: { columns: { id: true, title: true, body: true, meta: true, seo: true, status: true } },
+      },
+    });
+
+    if (!revision) {
+      return c.json({ error: 'Revision not found' }, 404);
+    }
+
+    const diff = generateDiff(revision.content, {
+      title: revision.title,
+      body: revision.body,
+      meta: revision.meta,
+      seo: revision.seo,
+      status: revision.status,
+    });
+
+    return c.json({
+      data: {
+        revisionId: revision.id,
+        contentId: revision.contentId,
+        diff,
+      },
+    });
+  })
+
   // POST /api/v1/content/:id/revisions/:revisionId/restore - Restore revision
   .post('/content/:id/revisions/:revisionId/restore', requirePermission('content:write'), zValidator('json', restoreSchema), async (c) => {
     const contentId = c.req.param('id');

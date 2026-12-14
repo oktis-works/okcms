@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Trash2, Copy, Key } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Trash2, Copy, Key, Clipboard } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -15,7 +15,6 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 
-import { tr } from '@/lib/translate';
 interface ApiKey {
   id: string;
   userId: string;
@@ -38,7 +37,7 @@ interface ApiKeyListResponse {
 export function APIKeysPage() {
   const { t } = useTranslation();
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+      const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -57,21 +56,25 @@ export function APIKeysPage() {
     mutationFn: (data: { name: string; expiresAt?: string; oneTime?: boolean }) => api.post('/api/v1/api-keys', data),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
-      toast.success(tr('API Key criada'), `Key: ${response.data.key} (copy it now, it will not be shown again)`);
+      toast.success(t('apiKeys.created'));
+      setCreatedKey(response.data.key);
+      setShowKeyDialog(true);
     },
-    onError: () => toast.error(tr('Failed to create')),
+    onError: () => { toast.error(t('common.failedToCreate')); },
   });
 
   const revokeMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/api-keys/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
-      toast.success(tr('API Key revogada'));
+      toast.success(t('apiKeys.revoked'));
     },
-    onError: () => toast.error(tr('Failed to revoke')),
+    onError: () => { toast.error(t('common.failedToRevoke')); },
   });
 
   const [showCreate, setShowCreate] = useState(false);
+  const [showKeyDialog, setShowKeyDialog] = useState(false);
+  const [createdKey, setCreatedKey] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     expiresAt: '',
@@ -95,19 +98,19 @@ export function APIKeysPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{tr('API Keys')}</h1>
-          <p className="text-muted-foreground">{tr('Gerencie chaves de API para acesso externo')}</p>
+          <h1 className="text-3xl font-bold">{t('apiKeys.title')}</h1>
+          <p className="text-muted-foreground">{t('apiKeys.description')}</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {tr('New API Key')}
+          {t('apiKeys.addNew')}
         </Button>
       </div>
 
       <div className="relative max-w-sm mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder={tr('Search API keys...')}
+          placeholder={t('apiKeys.searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="pl-10"
@@ -118,20 +121,20 @@ export function APIKeysPage() {
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-md p-0 gap-0">
           <DialogHeader className="p-6 border-b">
-            <DialogTitle>{tr('Create New API Key')}</DialogTitle>
+            <DialogTitle>{t('apiKeys.createNew')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('Name *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={tr('e.g. Mobile App Integration')}
+                  placeholder={t('apiKeys.exampleName')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Expira em (opcional)</label>
+                <label className="block text-sm font-medium mb-1">{t('apiKeys.expiresAtLabel')}</label>
                 <Input
                   type="datetime-local"
                   value={formData.expiresAt}
@@ -144,15 +147,40 @@ export function APIKeysPage() {
                   checked={formData.oneTime}
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, oneTime: checked === true }))}
                 />
-                <label htmlFor="oneTime" className="text-sm">Single use (expires after first use)</label>
+                <label htmlFor="oneTime" className="text-sm">{t('apiKeys.singleUseLabel')}</label>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Creating...' : 'Create API Key'}
+                  {createMutation.isPending ? t('apiKeys.creating') : 'Create API Key'}
                 </Button>
               </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Key Shown Once Dialog */}
+      <Dialog open={showKeyDialog} onOpenChange={setShowKeyDialog}>
+        <DialogContent className="max-w-md p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>{t('apiKeys.keyShownOnce')}</DialogTitle>
+          </DialogHeader>
+          <DialogDescription>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">{t('apiKeys.keyCopiedWarning')}</p>
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border">
+                <span className="font-mono text-sm">{createdKey}</span>
+                <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(createdKey)}>
+                  <Copy className="h-4 w-4 mr-2" />
+                  {t('apiKeys.copyKey')}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('apiKeys.keyNotShownAgain')}</p>
+            </div>
+          </DialogDescription>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowKeyDialog(false)}>{t('common.close')}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -164,10 +192,10 @@ export function APIKeysPage() {
           <ApiKeyCard
             key={key.id}
             keyData={key}
-            onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success(tr('Prefixo copiado')); }}
+            onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success(t('apiKeys.prefixCopied')); }}
             onRevoke={() => confirm({
-              title: 'Revogar API Key',
-              description: `Are you sure you want to revoke "${key.name}"? This action cannot be undone.`,
+              title: t('apiKeys.revokeTitle'),
+              description: t('apiKeys.revokeConfirmWithName', { name: key.name }),
               variant: 'destructive',
               onConfirm: () => revokeMutation.mutate(key.id),
             })}
@@ -195,6 +223,7 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
   onCopy: () => void;
   onRevoke: () => void;
 }) {
+  const { t } = useTranslation();
   const isRevoked = !!keyData.revokedAt;
   const isExpired = keyData.expiresAt && new Date(keyData.expiresAt) < new Date();
 
@@ -210,28 +239,28 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{keyData.name}</h3>
                 <Badge variant={isRevoked ? 'destructive' : isExpired ? 'secondary' : 'default'}>
-                  {isRevoked ? 'Revogada' : isExpired ? 'Expirada' : 'Ativa'}
+                  {isRevoked ? t('apiKeys.statusRevoked') : isExpired ? t('apiKeys.statusExpired') : t('apiKeys.statusActive')}
                 </Badge>
-                {keyData.oneTime && <Badge variant="secondary">{tr('Uso Único')}</Badge>}
+                {keyData.oneTime && <Badge variant="secondary">{t('apiKeys.singleUse')}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground font-mono">{keyData.keyPrefix}••••••••</p>
-              <p className="text-xs text-muted-foreground">Criada por {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
+              <p className="text-xs text-muted-foreground">{t('apiKeys.createdBy')} {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Usos: {keyData.useCount}</span>
+              <span>{t('apiKeys.uses')}: {keyData.useCount}</span>
               {keyData.lastUsedAt && (
                 <>
                   <span>•</span>
-                  <span>Último: {formatRelativeTime(keyData.lastUsedAt)}</span>
+                  {t('apiKeys.lastUsedLabel')} {formatRelativeTime(keyData.lastUsedAt)}
                 </>
               )}
               {keyData.expiresAt && (
                 <>
                   <span>•</span>
                   <span className={isExpired ? 'text-destructive' : ''}>
-                    Expira: {formatDate(keyData.expiresAt)}
+                    {t('apiKeys.expiresLabel')} {formatDate(keyData.expiresAt)}
                   </span>
                 </>
               )}
@@ -245,12 +274,12 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onCopy}>
                   <Copy className="h-4 w-4 mr-2" />
-                  {tr('Copy Prefixo')}
+                  {t('apiKeys.copyPrefix')}
                 </DropdownMenuItem>
                 {!isRevoked && (
                   <DropdownMenuItem onClick={onRevoke} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {tr('Revogar')}
+                    {t('apiKeys.revoke')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

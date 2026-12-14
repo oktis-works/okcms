@@ -42,7 +42,7 @@ export const emailTemplatesRoutes = new Hono()
 
     try {
       saveTemplate(name, source);
-      logger.info('email-templates.updated', 'Template atualizado', { templateName: name, requestId });
+      logger.info('email-templates.updated', 'Template updated', { templateName: name, requestId });
       return c.json({ success: true, name });
     } catch (error) {
       logger.error('email-templates.update_failed', 'Failed to save template', error as Error, { templateName: name, requestId });

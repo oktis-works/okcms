@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { taxonomies, taxonomyTerms, contentTypeTaxonomy, contentTypes } from '../db/schema';
+import { taxonomies, taxonomyTerms, contentTypeTaxonomy, contentTypes, contentTerms } from '../db/schema';
 import { eq, asc, count, like, or, and, inArray, sql, SQL } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -11,6 +11,8 @@ const taxonomyQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(20),
   search: z.string().optional(),
+  // Taxonomy slug, used by the admin sidebar (`?type=category`, `?type=tag`).
+  type: z.string().optional(),
 });
 
 const taxonomyCreateSchema = z.object({
@@ -46,7 +48,7 @@ export const taxonomiesRoutes = new Hono()
 
   // GET /api/v1/taxonomies - List taxonomies
   .get('/', requirePermission('taxonomies:read'), zValidator('query', taxonomyQuerySchema), async (c) => {
-    const { page, limit, search } = c.req.valid('query');
+    const { page, limit, search, type } = c.req.valid('query');
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -56,6 +58,10 @@ export const taxonomiesRoutes = new Hono()
         like(taxonomies.name, `%${search}%`),
         like(taxonomies.slug, `%${search}%`)
       ));
+    }
+
+    if (type) {
+      conditions.push(eq(taxonomies.slug, type));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -87,7 +93,9 @@ export const taxonomiesRoutes = new Hono()
 
     const data = items.map(taxonomy => ({
       ...taxonomy,
-      termsCount: countsMap.get(taxonomy.id) || 0,
+      _count: {
+        terms: countsMap.get(taxonomy.id) || 0,
+      },
     }));
 
     return c.json({
@@ -291,8 +299,29 @@ export const taxonomiesRoutes = new Hono()
 
     const total = totalResult[0]?.count || 0;
 
+    // Fetch content count for each term
+    const termIds = items.map(t => t.id);
+    const contentCounts = termIds.length > 0
+      ? await db.select({
+          termId: contentTerms.taxonomyTermId,
+          count: count(),
+        })
+        .from(contentTerms)
+        .where(inArray(contentTerms.taxonomyTermId, termIds))
+        .groupBy(contentTerms.taxonomyTermId)
+      : [];
+
+    const contentCountsMap = new Map(contentCounts.map(c => [c.termId, c.count]));
+
+    const data = items.map(term => ({
+      ...term,
+      _count: {
+        content: contentCountsMap.get(term.id) || 0,
+      },
+    }));
+
     return c.json({
-      data: items,
+      data,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   })

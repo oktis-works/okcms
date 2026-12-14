@@ -5,6 +5,7 @@ import { db } from '../db';
 import { themes, themeConfigHistory, previewTokens } from '../db/schema';
 import { eq, desc, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join } from 'path';
@@ -112,6 +113,26 @@ export const themesRoutes = new Hono()
     }
   })
 
+  // DELETE /api/v1/themes/:id - Delete theme
+  .delete('/:id', requirePermission('themes:write'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const theme = await db.query.themes.findFirst({
+      where: eq(themes.id, id),
+    });
+
+    if (!theme) {
+      return c.json({ error: 'Theme not found' }, 404);
+    }
+
+    await db.delete(themes).where(eq(themes.id, id));
+
+    logger.info('theme.deleted', 'Theme deleted', { themeId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
   // GET /api/v1/themes/:id - Get theme
   .get('/:id', requirePermission('themes:read'), async (c) => {
     const id = c.req.param('id');
@@ -151,6 +172,7 @@ export const themesRoutes = new Hono()
       .set({ status: 'ACTIVE', activatedAt: new Date(), updatedAt: new Date() })
       .where(eq(themes.id, id));
 
+    await fireWebhookEvent('theme.activated', { themeId: id });
     logger.info('theme.activated', 'Theme activated', { themeId: id, userId: user.id, requestId });
 
     return c.json({ success: true });

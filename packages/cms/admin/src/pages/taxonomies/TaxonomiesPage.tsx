@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, MoreHorizontal, Edit, Trash2, Tag } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Taxonomy {
   id: string;
   name: string;
@@ -58,6 +58,9 @@ const emptyTermForm = { name: '', slug: '', description: '', parentId: '' };
 
 export function TaxonomiesPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  // `/taxonomies?type=category|tag` narrows the list to one taxonomy type.
+  const typeFilter = searchParams.get('type') ?? '';
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [selectedTaxonomy, setSelectedTaxonomy] = useState<string | null>(null);
@@ -71,10 +74,11 @@ export function TaxonomiesPage() {
   const { confirm } = useConfirm();
 
   const { data: taxonomiesData, isLoading: taxonomiesLoading } = useQuery({
-    queryKey: ['taxonomies', page, search],
+    queryKey: ['taxonomies', page, search, typeFilter],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
+      if (typeFilter) params.append('type', typeFilter);
       const response = await api.get(`/api/v1/taxonomies?${params}`);
       return response.data as TaxonomyListResponse;
     },
@@ -96,11 +100,11 @@ export function TaxonomiesPage() {
     mutationFn: (data: typeof taxonomyForm) => api.post('/api/v1/taxonomies', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success(tr('Taxonomy criada'));
+      toast.success(t('taxonomies.created'));
       setShowCreateTaxonomy(false);
       setTaxonomyForm(emptyTaxonomyForm);
     },
-    onError: () => toast.error(tr('Failed to create')),
+    onError: () => toast.error(t('common.failedToCreate')),
   });
 
   const deleteTaxonomyMutation = useMutation({
@@ -108,9 +112,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
       setSelectedTaxonomy(null);
-      toast.success(tr('Taxonomy deleted'));
+      toast.success(t('taxonomies.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   const createTermMutation = useMutation({
@@ -119,10 +123,10 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success(tr('Termo criado'));
+      toast.success(t('taxonomies.termCreated'));
       closeTermModal();
     },
-    onError: () => toast.error(tr('Failed to create termo')),
+    onError: () => toast.error(t('common.failedToCreate')),
   });
 
   const updateTermMutation = useMutation({
@@ -130,10 +134,10 @@ export function TaxonomiesPage() {
       api.put(`/api/v1/taxonomies/${selectedTaxonomy}/terms/${termId}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
-      toast.success(tr('Termo atualizado'));
+      toast.success(t('taxonomies.termUpdated'));
       closeTermModal();
     },
-    onError: () => toast.error(tr('Failed to update termo')),
+    onError: () => toast.error(t('common.failedToUpdate')),
   });
 
   const deleteTermMutation = useMutation({
@@ -141,9 +145,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success(tr('Term deleted'));
+      toast.success(t('taxonomies.termDeleted'));
     },
-    onError: () => toast.error(tr('Failed to delete termo')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   function openCreateTerm() {
@@ -200,13 +204,13 @@ export function TaxonomiesPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Taxonomies</h1>
-          <p className="text-muted-foreground">{tr('Categories, tags e taxonomias personalizadas')}</p>
+          <h1 className="text-3xl font-bold">{t('taxonomies.title')}</h1>
+          <p className="text-muted-foreground">{t('content.categoriesAndTags')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={() => setShowCreateTaxonomy(true)} className="btn btn-primary">
             <Plus className="h-4 w-4 mr-2" />
-            {tr('New Taxonomy')}
+            {t('taxonomies.addNew')}
           </Button>
         </div>
       </div>
@@ -217,8 +221,8 @@ export function TaxonomiesPage() {
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               <Tag className="h-5 w-5" />
-              Taxonomies ({taxonomiesData?.pagination.total || 0})
-              <Button variant="ghost" size="sm" onClick={() => setShowCreateTaxonomy(true)} aria-label={tr('New taxonomia')}>
+              {t('taxonomies.title')} ({taxonomiesData?.pagination.total || 0})
+              <Button variant="ghost" size="sm" onClick={() => setShowCreateTaxonomy(true)} aria-label={t('taxonomies.addNew')}>
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -226,7 +230,7 @@ export function TaxonomiesPage() {
           <CardContent className="p-0">
             <div className="p-4 border-b">
               <Input
-                placeholder={tr('Search...')}
+                placeholder={t('taxonomies.searchPlaceholder')}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -261,7 +265,7 @@ export function TaxonomiesPage() {
                   </button>
                 ))
               ) : (
-                <p className="p-4 text-sm text-muted-foreground">{tr('No taxonomia criada')}</p>
+                <p className="p-4 text-sm text-muted-foreground">{t('taxonomies.noResults')}</p>
               )}
             </div>
           </CardContent>
@@ -275,14 +279,14 @@ export function TaxonomiesPage() {
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2">
                     <Tag className="h-5 w-5" />
-                    {selectedTaxonomyData?.name ?? 'Termos'}
+                    {selectedTaxonomyData?.name ?? t('taxonomies.terms')}
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
                       onClick={() =>
                         confirm({
-                          title: 'Delete taxonomia',
+                          title: t('taxonomies.deleteConfirm'),
                           description: `Delete "${selectedTaxonomyData?.name ?? ''}" e todos os seus terms?`,
                           variant: 'destructive',
                           onConfirm: () => deleteTaxonomyMutation.mutate(selectedTaxonomy),
@@ -290,11 +294,11 @@ export function TaxonomiesPage() {
                       }
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
-                      {tr('Delete taxonomia')}
+                      {t('taxonomies.deleteConfirm')}
                     </Button>
                     <Button onClick={openCreateTerm}>
                       <Plus className="h-4 w-4 mr-2" />
-                      {tr('New Termo')}
+                      {t('taxonomies.addTerm')}
                     </Button>
                   </div>
                 </div>
@@ -304,9 +308,9 @@ export function TaxonomiesPage() {
                   <Table className="w-full">
                     <TableHeader>
                       <TableRow className="border-b border-border">
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Name</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground">Slug</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Pai</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('taxonomies.termName')}</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('taxonomies.termSlug')}</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('taxonomies.termParent')}</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Content</TableHead>
                         <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
                       </TableRow>
@@ -315,7 +319,7 @@ export function TaxonomiesPage() {
                       {terms.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
-                            {tr('No termo nesta taxonomia')}
+                            {t('taxonomies.noTerms')}
                           </TableCell>
                         </TableRow>
                       ) : (
@@ -327,7 +331,7 @@ export function TaxonomiesPage() {
                             onEdit={openEditTerm}
                             onDelete={(target) =>
                               confirm({
-                                title: 'Delete termo',
+                                title: t('taxonomies.termDeleteConfirm'),
                                 description: `Delete "${target.name}"?`,
                                 variant: 'destructive',
                                 onConfirm: () => deleteTermMutation.mutate(target.id),
@@ -343,7 +347,7 @@ export function TaxonomiesPage() {
             </>
           ) : (
             <CardContent className="p-10 text-center text-muted-foreground">
-              {tr('Select uma taxonomia para gerenciar seus terms')}
+              {t('taxonomies.noResults')}
             </CardContent>
           )}
         </Card>
@@ -353,11 +357,11 @@ export function TaxonomiesPage() {
       <Dialog open={showCreateTaxonomy} onOpenChange={setShowCreateTaxonomy}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{tr('New Taxonomy')}</DialogTitle>
+            <DialogTitle>{t('taxonomies.addNew')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleTaxonomySubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="tax-name">Name</Label>
+                <Label htmlFor="tax-name">{t('taxonomies.name')}</Label>
                 <Input
                   id="tax-name"
                   value={taxonomyForm.name}
@@ -366,7 +370,7 @@ export function TaxonomiesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tax-slug">Slug</Label>
+                <Label htmlFor="tax-slug">{t('taxonomies.slug')}</Label>
                 <Input
                   id="tax-slug"
                   value={taxonomyForm.slug}
@@ -379,7 +383,7 @@ export function TaxonomiesPage() {
                   checked={taxonomyForm.hierarchical}
                   onCheckedChange={(checked) => setTaxonomyForm({ ...taxonomyForm, hierarchical: checked === true })}
                 />
-                Hierarchical (allows parent/child terms)
+                {t('taxonomies.hierarchical')}
               </label>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => setShowCreateTaxonomy(false)}>
@@ -397,11 +401,11 @@ export function TaxonomiesPage() {
       <Dialog open={showTermModal} onOpenChange={(open) => { if (!open) closeTermModal(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingTerm ? 'Edit Termo' : 'New Termo'}</DialogTitle>
+            <DialogTitle>{editingTerm ? t('taxonomies.editTerm') : t('taxonomies.addTerm')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleTermSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="term-name">Name</Label>
+                <Label htmlFor="term-name">{t('taxonomies.termName')}</Label>
                 <Input
                   id="term-name"
                   value={termForm.name}
@@ -410,7 +414,7 @@ export function TaxonomiesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="term-slug">Slug</Label>
+                <Label htmlFor="term-slug">{t('taxonomies.termSlug')}</Label>
                 <Input
                   id="term-slug"
                   value={termForm.slug}
@@ -419,7 +423,7 @@ export function TaxonomiesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="term-description">Description</Label>
+                <Label htmlFor="term-description">{t('taxonomies.termDescription')}</Label>
                 <Input
                   id="term-description"
                   value={termForm.description}
@@ -427,7 +431,7 @@ export function TaxonomiesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>{tr('Termo pai')}</Label>
+                <Label>{t('taxonomies.termParent')}</Label>
                 <Select
                   value={termForm.parentId || 'root'}
                   onValueChange={(value) =>
@@ -438,7 +442,7 @@ export function TaxonomiesPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="root">None (top level)</SelectItem>
+                    <SelectItem value="root">{t('taxonomies.termParent')}</SelectItem>
                     {parentOptions.map((term) => (
                       <SelectItem key={term.id} value={term.id}>
                         {term.name}

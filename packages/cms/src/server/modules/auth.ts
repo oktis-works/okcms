@@ -13,6 +13,7 @@ import { sendPasswordResetEmail } from '../services/mailer';
 import { eq, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { hasPermission } from '../middleware/auth';
+import { fireWebhookEvent } from '../utils/webhook-events';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -123,6 +124,7 @@ export const authRoutes = new Hono()
     // Set cookies
     setAuthCookies(c.res.headers, accessToken, refreshToken, csrfToken, accessExpiryMs);
 
+    await fireWebhookEvent('user.login', { userId: user.id, email: user.email });
     logger.info('auth.login.success', 'User logged in', { userId: user.id, requestId });
 
     return c.json({
@@ -212,6 +214,55 @@ export const authRoutes = new Hono()
   .get('/me', async (c) => {
     const user = c.get('user');
     return c.json({ user });
+  })
+
+  // PATCH /api/v1/auth/me - Update the signed-in user's own profile
+  .patch('/me', zValidator('json', z.object({
+    name: z.string().min(1).max(255).optional(),
+    avatarUrl: z.string().url().max(2048).nullable().optional(),
+    locale: z.string().min(2).max(10).optional(),
+    timezone: z.string().min(1).max(100).optional(),
+  })), async (c) => {
+    const current = c.get('user');
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const [updated] = await db.update(users)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(users.id, current.id))
+      .returning();
+
+    logger.info('auth.profile.updated', 'Profile updated', { userId: current.id, requestId });
+
+    const { passwordHash: _, ...safeUser } = updated;
+    return c.json({ user: { ...current, ...safeUser, passwordHash: undefined } });
+  })
+
+  // POST /api/v1/auth/me/password - Change the signed-in user's own password
+  .post('/me/password', zValidator('json', z.object({
+    currentPassword: z.string().min(1),
+    newPassword: z.string().min(8),
+  })), async (c) => {
+    const current = c.get('user');
+    const { currentPassword, newPassword } = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const record = await db.query.users.findFirst({ where: eq(users.id, current.id) });
+    if (!record) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    const valid = await verifyPassword(currentPassword, record.passwordHash);
+    if (!valid) {
+      return c.json({ error: 'Current password is invalid' }, 400);
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await db.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, current.id));
+
+    logger.info('auth.password.changed', 'Password changed by the user', { userId: current.id, requestId });
+
+    return c.json({ success: true });
   })
 
   // POST /api/v1/auth/register

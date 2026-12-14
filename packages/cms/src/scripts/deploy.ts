@@ -49,7 +49,7 @@ async function deploy(options: DeployOptions = {}) {
   // 1. Verificar env file
   const envPath = resolve(ROOT, envFile);
   if (!existsSync(envPath)) {
-    throw new Error(`❌ Arquivo ${envFile} não encontrado. Crie a partir do .env.example`);
+    throw new Error(`❌ File ${envFile} not found. Create it from .env.example`);
   }
 
   // Docker keeps the quotes of an env file value, Bun removes them. Write a
@@ -59,34 +59,34 @@ async function deploy(options: DeployOptions = {}) {
 
   // 2. Verificar tunnel token
   if (!tunnelToken) {
-    throw new Error('❌ CLOUDFLARE_TUNNEL_TOKEN não definido. Configure no .env.prod ou variável de ambiente');
+    throw new Error('❌ CLOUDFLARE_TUNNEL_TOKEN is not set. Configure it in .env.prod or as an environment variable');
   }
 
-  // 3. Build da imagem (se não skipBuild)
+  // 3. Build the image (unless skipBuild)
   if (!skipBuild) {
-    console.log('\n🔨 Building imagem de produção...');
+    console.log('\n🔨 Building the production image...');
     execSync(`docker build --target runner -t ${imageName} .`, {
       cwd: ROOT,
       stdio: 'inherit',
     });
-    console.log('✅ Build concluído');
+    console.log('✅ Build finished');
   }
 
-  // 4. Pull imagem (se skipBuild)
+  // 4. Pull the image (when skipBuild)
   if (skipBuild) {
-    console.log('\n📥 Pulling imagem...');
+    console.log('\n📥 Pulling the image...');
     execSync(`docker pull ${imageName}`, { stdio: 'inherit' });
   }
 
-  // 5. Rodar migrações
+  // 5. Run migrations
   if (!skipMigrate) {
-    console.log('\n🔄 Rodando migrações...');
+    console.log('\n🔄 Running migrations...');
     execFileSync('docker', [
       'run', '--rm', '--env-file', dockerEnvPath,
       '-v', `${resolve(ROOT, 'storage')}:/app/storage`,
       imageName, 'bunx', 'okcms', 'migrate',
     ], { cwd: ROOT, stdio: 'inherit' });
-    console.log('✅ Migrações aplicadas');
+    console.log('✅ Migrations applied');
   }
 
   // 6. Seed (opcional)
@@ -95,10 +95,10 @@ async function deploy(options: DeployOptions = {}) {
     execFileSync('docker', [
       'run', '--rm', '--env-file', dockerEnvPath, imageName, 'bunx', 'okcms', 'db:seed',
     ], { cwd: ROOT, stdio: 'inherit' });
-    console.log('✅ Seed concluído');
+    console.log('✅ Seed finished');
   }
 
-  // 7. Parar container anterior (se existir)
+  // 7. Stop the previous container (when present)
   await stopContainer(containerName);
 
   // 8. Iniciar container com cloudflared
@@ -112,25 +112,25 @@ async function deploy(options: DeployOptions = {}) {
   });
 
   // 9. Health check
-  console.log('\n🏥 Verificando health check...');
+  console.log('\n🏥 Checking health...');
   const healthy = await waitForHealthCheck(`http://localhost:${port}/health`, healthCheckTimeout);
 
   if (!healthy) {
-    console.error('❌ Health check falhou');
+    console.error('❌ Health check failed');
     if (rollbackOnFailure) {
       console.log('🔄 Fazendo rollback...');
       await stopContainer(containerName);
-      // Tentar subir container anterior se existir
+      // Try to start the previous container again when it exists
       await rollback(containerName);
     }
-    throw new Error('Deploy falhou: health check não passou');
+    throw new Error('Deploy failed: health check did not pass');
   }
 
   const tunnelUrl = publicUrl ?? null;
 
-  console.log('\n✅ Deploy concluído com sucesso!');
+  console.log('\n✅ Deploy finished successfully!');
   console.log(`   Local: http://localhost:${port}`);
-  console.log(`   Público: ${tunnelUrl || 'Verifique o hostname no dashboard do Cloudflare'}`);
+  console.log(`   Public URL: ${tunnelUrl || 'Check the hostname in the Cloudflare dashboard'}`);
   console.log(`   Admin: ${tunnelUrl ? `${tunnelUrl}/admin` : 'N/A'}`);
 
   return {
@@ -172,9 +172,9 @@ async function stopContainer(containerName: string): Promise<void> {
   try {
     execSync(`docker stop ${containerName}`, { stdio: 'ignore' });
     execSync(`docker rm ${containerName}`, { stdio: 'ignore' });
-    console.log(`🛑 Container anterior parado: ${containerName}`);
+    console.log(`🛑 Previous container stopped: ${containerName}`);
   } catch {
-    // Container não existia
+    // There was no previous container
   }
 }
 
@@ -184,10 +184,10 @@ async function rollback(containerName: string): Promise<void> {
     if (oldContainer) {
       execSync(`docker rename ${containerName}-old ${containerName}`, { stdio: 'inherit' });
       execSync(`docker start ${containerName}`, { stdio: 'inherit' });
-      console.log('✅ Rollback concluído');
+      console.log('✅ Rollback finished');
     }
   } catch {
-    console.log('⚠️ Rollback não possível - nenhum container anterior');
+    console.log('⚠️ Rollback not possible - no previous container');
   }
 }
 
@@ -203,7 +203,7 @@ async function waitForHealthCheck(url: string, timeout: number): Promise<boolean
         }
       }
     } catch {
-      // Ignorar erros de conexão
+      // Ignore connection errors
     }
     await new Promise(r => setTimeout(r, 2000));
   }
@@ -213,7 +213,7 @@ async function waitForHealthCheck(url: string, timeout: number): Promise<boolean
 function readEnvValue(envPath: string, key: string): string | null {
   const match = readFileSync(envPath, 'utf-8').match(new RegExp(`^${key}\\s*=\\s*(.*)$`, 'm'));
   if (!match) return null;
-  const value = match[1].trim().replace(/^(['\"])(.*)\1$/, '$2');
+  const value = match[1].trim().replace(/^(['"])(.*)\1$/, '$2');
   return value || null;
 }
 
@@ -223,7 +223,7 @@ function normalizeEnvFile(envPath: string, version: string): string {
   const lines = readFileSync(envPath, 'utf-8').split('\n').map((line) => {
     const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
     if (!match) return line;
-    const value = match[2].trim().replace(/^(['\"])(.*)\1$/, '$2');
+    const value = match[2].trim().replace(/^(['"])(.*)\1$/, '$2');
     return `${match[1]}=${value}`;
   });
 
@@ -252,7 +252,7 @@ if (import.meta.main) {
   }
 
   deploy(options).catch(err => {
-    console.error('❌ Deploy falhou:', err.message);
+    console.error('❌ Deploy failed:', err.message);
     process.exit(1);
   });
 }

@@ -266,6 +266,90 @@ export const i18nRoutes = new Hono()
     });
 
     return c.json({ data: translation }, 201);
+  })
+
+  // PUT /api/v1/i18n/content/:id/translations/:locale - Update one translation
+  .put('/content/:id/translations/:locale', requirePermission('content:write'), zValidator('json', z.object({
+    title: z.string().min(1).max(500).optional(),
+    slug: z.string().min(1).max(500).optional(),
+    excerpt: z.string().nullable().optional(),
+    body: z.record(z.string(), z.unknown()).optional(),
+    seo: z.record(z.string(), z.unknown()).optional(),
+    status: z.enum(['DRAFT', 'PUBLISHED', 'TRASHED', 'PENDING']).optional(),
+    meta: z.record(z.string(), z.unknown()).optional(),
+  })), async (c) => {
+    const id = c.req.param('id');
+    const locale = c.req.param('locale');
+    const data = c.req.valid('json');
+    const requestId = c.get('requestId');
+
+    const original = await db.query.content.findFirst({ where: eq(content.id, id) });
+    if (!original) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    const baseId = original.translationOf || original.id;
+    if (baseId === original.id && original.locale === locale) {
+      return c.json({ error: 'Use PUT /api/v1/content/:id to update the base translation' }, 400);
+    }
+
+    const translation = await db.query.content.findFirst({
+      where: and(eq(content.translationOf, baseId), eq(content.locale, locale)),
+    });
+
+    if (!translation) {
+      return c.json({ error: 'Translation not found' }, 404);
+    }
+
+    const [updated] = await db.update(content)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(content.id, translation.id))
+      .returning();
+
+    logger.info('i18n.content.translation_updated', 'Content translation updated', {
+      contentId: baseId,
+      translationId: translation.id,
+      locale,
+      requestId,
+    });
+
+    return c.json({ data: updated });
+  })
+
+  // DELETE /api/v1/i18n/content/:id/translations/:locale - Remove one translation
+  .delete('/content/:id/translations/:locale', requirePermission('content:write'), async (c) => {
+    const id = c.req.param('id');
+    const locale = c.req.param('locale');
+    const requestId = c.get('requestId');
+
+    const original = await db.query.content.findFirst({ where: eq(content.id, id) });
+    if (!original) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    const baseId = original.translationOf || original.id;
+    if (baseId === original.id && original.locale === locale) {
+      return c.json({ error: 'The base translation cannot be removed' }, 400);
+    }
+
+    const translation = await db.query.content.findFirst({
+      where: and(eq(content.translationOf, baseId), eq(content.locale, locale)),
+    });
+
+    if (!translation) {
+      return c.json({ error: 'Translation not found' }, 404);
+    }
+
+    await db.delete(content).where(eq(content.id, translation.id));
+
+    logger.info('i18n.content.translation_removed', 'Content translation removed', {
+      contentId: baseId,
+      translationId: translation.id,
+      locale,
+      requestId,
+    });
+
+    return c.json({ success: true });
   });
 
 /**
@@ -325,8 +409,12 @@ export async function loadTranslationCatalog(
     }
   }
 
-  // 2. Active theme locales
-  const themePath = resolve(process.cwd(), 'themes', themeName, 'locales', `${locale}.json`);
+  // 2. Active theme locales. A theme usually ships only a few languages, so
+  // fall back to its English catalog instead of showing raw keys.
+  const themeLocaleDir = resolve(process.cwd(), 'themes', themeName, 'locales');
+  const themePath = existsSync(resolve(themeLocaleDir, `${locale}.json`))
+    ? resolve(themeLocaleDir, `${locale}.json`)
+    : resolve(themeLocaleDir, 'en.json');
   if (existsSync(themePath)) {
     try {
       const content = JSON.parse(await readFile(themePath, 'utf-8')) as Record<string, unknown>;

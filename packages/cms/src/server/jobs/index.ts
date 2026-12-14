@@ -247,11 +247,11 @@ export const jobs: Record<string, JobDefinition> = {
   'media.cleanup-orphans': {
     schedule: '0 4 * * 0', // Weekly on Sunday at 4 AM
     handler: async () => {
-      const rows = await db.select({ id: media.id, filePath: media.filePath }).from(media);
+      const rows = await db.select({ id: media.id, filename: media.filename }).from(media);
       let removed = 0;
 
       for (const row of rows) {
-        const exists = await storageService.exists(row.filePath).catch(() => true);
+        const exists = await storageService.exists(row.filename).catch(() => true);
         if (!exists) {
           await db.delete(media).where(eq(media.id, row.id));
           removed++;
@@ -275,14 +275,6 @@ export const jobs: Record<string, JobDefinition> = {
     schedule: null,
     handler: async (payload: JobPayload) => {
       logger.info('jobs.plugin.build', 'Building plugin', { plugin: (payload.plugin as string) });
-    },
-  },
-
-  // Deploy jobs
-  'deploy.preview': {
-    schedule: null,
-    handler: async (payload: JobPayload) => {
-      logger.info('jobs.deploy.preview', 'Deploying preview', { deploymentId: (payload.deploymentId as string) });
     },
   },
 
@@ -355,13 +347,6 @@ export const jobs: Record<string, JobDefinition> = {
     },
   },
 
-  'mail.retry-failed': {
-    schedule: '*/15 * * * *', // Every 15 minutes
-    handler: async () => {
-      // Retry failed emails
-      logger.info('jobs.mail.retry_failed', 'Retrying failed emails');
-    },
-  },
 };
 
 async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string, payload: unknown) {

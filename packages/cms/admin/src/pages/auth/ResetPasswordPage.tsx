@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Eye, EyeOff, Lock } from 'lucide-react';
 
-import { tr } from '@/lib/translate';
 const resetPasswordSchema = z.object({
   password: z.string().min(8, 'Password deve ter pelo menos 8 caracteres'),
   confirmPassword: z.string(),
@@ -66,12 +65,12 @@ export function ResetPasswordPage() {
             <div className="mx-auto mb-4 w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
               <Lock className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
-            <CardTitle className="text-2xl font-bold">{tr('Password Alterada')}</CardTitle>
-            <CardDescription>{tr('Sua senha foi redefinida successfully.')}</CardDescription>
+            <CardTitle className="text-2xl font-bold">{t('auth.passwordChanged')}</CardTitle>
+            <CardDescription>{t('auth.passwordResetSuccess')}</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Button onClick={() => window.location.href = '/admin/login'} className="w-full">
-              {tr('Ir para Login')}
+              {t('auth.goToLogin')}
             </Button>
           </CardContent>
         </Card>
@@ -84,12 +83,12 @@ export function ResetPasswordPage() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold text-red-600">{tr('Invalid token')}</CardTitle>
-            <CardDescription>{tr('This recovery link is invalid or expired.')}</CardDescription>
+            <CardTitle className="text-2xl font-bold text-red-600">{t('auth.invalidToken')}</CardTitle>
+            <CardDescription>{t('auth.tokenInvalidOrExpired')}</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Button variant="outline" onClick={() => window.location.href = '/admin/forgot-password'} className="w-full">
-              {tr('Solicitar novo link')}
+              {t('auth.requestNewLink')}
             </Button>
           </CardContent>
         </Card>
@@ -101,13 +100,13 @@ export function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">{tr('Redefinir Password')}</CardTitle>
-          <CardDescription>{tr('Digite sua nova senha')}</CardDescription>
+          <CardTitle className="text-2xl font-bold">{t('auth.resetPassword')}</CardTitle>
+          <CardDescription>{t('auth.enterNewPassword')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">{tr('New Password')}</Label>
+              <Label htmlFor="password">{t('auth.newPassword')}</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -145,7 +144,7 @@ export function ResetPasswordPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {tr('Redefinindo...')}
+                  {t('auth.resetting')}
                 </>
               ) : (
                 'Redefinir Password'
@@ -154,7 +153,7 @@ export function ResetPasswordPage() {
           </form>
         </CardContent>
         <CardFooter className="text-center">
-          <a href="/admin/login" className="text-primary hover:underline">{tr('Back ao login')}</a>
+          <a href="/admin/login" className="text-primary hover:underline">{t('auth.backToLogin')}</a>
         </CardFooter>
       </Card>
     </div>

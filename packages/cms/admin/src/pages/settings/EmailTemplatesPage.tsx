@@ -14,7 +14,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Edit2, Trash2, FileText, Plus } from 'lucide-react';
 
-import { tr } from '@/lib/translate';
 interface EmailTemplate {
   name: string;
 }
@@ -54,7 +53,7 @@ export function EmailTemplatesPage() {
       const response = await api.get('/api/v1/email-templates');
       setTemplates(response.data.data);
     } catch (err) {
-      setError(tr('Failed to load email templates'));
+      setError(t('emailTemplates.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -95,8 +94,8 @@ export function EmailTemplatesPage() {
 
   const deleteTemplate = (name: string) => {
     confirm({
-      title: 'Delete template',
-      description: `Are you sure you want to delete o template "${name}"? The file will be removed from the theme.`,
+      title: t('emailTemplates.deleteTitle'),
+      description: t('emailTemplates.deleteConfirm', { name }),
       variant: 'destructive',
       onConfirm: () => {
         void (async () => {
@@ -129,7 +128,7 @@ export function EmailTemplatesPage() {
             <FileText className="h-8 w-8 text-muted-foreground mx-auto" />
             <CardTitle>{error}</CardTitle>
             <Button variant="outline" onClick={() => void loadTemplates()}>
-              {tr('Tentar novamente')}
+              {t('common.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -141,14 +140,14 @@ export function EmailTemplatesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{tr('Templates de E-mail')}</h1>
+          <h1 className="text-3xl font-bold">{t('emailTemplates.title')}</h1>
           <p className="text-muted-foreground">
             Manage transactional email templates (password reset, welcome, notifications)
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={openNewTemplate}>
           <Plus className="h-4 w-4 mr-1" />
-          {tr('New Template')}
+          {t('emailTemplates.addNew')}
         </Button>
       </div>
 
@@ -161,7 +160,7 @@ export function EmailTemplatesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{tr('Available templates')}</CardTitle>
+          <CardTitle>{t('emailTemplates.available')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -177,7 +176,7 @@ export function EmailTemplatesPage() {
                 {templates.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      {tr('No templates found')}
+                      {t('emailTemplates.noneFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -232,16 +231,16 @@ export function EmailTemplatesPage() {
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="template-name">{tr('Name do file')}</Label>
+                <Label htmlFor="template-name">{t('emailTemplates.fileName')}</Label>
                 <Input
                   id="template-name"
                   value={editor.name}
                   disabled={!editor.isNew}
-                  placeholder={tr('welcome, password-reset...')}
+                  placeholder={t('emailTemplates.exampleName')}
                   onChange={(event) => setEditor({ ...editor, name: event.target.value })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  {tr('Will be saved as')} <code>{editor.name || 'nome'}.hbs</code>
+                  {t('emailTemplates.savedAs')} <code>{editor.name || 'nome'}.hbs</code>
                 </p>
               </div>
               <div className="space-y-2">

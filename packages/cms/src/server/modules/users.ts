@@ -6,6 +6,7 @@ import { users, roles, userRoles, permissions, rolePermissions } from '../db/sch
 import { eq, desc, asc, like, or, and, count, inArray, sql } from 'drizzle-orm';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 
 const userQuerySchema = z.object({
@@ -211,6 +212,7 @@ export const usersRoutes = new Hono()
       );
     }
 
+    await fireWebhookEvent('user.created', { userId: newUser.id, email: newUser.email });
     logger.info('user.created', 'User created', { userId: newUser.id, requestId });
 
     const { passwordHash: _, ...safeUser } = newUser;
@@ -260,6 +262,7 @@ export const usersRoutes = new Hono()
       }
     }
 
+    await fireWebhookEvent('user.updated', { userId: id, email: updated.email });
     logger.info('user.updated', 'User updated', { userId: id, requestId });
 
     const { passwordHash: _, ...safeUser } = updated;
@@ -286,6 +289,7 @@ export const usersRoutes = new Hono()
 
     await db.delete(users).where(eq(users.id, id));
 
+    await fireWebhookEvent('user.deleted', { userId: id });
     logger.info('user.deleted', 'User deleted', { userId: id, requestId });
 
     return c.json({ success: true });
@@ -327,8 +331,52 @@ export const usersRoutes = new Hono()
 
   // GET /api/v1/users/roles - List roles
   .get('/roles/list', requirePermission('users:read'), async (c) => {
-    const rolesList = await db.select().from(roles).orderBy(asc(roles.name));
-    return c.json({ data: rolesList });
+    const page = c.req.query('page') ? Number(c.req.query('page')) : 1;
+    const limit = c.req.query('limit') ? Number(c.req.query('limit')) : 20;
+    const offset = (page - 1) * limit;
+    const search = c.req.query('search')?.trim();
+
+    const whereClause = search
+      ? or(like(roles.name, `%${search}%`), like(roles.slug, `%${search}%`))
+      : undefined;
+
+    const [rolesList, totalResult] = await Promise.all([
+      db.select().from(roles).where(whereClause).orderBy(asc(roles.name)).limit(limit).offset(offset),
+      db.select({ count: count() }).from(roles).where(whereClause),
+    ]);
+
+    const total = Number(totalResult[0]?.count || 0);
+
+    // Attach each role's permissions so the admin UI can show and edit them.
+    const roleIds = rolesList.map((role) => role.id);
+    const rolePermissionRows = roleIds.length > 0
+      ? await db.select({
+          roleId: rolePermissions.roleId,
+          id: permissions.id,
+          name: permissions.name,
+          slug: permissions.slug,
+          resource: permissions.resource,
+          action: permissions.action,
+        })
+        .from(rolePermissions)
+        .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+        .where(inArray(rolePermissions.roleId, roleIds))
+      : [];
+
+    const permissionsByRole = new Map<string, Array<{ id: string; name: string; slug: string; resource: string; action: string }>>();
+    for (const row of rolePermissionRows) {
+      const list = permissionsByRole.get(row.roleId) || [];
+      list.push({ id: row.id, name: row.name, slug: row.slug, resource: row.resource, action: row.action });
+      permissionsByRole.set(row.roleId, list);
+    }
+
+    return c.json({
+      data: rolesList.map((role) => ({
+        ...role,
+        permissions: permissionsByRole.get(role.id) || [],
+      })),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   })
 
   // GET /api/v1/users/permissions - List permissions

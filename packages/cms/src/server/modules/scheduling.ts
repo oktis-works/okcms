@@ -296,6 +296,33 @@ export const schedulingRoutes = new Hono()
     return c.json({ success: true });
   })
 
+  // POST /api/v1/scheduling/:id/cancel - Cancel a pending scheduled action
+  .post('/:id/cancel', requirePermission('content:publish'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.contentSchedules.findFirst({
+      where: eq(contentSchedules.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Scheduled action not found' }, 404);
+    }
+
+    if (existing.status !== 'pending' && existing.status !== 'processing') {
+      return c.json({ error: 'Only pending or processing actions can be cancelled' }, 400);
+    }
+
+    const [updated] = await db.update(contentSchedules)
+      .set({ status: 'cancelled', errorMessage: null, updatedAt: new Date() })
+      .where(eq(contentSchedules.id, id))
+      .returning();
+
+    logger.info('scheduling.cancelled', 'Scheduled action cancelled', { scheduleId: id, requestId });
+
+    return c.json({ data: updated });
+  })
+
   // GET /api/v1/scheduling/stats - Get scheduling statistics
   .get('/stats/overview', requirePermission('content:read'), async (c) => {
     const now = new Date();

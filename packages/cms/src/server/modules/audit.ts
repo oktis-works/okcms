@@ -3,55 +3,85 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { auditLogs, users } from '../db/schema';
-import { eq, desc, count, like, and, sql } from 'drizzle-orm';
+import { eq, desc, count, like, and, or, sql } from 'drizzle-orm';
 
 import { requirePermission } from '../middleware/auth';
+
+// Accepts an ISO datetime or a plain `YYYY-MM-DD` date (what <input type="date"> sends).
+const dateFilter = z.string().refine(
+  (value) => !Number.isNaN(new Date(value).getTime()),
+  'Invalid date'
+);
 
 const auditQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(50),
+  search: z.string().optional(),
   userId: z.string().uuid().optional(),
   entityType: z.string().optional(),
   entityId: z.string().optional(),
   action: z.string().optional(),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  startDate: dateFilter.optional(),
+  endDate: dateFilter.optional(),
 });
+
+function toDate(value: string, endOfDay = false): Date {
+  const date = new Date(value);
+  // A date-only value means midnight; for an upper bound we include the whole day.
+  if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setHours(23, 59, 59, 999);
+  }
+  return date;
+}
+
+function buildConditions(query: z.infer<typeof auditQuerySchema>) {
+  const { search, userId, entityType, entityId, action, startDate, endDate } = query;
+  const conditions = [];
+
+  if (userId) {
+    conditions.push(eq(auditLogs.userId, userId));
+  }
+
+  if (entityType) {
+    conditions.push(eq(auditLogs.entityType, entityType));
+  }
+
+  if (entityId) {
+    conditions.push(eq(auditLogs.entityId, entityId));
+  }
+
+  if (action) {
+    conditions.push(like(auditLogs.action, `%${action}%`));
+  }
+
+  if (search) {
+    conditions.push(or(
+      like(auditLogs.action, `%${search}%`),
+      like(auditLogs.entityType, `%${search}%`),
+      like(auditLogs.entityId, `%${search}%`),
+      like(auditLogs.ipAddress, `%${search}%`),
+    ));
+  }
+
+  if (startDate) {
+    conditions.push(sql`${auditLogs.createdAt} >= ${toDate(startDate)}`);
+  }
+
+  if (endDate) {
+    conditions.push(sql`${auditLogs.createdAt} <= ${toDate(endDate, true)}`);
+  }
+
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
 
 export const auditRoutes = new Hono()
 
   // GET /api/v1/audit-logs - List audit logs
   .get('/', requirePermission('audit:read'), zValidator('query', auditQuerySchema), async (c) => {
-    const { page, limit, userId, entityType, entityId, action, startDate, endDate } = c.req.valid('query');
+    const query = c.req.valid('query');
+    const { page, limit } = query;
     const offset = (page - 1) * limit;
-
-    const conditions = [];
-
-    if (userId) {
-      conditions.push(eq(auditLogs.userId, userId));
-    }
-
-    if (entityType) {
-      conditions.push(eq(auditLogs.entityType, entityType));
-    }
-
-    if (entityId) {
-      conditions.push(eq(auditLogs.entityId, entityId));
-    }
-
-    if (action) {
-      conditions.push(like(auditLogs.action, `%${action}%`));
-    }
-
-    if (startDate) {
-      conditions.push(sql`${auditLogs.createdAt} >= ${new Date(startDate)}`);
-    }
-
-    if (endDate) {
-      conditions.push(sql`${auditLogs.createdAt} <= ${new Date(endDate)}`);
-    }
-
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereClause = buildConditions(query);
 
     const [items, totalResult] = await Promise.all([
       db.select({
@@ -89,25 +119,8 @@ export const auditRoutes = new Hono()
     });
   })
 
-  // GET /api/v1/audit-logs/:id - Get audit log
-  .get('/:id', requirePermission('audit:read'), async (c) => {
-    const id = c.req.param('id');
-
-    const log = await db.query.auditLogs.findFirst({
-      where: eq(auditLogs.id, id),
-      with: {
-        user: { columns: { id: true, name: true, email: true } },
-      },
-    });
-
-    if (!log) {
-      return c.json({ error: 'Audit log not found' }, 404);
-    }
-
-    return c.json({ data: log });
-  })
-
   // GET /api/v1/audit-logs/stats/summary - Get audit stats
+  // Registered before `/:id` so the static path is not captured as an id.
   .get('/stats/summary', requirePermission('audit:read'), async (c) => {
     const now = new Date();
     const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -142,13 +155,80 @@ export const auditRoutes = new Hono()
 
     return c.json({
       data: {
-        total: total[0]?.count || 0,
-        last24h: last24h[0]?.count || 0,
-        lastWeek: lastWeek[0]?.count || 0,
-        lastMonth: lastMonth[0]?.count || 0,
+        total: Number(total[0]?.count || 0),
+        last24h: Number(last24h[0]?.count || 0),
+        lastWeek: Number(lastWeek[0]?.count || 0),
+        lastMonth: Number(lastMonth[0]?.count || 0),
         byAction,
         byEntity,
         topUsers,
       },
     });
+  })
+
+  // GET /api/v1/audit-logs/export - Export audit logs as CSV
+  // Registered before `/:id` so `/export` is not captured as an id.
+  .get('/export', requirePermission('audit:read'), zValidator('query', auditQuerySchema), async (c) => {
+    const whereClause = buildConditions(c.req.valid('query'));
+
+    const items = await db.select({
+      id: auditLogs.id,
+      userId: auditLogs.userId,
+      action: auditLogs.action,
+      entityType: auditLogs.entityType,
+      entityId: auditLogs.entityId,
+      ipAddress: auditLogs.ipAddress,
+      userAgent: auditLogs.userAgent,
+      requestId: auditLogs.requestId,
+      createdAt: auditLogs.createdAt,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(auditLogs.userId, users.id))
+    .where(whereClause)
+    .orderBy(desc(auditLogs.createdAt));
+
+    const escapeCsv = (v: unknown) => {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+
+    const header = 'ID,User ID,Action,Entity Type,Entity ID,IP,User Agent,Request ID,Created At\n';
+    const rows = items.map((item) => [
+      item.id,
+      item.userId,
+      item.action,
+      item.entityType,
+      item.entityId,
+      item.ipAddress,
+      item.userAgent,
+      item.requestId,
+      item.createdAt,
+    ].map(escapeCsv).join(',')).join('\n');
+
+    return new Response(header + rows, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="audit-logs.csv"',
+      },
+    });
+  })
+
+  // GET /api/v1/audit-logs/:id - Get audit log
+  .get('/:id', requirePermission('audit:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const log = await db.query.auditLogs.findFirst({
+      where: eq(auditLogs.id, id),
+      with: {
+        user: { columns: { id: true, name: true, email: true } },
+      },
+    });
+
+    if (!log) {
+      return c.json({ error: 'Audit log not found' }, 404);
+    }
+
+    return c.json({ data: log });
   });

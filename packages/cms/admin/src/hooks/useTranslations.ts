@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 export interface TranslationLocale {
   locale: string;
   localeName: string;
@@ -25,6 +25,7 @@ export interface TranslationsResponse {
 }
 
 export function useTranslations(contentId?: string) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -42,9 +43,9 @@ export function useTranslations(contentId?: string) {
       api.post(`/api/v1/i18n/content/${contentId}/translate`, { locale, copyContent, syncNonTranslatable }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success(tr('Translation criada'));
+      toast.success(t('translations.created'));
     },
-    onError: () => toast.error(tr('Failed to create tradução')),
+    onError: () => { toast.error(t('translations.failedToCreate')); },
   });
 
   const updateMutation = useMutation({
@@ -52,9 +53,9 @@ export function useTranslations(contentId?: string) {
       api.put(`/api/v1/i18n/content/${contentId}/translations/${locale}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success(tr('Translation atualizada'));
+      toast.success(t('translations.updated'));
     },
-    onError: () => toast.error(tr('Failed to update tradução')),
+    onError: () => { toast.error(t('translations.failedToUpdate')); },
   });
 
   const deleteMutation = useMutation({
@@ -62,9 +63,9 @@ export function useTranslations(contentId?: string) {
       api.delete(`/api/v1/i18n/content/${contentId}/translations/${locale}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success(tr('Translation removida'));
+      toast.success(t('translations.removed'));
     },
-    onError: () => toast.error(tr('Failed to remove tradução')),
+    onError: () => { toast.error(t('translations.failedToRemove')); },
   });
 
   return {

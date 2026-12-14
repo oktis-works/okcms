@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 export interface ScheduleConfig {
   mode: 'single' | 'range' | 'recurring';
   publishAt?: string;
@@ -50,6 +50,7 @@ export interface SchedulingStats {
 }
 
 export function useScheduling(contentId?: string) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -78,9 +79,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(tr('Schedule criado'));
+      toast.success(t('scheduler.created'));
     },
-    onError: () => toast.error(tr('Failed to create agendamento')),
+    onError: () => { toast.error(t('scheduler.failedToCreate')); },
   });
 
   const updateMutation = useMutation({
@@ -89,9 +90,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(tr('Schedule atualizado'));
+      toast.success(t('scheduler.updated'));
     },
-    onError: () => toast.error(tr('Failed to update agendamento')),
+    onError: () => { toast.error(t('scheduler.failedToUpdate')); },
   });
 
   const cancelMutation = useMutation({
@@ -99,9 +100,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(tr('Schedule cancelado'));
+      toast.success(t('scheduler.cancelled'));
     },
-    onError: () => toast.error(tr('Failed to cancel agendamento')),
+    onError: () => { toast.error(t('scheduler.failedToCancel')); },
   });
 
   const retryMutation = useMutation({
@@ -109,9 +110,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(tr('Schedule queued for execution'));
+      toast.success(t('scheduler.queued'));
     },
-    onError: () => toast.error(tr('Failed to resend agendamento')),
+    onError: () => { toast.error(t('scheduler.failedToResend')); },
   });
 
   const createSchedule = (config: ScheduleConfig, contentId: string) => {

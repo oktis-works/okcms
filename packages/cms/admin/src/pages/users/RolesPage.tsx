@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Role {
   id: string;
   name: string;
@@ -52,7 +51,10 @@ export function RolesPage() {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
       const response = await api.get(`/api/v1/users/roles/list?${params}`);
-      return response.data as RoleListResponse;
+      // The endpoint answers `{ data, pagination }`.
+      return (response.data?.data && response.data?.pagination
+        ? response.data
+        : { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } }) as RoleListResponse;
     },
   });
 
@@ -60,7 +62,9 @@ export function RolesPage() {
     queryKey: ['permissions'],
     queryFn: async () => {
       const response = await api.get('/api/v1/users/permissions/list');
-      return response.data as Permission[];
+      // The endpoint answers `{ data: Permission[] }`.
+      const payload = response.data?.data ?? response.data;
+      return (Array.isArray(payload) ? payload : []) as Permission[];
     },
   });
 
@@ -69,9 +73,9 @@ export function RolesPage() {
       api.post('/api/v1/users/roles', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
-      toast.success(tr('Role criado'));
+      toast.success(t('roles.created'));
     },
-    onError: () => toast.error(tr('Failed to create papel')),
+    onError: () => toast.error(t('roles.failedToCreate')),
   });
 
   const updateMutation = useMutation({
@@ -79,18 +83,18 @@ export function RolesPage() {
       api.put(`/api/v1/users/roles/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
-      toast.success(tr('Role atualizado'));
+      toast.success(t('roles.updated'));
     },
-    onError: () => toast.error(tr('Failed to update papel')),
+    onError: () => toast.error(t('roles.failedToUpdate')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/users/roles/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
-      toast.success(tr('Role deleted'));
+      toast.success(t('roles.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete papel')),
+    onError: () => toast.error(t('roles.failedToDelete')),
   });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -114,7 +118,7 @@ export function RolesPage() {
       name: role.name,
       slug: role.slug,
       description: role.description ?? '',
-      permissionIds: role.permissions.map((permission) => permission.id),
+      permissionIds: (role.permissions ?? []).map((permission) => permission.id),
     });
     setShowCreate(true);
   };
@@ -143,29 +147,29 @@ export function RolesPage() {
     }
   };
 
-  const groupedPermissions = permissionsData?.reduce((acc, perm) => {
+  const groupedPermissions = (Array.isArray(permissionsData) ? permissionsData : []).reduce((acc, perm) => {
     if (!acc[perm.resource]) acc[perm.resource] = [];
     acc[perm.resource].push(perm);
     return acc;
-  }, {} as Record<string, Permission[]>) || {};
+  }, {} as Record<string, Permission[]>);
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{tr('Roles e Permissions')}</h1>
-          <p className="text-muted-foreground">{tr('Manage roles and access control')}</p>
+          <h1 className="text-3xl font-bold">{t('roles.title')}</h1>
+          <p className="text-muted-foreground">{t('roles.description')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {tr('New Role')}
+          {t('roles.addNew')}
         </Button>
       </div>
 
       <div className="relative max-w-sm mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder={tr('Search roles...')}
+          placeholder={t('roles.searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="pl-10"
@@ -176,37 +180,37 @@ export function RolesPage() {
       <Dialog open={showCreate} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
+            <DialogTitle>{editingRole ? t('roles.editRole') : t('roles.createRole')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('Name *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={tr('Ex: Editor')}
+                  placeholder={t('roles.exampleEditor')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('Slug *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.slug')}</label>
                 <Input
                   value={formData.slug}
                   onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
-                  placeholder={tr('ex: editor')}
+                  placeholder={t('roles.exampleEditorLower')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="block text-sm font-medium mb-1">{t('roles.description')}</label>
                 <Input
                   value={formData.description}
                   onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder={tr('Description do papel')}
+                  placeholder={t('roles.description')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Permissions</label>
+                <label className="block text-sm font-medium mb-2">{t('roles.permissions')}</label>
                 <div className="space-y-4 max-h-96 overflow-y-auto border rounded-lg p-4">
                   {Object.entries(groupedPermissions).map(([resource, perms]) => (
                     <div key={resource} className="border-b pb-4 last:border-0">
@@ -235,10 +239,10 @@ export function RolesPage() {
                 <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
                   {createMutation.isPending || updateMutation.isPending
-                    ? 'Saving...'
+                    ? t('common.saving')
                     : editingRole
-                      ? 'Save changes'
-                      : 'Create Role'}
+                      ? t('roles.saveChanges')
+                      : t('roles.createRole')}
                 </Button>
               </div>
           </form>
@@ -250,7 +254,7 @@ export function RolesPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Roles ({rolesData?.pagination.total || 0})
+            {t('roles.titleWithCount', { count: rolesData?.pagination?.total || 0 })}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -264,11 +268,11 @@ export function RolesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Sistema</TableHead>
-                    <TableHead>Permissions</TableHead>
+                    <TableHead>{t('common.name')}</TableHead>
+                    <TableHead>{t('common.slug')}</TableHead>
+                    <TableHead>{t('roles.columnDescription')}</TableHead>
+                    <TableHead>{t('roles.system')}</TableHead>
+                    <TableHead>{t('roles.permissions')}</TableHead>
                     <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -279,10 +283,10 @@ export function RolesPage() {
                       <TableCell><code>{role.slug}</code></TableCell>
                       <TableCell className="text-muted-foreground max-w-[200px] truncate">{role.description || '—'}</TableCell>
                       <TableCell>
-                        {role.isSystem && <Badge variant="secondary">Sistema</Badge>}
+                        {role.isSystem && <Badge variant="secondary">{t('roles.system')}</Badge>}
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm text-muted-foreground">{role.permissions.length} permissions</span>
+                        <span className="text-sm text-muted-foreground">{t('roles.permissionsCount', { count: (role.permissions ?? []).length })}</span>
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -298,7 +302,7 @@ export function RolesPage() {
                             </DropdownMenuItem>
                             {!role.isSystem && (
                               <DropdownMenuItem onClick={() => confirm({
-                                title: 'Delete papel',
+                                title: t('roles.deleteConfirmTitle'),
                                 description: `Are you sure you want to delete "${role.name}"?`,
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(role.id),
@@ -319,7 +323,7 @@ export function RolesPage() {
               {rolesData && rolesData.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, rolesData.pagination.total)} de {rolesData.pagination.total}
+                    {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, rolesData.pagination.total), total: rolesData.pagination.total })} {t('roles.roles')}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
@@ -341,7 +345,7 @@ export function RolesPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Key className="h-5 w-5" />
-            {tr('Permissions reference')}
+            {t('roles.permissionsReference')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -349,9 +353,9 @@ export function RolesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Recurso</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Description</TableHead>
+                  <TableHead>{t('roles.resource')}</TableHead>
+                  <TableHead>{t('roles.action')}</TableHead>
+                  <TableHead>{t('roles.columnDescription')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -171,6 +171,19 @@ export default plugin;
 ```typescript
 // src/admin/index.ts
 import { registerAdminComponents } from '@oktis-works/okcms/admin-sdk';
+
+// Registra um tipo de bloco no editor de conteúdo do admin.
+// O tema precisa saber renderizar o mesmo `type`.
+registerBlock({
+  type: 'meu-banner',
+  label: 'Meu Banner',
+  category: 'layout',
+  fields: [
+    { name: 'title', label: 'Título', type: 'text', required: true },
+    { name: 'image', label: 'Imagem', type: 'media' },
+  ],
+});
+
 import { MeuCampo } from './components/MeuCampo';
 import { MeuCampoRenderer } from './components/MeuCampoRenderer';
 import { MeuWidget } from './components/MeuWidget';
@@ -364,6 +377,7 @@ okcms plugin:deactivate meu-plugin
 ```typescript
 import {
   registerAdminComponents,
+  registerBlock,
   useApiClient,
   useCurrentUser,
   useSettings,

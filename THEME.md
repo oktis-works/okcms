@@ -562,6 +562,8 @@ export function PostMeta({ date, author }) {
 ```
 
 > **Carregamento automático:** Arquivos em `locales/{locale}.json` do tema são carregados automaticamente pelo sistema de i18n via `GET /api/v1/i18n/translations/:locale`, junto com os catálogos do core e de plugins ativados. Não é necessário registrar manualmente.
+>
+> **Fallback:** quando o tema não tem `locales/{locale}.json` para o idioma ativo, o sistema carrega `locales/en.json` do próprio tema. Assim o tema nunca mostra chaves cruas nos 14 idiomas do admin.
 
 ---
 

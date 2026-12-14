@@ -1,14 +1,13 @@
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { useState, useEffect } from 'react';
-import { ChevronDown, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock } from 'lucide-react';
+import { ChevronDown, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { tr } from '@/lib/translate';
 import {
   Sheet,
   SheetContent,
@@ -17,41 +16,81 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 
-const navigation = [
+interface NavigationChild {
+  name: string;
+  href: string;
+  permission?: string;
+}
+
+interface NavigationItem extends NavigationChild {
+  icon: typeof LayoutDashboard;
+  children?: NavigationChild[];
+}
+
+const navigation: NavigationItem[] = [
   { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'nav.content', href: '/content', icon: FileText, children: [
+  { name: 'nav.content', href: '/content', icon: FileText, permission: 'content:read', children: [
     { name: 'nav.content.list', href: '/content' },
     { name: 'nav.content.types', href: '/content-types' },
     { name: 'nav.content.create', href: '/content/create' },
+    { name: 'nav.content.revisions', href: '/revisions' },
     { name: 'nav.content.categories', href: '/taxonomies?type=category' },
     { name: 'nav.content.tags', href: '/taxonomies?type=tag' },
   ]},
-  { name: 'nav.media', href: '/media', icon: ImageIcon },
-  { name: 'nav.comments', href: '/comments', icon: MessageSquare },
-  { name: 'nav.users', href: '/users', icon: Users, children: [
+  { name: 'nav.media', href: '/media', icon: ImageIcon, permission: 'media:read' },
+  { name: 'nav.comments', href: '/comments', icon: MessageSquare, permission: 'comments:read' },
+  { name: 'nav.users', href: '/users', icon: Users, permission: 'users:read', children: [
     { name: 'nav.users.list', href: '/users' },
     { name: 'nav.users.roles', href: '/roles' },
   ]},
-  { name: 'nav.taxonomies', href: '/taxonomies', icon: Tags },
-  { name: 'nav.menus', href: '/menus', icon: List },
-  { name: 'nav.fieldGroups', href: '/field-groups', icon: Database },
-  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock },
-  { name: 'nav.settings', href: '/settings', icon: SettingsIcon, children: [
-    { name: 'settings.general', href: '/settings?tab=general' },
-    { name: 'settings.reading', href: '/settings?tab=reading' },
-    { name: 'settings.writing', href: '/settings?tab=writing' },
-    { name: 'settings.media', href: '/settings?tab=media' },
-    { name: 'settings.i18n', href: '/settings?tab=i18n' },
-    { name: 'settings.seo', href: '/settings?tab=seo' },
+  { name: 'nav.taxonomies', href: '/taxonomies', icon: Tags, permission: 'taxonomies:read' },
+  { name: 'nav.menus', href: '/menus', icon: List, permission: 'menus:read' },
+  { name: 'nav.fieldGroups', href: '/field-groups', icon: Database, permission: 'field-types:read' },
+  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, permission: 'content:read', children: [
+    { name: 'nav.scheduling.list', href: '/scheduling/list' },
   ]},
-  { name: 'nav.themes', href: '/themes', icon: Palette },
-  { name: 'nav.plugins', href: '/plugins', icon: Package },
-  { name: 'nav.webhooks', href: '/webhooks', icon: Webhook },
-  { name: 'nav.apiKeys', href: '/api-keys', icon: Key },
-  { name: 'nav.auditLogs', href: '/audit-logs', icon: History },
+  { name: 'nav.settings', href: '/settings', icon: SettingsIcon, permission: 'settings:read', children: [
+    { name: 'settings.tabGeneral', href: '/settings?tab=general' },
+    { name: 'settings.tabReading', href: '/settings?tab=reading' },
+    { name: 'settings.tabWriting', href: '/settings?tab=writing' },
+    { name: 'settings.tabMedia', href: '/settings?tab=media' },
+    { name: 'settings.tabI18n', href: '/settings?tab=i18n' },
+    { name: 'settings.tabSeo', href: '/settings?tab=seo' },
+    { name: 'settings.tabSecurity', href: '/settings?tab=security' },
+    { name: 'settings.history', href: '/settings/history' },
+    { name: 'settings.emailTemplates', href: '/settings/email-templates' },
+  ]},
+  { name: 'nav.themes', href: '/themes', icon: Palette, permission: 'themes:read', children: [
+    { name: 'nav.themes.list', href: '/themes' },
+    { name: 'nav.themes.configHistory', href: '/themes/history' },
+  ]},
+  { name: 'nav.plugins', href: '/plugins', icon: Package, permission: 'plugins:read' },
+  { name: 'nav.webhooks', href: '/webhooks', icon: Webhook, permission: 'webhooks:read' },
+  { name: 'nav.apiKeys', href: '/api-keys', icon: Key, permission: 'api-keys:read' },
+  { name: 'nav.auditLogs', href: '/audit-logs', icon: History, permission: 'audit:read' },
+  { name: 'nav.collaboration', href: '/collaboration', icon: Users2, permission: 'content:read' },
 ];
 
 type Location = ReturnType<typeof useLocation>;
+
+/**
+ * A link is active when both its path and its query string match.
+ * `/taxonomies?type=category` and `/settings?tab=seo` must not all highlight
+ * at once, which is what NavLink's path-only check does.
+ */
+function isHrefActive(href: string, location: Location): boolean {
+  const [path, query] = href.split('?');
+  if (query !== undefined) {
+    return location.pathname === path && location.search === `?${query}`;
+  }
+  if (path === '/') return location.pathname === '/';
+  return location.pathname === path || location.pathname.startsWith(`${path}/`);
+}
+
+function isItemActive(item: NavigationItem, location: Location): boolean {
+  if (item.children?.some((child) => isHrefActive(child.href, location))) return true;
+  return isHrefActive(item.href, location);
+}
 
 export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -64,6 +103,15 @@ export function Layout() {
     setSidebarOpen(false);
   }, [location.pathname]);
 
+  const permissions = user?.permissions ?? [];
+  const canSee = (permission?: string) => !permission || permissions.includes(permission);
+  const visibleNavigation = navigation
+    .filter((item) => canSee(item.permission))
+    .map((item) => ({
+      ...item,
+      children: item.children?.filter((child) => canSee(child.permission)),
+    }));
+
   return (
     <div className="min-h-screen bg-background flex">
       <aside
@@ -71,9 +119,10 @@ export function Layout() {
           'fixed inset-y-0 left-0 z-40 hidden bg-card border-r transition-all duration-200 lg:block',
           collapsed ? 'w-16' : 'w-64'
         )}
-        aria-label={tr('Sidebar')}
+        aria-label={t('sidebar.mainNavigation')}
       >
         <SidebarContent
+          items={visibleNavigation}
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed(!collapsed)}
           location={location}
@@ -88,10 +137,11 @@ export function Layout() {
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="sr-only">
-            <SheetTitle>{tr('Navigation menu')}</SheetTitle>
-            <SheetDescription>{tr('Admin main navigation')}</SheetDescription>
+            <SheetTitle>{t('sidebar.mainNavigation')}</SheetTitle>
+            <SheetDescription>{t('sidebar.mainNavigation')}</SheetDescription>
           </SheetHeader>
           <SidebarContent
+            items={visibleNavigation}
             collapsed={false}
             location={location}
             t={t}
@@ -114,23 +164,24 @@ export function Layout() {
 }
 
 interface SidebarContentProps {
+  items: NavigationItem[];
   collapsed: boolean;
   onToggleCollapsed?: () => void;
   location: Location;
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string | number>) => string;
   locale: string;
   setLocale: (l: string) => Promise<void> | void;
   user: UserMenuUser | null;
   logout: () => Promise<void> | void;
 }
 
-function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout }: SidebarContentProps) {
+function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout }: SidebarContentProps) {
   return (
     <div className="flex h-full flex-col">
       <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
         {!collapsed && (
           <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-            {tr('OkCMS')}
+            OkCMS
           </NavLink>
         )}
         {onToggleCollapsed && (
@@ -146,8 +197,8 @@ function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, set
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={tr('Main navigation')}>
-        {navigation.map((item) => (
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('sidebar.mainNavigation')}>
+        {items.map((item) => (
           <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
         ))}
       </nav>
@@ -185,15 +236,13 @@ function SidebarContent({ collapsed, onToggleCollapsed, location, t, locale, set
   );
 }
 
-type NavigationItem = (typeof navigation)[number];
-
 function NavItem({ item, location, collapsed, t }: { item: NavigationItem; location: Location; collapsed: boolean; t: (key: string) => string }) {
-  const isActive = location.pathname === item.href || (item.children ? location.pathname.startsWith(item.href) && item.href !== '/' : false);
-  const hasChildren = item.children && item.children.length > 0;
+  const isActive = isItemActive(item, location);
+  const hasChildren = Boolean(item.children && item.children.length > 0);
 
   if (hasChildren) {
     return (
-      <details className={cn('group', isActive && 'open')}>
+      <details className="group" open={isActive || undefined}>
         <summary className={cn(
           'flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors',
           isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -204,19 +253,23 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
         </summary>
         {!collapsed && (
           <ul className="mt-1 ml-8 space-y-1 border-l-2 border-muted pl-2">
-            {item.children!.map((child) => (
-              <li key={child.name}>
-                <NavLink
-                  to={child.href}
-                  className={({ isActive }) => cn(
-                    'block px-3 py-1.5 text-sm rounded-lg transition-colors',
-                    isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                  )}
-                >
-                  {t(child.name)}
-                </NavLink>
-              </li>
-            ))}
+            {item.children!.map((child) => {
+              const childActive = isHrefActive(child.href, location);
+              return (
+                <li key={child.href}>
+                  <Link
+                    to={child.href}
+                    aria-current={childActive ? 'page' : undefined}
+                    className={cn(
+                      'block px-3 py-1.5 text-sm rounded-lg transition-colors',
+                      childActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
+                  >
+                    {t(child.name)}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </details>
@@ -227,9 +280,9 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
     <NavLink
       to={item.href}
       end={item.href === '/'}
-      className={({ isActive }) => cn(
+      className={({ isActive: navActive }) => cn(
         'flex items-center gap-3 px-3 py-2 rounded-lg transition-colors',
-        isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        navActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         collapsed && 'justify-center'
       )}
       title={collapsed ? t(item.name) : undefined}

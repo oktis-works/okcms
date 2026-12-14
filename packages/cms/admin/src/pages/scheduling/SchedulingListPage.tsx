@@ -20,7 +20,6 @@ import { Calendar, AlertCircle, CheckCircle, XCircle, RefreshCw, Trash2 } from '
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-import { tr } from '@/lib/translate';
 interface ScheduledAction {
   id: string;
   contentId: string;
@@ -73,7 +72,7 @@ export function SchedulingListPage() {
       setSchedules(response.data.data);
       setTotal(response.data.pagination.total);
     } catch (err) {
-      setError(tr('Failed to load agendamentos'));
+      setError(t('scheduling.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -82,8 +81,8 @@ export function SchedulingListPage() {
 
   const cancelSchedule = async (id: string) => {
     const confirmed = await confirm({
-      title: 'Cancel agendamento',
-      description: 'Are you sure you want to cancel este agendamento?',
+      title: t('scheduling.cancelConfirm'),
+      description: t('scheduling.cancelDescription'),
       variant: 'destructive',
     });
     if (!confirmed) return;
@@ -91,7 +90,7 @@ export function SchedulingListPage() {
       await api.post(`/api/v1/scheduling/${id}/cancel`);
       await loadSchedules();
     } catch (err) {
-      setError(tr('Failed to cancel agendamento'));
+      setError(t('scheduler.failedToCancel'));
       console.error(err);
     }
   };
@@ -101,7 +100,7 @@ export function SchedulingListPage() {
       await api.post(`/api/v1/scheduling/${id}/retry`);
       await loadSchedules();
     } catch (err) {
-      setError(tr('Failed to tentar novamente'));
+      setError(t('scheduler.errorRetrying'));
       console.error(err);
     }
   };
@@ -114,18 +113,12 @@ export function SchedulingListPage() {
     cancelled: 'bg-gray-100 text-gray-800',
   };
 
-  const statusLabels: Record<string, string> = {
-    pending: 'Pending',
-    processing: 'Processando',
-    completed: 'Completed',
-    failed: 'Falhou',
-    cancelled: 'Cancelado',
-  };
+  const statusLabelKey = (status: string) => `scheduling.status.${status}`;
 
   const getStatusBadge = (status: string) => {
     return (
       <Badge className={statusVariants[status] || 'bg-gray-100 text-gray-800'}>
-        {statusLabels[status] || status}
+        {t(statusLabelKey(status))}
       </Badge>
     );
   };
@@ -162,7 +155,7 @@ export function SchedulingListPage() {
             <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate('/scheduling')} variant="outline">
-              {tr('Tentar novamente')}
+              {t('common.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -174,14 +167,14 @@ export function SchedulingListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Schedules</h1>
-          <p className="text-muted-foreground">{tr('Manage scheduled publishing and unpublishing')}</p>
+          <h1 className="text-3xl font-bold">{t('scheduling.title')}</h1>
+          <p className="text-muted-foreground">{t('scheduler.description')}</p>
         </div>
         <Button
           onClick={() => navigate('/content/create')}
           variant="outline"
         >
-          <Calendar className="h-4 w-4 mr-2" /> {tr('New Schedule')}
+          <Calendar className="h-4 w-4 mr-2" /> {t('scheduling.addNew')}
         </Button>
       </div>
 
@@ -209,17 +202,17 @@ export function SchedulingListPage() {
             <SelectValue placeholder={t('common.selectAll')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">{t('common.selectAll')}</SelectItem>
-            <SelectItem value="pending">{t('common.pending')}</SelectItem>
-            <SelectItem value="processing">Processando</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="failed">Falhou</SelectItem>
-            <SelectItem value="cancelled">Cancelado</SelectItem>
+            <SelectItem value="">{t('scheduling.status.all')}</SelectItem>
+            <SelectItem value="pending">{t('scheduling.status.pending')}</SelectItem>
+            <SelectItem value="processing">{t('scheduling.status.processing')}</SelectItem>
+            <SelectItem value="completed">{t('scheduling.status.completed')}</SelectItem>
+            <SelectItem value="failed">{t('scheduling.status.failed')}</SelectItem>
+            <SelectItem value="cancelled">{t('scheduling.status.cancelled')}</SelectItem>
           </SelectContent>
         </Select>
 
         <Label htmlFor="actionFilter" className="text-xs font-medium text-muted-foreground mx-4">
-          {tr('Action')}
+          {t('auditLogs.action')}
         </Label>
         <Select
           value={actionFilter}
@@ -231,10 +224,10 @@ export function SchedulingListPage() {
           }}
         >
           <SelectTrigger id="actionFilter">
-            <SelectValue placeholder={tr('All')} />
+            <SelectValue placeholder={t('scheduling.status.all')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">All</SelectItem>
+            <SelectItem value="">{t('scheduling.status.all')}</SelectItem>
             <SelectItem value="publish">{t('common.publish')}</SelectItem>
             <SelectItem value="unpublish">{t('common.unpublish')}</SelectItem>
           </SelectContent>
@@ -247,7 +240,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{t('common.pending')}s</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.pending')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'pending').length}</p>
               </div>
               <Calendar className="h-6 w-6 text-muted-foreground" />
@@ -258,7 +251,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Completed</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.completed')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'completed').length}</p>
               </div>
               <CheckCircle className="h-6 w-6 text-green-600" />
@@ -269,7 +262,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Falhos</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.failed')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'failed').length}</p>
               </div>
               <AlertCircle className="h-6 w-6 text-red-600" />
@@ -280,7 +273,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Cancelados</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.cancelled')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'cancelled').length}</p>
               </div>
               <Trash2 className="h-6 w-6 text-muted-foreground" />
@@ -297,10 +290,10 @@ export function SchedulingListPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('nav.content')}</TableHead>
-                  <TableHead className="text-center">Action</TableHead>
-                  <TableHead className="text-center">{tr('Scheduled para')}</TableHead>
+                  <TableHead className="text-center">{t('scheduling.action')}</TableHead>
+                  <TableHead className="text-center">{t('scheduling.scheduledAt')}</TableHead>
                   <TableHead className="text-center">{t('common.status')}</TableHead>
-                  <TableHead className="text-center">Tentativas</TableHead>
+                  <TableHead className="text-center">{t('scheduling.attempts')}</TableHead>
                   <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -308,7 +301,7 @@ export function SchedulingListPage() {
                 {schedules.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      {tr('No agendamento encontrado')}
+                      {t('scheduler.notFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -317,7 +310,7 @@ export function SchedulingListPage() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <div className="flex flex-col">
-                            <p className="font-medium">{schedule.content?.title || 'Content deleted'}</p>
+                            <p className="font-medium">{schedule.content?.title || t('scheduling.contentDeleted')}</p>
                             <p className="text-xs text-muted-foreground">/{schedule.content?.slug || '-'}</p>
                           </div>
                         </div>
@@ -325,13 +318,13 @@ export function SchedulingListPage() {
                       <TableCell className="text-center">
                         {getActionIcon(schedule.action)}
                         <span className="text-xs font-medium ml-1">
-                          {schedule.action === 'publish' ? 'Publish' : 'Unpublish'}
+                          {schedule.action === 'publish' ? t('scheduling.action.publish') : t('scheduling.action.unpublish')}
                         </span>
                       </TableCell>
                       <TableCell className="text-center">
                         <p className="text-sm font-medium">{formatScheduledAt(schedule.scheduledAt)}</p>
                         {(schedule.recurrence as unknown as Record<string, unknown>) && (
-                          <p className="text-xs text-muted-foreground">Recorrente</p>
+                          <p className="text-xs text-muted-foreground">{t('scheduling.recurring')}</p>
                         )}
                       </TableCell>
                       <TableCell className="text-center">
@@ -348,7 +341,7 @@ export function SchedulingListPage() {
                               size="icon"
                               onClick={() => retrySchedule(schedule.id)}
                               className="text-blue-600 hover:text-blue-700"
-                              title={tr('Tentar novamente')}
+                              title={t('common.retry')}
                             >
                               <RefreshCw className="h-4 w-4" />
                             </Button>
@@ -385,7 +378,7 @@ export function SchedulingListPage() {
             {t('common.previous')}
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} de {Math.ceil(total / 20)}
+            {t('scheduling.pageOf', { page, totalPages: Math.ceil(total / 20) })}
           </span>
           <Button
             variant="outline"

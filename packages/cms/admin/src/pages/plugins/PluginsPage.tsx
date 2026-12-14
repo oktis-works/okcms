@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, Loader2 } from 'lucide-react';
+import { Plus, MoreHorizontal, Trash2, Check, Plug, Zap, Puzzle, AlertTriangle, Loader2, User, Settings, Package, Layout, FileText, Image, Users, MessageSquare, Tags, List, Database, CalendarClock, Palette, Webhook, Key, History, Shield, Globe, Code } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,7 +15,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Plugin {
   id: string;
   name: string;
@@ -37,6 +36,43 @@ interface Plugin {
 interface PluginListResponse {
   data: Plugin[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+/**
+ * Maps a plugin manifest sidebar icon string to a lucide-react component.
+ * Falls back to Puzzle when the icon name is unknown or missing.
+ */
+/** Reads `admin.sidebar.icon` from an untyped plugin manifest. */
+function getSidebarIconName(manifest: Record<string, unknown> | undefined): string {
+  const admin = manifest?.admin as { sidebar?: { icon?: string } } | undefined;
+  return admin?.sidebar?.icon ?? '';
+}
+
+const PLUGIN_ICONS: Record<string, React.ElementType> = {
+  user: User,
+  settings: Settings,
+  package: Package,
+  layout: Layout,
+  file: FileText,
+  image: Image,
+  users: Users,
+  message: MessageSquare,
+  tag: Tags,
+  list: List,
+  database: Database,
+  calendar: CalendarClock,
+  palette: Palette,
+  webhook: Webhook,
+  key: Key,
+  history: History,
+  shield: Shield,
+  globe: Globe,
+  code: Code,
+};
+
+function PluginIcon({ name }: { name: string }) {
+  const Icon = PLUGIN_ICONS[name.toLowerCase()] || Puzzle;
+  return <Icon className="h-6 w-6 text-primary" />;
 }
 
 export function PluginsPage() {
@@ -88,35 +124,36 @@ export function PluginsPage() {
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/activate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(tr('Plugin ativado'));
+      toast.success(t('plugins.activated'));
     },
-    onError: () => toast.error(tr('Error ao ativar')),
+    onError: () => toast.error(t('plugins.errorActivating')),
   });
 
   const deactivateMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/deactivate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(tr('Plugin desativado'));
+      toast.success(t('plugins.deactivated'));
     },
-    onError: () => toast.error(tr('Error ao desativar')),
+    onError: () => toast.error(t('plugins.errorDeactivating')),
   });
 
   const uninstallMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/plugins/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(tr('Plugin desinstalado'));
+      toast.success(t('plugins.uninstalled'));
     },
-    onError: () => toast.error(tr('Error ao desinstalar')),
+    onError: () => toast.error(t('plugins.errorUninstalling')),
   });
 
   const buildMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/build`),
     onSuccess: () => {
-      toast.success(tr('Build iniciado'));
+      queryClient.invalidateQueries({ queryKey: ['plugins'] });
+      toast.success(t('plugins.buildStarted'));
     },
-    onError: () => toast.error(tr('Error no build')),
+    onError: () => toast.error(t('plugins.buildError')),
   });
 
   return (
@@ -124,7 +161,7 @@ export function PluginsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Plugins</h1>
-          <p className="text-muted-foreground">{tr('Gerencie os plugins do seu site')}</p>
+          <p className="text-muted-foreground">{t('plugins.manage')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={() => setShowInstallModal(true)} className="btn btn-primary">
@@ -145,8 +182,8 @@ export function PluginsPage() {
             onActivate={() => activateMutation.mutate(plugin.id)}
             onDeactivate={() => deactivateMutation.mutate(plugin.id)}
             onUninstall={() => confirm({
-              title: 'Desinstalar plugin',
-              description: `Are you sure you want to desinstalar "${plugin.name}"?`,
+              title: t('plugins.uninstallConfirmTitle'),
+              description: t('plugins.uninstallConfirm', { name: plugin.name }),
               variant: 'destructive',
               onConfirm: () => uninstallMutation.mutate(plugin.id),
             })}
@@ -181,7 +218,7 @@ export function PluginsPage() {
                   id="source"
                   value={installSource}
                   onChange={e => setInstallSource(e.target.value)}
-                  placeholder={tr('ex: meu-plugin, github:usuario/repo, ./caminho/local')}
+                  placeholder={t('plugins.examplePath')}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
@@ -195,7 +232,7 @@ export function PluginsPage() {
                   id="version"
                   value={installVersion}
                   onChange={e => setInstallVersion(e.target.value)}
-                  placeholder={tr('opcional (ex: 1.0.0, latest)')}
+                  placeholder={t('plugins.optionalVersion')}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
@@ -244,20 +281,20 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-lg bg-primary/10">
-              <Puzzle className="h-6 w-6 text-primary" />
+              <PluginIcon name={getSidebarIconName(plugin.manifest)} />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{plugin.name}</h3>
                 <Badge variant={plugin.enabled ? 'default' : 'secondary'}>
-                  {plugin.enabled ? 'Active' : 'Inactive'}
+                  {plugin.enabled ? t('common.active') : t('common.inactive')}
                 </Badge>
-                {plugin.isSystem && <Badge variant="secondary">Sistema</Badge>}
+                {plugin.isSystem && <Badge variant="secondary">{t('plugins.system')}</Badge>}
               </div>
-              <p className="text-sm text-muted-foreground">{plugin.description || 'No description'}</p>
+              <p className="text-sm text-muted-foreground">{plugin.description || t('plugins.noDescription')}</p>
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
                 <span>v{plugin.version}</span>
-                <span>por {String(plugin.manifest?.author || 'Desconhecido')}</span>
+                <span>{t('plugins.by', { author: String(plugin.manifest?.author || t('common.unknown')) })}</span>
               </div>
             </div>
           </div>
@@ -272,22 +309,22 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
                 {plugin.enabled ? (
                   <DropdownMenuItem onClick={onDeactivate}>
                     <Plug className="h-4 w-4 mr-2" />
-                    {tr('Desativar')}
+                    {t('plugins.deactivate')}
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem onClick={onActivate}>
                     <Check className="h-4 w-4 mr-2" />
-                    {tr('Ativar')}
+                    {t('plugins.activate')}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={onBuild}>
                   <Zap className="h-4 w-4 mr-2" />
-                  {tr('Build Admin')}
+                  {t('plugins.buildAdmin')}
                 </DropdownMenuItem>
                 {!plugin.isSystem && (
                   <DropdownMenuItem onClick={onUninstall} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {tr('Desinstalar')}
+                    {t('plugins.uninstall')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -302,15 +339,15 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
             <p className="font-medium">{plugin.status}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">Dependencies</p>
+            <p className="text-muted-foreground">{t('plugins.dependencies')}</p>
             <p className="font-medium">{plugin.dependencies?.length || 0}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">Slots</p>
+            <p className="text-muted-foreground">{t('plugins.slots')}</p>
             <p className="font-medium">{plugin.slots?.length || 0}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">Atualizado</p>
+            <p className="text-muted-foreground">{t('common.updated')}</p>
             <p className="font-medium">{new Date(plugin.updatedAt).toLocaleDateString()}</p>
           </div>
         </div>
@@ -319,7 +356,7 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         {Boolean(plugin.compatibility?.cms) && (
           <Alert variant="warning" className="mt-4">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>{tr('Compatibilidade from plugin')}</AlertTitle>
+            <AlertTitle>{t('plugins.compatibility')}</AlertTitle>
             <AlertDescription>{String(plugin.compatibility.cms)}</AlertDescription>
           </Alert>
         )}

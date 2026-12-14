@@ -50,19 +50,34 @@ export const blocksRoutes = new Hono()
     return c.json({ data: items });
   })
 
-  // POST /api/v1/blocks - Create bloco
+  // GET /api/v1/blocks/:id - Get a single block
+  .get('/:id', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const block = await db.query.blocks.findFirst({
+      where: eq(blocks.id, id),
+    });
+
+    if (!block) {
+      return c.json({ error: 'Block not found' }, 404);
+    }
+
+    return c.json({ data: block });
+  })
+
+  // POST /api/v1/blocks - Create a block
   .post('/', requirePermission('content:write'), zValidator('json', blockSchema), async (c) => {
     const data = c.req.valid('json');
     const requestId = c.get('requestId');
 
     const [newBlock] = await db.insert(blocks).values(data).returning();
 
-    logger.info('blocks.created', 'Block criado', { blockId: newBlock.id, contentId: data.contentId ? undefined : undefined, requestId });
+    logger.info('blocks.created', 'Block created', { blockId: newBlock.id, contentId: data.contentId, requestId });
 
     return c.json({ data: newBlock }, 201);
   })
 
-  // PUT /api/v1/blocks/:id - Update bloco
+  // PUT /api/v1/blocks/:id - Update a block
   .put('/:id', requirePermission('content:write'), zValidator('json', blockUpdateSchema), async (c) => {
     const id = c.req.param('id');
     const data = c.req.valid('json');
@@ -80,12 +95,12 @@ export const blocksRoutes = new Hono()
       .where(eq(blocks.id, id))
       .returning();
 
-    logger.info('blocks.updated', 'Block atualizado', { blockId: id, requestId: c.get('requestId') });
+    logger.info('blocks.updated', 'Block updated', { blockId: id, requestId: c.get('requestId') });
 
     return c.json({ data: updated });
   })
 
-  // DELETE /api/v1/blocks/:id - Remove bloco
+  // DELETE /api/v1/blocks/:id - Delete a block
   .delete('/:id', requirePermission('content:write'), async (c) => {
     const id = c.req.param('id');
 
@@ -99,12 +114,12 @@ export const blocksRoutes = new Hono()
 
     await db.delete(blocks).where(eq(blocks.id, id));
 
-    logger.info('blocks.deleted', 'Block removido', { blockId: id, requestId: c.get('requestId') });
+    logger.info('blocks.deleted', 'Block deleted', { blockId: id, requestId: c.get('requestId') });
 
     return c.json({ success: true });
   })
 
-  // PATCH /api/v1/blocks/reorder - Reordenar blocos
+  // PATCH /api/v1/blocks/reorder - Reorder blocks
   .patch('/reorder', requirePermission('content:write'), zValidator('json', blockReorderSchema), async (c) => {
     const { blocks: blockUpdates } = c.req.valid('json');
 
@@ -114,7 +129,7 @@ export const blocksRoutes = new Hono()
         .where(eq(blocks.id, blockUpdate.id));
     }
 
-    logger.info('blocks.reordered', 'Blocks reordenados', { count: blockUpdates.length, requestId: c.get('requestId') });
+    logger.info('blocks.reordered', 'Blocks reordered', { count: blockUpdates.length, requestId: c.get('requestId') });
 
     return c.json({ success: true });
   });

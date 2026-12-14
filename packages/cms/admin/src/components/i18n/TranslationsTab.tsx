@@ -9,8 +9,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 
 import { cn } from '@/lib/utils';
 import { useTranslations, SUPPORTED_LOCALES } from '@/hooks/useTranslations';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface TranslationsTabProps {
   contentId: string;
   currentLocale: string;
@@ -22,6 +22,7 @@ export function TranslationsTab({
   currentLocale,
   onNavigateToTranslation,
 }: TranslationsTabProps) {
+  const { t } = useTranslation();
   const { translations, createTranslation, isCreating } = useTranslations(contentId);
   const [copyContent, setCopyContent] = useState(true);
   const [syncNonTranslatable, setSyncNonTranslatable] = useState(true);
@@ -55,12 +56,12 @@ export function TranslationsTab({
 
   const getStatusBadge = (locale: TranslationStatus) => {
     if (locale.locale === currentLocale) {
-      return <Badge className="bg-green-100 text-green-800">{tr('Original')}</Badge>;
+      return <Badge className="bg-green-100 text-green-800">{t('translations.original')}</Badge>;
     }
     if (locale.exists) {
-      return <Badge className="bg-blue-100 text-blue-800">{tr('Traduzido')}</Badge>;
+      return <Badge className="bg-blue-100 text-blue-800">{t('translations.translated')}</Badge>;
     }
-    return <Badge variant="outline" className="text-muted-foreground">{tr('Untranslated')}</Badge>;
+    return <Badge variant="outline" className="text-muted-foreground">{t('translations.untranslated')}</Badge>;
   };
 
   const activeLocales = SUPPORTED_LOCALES.filter(l => translations.some(t => t.locale === l.code) || l.code === currentLocale);
@@ -70,7 +71,7 @@ export function TranslationsTab({
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2">
           <Globe className="h-5 w-5" />
-          {tr('Translations')}
+          {t('content.translations')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -78,7 +79,7 @@ export function TranslationsTab({
           {/* Current locale indicator */}
           <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
             <Flag className="h-5 w-5" />
-            <span className="font-medium">{tr('Idioma atual:')}</span>
+            <span className="font-medium">{t('translations.currentLanguage')}</span>
             <Badge className="bg-primary text-primary-foreground">
               {SUPPORTED_LOCALES.find(l => l.code === currentLocale)?.nativeName || currentLocale}
             </Badge>
@@ -92,7 +93,7 @@ export function TranslationsTab({
                 checked={copyContent}
                 onCheckedChange={(checked) => setCopyContent(checked === true)}
               />
-              <span>{tr('Copy content from the original language')}</span>
+              <span>{t('translations.copyFromOriginal')}</span>
             </label>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
@@ -133,14 +134,14 @@ export function TranslationsTab({
                     {getStatusBadge(translation || { locale: locale.code, exists: isCurrent, content: null })}
 
                     {isCurrent ? (
-                      <Badge variant="secondary" className="text-xs">{tr('Editando')}</Badge>
+                      <Badge variant="secondary" className="text-xs">{t('translations.editing')}</Badge>
                     ) : exists ? (
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => onNavigateToTranslation?.(locale.code)}
-                          title={tr('Edit translation')}
+                          title={t('translations.edit')}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -159,7 +160,7 @@ export function TranslationsTab({
                         className="gap-1"
                       >
                         <Copy className="h-4 w-4" />
-                        {tr('Create translation')}
+                        {t('translations.create')}
                       </Button>
                     )}
                   </div>
@@ -189,13 +190,13 @@ export function TranslationsTab({
 
           {/* Help text */}
           <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-            <p className="font-medium mb-1">{tr('Como funciona:')}</p>
+            <p className="font-medium mb-1">{t('translations.howItWorks')}</p>
             <ul className="list-disc list-inside space-y-1">
               <li>The original language ({currentLocale}) is the source of truth</li>
-              <li>{tr('Creating a translation copies the content automatically')}</li>
+              <li>{t('translations.autoCopy')}</li>
               <li>Non-translatable fields (featured image, slug, technical SEO) can be synced</li>
               <li>Each translation has its own lifecycle (draft, published, etc.)</li>
-              <li>{tr('URLs include the locale code:')} <code>{'/{locale}/{slug}'}</code></li>
+              <li>{t('translations.urlsIncludeLocale')} <code>{'/{locale}/{slug}'}</code></li>
             </ul>
           </div>
         </div>

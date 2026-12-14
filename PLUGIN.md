@@ -987,6 +987,7 @@ Os scripts `activate-plugin` e `deactivate-plugin` implementam a lógica complet
 ```typescript
 import { 
   registerAdminComponents,
+  registerBlock,
   useApiClient,
   useCurrentUser,
   useSettings,
@@ -995,6 +996,18 @@ import {
   useModal,
   useConfirm
 } from '@oktis-works/okcms/admin-sdk';
+
+// Registra um tipo de bloco no editor de conteúdo do admin.
+// O tema precisa saber renderizar o mesmo `type`.
+registerBlock({
+  type: 'meu-banner',
+  label: 'Meu Banner',
+  category: 'layout',
+  fields: [
+    { name: 'title', label: 'Título', type: 'text', required: true },
+    { name: 'image', label: 'Imagem', type: 'media' },
+  ],
+});
 
 // Em qualquer componente admin
 export function MeuComponente() {

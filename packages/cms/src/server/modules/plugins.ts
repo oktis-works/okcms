@@ -5,6 +5,7 @@ import { db } from '../db';
 import { plugins, pluginDependencies, pluginSlots } from '../db/schema';
 import { eq, desc, count, inArray } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
@@ -403,6 +404,7 @@ export const pluginsRoutes = new Hono()
       .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
       .where(eq(plugins.id, id));
 
+    await fireWebhookEvent('plugin.activated', { pluginId: id });
     logger.info('plugin.activated', 'Plugin activated', { pluginId: id, requestId });
 
     return c.json({ success: true });
@@ -439,6 +441,7 @@ export const pluginsRoutes = new Hono()
       .set({ enabled: false, status: 'INSTALLED', updatedAt: new Date() })
       .where(eq(plugins.id, id));
 
+    await fireWebhookEvent('plugin.deactivated', { pluginId: id });
     logger.info('plugin.deactivated', 'Plugin deactivated', { pluginId: id, requestId });
 
     return c.json({ success: true });
@@ -506,4 +509,43 @@ export const pluginsRoutes = new Hono()
     logger.info('plugin.uninstalled', 'Plugin uninstalled', { pluginId: id, requestId });
 
     return c.json({ success: true });
+  })
+
+  // POST /api/v1/plugins/:id/build - Build plugin admin bundle
+  .post('/:id/build', requirePermission('plugins:write'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const plugin = await db.query.plugins.findFirst({
+      where: eq(plugins.id, id),
+    });
+
+    if (!plugin) {
+      return c.json({ error: 'Plugin not found' }, 404);
+    }
+
+    logger.info('plugin.build_started', 'Plugin build started', { pluginId: id, pluginSlug: plugin.slug, requestId });
+
+    try {
+      // Run build in background (non-blocking)
+      const { buildPlugin } = await import('../../scripts/build-plugin');
+
+      // Execute build asynchronously
+      buildPlugin(plugin.slug)
+        .then(() => {
+          logger.info('plugin.build_completed', 'Plugin build completed', { pluginId: id, pluginSlug: plugin.slug });
+        })
+        .catch((error) => {
+          logger.error('plugin.build_failed', 'Plugin build failed', error as Error, { pluginId: id, pluginSlug: plugin.slug });
+        });
+
+      await db.update(plugins)
+        .set({ meta: { ...(plugin.meta as Record<string, unknown>), lastBuiltAt: new Date().toISOString() }, updatedAt: new Date() })
+        .where(eq(plugins.id, id));
+
+      return c.json({ success: true, message: 'Build iniciado em background. Verifique os logs para acompanhar o progresso.' });
+    } catch (error) {
+      logger.error('plugin.build_failed', 'Plugin build failed', error as Error, { pluginId: id, pluginSlug: plugin.slug });
+      return c.json({ error: 'Build failed' }, 500);
+    }
   });

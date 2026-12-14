@@ -5,6 +5,7 @@ import { db } from '../db';
 import { options, optionHistory } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 
 const optionQuerySchema = z.object({
@@ -191,6 +192,7 @@ export const settingsRoutes = new Hono()
       .where(eq(options.optionKey, key))
       .returning();
 
+    await fireWebhookEvent('settings.updated', { optionKey: key });
     logger.info('settings.updated', 'Option updated', { optionKey: key, requestId });
 
     return c.json({ data: updated });

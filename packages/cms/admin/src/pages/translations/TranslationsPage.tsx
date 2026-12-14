@@ -12,7 +12,6 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface ContentItem {
   id: string;
   title: string;
@@ -63,18 +62,18 @@ export function TranslationsPage() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', selected?.id] });
-      toast.success(tr('Translation criada como rascunho'));
+      toast.success(t('translations.createdAsDraft'));
       setLocale('');
       setTitle('');
     },
-    onError: () => toast.error(tr('Failed to create translation (check whether the locale already exists)')),
+    onError: () => toast.error(t('translations.failedToCreateCheckLocale')),
   });
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Translations</h1>
-        <p className="text-muted-foreground">{tr('Manage versions of the same content in other languages.')}</p>
+        <p className="text-muted-foreground">{t('translations.manageVersions')}</p>
       </div>
 
       <Card>
@@ -107,7 +106,7 @@ export function TranslationsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        {tr('Translations')}
+                        {t('content.translations')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -158,7 +157,7 @@ export function TranslationsPage() {
                   id="tr-locale"
                   value={locale}
                   onChange={(e) => setLocale(e.target.value)}
-                  placeholder={tr('en')}
+                  placeholder={t('translations.defaultLocale')}
                   required
                 />
               </div>
@@ -168,12 +167,12 @@ export function TranslationsPage() {
                   id="tr-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={tr('Deixe vazio para copiar o original')}
+                  placeholder={t('translations.leaveEmptyToCopy')}
                 />
               </div>
               <Button type="submit" disabled={createMutation.isPending || !locale}>
                 <Plus className="h-4 w-4 mr-2" />
-                {tr('New translation')}
+                {t('translations.addNew')}
               </Button>
             </form>
         </DialogContent>

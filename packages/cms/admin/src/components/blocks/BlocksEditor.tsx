@@ -9,28 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
-import { useQuery } from '@tanstack/react-query';
+import { useBlockRegistry } from '@/hooks/useBlockRegistry';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Block {
   id: string;
   name: string;
   type: string;
   content: Record<string, unknown>;
   orderPosition: number;
-}
-
-interface BlockType {
-  type: string;
-  label: string;
-  fields: Array<{ name: string; label: string; type: string }>;
-}
-
-interface FieldTypeExtension {
-  type: string;
-  label: string;
-  category: string;
-  configSchema?: { fields?: Array<{ name: string; label: string; type: string }> };
 }
 
 interface BlocksEditorProps {
@@ -40,7 +27,9 @@ interface BlocksEditorProps {
 }
 
 export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditorProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
+  const { blockTypes, getBlock, hasBlock, refresh } = useBlockRegistry();
   const [localBlocks, setLocalBlocks] = useState<Block[]>(blocks);
   const [isAdding, setIsAdding] = useState(false);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
@@ -52,30 +41,19 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
     setLocalBlocks(blocks);
   }, [blocks]);
 
-  const { data: fieldTypeExtensions = [], isLoading: isLoadingBlockTypes } = useQuery({
-    queryKey: ['field-types', 'blocks'],
-    queryFn: async () => {
-      const response = await api.get('/api/v1/field-groups/types/list');
-      return (response.data.data ?? []) as FieldTypeExtension[];
-    },
-  });
-
-  const blockTypes: BlockType[] = fieldTypeExtensions
-    .filter((extension) => extension.category === 'block')
-    .map((extension) => ({
-      type: extension.type.replace(/^block:/, ''),
-      label: extension.label,
-      fields: extension.configSchema?.fields ?? [],
-    }));
+  // Sync with registry when it changes
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const addBlock = (type: string) => {
-    const blockType = blockTypes.find(bt => bt.type === type);
+    const blockType = getBlock(type);
     const newBlock: Block = {
       id: `temp-${crypto.randomUUID()}`,
       orderPosition: localBlocks.length,
       name: blockType?.label || type,
       type,
-      content: Object.fromEntries((blockType?.fields ?? []).map((field) => [field.name, ''])),
+      content: Object.fromEntries((blockType?.fields ?? []).map((field) => [field.name, field.defaultValue ?? ''])),
     };
     setLocalBlocks(prev => [...prev, newBlock]);
     setIsAdding(false);
@@ -132,9 +110,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
       setLocalBlocks(saved);
       setDeletedIds([]);
       onBlocksChange(saved);
-      toast.success(tr('Blocks saved successfully'));
+      toast.success(t('blocks.saved'));
     } catch (error) {
-      toast.error(tr('Failed to save blocks'));
+      toast.error(t('blocks.failedToSave'));
       console.error(error);
     }
   };
@@ -145,7 +123,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="h-4 w-4" />
-            {tr('Content blocks')}
+            {t('blocks.contentBlocks')}
           </CardTitle>
         </CardHeader>
         {isAdding ? (
@@ -155,7 +133,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               onValueChange={(v) => addBlock(v)}
             >
               <SelectTrigger>
-                <SelectValue placeholder={tr('Add block...')} />
+                <SelectValue placeholder={t('blocks.placeholder.addBlock')} />
               </SelectTrigger>
               <SelectContent>
                 {blockTypes.map(bt => (
@@ -166,7 +144,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm" onClick={() => setIsAdding(false)}>
-              {tr('Cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         ) : (
@@ -174,132 +152,179 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
             variant="outline"
             size="sm"
             onClick={() => setIsAdding(true)}
-            disabled={isLoadingBlockTypes || blockTypes.length === 0}
-            title={blockTypes.length === 0 ? 'No tipo de bloco registrado' : undefined}
+            disabled={blockTypes.length === 0}
+            title={blockTypes.length === 0 ? t('blocks.noTypes') : undefined}
           >
             <Plus className="h-4 w-4 mr-1" />
-            {tr('Add block')}
+            {t('blocks.addBlock')}
           </Button>
         )}
       </div>
 
       <div className="space-y-3">
-        {localBlocks.map((block, index) => (
-          <Card key={block.id} className="border-l-2 border-l-blue-500">
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="text-xs">
-                    {block.type}
-                  </Badge>
-                  {editingId === block.id ? (
-                    <Input
-                      value={editData?.name || block.name}
-                      onChange={(e) => setEditData({ ...editData!, name: e.target.value })}
-                      className="text-sm font-medium bg-transparent border-none focus:ring-0"
-                      autoFocus
-                    />
-                  ) : (
-                    <span className="font-medium">{block.name}</span>
-                  )}
-                </div>
-                <div className="flex gap-1">
-                  {editingId === block.id ? (
-                    <>
-                      <Button variant="ghost" size="icon" onClick={() => {
-                        updateBlock(block.id, {
-                          name: editData?.name ?? block.name,
-                          content: editData?.content ?? block.content,
-                        });
-                        setEditData(null);
-                        setEditingId(null);
-                      }}>
-                        <Check className="h-4 w-4 text-green-600" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => {
-                        setEditData(null);
-                        setEditingId(null);
-                      }}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </>
-                  ) : (
-                    <Button variant="ghost" size="icon" onClick={() => {
-                      setEditData({ name: block.name, type: block.type, content: block.content });
-                      setEditingId(block.id);
-                    }}>
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <Button variant="ghost" size="icon" onClick={() => moveBlock(block.id, 'up')} disabled={index === 0}>
-                    <ArrowUp className="h-3 w-3" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => moveBlock(block.id, 'down')} disabled={index === localBlocks.length - 1}>
-                    <ArrowDown className="h-3 w-3" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => deleteBlock(block.id)} className="text-red-500 hover:text-red-700">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Block fields (simplified) */}
-              <div className="space-y-2">
-                {block.content && Object.entries(block.content).map(([key, value]) => (
-                  <div key={key} className="flex items-start gap-2">
-                    <span className="text-xs text-muted-foreground w-24">
-                      {blockTypes.find((blockType) => blockType.type === block.type)?.fields.find((field) => field.name === key)?.label ?? key}:
-                    </span>
+        {localBlocks.map((block, index) => {
+          const blockDef = getBlock(block.type);
+          return (
+            <Card key={block.id} className="border-l-2 border-l-blue-500">
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                      {block.type}
+                    </Badge>
                     {editingId === block.id ? (
                       <Input
-                        value={String(value)}
-                        onChange={(e) => {
-                          setEditData({
-                            ...editData!,
-                            content: { ...editData!.content, [key]: e.target.value },
-                          });
-                        }}
-                        className="text-xs border-none focus:ring-0 bg-transparent flex-1"
+                        value={editData?.name || block.name}
+                        onChange={(e) => setEditData({ ...editData!, name: e.target.value })}
+                        className="text-sm font-medium bg-transparent border-none focus:ring-0"
+                        autoFocus
                       />
                     ) : (
-                      <span className="text-xs">{String(value)}</span>
+                      <span className="font-medium">{block.name}</span>
                     )}
                   </div>
-                ))}
-                {editingId === block.id && (
-                  <div className="flex items-start gap-2 pt-2">
-                    <span className="text-xs text-muted-foreground w-24">{tr('New field:')}</span>
-                    <Input
-                      placeholder={tr('nome do campo')}
-                      className="text-xs flex-1"
-                      value={newFieldKey}
-                      onChange={(e) => setNewFieldKey(e.target.value)}
-                    />
+                  <div className="flex gap-1">
+                    {editingId === block.id ? (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            updateBlock(block.id, {
+                              name: editData?.name ?? block.name,
+                              content: editData?.content ?? block.content,
+                            });
+                            setEditData(null);
+                            setEditingId(null);
+                          }}
+                          aria-label={t('blocks.saveChanges')}
+                        >
+                          <Check className="h-4 w-4 text-green-600" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setEditData(null);
+                            setEditingId(null);
+                          }}
+                          aria-label={t('blocks.cancelEditing')}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setEditData({ name: block.name, type: block.type, content: block.content });
+                          setEditingId(block.id);
+                        }}
+                        aria-label={t('blocks.editBlock')}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const key = newFieldKey.trim();
-                        if (!key) return;
-                        setEditData(prev =>
-                          prev ? { ...prev, content: { ...prev.content, [key]: '' } } : prev
-                        );
-                        setNewFieldKey('');
-                      }}
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => moveBlock(block.id, 'up')}
+                      disabled={index === 0}
+                      aria-label={t('blocks.moveUp')}
                     >
-                      {tr('Add')}
+                      <ArrowUp className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => moveBlock(block.id, 'down')}
+                      disabled={index === localBlocks.length - 1}
+                      aria-label={t('blocks.moveDown')}
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteBlock(block.id)}
+                      className="text-red-500 hover:text-red-700"
+                      aria-label={t('blocks.deleteBlock')}
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                </div>
+
+                {/* Block fields */}
+                <div className="space-y-2">
+                  {block.content && Object.entries(block.content).map(([key, value]) => {
+                    const fieldDef = blockDef?.fields?.find(f => f.name === key);
+                    return (
+                      <div key={key} className="flex items-start gap-2">
+                        <span className="text-xs text-muted-foreground w-24">
+                          {fieldDef?.label ?? key}:
+                        </span>
+                        {editingId === block.id ? (
+                          <Input
+                            value={String(value)}
+                            onChange={(e) => {
+                              setEditData({
+                                ...editData!,
+                                content: { ...editData!.content, [key]: e.target.value },
+                              });
+                            }}
+                            className="text-xs border-none focus:ring-0 bg-transparent flex-1"
+                            placeholder={fieldDef?.config?.placeholder as string | undefined}
+                          />
+                        ) : (
+                          <span className="text-xs">{String(value)}</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {editingId === block.id && (
+                    <div className="flex items-start gap-2 pt-2">
+                      <span className="text-xs text-muted-foreground w-24">{t('blocks.newField')}</span>
+                      <Input
+                        placeholder={t('blocks.fieldName')}
+                        className="text-xs flex-1"
+                        value={newFieldKey}
+                        onChange={(e) => setNewFieldKey(e.target.value)}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const key = newFieldKey.trim();
+                          if (!key) return;
+                          setEditData(prev =>
+                            prev ? { ...prev, content: { ...prev.content, [key]: '' } } : prev
+                          );
+                          setNewFieldKey('');
+                        }}
+                      >
+                        {t('common.add')}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
+
+      {localBlocks.length === 0 && (
+        <div className="text-center py-8 text-muted-foreground">
+          <p>{t('blocks.noBlocks')}</p>
+          <p className="text-sm">{t('blocks.placeholder.addBlock')}</p>
+        </div>
+      )}
 
       <div className="flex justify-end pt-4">
         <Button onClick={saveBlocks} disabled={localBlocks.length === 0}>
-          {tr('Save blocks')}
+          {t('blocks.saveBlocks')}
         </Button>
       </div>
     </div>

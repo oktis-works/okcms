@@ -2,10 +2,10 @@ import { Hono } from 'hono';
 import type { ContextVariableMap } from 'hono';
 
 /**
- * Tipos para rotas públicas de autenticação de cliente.
- * Plugins podem registrar rotas aqui para autenticação de clientes
- * no tema público (login, register, refresh, logout, password reset),
- * sem precisar do middleware de auth do admin.
+ * Types for public customer-authentication routes.
+ * Plugins register routes here for customer authentication on the public
+ * theme (login, register, refresh, logout, password reset) without going
+ * through the admin auth middleware.
  */
 
 export interface CustomerUser {
@@ -20,7 +20,7 @@ export interface CustomerUser {
 }
 
 /**
- * Contexto de rotas públicas - expõe o cliente autenticado (se houver).
+ * Public route context - exposes the authenticated customer, when present.
  */
 declare module 'hono' {
   interface ContextVariableMap {
@@ -30,8 +30,8 @@ declare module 'hono' {
 }
 
 /**
- * Registro de rotas públicas. Plugins chamam registerPublicRoute
- * para adicionar rotas autenticadas de cliente no tema público.
+ * Public route registry. Plugins call registerPublicRoute to add customer
+ * authenticated routes to the public theme.
  */
 export interface PublicRouteDefinition {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -43,25 +43,25 @@ export interface PublicRouteDefinition {
 const publicRoutes: PublicRouteDefinition[] = [];
 
 /**
- * Registra uma rota pública de cliente. Chamado por plugins durante onLoad.
+ * Registers a public customer route. Called by plugins during onLoad.
  */
 export function registerPublicRoute(route: PublicRouteDefinition) {
   publicRoutes.push(route);
 }
 
 /**
- * Retorna todas as rotas públicas registradas.
+ * Returns every registered public route.
  */
 export function getPublicRoutes(): PublicRouteDefinition[] {
   return [...publicRoutes];
 }
 
 /**
- * Middleware opcional que popula c.get('customer') a partir do token de sessão.
- * Plugins de auth de cliente podem usar isso ou seu próprio middleware.
+ * Optional middleware that fills c.get('customer') from the session token.
+ * Customer-auth plugins can use it or their own middleware.
  */
 export async function customerAuthMiddleware(c: any, next: () => Promise<void>) {
-  // Implementação simples: tenta ler o cookie de access_token e validar
+  // Simple implementation: read the access_token cookie and validate it.
   const { getCookie } = await import('../utils/cookies');
   const { verifyAccessToken } = await import('../utils/jwt');
   const { db } = await import('../db');

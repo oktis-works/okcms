@@ -50,6 +50,7 @@ const addToRemoveQueue = (toastId: string) => {
 };
 
 export const reducer = (state: State, action: Action): State => {
+  const { t } = useTranslation();
   switch (action.type) {
     case 'ADD_TOAST':
       return {
@@ -139,3 +140,4 @@ function useToast() {
 }
 
 export { useToast, toast };
+import { useTranslation } from '@/hooks/useTranslation';

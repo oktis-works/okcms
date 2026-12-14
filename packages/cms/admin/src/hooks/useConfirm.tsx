@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ConfirmOptions {
   title?: string;
@@ -33,6 +34,7 @@ interface ConfirmContextType {
 const ConfirmContext = createContext<ConfirmContextType | undefined>(undefined);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const [resolver, setResolver] = useState<((value: boolean) => void) | null>(null);
 
@@ -82,13 +84,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </DialogHeader>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => finish(false)}>
-                {options.cancelLabel ?? 'Cancel'}
+                {options.cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
                 variant={options.variant === 'destructive' || options.destructive ? 'destructive' : 'default'}
                 onClick={() => finish(true)}
               >
-                {options.confirmLabel ?? 'Confirm'}
+                {options.confirmLabel ?? t('common.confirm')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -99,6 +101,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 }
 
 export function useConfirm() {
+  const { t } = useTranslation();
   const context = useContext(ConfirmContext);
   if (!context) throw new Error('useConfirm must be used within a ConfirmProvider');
   return context;

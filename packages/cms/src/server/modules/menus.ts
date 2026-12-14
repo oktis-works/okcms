@@ -54,7 +54,7 @@ export const menusRoutes = new Hono()
       db.select({ count: count() }).from(menus),
     ]);
 
-    const total = totalResult[0]?.count || 0;
+    const total = Number(totalResult[0]?.count) || 0;
 
     // Fetch items count for each menu
     const menuIds = items.map(m => m.id);
@@ -189,7 +189,9 @@ export const menusRoutes = new Hono()
       return c.json({ error: 'Menu not found' }, 404);
     }
 
-    await db.delete(menus).where(eq(menus.id, id));
+    await db.transaction(async (tx) => {
+      await tx.delete(menus).where(eq(menus.id, id));
+    });
 
     logger.info('menu.deleted', 'Menu deleted', { menuId: id, requestId });
 
@@ -330,11 +332,13 @@ export const menusRoutes = new Hono()
     const { items } = c.req.valid('json');
     const requestId = c.get('requestId');
 
-    for (const item of items) {
-      await db.update(menuItems)
-        .set({ parentId: item.parentId || null, orderPosition: item.orderPosition, updatedAt: new Date() })
-        .where(eq(menuItems.id, item.id));
-    }
+    await db.transaction(async (tx) => {
+      for (const item of items) {
+        await tx.update(menuItems)
+          .set({ parentId: item.parentId || null, orderPosition: item.orderPosition, updatedAt: new Date() })
+          .where(eq(menuItems.id, item.id));
+      }
+    });
 
     logger.info('menu.reordered', 'Menu items reordered', { menuId: id, count: items.length, requestId });
 

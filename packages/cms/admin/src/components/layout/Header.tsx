@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { cn, formatRelativeTime } from '@/lib/utils';
-import { tr } from '@/lib/translate';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { useTheme } from '@/components/providers/ThemeProvider';
@@ -164,7 +163,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                   notifications.map((notification) => (
                     <NotificationItem
                       key={notification.id}
-                      title={tr(notification.title, notificationParams(notification.body))}
+                      title={t(notification.title, notificationParams(notification.body))}
                       time={formatRelativeTime(notification.createdAt)}
                       unread={!notification.readAt}
                     />
@@ -213,6 +212,7 @@ interface HeaderUserMenuUser {
 function UserMenu({ user }: { user: HeaderUserMenuUser | null }) {
   const { logout } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   if (!user) return null;
 
@@ -242,10 +242,10 @@ function UserMenu({ user }: { user: HeaderUserMenuUser | null }) {
           <p className="text-xs text-muted-foreground truncate font-normal">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => { window.location.href = '/admin/profile'; }}>
+        <DropdownMenuItem onSelect={() => navigate('/profile')}>
           {t('header.profile')}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { window.location.href = '/admin/settings'; }}>
+        <DropdownMenuItem onSelect={() => navigate('/settings')}>
           {t('header.settings')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />

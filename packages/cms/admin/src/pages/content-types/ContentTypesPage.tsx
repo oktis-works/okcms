@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, FileStack } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,6 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
-
-import { tr } from '@/lib/translate';
 interface ContentType {
   id: string;
   name: string;
@@ -23,7 +21,11 @@ interface ContentType {
   singularLabel: string | null;
   hasArchive: boolean;
   singleton: boolean;
+  supports: Record<string, unknown>;
+  defaultFields: Record<string, unknown>;
+  meta: Record<string, unknown>;
   createdAt: string;
+  updatedAt: string;
 }
 
 interface FormState {
@@ -33,6 +35,9 @@ interface FormState {
   singularLabel: string;
   hasArchive: boolean;
   singleton: boolean;
+  supports: Record<string, unknown>;
+  defaultFields: Record<string, unknown>;
+  meta: Record<string, unknown>;
 }
 
 const emptyForm: FormState = {
@@ -42,6 +47,9 @@ const emptyForm: FormState = {
   singularLabel: '',
   hasArchive: false,
   singleton: false,
+  supports: {},
+  defaultFields: {},
+  meta: {},
 };
 
 export function ContentTypesPage() {
@@ -75,19 +83,19 @@ export function ContentTypesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content-types'] });
-      toast.success(editing ? 'Type atualizado' : 'Type criado');
+      toast.success(editing ? t('content.typeUpdated') : t('content.typeCreated'));
       closeForm();
     },
-    onError: () => toast.error(tr('Failed to save content type')),
+    onError: () => toast.error(t('content.saveError')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/content/types/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content-types'] });
-      toast.success(tr('Type deleted'));
+      toast.success(t('content.typeDeleted'));
     },
-    onError: () => toast.error(tr('Could not delete (linked content may exist)')),
+    onError: () => toast.error(t('content.deleteError')),
   });
 
   function closeForm() {
@@ -111,6 +119,9 @@ export function ContentTypesPage() {
       singularLabel: type.singularLabel ?? '',
       hasArchive: type.hasArchive,
       singleton: type.singleton,
+      supports: type.supports ?? {},
+      defaultFields: type.defaultFields ?? {},
+      meta: type.meta ?? {},
     });
     setShowForm(true);
   }
@@ -118,9 +129,12 @@ export function ContentTypesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{t('nav.content.types')}</h1>
-          <p className="text-muted-foreground">{t('content.typesDescription')}</p>
+        <div className="flex items-center gap-3">
+          <FileStack className="h-6 w-6 text-primary" />
+          <div>
+            <h1 className="text-2xl font-bold">{t('nav.content.types')}</h1>
+            <p className="text-muted-foreground">{t('content.typesDescription')}</p>
+          </div>
         </div>
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4 mr-2" />
@@ -199,7 +213,7 @@ export function ContentTypesPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Type' : 'New Content type'}</DialogTitle>
+            <DialogTitle>{editing ? t('content.editType') : t('content.newType')}</DialogTitle>
           </DialogHeader>
 
           <form
@@ -211,7 +225,7 @@ export function ContentTypesPage() {
             >
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="ct-name">Name</Label>
+                  <Label htmlFor="ct-name">{t('common.name')}</Label>
                   <Input
                     id="ct-name"
                     value={form.name}
@@ -220,16 +234,18 @@ export function ContentTypesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ct-slug">Slug</Label>
+                  <Label htmlFor="ct-slug">{t('common.slug')}</Label>
                   <Input
                     id="ct-slug"
                     value={form.slug}
                     onChange={(e) => setForm({ ...form, slug: e.target.value })}
                     required
+                    pattern="^[a-z0-9-]+$"
+                    title={t('content.slugPattern')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ct-singular">{tr('Singular label')}</Label>
+                  <Label htmlFor="ct-singular">{t('content.singularLabel')}</Label>
                   <Input
                     id="ct-singular"
                     value={form.singularLabel}
@@ -237,7 +253,7 @@ export function ContentTypesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ct-plural">{tr('Plural label')}</Label>
+                  <Label htmlFor="ct-plural">{t('content.pluralLabel')}</Label>
                   <Input
                     id="ct-plural"
                     value={form.pluralLabel}
@@ -252,14 +268,14 @@ export function ContentTypesPage() {
                     checked={form.hasArchive}
                     onCheckedChange={(checked) => setForm({ ...form, hasArchive: checked })}
                   />
-                  {tr('Possui file/listagem')}
+                  {t('content.hasArchive')}
                 </label>
                 <label className="flex items-center gap-2 text-sm">
                   <Switch
                     checked={form.singleton}
                     onCheckedChange={(checked) => setForm({ ...form, singleton: checked })}
                   />
-                  {t('nav.content')} único
+                  {t('content.isSingleton')}
                 </label>
               </div>
 
@@ -268,7 +284,7 @@ export function ContentTypesPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? 'Saving...' : 'Save'}
+                  {saveMutation.isPending ? t('common.saving') : t('common.save')}
                 </Button>
               </div>
             </form>

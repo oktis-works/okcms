@@ -34,7 +34,7 @@ export const users = pgTable('users', {
   name: varchar('name', { length: 255 }),
   avatarUrl: varchar('avatar_url', { length: 500 }),
   status: userStatusEnum('status').default('ACTIVE').notNull(),
-  locale: varchar('locale', { length: 10 }).default('pt-BR').notNull(),
+  locale: varchar('locale', { length: 10 }).default('en').notNull(),
   timezone: varchar('timezone', { length: 50 }).default('UTC').notNull(),
   lastLoginAt: timestamp('last_login_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -150,7 +150,7 @@ export const content = pgTable('content', {
   authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
   parentId: uuid('parent_id').references((): AnyPgColumn => content.id, { onDelete: 'set null' }),
   translationOf: uuid('translation_of').references((): AnyPgColumn => content.id, { onDelete: 'set null' }),
-  locale: varchar('locale', { length: 10 }).default('pt-BR').notNull(),
+  locale: varchar('locale', { length: 10 }).default('en').notNull(),
   title: varchar('title', { length: 500 }).notNull(),
   slug: varchar('slug', { length: 500 }).notNull(),
   excerpt: text('excerpt'),
@@ -299,11 +299,10 @@ export const menuItems = pgTable('menu_items', {
 export const media = pgTable('media', {
   id: uuid('id').primaryKey().defaultRandom(),
   uploadedBy: uuid('uploaded_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
-  filename: varchar('filename', { length: 255 }).notNull(),
+  filename: varchar('filename', { length: 500 }).notNull(), // Storage key (with UUID suffix)
   originalFilename: varchar('original_filename', { length: 255 }).notNull(),
   mimeType: varchar('mime_type', { length: 100 }).notNull(),
   sizeBytes: integer('size_bytes').notNull(),
-  filePath: varchar('file_path', { length: 500 }).notNull(),
   url: varchar('url', { length: 500 }).notNull(),
   title: varchar('title', { length: 255 }),
   altText: varchar('alt_text', { length: 255 }),
@@ -480,17 +479,23 @@ export const locales = pgTable('locales', {
 });
 
 // Webhooks
-export const webhooks = pgTable('webhooks', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  name: varchar('name', { length: 100 }).notNull(),
-  url: varchar('url', { length: 500 }).notNull().unique(),
-  events: jsonb('events').default([]).notNull(),
-  authType: webhookAuthTypeEnum('auth_type').default('none').notNull(),
-  authConfig: jsonb('auth_config').default({}).notNull(),
-  active: boolean('active').default(true).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+export const webhooks = pgTable(
+  'webhooks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 100 }).notNull(),
+    url: varchar('url', { length: 500 }).notNull().unique(),
+    events: jsonb('events').default([]).notNull(),
+    authType: webhookAuthTypeEnum('auth_type').default('none').notNull(),
+    authConfig: jsonb('auth_config').default({}).notNull(),
+    active: boolean('active').default(true).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    activeIdx: index('idx_webhooks_active').on(table.active),
+  })
+);
 
 export const webhookLogs = pgTable('webhook_logs', {
   id: uuid('id').primaryKey().defaultRandom(),

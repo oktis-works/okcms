@@ -5,6 +5,7 @@ import { db } from '../db';
 import { comments, users, content, userRoles, rolePermissions, permissions } from '../db/schema';
 import { eq, desc, count, like, or, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { createNotification } from '../utils/notifications';
 
@@ -145,6 +146,7 @@ export const commentsRoutes = new Hono()
       logger.error('comment.notify_moderators', 'Failed to notify moderators', notificationError as Error, { commentId: created.id, requestId });
     }
 
+    await fireWebhookEvent('comment.created', { commentId: created.id, contentId: data.contentId });
     logger.info('comment.created', 'Comment created', { commentId: created.id, contentId: data.contentId, requestId });
 
     return c.json({ data: created }, 201);
@@ -228,6 +230,7 @@ export const commentsRoutes = new Hono()
       });
     }
 
+    await fireWebhookEvent('comment.approved', { commentId: id });
     logger.info('comment.approved', 'Comment approved', { commentId: id, requestId });
 
     return c.json({ data: updated });
@@ -251,6 +254,7 @@ export const commentsRoutes = new Hono()
       .where(eq(comments.id, id))
       .returning();
 
+    await fireWebhookEvent('comment.spam', { commentId: id });
     logger.info('comment.spam', 'Comment marked as spam', { commentId: id, requestId });
 
     return c.json({ data: updated });
@@ -279,6 +283,7 @@ export const commentsRoutes = new Hono()
       .set({ status: 'TRASHED', updatedAt: new Date() })
       .where(eq(comments.id, id));
 
+    await fireWebhookEvent('comment.trashed', { commentId: id });
     logger.info('comment.trashed', 'Comment moved to trash', { commentId: id, requestId });
 
     return c.json({ success: true });

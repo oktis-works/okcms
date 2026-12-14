@@ -30,6 +30,7 @@ import { MenusPage } from '@/pages/menus/MenusPage';
 import { FieldGroupsPage } from '@/pages/field-groups/FieldGroupsPage';
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
 import { CollaborationPage } from '@/pages/collaboration/CollaborationPage';
+import { ProfilePage } from '@/pages/profile/ProfilePage';
 import { useAuth } from '@/hooks/useAuth';
 
 
@@ -104,6 +105,7 @@ export function App() {
           <Route path="api-keys" element={<APIKeysPage />} />
           <Route path="audit-logs" element={<AuditLogsPage />} />
           <Route path="collaboration" element={<CollaborationPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

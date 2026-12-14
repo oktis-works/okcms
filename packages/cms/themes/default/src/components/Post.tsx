@@ -2,6 +2,8 @@ import { Calendar, User, Tag, Clock, ArrowLeft } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';
+import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
+import { BlockRenderer } from './BlockRenderer';
 
 interface PostProps {
   page: {
@@ -17,6 +19,7 @@ interface PostProps {
     author: { name: string | null; avatarUrl: string | null };
     publishedAt: string | null;
     terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
+    fields: Record<string, unknown>;
   } | null;
   blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   locale: string;
@@ -29,15 +32,15 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
       <header className="mb-8">
-        <a 
-          href={`/${page.contentType.slug}`} 
+        <a
+          href={`/${page.contentType.slug}`}
           className={cn('inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4', isRTL && 'flex-row-reverse')}
         >
           <ArrowLeft className={cn('h-4 w-4', isRTL && 'rotate-180')} />
           <span>{page.contentType.name}</span>
         </a>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">{page.title}</h1>
-        
+
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
           {page.author?.name && (
             <div className="flex items-center gap-1">
@@ -60,8 +63,8 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
         {page.terms.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-6">
             {page.terms.map(term => (
-              <a 
-                key={term.id} 
+              <a
+                key={term.id}
                 href={`/${term.taxonomy.slug}/${term.slug}`}
                 className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full hover:bg-primary/20"
               >
@@ -74,8 +77,8 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
 
         {page.featuredImage && (
           <div className="rounded-xl overflow-hidden mb-8 aspect-video">
-            <img 
-              src={page.featuredImage.url} 
+            <img
+              src={page.featuredImage.url}
               alt={page.featuredImage.altText || page.title}
               className="w-full h-full object-cover"
             />
@@ -83,13 +86,21 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
         )}
       </header>
 
+      {/* Dynamic Fields (Meta) */}
+      {page.fields && Object.keys(page.fields).length > 0 && (
+        <section className="mb-12 p-6 bg-muted/30 rounded-xl border" aria-labelledby="meta-heading">
+          <h2 id="meta-heading" className="sr-only">Additional Information</h2>
+          <MetaFields fields={page.fields} skipKeys={['seo', 'internal']} />
+        </section>
+      )}
+
       <div className="prose prose-lg dark:prose-invert max-w-none">
-        {/* Body content would be rendered here based on page.body */}
+        {/* Body content */}
         <div className="space-y-6">
           {page.excerpt && (
             <p className="lead text-muted-foreground">{page.excerpt}</p>
           )}
-          
+
           {/* Render flexible content from page.body */}
           {renderFlexibleContent(page.body)}
         </div>
@@ -97,6 +108,14 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
 
       {/* Blocks */}
       <BlocksArea blocks={blocks} />
+
+      {/* Additional Meta Fields Table (for detailed view) */}
+      {page.fields && Object.keys(page.fields).length > 0 && (
+        <section className="mt-12 pt-8 border-t" aria-labelledby="details-heading">
+          <h2 id="details-heading" className="text-2xl font-bold mb-6">Details</h2>
+          <MetaFieldsTable fields={page.fields} skipKeys={['seo', 'internal']} />
+        </section>
+      )}
     </article>
   );
 }
@@ -105,6 +124,24 @@ function humanizeKey(key: string): string {
   return key
     .replace(/[_-]+/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
+  const entries = Object.entries(body).filter(
+    ([, value]) => value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)
+  );
+  if (entries.length === 0) return null;
+
+  return (
+    <div className="space-y-8">
+      {entries.map(([key, value]) => (
+        <section key={key} className="space-y-2">
+          <h2 className="text-xl font-semibold tracking-tight">{humanizeKey(key)}</h2>
+          {renderFieldValue(value)}
+        </section>
+      ))}
+    </div>
+  );
 }
 
 function renderFieldValue(value: unknown): React.ReactNode {
@@ -179,24 +216,6 @@ function renderFieldValue(value: unknown): React.ReactNode {
   }
 
   return null;
-}
-
-function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
-  const entries = Object.entries(body).filter(
-    ([, value]) => value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)
-  );
-  if (entries.length === 0) return null;
-
-  return (
-    <div className="space-y-8">
-      {entries.map(([key, value]) => (
-        <section key={key} className="space-y-2">
-          <h2 className="text-xl font-semibold tracking-tight">{humanizeKey(key)}</h2>
-          {renderFieldValue(value)}
-        </section>
-      ))}
-    </div>
-  );
 }
 
 function NotFound() {

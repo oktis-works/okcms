@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate } from '@/lib/utils';
 
-import { tr } from '@/lib/translate';
 interface Content {
   id: string;
   title: string;
@@ -63,27 +62,27 @@ export function ContentListPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/content/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(tr('Content moved to trash'));
+      toast.success(t('content.movedToTrash'));
     },
-    onError: () => toast.error(tr('Failed to delete')),
+    onError: () => toast.error(t('toast.error')),
   });
 
   const publishMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/content/${id}/publish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(tr('Published successfully'));
+      toast.success(t('toast.published'));
     },
-    onError: () => toast.error(tr('Failed to publish')),
+    onError: () => toast.error(t('toast.error')),
   });
 
   const unpublishMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/content/${id}/unpublish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(tr('Unpublished successfully'));
+      toast.success(t('toast.unpublished'));
     },
-    onError: () => toast.error(tr('Failed to unpublish')),
+    onError: () => toast.error(t('toast.error')),
   });
 
   const statusStyles: Record<string, string> = {
@@ -185,7 +184,7 @@ export function ContentListPage() {
                       <TableCell className="hidden lg:table-cell">{item.author.name || '—'}</TableCell>
                       <TableCell>
                         <Badge className={statusStyles[item.status]}>
-                          {item.status === 'PUBLISHED' ? 'Published' : item.status === 'DRAFT' ? 'Draft' : item.status === 'TRASHED' ? 'Trash' : 'Pending'}
+                          {item.status === 'PUBLISHED' ? t('common.published') : item.status === 'DRAFT' ? t('common.draft') : item.status === 'TRASHED' ? t('common.trashed') : t('common.pending')}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell text-muted-foreground">
@@ -212,7 +211,7 @@ export function ContentListPage() {
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success(tr('Slug copiado')); }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success(t('toast.copied')); }}>
                                 <Copy className="h-4 w-4 mr-2" />
                                 {t('common.copy')}
                               </a>
@@ -251,7 +250,7 @@ export function ContentListPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total} results
+                    {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, data.pagination.total), total: data.pagination.total })}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>

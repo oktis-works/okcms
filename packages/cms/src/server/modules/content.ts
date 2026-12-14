@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
+import { randomUUID } from 'crypto';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, users, webhooks } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, users, webhooks, previewTokens, themes } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -10,6 +11,7 @@ import { requirePermission } from '../middleware/auth';
 import { emitHook } from '../plugins/hooks';
 import { queueJob } from '../jobs';
 import { createNotification } from '../utils/notifications';
+import { fireWebhookEvent } from '../utils/webhook-events';
 
 /** Mirror the `meta` object into `content_meta` rows (one row per key). */
 async function syncContentMeta(
@@ -33,22 +35,11 @@ async function syncContentMeta(
 }
 
 /**
- * Enfileira disparo de webhook para todos os webhooks ativos inscritos no evento.
- *
- * Conecta os eventos de conteúdo (FUNCIONALIDADES.md §13 / diagramas/webhooks.mmd)
- * ao job `webhook.send` (jobs/index.ts:290), que já entrega com retry, auth e logs.
+ * Queues a content webhook through the shared dispatcher.
+ * See FUNCIONALIDADES.md §13 and diagramas/webhooks.mmd.
  */
 async function fireContentWebhooks(event: string, content: unknown) {
-  const activeWebhooks = await db.select().from(webhooks).where(eq(webhooks.active, true));
-  for (const wh of activeWebhooks) {
-    const events = (wh.events as string[]) ?? [];
-    if (!events.includes(event)) continue;
-    await queueJob('webhook.send', {
-      webhookId: wh.id,
-      event,
-      webhookPayload: { content },
-    });
-  }
+  await fireWebhookEvent(event, { content });
 }
 
 const contentQuerySchema = z.object({
@@ -703,6 +694,77 @@ export const contentRoutes = new Hono()
     await db.delete(contentTypes).where(eq(contentTypes.id, id));
 
     logger.info('content_type.deleted', 'Content type deleted', { typeId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
+  // GET /api/v1/content/:id/preview-tokens - List preview tokens for content
+  .get('/:id/preview-tokens', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+    const tokens = await db.query.previewTokens.findMany({
+      where: eq(previewTokens.contentId, id),
+      orderBy: desc(previewTokens.createdAt),
+    });
+    return c.json({ data: tokens });
+  })
+
+  // POST /api/v1/content/:id/preview-token - Generate preview token for content
+  .post('/:id/preview-token', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+    const user = c.get('user');
+    const requestId = c.get('requestId');
+
+    const existing = await db.query.content.findFirst({
+      where: eq(content.id, id),
+    });
+
+    if (!existing) {
+      return c.json({ error: 'Content not found' }, 404);
+    }
+
+    // Get active theme for preview
+    const activeTheme = await db.query.themes.findFirst({
+      where: eq(themes.status, 'ACTIVE'),
+    });
+
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const ttlMinutes = body.ttlMinutes as number | undefined;
+    const isMultiUse = body.isMultiUse as boolean | undefined;
+
+    const token = randomUUID();
+    const expiresAt = new Date(Date.now() + (ttlMinutes || 30) * 60 * 1000);
+
+    await db.insert(previewTokens).values({
+      token,
+      contentId: id,
+      themeId: activeTheme?.id || null,
+      userId: user.id,
+      type: 'preview',
+      expiresAt,
+      isMultiUse: isMultiUse || false,
+    });
+
+    logger.info('content.preview_token', 'Preview token generated', { contentId: id, token, expiresAt, requestId });
+
+    const frontendUrl = (c.env as { FRONTEND_URL?: string }).FRONTEND_URL || '';
+    const previewUrl = `${frontendUrl}/preview/${token}`;
+
+    return c.json({
+      token,
+      url: previewUrl,
+      expiresAt: expiresAt.toISOString(),
+      isMultiUse: isMultiUse || false,
+    });
+  })
+
+  // DELETE /api/v1/preview-tokens/:id - Revoke preview token
+  .delete('/preview-tokens/:id', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    await db.delete(previewTokens).where(eq(previewTokens.id, id));
+
+    logger.info('preview_token.revoked', 'Preview token revoked', { tokenId: id, requestId });
 
     return c.json({ success: true });
   });

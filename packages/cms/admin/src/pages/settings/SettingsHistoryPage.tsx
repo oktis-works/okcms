@@ -11,7 +11,6 @@ import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-import { tr } from '@/lib/translate';
 interface OptionHistoryEntry {
   id: string;
   optionId: string;
@@ -58,7 +57,7 @@ export function SettingsHistoryPage() {
       const historyResp = await api.get(`/api/v1/settings/history/${optionKey}`);
       setHistory(historyResp.data.data);
     } catch (err) {
-      setError(tr('Failed to load settings history'));
+      setError(t('settingsHistory.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -87,7 +86,7 @@ export function SettingsHistoryPage() {
             <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error || 'Configuration not found'}</CardTitle>
             <Button onClick={() => navigate(-1)} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back')}
+              <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
             </Button>
           </CardContent>
         </Card>
@@ -100,9 +99,9 @@ export function SettingsHistoryPage() {
       <div className="flex items-center justify-between">
         <div>
           <CardHeader>
-            <CardTitle>{tr('Change history')}</CardTitle>
+            <CardTitle>{t('settingsHistory.title')}</CardTitle>
             <CardDescription>
-              {tr('Configuration:')} <span className="font-mono text-sm">{option.optionKey}</span>
+              {t('settingsHistory.configuration')} <span className="font-mono text-sm">{option.optionKey}</span>
             </CardDescription>
           </CardHeader>
         </div>
@@ -111,7 +110,7 @@ export function SettingsHistoryPage() {
             onClick={() => navigate('/settings')}
             variant="outline"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back to settings')}
+            <ArrowLeft className="h-4 w-4 mr-2" /> {t('settingsHistory.backToSettings')}
           </Button>
         </div>
       </div>
@@ -128,17 +127,17 @@ export function SettingsHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{tr('Alterado em')}</TableHead>
+                  <TableHead>{t('settingsHistory.changedAt')}</TableHead>
                   <TableHead>User</TableHead>
                   <TableHead>Valor {t('common.previous')}</TableHead>
-                  <TableHead>{tr('Valor New')}</TableHead>
+                  <TableHead>{t('settingsHistory.newValue')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      {tr('No changes recorded')}
+                      {t('settingsHistory.noChanges')}
                     </TableCell>
                   </TableRow>
                 ) : (

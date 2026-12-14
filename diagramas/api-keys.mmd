@@ -1,39 +1,39 @@
 flowchart TD
     %% API Keys Flow - OkCMS
     
-    subgraph Frontend ["🌐 Frontend Admin"]
+    subgraph Frontend ["Frontend Admin"]
         direction TB
-        ListAPIKeys["📋 List API Keys"]
-        CreateAPIKey["➕ Create API Key"]
-        ShowKey["🔑 Show Key Value only 1x"]
-        RevokeAPIKey["🚫 Revoke Key"]
-        ViewLogs["📜 View Usage Logs"]
+        ListAPIKeys["List API Keys"]
+        CreateAPIKey["Create API Key"]
+        ShowKey["Show Key Value only 1x"]
+        RevokeAPIKey["Revoke Key"]
+        ViewLogs["View Usage Logs"]
     end
     
-    subgraph API ["🔌 Backend API"]
+    subgraph API ["Backend API"]
         direction TB
-        GetAPIKeysAPI["📨 GET /api/v1/api-keys"]
-        CreateAPIKeyAPI["📨 POST /api/v1/api-keys"]
-        DeleteAPIKeyAPI["📨 DELETE /api/v1/api-keys/:id"]
-        AuthCheck["🔐 Verify authentication"]
-        PermissionCheck["🛡️ Verify permission"]
+        GetAPIKeysAPI["GET /api/v1/api-keys"]
+        CreateAPIKeyAPI["POST /api/v1/api-keys"]
+        DeleteAPIKeyAPI["DELETE /api/v1/api-keys/:id"]
+        AuthCheck["Verify authentication"]
+        PermissionCheck["Verify permission"]
     end
     
-    subgraph DB ["🗄️ Database"]
+    subgraph DB ["Database"]
         direction TB
         APIKeysTable[("(api_keys)")]
         APIKeyLogsTable[("(api_key_logs)")]
         UsersTable[("(users)")]
     end
     
-    subgraph Auth ["🔐 Authentication via API Key"]
+    subgraph Auth ["Authentication via API Key"]
         direction TB
-        APIRequest["📨 Request with API Key"]
-        ValidateKey["🔍 Validates key in database"]
-        CheckExpiry["⏰ Checks expiry"]
-        CheckRevoked["🚫 Checks if revoked"]
-        AuthSuccess["✅ Authenticated"]
-        AuthFail["❌ Authentication failed"]
+        APIRequest["Request with API Key"]
+        ValidateKey["Validates key in database"]
+        CheckExpiry["Checks expiry"]
+        CheckRevoked["Checks if revoked"]
+        AuthSuccess["Authenticated"]
+        AuthFail["Authentication failed"]
     end
     
     %% Listing
