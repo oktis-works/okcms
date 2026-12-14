@@ -14,8 +14,8 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 export type SlotName =
   | 'sidebar'
   | 'dashboardWidget'
@@ -97,6 +97,7 @@ function subscribeAdminComponents(listener: () => void): () => void {
 export function registerAdminComponents(
   components: Record<string, ComponentType<Record<string, unknown>>>
 ): void {
+  const { t } = useTranslation();
   let registered = 0;
   for (const [key, component] of Object.entries(components)) {
     if (typeof component !== 'function' && typeof component !== 'object') continue;
@@ -109,16 +110,18 @@ export function registerAdminComponents(
 export function getAdminComponent(
   key: string
 ): ComponentType<Record<string, unknown>> | undefined {
+  const { t } = useTranslation();
   return pluginComponents.get(key);
 }
 
 export function getAllAdminComponents(): Record<string, ComponentType<Record<string, unknown>>> {
+  const { t } = useTranslation();
   return Object.fromEntries(pluginComponents);
 }
 
 /**
  * Plugin admin bundles are emitted by scripts/build-plugin.ts as
- * `dist/plugins/<slug>{tr('/admin/index.js` and served from `/plugins/')}<slug>/admin/index.js`.
+ * `dist/plugins/<slug>{t('notifications.pluginRoute')}<slug>/admin/index.js`.
  * Loading is deduplicated per slug so a re-render never injects a second script.
  */
 const loadedBundles = new Set<string>();
@@ -126,6 +129,7 @@ const loadingBundles = new Map<string, Promise<void>>();
 const failedBundles = new Set<string>();
 
 export function getFailedBundles(): string[] {
+  const { t } = useTranslation();
   return [...failedBundles];
 }
 
@@ -173,6 +177,7 @@ function byPriority(a: SlotComponent, b: SlotComponent) {
 }
 
 export function SlotProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [manualSlots, setManualSlots] = useState<SlotRegistry>(emptyRegistry);
   const [failedSlugs, setFailedSlugs] = useState<string[]>([]);
   const [componentsVersion, setComponentsVersion] = useState(0);
@@ -332,6 +337,7 @@ export function SlotProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSlotRegistry() {
+  const { t } = useTranslation();
   const context = useContext(SlotRegistryContext);
   if (!context) {
     throw new Error('useSlotRegistry must be used within a SlotProvider');
@@ -365,28 +371,31 @@ function PluginSlotFallback({
 
 // Slot Renderer Components
 export function renderSidebarSlots(): ReactNode[] {
+  const { t } = useTranslation();
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) {
     return [
       <div key="loading" className="p-2 text-center text-xs text-muted-foreground">
-        {tr('Loading...')}
+        {t('common.loading')}
       </div>,
     ];
   }
   return getSlots('sidebar').map((slot) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} t={t} />
   ));
 }
 
 export function renderDashboardWidgets(): ReactNode[] {
+  const { t } = useTranslation();
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
   return getSlots('dashboardWidget').map((slot) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} t={t} />
   ));
 }
 
 export function renderMetaBoxes(context?: string): ReactNode[] {
+  const { t } = useTranslation();
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
 
@@ -397,30 +406,32 @@ export function renderMetaBoxes(context?: string): ReactNode[] {
       const screens = slot.config.screens;
       return Array.isArray(screens) && screens.includes(context);
     })
-    .map((slot) => <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />);
+    .map((slot) => <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} t={t} />);
 }
 
 export function renderActionLinks(): ReactNode[] {
+  const { t } = useTranslation();
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
   return getSlots('actionLink').map((slot) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} t={t} />
   ));
 }
 
 export function renderColumnExtensions(): ReactNode[] {
+  const { t } = useTranslation();
   const { getSlots, isLoading } = useSlotRegistry();
   if (isLoading) return [];
   return getSlots('column').map((slot) => (
-    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} />
+    <SlotWrapper key={`${slot.pluginId}-${slot.componentId}`} slot={slot} t={t} />
   ));
 }
 
-function SlotWrapper({ slot }: { slot: SlotComponent }) {
+function SlotWrapper({ slot, t }: { slot: SlotComponent; t: (key: string, params?: Record<string, string | number>) => string }) {
   const Component = typeof slot.component === 'function' ? slot.component : null;
 
   return (
-    <SlotErrorBoundary pluginSlug={slot.pluginSlug} componentId={slot.componentId}>
+    <SlotErrorBoundary pluginSlug={slot.pluginSlug} componentId={slot.componentId} t={t}>
       <div
         data-plugin-slot={slot.slotName}
         data-plugin-id={slot.pluginId}
@@ -433,7 +444,7 @@ function SlotWrapper({ slot }: { slot: SlotComponent }) {
 }
 
 class SlotErrorBoundary extends Component<
-  { pluginSlug: string; componentId: string; children: ReactNode },
+  { pluginSlug: string; componentId: string; children: ReactNode; t: (key: string, params?: Record<string, string | number>) => string },
   { error: Error | null }
 > {
   state: { error: Error | null } = { error: null };
@@ -452,9 +463,10 @@ class SlotErrorBoundary extends Component<
 
   render() {
     if (this.state.error) {
+      const { t } = this.props;
       return (
         <Alert variant="destructive">
-          <AlertTitle>{tr('Error ao renderizar componente from plugin')}</AlertTitle>
+          <AlertTitle>{t('notifications.errorRenderingPlugin')}</AlertTitle>
           <AlertDescription>
             Component {this.props.componentId} from plugin {this.props.pluginSlug} falhou: {this.state.error.message}
           </AlertDescription>
@@ -491,6 +503,7 @@ export function useRegisterPluginComponents(
   pluginSlug: string,
   components: Record<string, ComponentType<Record<string, unknown>>>
 ) {
+  const { t } = useTranslation();
   useEffect(() => {
     const prefixed: Record<string, ComponentType<Record<string, unknown>>> = {};
     for (const [componentId, component] of Object.entries(components)) {

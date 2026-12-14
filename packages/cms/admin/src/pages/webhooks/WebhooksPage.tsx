@@ -17,7 +17,6 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate } from '@/lib/utils';
 
-import { tr } from '@/lib/translate';
 interface Webhook {
   id: string;
   name: string;
@@ -100,36 +99,36 @@ export function WebhooksPage() {
     mutationFn: (data: WebhookFormState) => api.post('/api/v1/webhooks', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success(tr('Webhook criado'));
+      toast.success(t('webhooks.created'));
     },
-    onError: () => toast.error(tr('Failed to create')),
+    onError: () => { toast.error(t('common.failedToCreate')); },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: WebhookFormState }) => api.put(`/api/v1/webhooks/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success(tr('Webhook atualizado'));
+      toast.success(t('webhooks.updated'));
     },
-    onError: () => toast.error(tr('Failed to update')),
+    onError: () => { toast.error(t('common.failedToUpdate')); },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/webhooks/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success(tr('Webhook deleted'));
+      toast.success(t('webhooks.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete')),
+    onError: () => { toast.error(t('common.failedToDelete')); },
   });
 
   const testMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/webhooks/${id}/test`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhook-logs'] });
-      toast.success(tr('Teste enviado'));
+      toast.success(t('webhooks.testSent'));
     },
-    onError: () => toast.error(tr('Test failed')),
+    onError: () => { toast.error(t('webhooks.testFailed')); },
   });
 
   const openCreate = () => {
@@ -177,11 +176,11 @@ export function WebhooksPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Webhooks</h1>
-          <p className="text-muted-foreground">{tr('Configure webhooks for external integrations')}</p>
+          <p className="text-muted-foreground">{t('webhooks.description')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {tr('New Webhook')}
+          {t('webhooks.addNew')}
         </Button>
       </div>
 
@@ -192,7 +191,7 @@ export function WebhooksPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder={tr('Search webhooks...')}
+          placeholder={t('webhooks.searchPlaceholder')}
           className="max-w-sm"
         />
       </div>
@@ -205,21 +204,21 @@ export function WebhooksPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('Name *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={tr('Ex: Notification Slack')}
+                  placeholder={t('webhooks.exampleSlack')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('URL *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('webhooks.urlRequired')}</label>
                 <Input
                   type="url"
                   value={formData.url}
                   onChange={e => setFormData(prev => ({ ...prev, url: e.target.value }))}
-                  placeholder={tr('https://example.com/webhook')}
+                  placeholder={t('webhooks.urlPlaceholder')}
                   required
                 />
               </div>
@@ -250,10 +249,10 @@ export function WebhooksPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">No</SelectItem>
-                    <SelectItem value="bearer">{tr('Bearer Token')}</SelectItem>
-                    <SelectItem value="basic">{tr('Basic Auth')}</SelectItem>
-                    <SelectItem value="api_key">{tr('API Key')}</SelectItem>
-                    <SelectItem value="hmac_sha256">{tr('HMAC SHA256')}</SelectItem>
+                    <SelectItem value="bearer">{t('webhooks.bearerToken')}</SelectItem>
+                    <SelectItem value="basic">{t('webhooks.basicAuth')}</SelectItem>
+                    <SelectItem value="api_key">{t('webhooks.apiKey')}</SelectItem>
+                    <SelectItem value="hmac_sha256">{t('webhooks.hmacSha256')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -269,7 +268,7 @@ export function WebhooksPage() {
                         // keep the previous config while the JSON is incomplete
                       }
                     }}
-                    placeholder={tr('{ "token": "seu-token" }')}
+                    placeholder={t('webhooks.examplePayload')}
                     rows={4}
                     className="font-mono text-sm"
                   />
@@ -297,7 +296,7 @@ export function WebhooksPage() {
         ) : data?.data.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center text-muted-foreground">
-              {tr('No webhook configurado')}
+              {t('webhooks.noneConfigured')}
             </CardContent>
           </Card>
         ) : data?.data.map(webhook => (
@@ -333,6 +332,7 @@ export function WebhooksPage() {
 }
 
 function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () => void }) {
+  const { t } = useTranslation();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['webhook-logs', webhook.id],
     queryFn: async () => {
@@ -345,14 +345,14 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-3xl p-0 gap-0">
         <DialogHeader className="p-6 border-b">
-          <DialogTitle>{tr('Logs de entrega')}</DialogTitle>
+          <DialogTitle>{t('webhooks.deliveryLogs')}</DialogTitle>
           <DialogDescription>{webhook.name} — {webhook.url}</DialogDescription>
         </DialogHeader>
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">{tr('Loading logs…')}</p>
+            <p className="text-sm text-muted-foreground">{t('webhooks.loadingLogs')}</p>
           ) : isError ? (
-            <p className="text-sm text-destructive">{tr('Could not load os logs deste webhook')}</p>
+            <p className="text-sm text-destructive">{t('webhooks.couldNotLoadLogs')}</p>
           ) : data && data.data.length > 0 ? (
             data.data.map(log => (
               <div key={log.id} className="border rounded-lg p-3 space-y-1">
@@ -376,7 +376,7 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">{tr('No entrega recorded para este webhook')}</p>
+            <p className="text-sm text-muted-foreground">{t('webhooks.noDeliveries')}</p>
           )}
         </div>
         <DialogFooter className="p-6 border-t">
@@ -432,11 +432,11 @@ function WebhookCard({ webhook, onTest, onEdit, onDelete, onLogs }: {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onTest}>
                   <Send className="h-4 w-4 mr-2" />
-                  {tr('Test')}
+                  {t('webhooks.test')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onLogs}>
                   <Eye className="h-4 w-4 mr-2" />
-                  {tr('Ver Logs')}
+                  {t('webhooks.viewLogs')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onEdit}>
                   <Edit className="h-4 w-4 mr-2" />

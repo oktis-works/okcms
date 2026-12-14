@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 export interface PreviewToken {
   id: string;
   token: string;
@@ -18,6 +18,7 @@ export interface PreviewToken {
 }
 
 export function usePreview(contentId?: string) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -35,18 +36,18 @@ export function usePreview(contentId?: string) {
       api.post(`/api/v1/content/${contentId}/preview-token`, { ttlMinutes, isMultiUse }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-tokens', contentId] });
-      toast.success(tr('Token de preview gerado'));
+      toast.success(t('preview.tokenGenerated'));
     },
-    onError: () => toast.error(tr('Failed to generate token de preview')),
+    onError: () => toast.error(t('preview.failedToGenerate')),
   });
 
   const revokeMutation = useMutation({
     mutationFn: (tokenId: string) => api.delete(`/api/v1/preview-tokens/${tokenId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-tokens', contentId] });
-      toast.success(tr('Token revogado'));
+      toast.success(t('preview.tokenRevoked'));
     },
-    onError: () => toast.error(tr('Failed to revoke token')),
+    onError: () => toast.error(t('preview.failedToRevoke')),
   });
 
   return {

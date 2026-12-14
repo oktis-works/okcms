@@ -19,7 +19,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useModal } from '@/hooks/useModal';
 import { useSettings } from '@/hooks/useSettings';
-import { TranslationProvider } from '@/hooks/useTranslation';
+import { TranslationProvider } from '@/hooks/useTranslation.tsx';
 import { useAuth, useCurrentUser } from '@/hooks/useAuth';
 import { useDraftMode } from '@/hooks/useDraftMode';
 import { App } from './App';
