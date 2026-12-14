@@ -93,11 +93,12 @@ export function ThemesPage() {
   const exportMutation = useMutation({
     mutationFn: (id: string) => api.get(`/api/v1/themes/${id}/config/export`),
     onSuccess: (data) => {
-      const blob = new Blob([JSON.stringify(data.data.config, null, 2)], { type: 'application/json' });
+      const config = data.data.config ?? {};
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${data.data.config?.slug || 'theme'}-config.json`;
+      a.download = `${config.slug || 'theme'}-config.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t('themes.exported'));
@@ -173,7 +174,10 @@ export function ThemesPage() {
       }
       importMutation.mutate(
         { id: theme.id, config: parsed as Record<string, unknown> },
-        { onSuccess: () => toast.success(t('themes.imported')) }
+        {
+          onSuccess: () => toast.success(t('themes.imported')),
+          onError: () => toast.error(t('themes.invalidJsonFile')),
+        }
       );
     } catch {
       toast.error(t('themes.invalidJsonFile'));

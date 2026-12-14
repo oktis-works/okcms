@@ -84,13 +84,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </DialogHeader>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => finish(false)}>
-                {options.cancelLabel ?? 'Cancel'}
+                {options.cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
                 variant={options.variant === 'destructive' || options.destructive ? 'destructive' : 'default'}
                 onClick={() => finish(true)}
               >
-                {options.confirmLabel ?? 'Confirm'}
+                {options.confirmLabel ?? t('common.confirm')}
               </Button>
             </DialogFooter>
           </DialogContent>

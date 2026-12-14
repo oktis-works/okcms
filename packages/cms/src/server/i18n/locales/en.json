@@ -381,7 +381,9 @@
     "saving": "Saving…",
     "errorActivating": "Error activating theme",
     "errorDeactivating": "Error deactivating theme",
-    "removeTheme": "Remove theme \"{name}\""
+    "removeTheme": "Remove theme \"{name}\"",
+    "slug": "Slug",
+    "theme": "Theme"
   },
   "toast": {
     "copied": "Copied to clipboard",
@@ -1780,6 +1782,7 @@
   "common.slug": "Slug",
   "common.saving": "Saving...",
   "common.cancel": "Cancel",
+  "common.confirm": "Confirm",
   "common.edit": "Edit",
   "common.delete": "Delete",
   "common.close": "Close",

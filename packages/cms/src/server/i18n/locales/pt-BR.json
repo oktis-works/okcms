@@ -839,6 +839,7 @@
   "common.areYouSure": "Tem certeza?",
   "common.author": "Autor",
   "common.cancel": "Cancelar",
+  "common.confirm": "Confirmar",
   "common.close": "Fechar",
   "common.createdAt": "Criado Em",
   "common.delete": "Excluir",
@@ -1699,7 +1700,9 @@
     "saving": "Salvando…",
     "errorActivating": "Erro ao ativar tema",
     "errorDeactivating": "Erro ao desativar tema",
-    "removeTheme": "Remover tema \"{name}\""
+    "removeTheme": "Remover tema \"{name}\"",
+    "slug": "Slug",
+    "theme": "Tema"
   },
   "themes.backToThemes": "Voltar para os Temas",
   "themes.changesCreateSnapshot": "Alterações geram um snapshot no histórico de configuração do tema.",

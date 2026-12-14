@@ -91,10 +91,10 @@ export function ThemeConfigHistoryListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Theme</TableHead>
-                  <TableHead>Slug</TableHead>
+                  <TableHead>{t('themes.theme')}</TableHead>
+                  <TableHead>{t('themes.slug')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
