@@ -996,7 +996,10 @@
     "noItems": "Nenhum item em {name} ainda",
     "singletonDescription": "Este tipo de conteúdo guarda um único item",
     "typeNotFound": "Tipo de conteúdo não encontrado",
-    "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos."
+    "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos.",
+    "typesTitle": "Tipos de Conteúdo",
+    "existingTypes": "Tipos Existentes ({{count}})",
+    "noTypes": "Nenhum tipo de conteúdo criado ainda. Crie o primeiro usando o formulário ao lado."
   },
   "dashboard": {
     "stats": {
@@ -1481,6 +1484,8 @@
     "permissionsReference": "Permissions reference",
     "resource": "Recurso",
     "roles": "papéis",
+    "editDescription": "Modifique os detalhes do papel e permissões abaixo.",
+    "createDescription": "Preencha os detalhes abaixo para criar um novo papel.",
     "saveChanges": "Salvar alterações",
     "searchPlaceholder": "Search roles...",
     "system": "Sistema",

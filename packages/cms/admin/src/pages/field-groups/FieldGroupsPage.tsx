@@ -119,7 +119,7 @@ const FIELD_TYPE_ICONS: Record<string, ComponentType<{ className?: string }>> = 
 };
 
 function FieldTypeIcon({ name, className }: { name: string | null | undefined; className?: string }) {
-  const Icon = FIELD_TYPE_ICONS[name ?? ''];
+  const Icon = FIELD_TYPE_ICONS[name ?? ''] ?? HelpCircle;
   return <Icon className={className} />;
 }
 

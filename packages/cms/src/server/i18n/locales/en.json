@@ -303,7 +303,10 @@
     "noItems": "No {name} yet",
     "singletonDescription": "This content type holds a single item",
     "typeNotFound": "Content type not found",
-    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms."
+    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms.",
+    "typesTitle": "Content Types",
+    "existingTypes": "Existing Types ({{count}})",
+    "noTypes": "No content types created yet. Create your first one using the form on the left."
   },
   "date": {
     "today": "Today",
@@ -624,6 +627,8 @@
     "roles": "roles",
     "editRole": "Edit Role",
     "createRole": "Create Role",
+    "editDescription": "Modify the role details and permissions below.",
+    "createDescription": "Fill in the details below to create a new role.",
     "saveChanges": "Save changes",
     "resource": "Resource",
     "action": "Action",

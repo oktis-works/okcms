@@ -102,7 +102,7 @@ export function DashboardPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 mb-8">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
         {statsCards.map((stat) => (
           <Card key={stat.name} className={cn('relative', stat.changeType === 'up' && 'border-l-4 border-green-500', stat.changeType === 'down' && 'border-l-4 border-red-500')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

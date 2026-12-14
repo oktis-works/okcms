@@ -7,6 +7,7 @@ import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { ContentListPage } from '@/pages/content/ContentListPage';
 import { ContentTypeFormPage } from '@/pages/content-types/ContentTypeFormPage';
+import { ContentTypesPage } from '@/pages/content-types/ContentTypesPage';
 import { SchedulingPage } from '@/pages/scheduling/SchedulingPage';
 import { SchedulingListPage } from '@/pages/scheduling/SchedulingListPage';
 import { TranslationsPage } from '@/pages/translations/TranslationsPage';
@@ -113,7 +114,7 @@ export function App() {
           <Route path="content/type/:typeSlug/taxonomy/:taxonomySlug" element={<TaxonomyTermsPage />} />
           <Route path="content/create" element={<LegacyCreateRedirect />} />
           <Route path="content/create/:typeId" element={<LegacyCreateRedirect />} />
-          <Route path="content-types/new" element={<ContentTypeFormPage />} />
+          <Route path="content-types" element={<ContentTypesPage />} />
           <Route path="content-types/:id" element={<ContentTypeFormPage />} />
           <Route path="scheduling" element={<SchedulingPage />} />
           <Route path="scheduling/list" element={<SchedulingListPage />} />
