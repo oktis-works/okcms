@@ -36,7 +36,6 @@ const navigation = [
   { name: 'nav.fieldGroups', href: '/field-groups', icon: Database },
   { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, children: [
     { name: 'nav.scheduling.list', href: '/scheduling/list' },
-    { name: 'nav.content.create', href: '/content/create' },
   ]},
   { name: 'nav.settings', href: '/settings', icon: SettingsIcon, children: [
     { name: 'settings.general', href: '/settings?tab=general' },

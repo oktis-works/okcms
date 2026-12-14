@@ -38,7 +38,7 @@ export function SchedulingPage() {
   const [status, setStatus] = useState('all');
 
   const { data, isLoading } = useQuery<{ data: Schedule[] }>({
-    queryKey: ['scheduling', status],
+    queryKey: ['scheduling'],
     queryFn: async () => {
       const params = status === 'all' ? '' : `&status=${status}`;
       const response = await api.get(`/api/v1/scheduling?limit=50${params}`);
@@ -70,7 +70,7 @@ export function SchedulingPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Schedules</h1>
+          <h1 className="text-2xl font-bold">{t('scheduling.title')}</h1>
           <p className="text-muted-foreground">{t('scheduler.description')}</p>
         </div>
         <Select value={status} onValueChange={setStatus}>
@@ -78,12 +78,12 @@ export function SchedulingPage() {
             <SelectValue placeholder={t('common.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t('common.selectAll')} os status</SelectItem>
-            <SelectItem value="pending">{t('common.pending')}s</SelectItem>
-            <SelectItem value="processing">Processando</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="failed">Falhas</SelectItem>
-            <SelectItem value="cancelled">Cancelados</SelectItem>
+            <SelectItem value="all">{t('scheduling.status.all')}</SelectItem>
+            <SelectItem value="pending">{t('scheduling.status.pending')}</SelectItem>
+            <SelectItem value="processing">{t('scheduling.status.processing')}</SelectItem>
+            <SelectItem value="completed">{t('scheduling.status.completed')}</SelectItem>
+            <SelectItem value="failed">{t('scheduling.status.failed')}</SelectItem>
+            <SelectItem value="cancelled">{t('scheduling.status.cancelled')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -92,7 +92,7 @@ export function SchedulingPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarClock className="h-5 w-5" />
-            {data?.data.length ?? 0} agendamento(s)
+            {t('scheduling.count', { count: data?.data.length ?? 0 })}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -105,8 +105,8 @@ export function SchedulingPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('nav.content')}</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Quando</TableHead>
+                  <TableHead>{t('scheduling.action')}</TableHead>
+                  <TableHead>{t('scheduling.scheduledAt')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
                   <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
@@ -117,7 +117,9 @@ export function SchedulingPage() {
                     <TableCell className="font-medium">
                       {schedule.content?.title ?? schedule.contentId}
                     </TableCell>
-                    <TableCell>{schedule.action === 'publish' ? 'Publish' : 'Unpublish'}</TableCell>
+                    <TableCell>
+                      {schedule.action === 'publish' ? t('scheduling.action.publish') : t('scheduling.action.unpublish')}
+                    </TableCell>
                     <TableCell>{new Date(schedule.scheduledAt).toLocaleString('pt-BR')}</TableCell>
                     <TableCell>
                       <Badge variant={statusColors[schedule.status] ?? 'secondary'}>{schedule.status}</Badge>
@@ -138,8 +140,8 @@ export function SchedulingPage() {
                           className="text-destructive"
                           onClick={() =>
                             confirm({
-                              title: 'Cancel agendamento',
-                              description: 'Deseja cancel este agendamento?',
+                              title: t('scheduling.cancelConfirm'),
+                              description: t('scheduling.cancelDescription'),
                               variant: 'destructive',
                               onConfirm: () => cancelMutation.mutate(schedule.id),
                             })

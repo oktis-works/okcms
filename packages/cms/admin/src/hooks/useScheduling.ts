@@ -161,7 +161,6 @@ export function useScheduling(contentId?: string) {
 }
 
 export function useSchedulingStats() {
-  const { t } = useTranslation();
   const { data: stats, isLoading } = useQuery({
     queryKey: ['scheduling-stats'],
     queryFn: async () => {
