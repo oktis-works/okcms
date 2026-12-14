@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatRelativeTime } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 interface Comment {
   id: string;
@@ -34,6 +35,20 @@ interface CommentListResponse {
   data: Comment[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
+
+const STATUS_LABEL: Record<string, string> = {
+  APPROVED: 'comments.approved',
+  PENDING: 'comments.pending',
+  SPAM: 'comments.spam',
+  TRASHED: 'comments.trashed',
+};
+
+const STATUS_CLASS: Record<string, string> = {
+  APPROVED: 'bg-green-100 text-green-800',
+  PENDING: 'bg-yellow-100 text-yellow-800',
+  SPAM: 'bg-red-100 text-red-800',
+  TRASHED: 'bg-gray-100 text-gray-800',
+};
 
 export function CommentsPage() {
   const { t } = useTranslation();
@@ -86,7 +101,7 @@ export function CommentsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Comments</h1>
+          <h1 className="text-3xl font-bold">{t('comments.title')}</h1>
           <p className="text-muted-foreground">{t('comments.manage')}</p>
         </div>
       </div>
@@ -112,8 +127,8 @@ export function CommentsPage() {
               <SelectContent>
                 <SelectItem value="">{t('common.selectAll')}</SelectItem>
                 <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
-                <SelectItem value="APPROVED">Approved</SelectItem>
-                <SelectItem value="SPAM">Spam</SelectItem>
+                <SelectItem value="APPROVED">{t('comments.approved')}</SelectItem>
+                <SelectItem value="SPAM">{t('comments.spam')}</SelectItem>
                 <SelectItem value="TRASHED">{t('common.trashed')}</SelectItem>
               </SelectContent>
             </Select>
@@ -135,11 +150,11 @@ export function CommentsPage() {
                 <Table className="w-full">
                   <TableHeader>
                     <TableRow className="border-b border-border">
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground">Comment</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('comments.text')}</TableHead>
                       <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.author')}</TableHead>
                       <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('nav.content')}</TableHead>
                       <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">Post</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.post')}</TableHead>
                       <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.publishedAt')}</TableHead>
                       <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
                     </TableRow>
@@ -149,9 +164,11 @@ export function CommentsPage() {
                       <TableRow key={comment.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
                         <TableCell className="p-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                              {comment.authorName?.[0]?.toUpperCase() || '?'}
-                            </div>
+                            <Avatar className="w-10 h-10">
+                              <AvatarFallback className="text-xs font-medium">
+                                {comment.authorName?.[0]?.toUpperCase() || '?'}
+                              </AvatarFallback>
+                            </Avatar>
                             <div>
                               <p className="font-medium">{comment.authorName}</p>
                               <p className="text-xs text-muted-foreground">{comment.authorEmail}</p>
@@ -162,22 +179,15 @@ export function CommentsPage() {
                           {comment.author ? (
                             <p className="text-sm">{comment.author.name || comment.author.email}</p>
                           ) : (
-                            <p className="text-sm text-muted-foreground">Anonymous</p>
+                            <p className="text-sm text-muted-foreground">{t('comments.anonymous')}</p>
                           )}
                         </TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
                           <p className="text-sm line-clamp-2 max-w-[300px]">{comment.body || comment.excerpt || '—'}</p>
                         </TableCell>
                         <TableCell className="p-4">
-                          <Badge className={
-                            comment.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
-                            comment.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                            comment.status === 'SPAM' ? 'bg-red-100 text-red-800' :
-                            'bg-gray-100 text-gray-800'
-                          }>
-                            {comment.status === 'APPROVED' ? 'Approved' :
-                             comment.status === 'PENDING' ? 'Pending' :
-                             comment.status === 'SPAM' ? 'Spam' : 'Trash'}
+                          <Badge className={STATUS_CLASS[comment.status]}>
+                            {t(STATUS_LABEL[comment.status])}
                           </Badge>
                         </TableCell>
                         <TableCell className="p-4 hidden md:table-cell">
@@ -209,13 +219,13 @@ export function CommentsPage() {
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem onClick={() => confirm({
-                                title: comment.status === 'TRASHED' ? 'Delete permanentemente' : 'Mover para lixeira',
-                                description: `Tem certeza?`,
+                                title: comment.status === 'TRASHED' ? t('comments.deletePermanently') : t('comments.moveToTrash'),
+                                description: t('common.areYouSure'),
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(comment.id),
                               })} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                {comment.status === 'TRASHED' ? 'Delete Permanentemente' : 'Mover para Trash'}
+                                {comment.status === 'TRASHED' ? t('comments.deletePermanently') : t('comments.moveToTrash')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -230,7 +240,11 @@ export function CommentsPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total}
+                    {t('pagination.showing', {
+                      from: String((page - 1) * 20 + 1),
+                      to: String(Math.min(page * 20, data.pagination.total)),
+                      total: String(data.pagination.total),
+                    })}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
