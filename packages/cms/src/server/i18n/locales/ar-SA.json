@@ -1895,5 +1895,8 @@
   "themes.saving": "جاري الحفظ…",
   "themes.saveConfig": "حفظ التكوين",
   "themes.theme": "السمة",
-  "themes.slug": "الرابط المختصر"
+  "themes.slug": "الرابط المختصر",
+  "apiKeys.keyCopiedWarning": "Copy the key now. It will not be shown again.",
+  "apiKeys.copyKey": "Copy key",
+  "apiKeys.keyNotShownAgain": "This key will not be shown again after you close this window."
 }

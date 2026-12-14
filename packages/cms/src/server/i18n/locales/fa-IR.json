@@ -1895,5 +1895,8 @@
   "themes.saving": "ذخیره می‌شود…",
   "themes.saveConfig": "ذخیره پیکربندی",
   "themes.theme": "قالب",
-  "themes.slug": "اسلاگ"
+  "themes.slug": "اسلاگ",
+  "apiKeys.keyCopiedWarning": "Copy the key now. It will not be shown again.",
+  "apiKeys.copyKey": "Copy key",
+  "apiKeys.keyNotShownAgain": "This key will not be shown again after you close this window."
 }

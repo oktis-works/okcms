@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Trash2, Copy, Key } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Trash2, Copy, Key, Clipboard } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -57,7 +57,8 @@ export function APIKeysPage() {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
       toast.success(t('apiKeys.created'));
-      toast.success(`Key: ${response.data.key} (copy it now, it will not be shown again)`);
+      setCreatedKey(response.data.key);
+      setShowKeyDialog(true);
     },
     onError: () => { toast.error(t('common.failedToCreate')); },
   });
@@ -72,6 +73,8 @@ export function APIKeysPage() {
   });
 
   const [showCreate, setShowCreate] = useState(false);
+  const [showKeyDialog, setShowKeyDialog] = useState(false);
+  const [createdKey, setCreatedKey] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     expiresAt: '',
@@ -153,6 +156,31 @@ export function APIKeysPage() {
                 </Button>
               </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Key Shown Once Dialog */}
+      <Dialog open={showKeyDialog} onOpenChange={setShowKeyDialog}>
+        <DialogContent className="max-w-md p-0 gap-0">
+          <DialogHeader className="p-6 border-b">
+            <DialogTitle>{t('apiKeys.keyShownOnce')}</DialogTitle>
+          </DialogHeader>
+          <DialogDescription>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">{t('apiKeys.keyCopiedWarning')}</p>
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border">
+                <span className="font-mono text-sm">{createdKey}</span>
+                <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(createdKey)}>
+                  <Copy className="h-4 w-4 mr-2" />
+                  {t('apiKeys.copyKey')}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('apiKeys.keyNotShownAgain')}</p>
+            </div>
+          </DialogDescription>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowKeyDialog(false)}>{t('common.close')}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
