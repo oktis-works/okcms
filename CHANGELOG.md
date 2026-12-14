@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- CLI: new `okcms update` command. Updates all project packages (dependencies and devDependencies) to the latest version compatible with the `package.json` ranges, then applies pending database migrations. Use `--check` to only report outdated packages, `--skip-migrate` to skip migrations, `--dry-run` to preview without executing. Exposed in generated projects as `bun run update` (`"update": "okcms update"` in the scaffolded `package.json`).
+
 ## [2.2.0] - 2026-12-14
 
 ### Added

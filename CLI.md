@@ -441,6 +441,34 @@ async function copyCoreTheme(projectRoot: string) {
 | `create-okcms template list` | List templates |
 | `create-okcms template add <name>` | Add custom template |
 
+### `okcms update` — Core CLI
+
+Disponível no projeto gerado (`bun run update` ou `okcms update`). Atualiza todos os pacotes do projeto (dependências e devDependencies) para a versão mais recente compatível com os ranges do `package.json` e, em seguida, aplica migrations pendentes do banco.
+
+```bash
+# Atualizar pacotes + aplicar migrations
+bun run update
+
+# Apenas verificar o que está desatualizado (não aplica nada)
+bun run update --check
+
+# Atualizar pacotes sem tocar no banco
+bun run update --skip-migrate
+
+# Ver o que seria feito sem executar
+bun run update --dry-run
+```
+
+Fluxo:
+1. Detecta o gerenciador de pacotes (bun, npm, yarn ou pnpm pelo lockfile).
+2. Consulta o npm registry pela versão mais recente de cada dependência.
+3. `--check`: reporta pacotes desatualizados e se há migrations pendentes, sem aplicar nada (exit code 1 se houver algo a fazer).
+4. Sem `--check`: atualiza todos os pacotes de uma vez; depois roda `okcms migrate`.
+5. Se o banco já estiver em dia, a etapa de migration é pulada automaticamente (nada é baixado nem executado).
+6. Se não houver pacotes desatualizados, apenas verifica as migrations e encerra.
+
+O script é exposto no `package.json` do projeto gerado como `"update": "okcms update"`.
+
 ---
 
 ## 11. Publishing to npm

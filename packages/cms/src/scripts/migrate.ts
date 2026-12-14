@@ -51,7 +51,11 @@ async function migrate(push = false) {
     }
   } catch (error) {
     console.error('❌ Migration failed:', error);
-    process.exit(1);
+    if (import.meta.main) {
+      process.exit(1);
+    } else {
+      throw error;
+    }
   }
 }
 
