@@ -1898,5 +1898,20 @@
   "themes.slug": "الرابط المختصر",
   "apiKeys.keyCopiedWarning": "Copy the key now. It will not be shown again.",
   "apiKeys.copyKey": "Copy key",
-  "apiKeys.keyNotShownAgain": "This key will not be shown again after you close this window."
+  "apiKeys.keyNotShownAgain": "This key will not be shown again after you close this window.",
+  "auditLogs.all": "All",
+  "auditLogs.metadata": "Metadata",
+  "auditLogs.settings": "Settings",
+  "auditLogs.media": "Media",
+  "auditLogs.themes": "Themes",
+  "auditLogs.plugins": "Plugins",
+  "auditLogs.system": "System",
+  "auditLogs.viewLog": "View Audit Log",
+  "auditLogs.mostFrequentActions": "Most Frequent Actions",
+  "auditLogs.actionsCount": "{count} actions",
+  "auditLogs.paginationInfo": "Showing {start} to {end} of {total}",
+  "auditLogs.statsEmpty": "No statistics available",
+  "auditLogs.errorLoading": "Failed to load audit logs",
+  "common.id": "ID",
+  "common.entityType": "Entity Type"
 }

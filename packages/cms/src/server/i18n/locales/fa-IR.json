@@ -1911,5 +1911,7 @@
   "themes.slug": "اسلاگ",
   "apiKeys.keyCopiedWarning": "Copy the key now. It will not be shown again.",
   "apiKeys.copyKey": "Copy key",
-  "apiKeys.keyNotShownAgain": "This key will not be shown again after you close this window."
+  "apiKeys.keyNotShownAgain": "This key will not be shown again after you close this window.",
+  "common.id": "ID",
+  "common.entityType": "Entity Type"
 }

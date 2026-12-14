@@ -868,6 +868,8 @@
   "common.trashed": "Trashed",
   "common.type": "Type",
   "common.updatedAt": "Updated At",
+  "common.id": "ID",
+  "common.entityType": "Entity Type",
   "content": {
     "author": "Author",
     "body": "Body",

@@ -608,7 +608,7 @@
   "apiKeys.expiresAtLabel": "Expires at (optional)",
   "apiKeys.expiresLabel": "Expires:",
   "apiKeys.lastUsedLabel": "Last used:",
-  "apiKeys.revokeConfirmWithName": 'Are you sure you want to revoke "{name}"? This action cannot be undone.',
+  "apiKeys.revokeConfirmWithName": "Are you sure you want to revoke \"{name}\"? This action cannot be undone.",
   "apiKeys.revokeTitle": "Revoke API Key",
   "apiKeys.singleUseLabel": "Single use (expires after first use)",
   "apiKeys.statusActive": "Active",
@@ -883,6 +883,8 @@
   "common.trashed": "Trashed",
   "common.type": "Type",
   "common.updatedAt": "Updated At",
+  "common.id": "ID",
+  "common.entityType": "Entity Type",
   "content": {
     "author": "Author",
     "body": "Body",
