@@ -267,6 +267,11 @@ export function ContentEditPage() {
   const [mediaPage, setMediaPage] = useState(1);
   const mediaLimit = 20;
 
+  // Reset media page when modal opens/closes
+  useEffect(() => {
+    setMediaPage(1);
+  }, [showMediaPicker]);
+
   const { data: mediaResponse, isLoading: isMediaLoading } = useQuery({
     queryKey: ['media-picker', mediaPage],
     enabled: showMediaPicker,
