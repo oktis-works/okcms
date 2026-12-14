@@ -735,7 +735,8 @@
     "signUp": "Registrar",
     "signingIn": "Entrando...",
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
-    "yourName": "Seu nome"
+    "yourName": "Seu nome",
+    "signInTitle": "Entrar"
   },
   "blocks": {
     "title": "Content Blocks",

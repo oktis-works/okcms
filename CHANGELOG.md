@@ -24,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `GET /api/v1/content/types/:id/taxonomies` lists the taxonomies attached to a content type
 - Admin: `/admin/content-types/new` and `/admin/content-types/:id` replace the single content-types page. The edit view attaches or detaches taxonomies through the existing attach/detach endpoints
 - Admin: `/admin/content/type/:typeSlug/taxonomy/:taxonomySlug` edits the terms of one taxonomy from its content type menu
-- Admin: plugin sidebar slots now render (they were registered but never displayed)
+- Admin: brand assets `logo-horizontal.svg` and `logo-square.svg`, plus the square mark as the favicon. The sidebar and the header show the horizontal logo in place of the "OkCMS" text, and the sign-in, register, forgot-password and reset-password pages show the square mark
+- Admin: the login heading uses `auth.signInTitle` in all 14 locales
 
 ### Changed
 - i18n: all 14 locale files are now nested JSON with the same 1920 keys. The 903 flat dotted keys were merged into their sections, 13 duplicate keys were removed, and 5 junk entries whose key was a Portuguese sentence were deleted
@@ -36,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: the sidebar item body navigates to its page and the chevron opens the children. "Settings" opens `/admin/settings?tab=general`
 - Admin: `/admin/taxonomies` only registers taxonomy types (create, edit, delete). Terms moved to the per-type taxonomy page
 - API: `GET /api/v1/content?contentType=` accepts the type id or slug
+- Admin: new design tokens from the brand palette (gold `#D0A445`, deep gold `#8C681A`, sand `#E8CD92`, cream `#F8F4E8`, ink `#090909`). Light mode uses deep gold for primary and cream surfaces; dark mode uses warm near-black surfaces and bright gold for primary. Brand tokens `--brand-*` are available for future components
+- Admin: auth pages use `bg-background` instead of hardcoded gray, the dashboard stat tiles follow the gold ramp (published, drafts and pending keep green, yellow and red), and the collaboration and scheduler surfaces use `muted` tokens
 
 ### Fixed
 - Admin: the content type filter sent a slug while the API expected a UUID, so filtering a listing by type returned no rows. The list now sends the type id

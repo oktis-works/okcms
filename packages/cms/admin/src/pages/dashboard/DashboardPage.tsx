@@ -58,14 +58,16 @@ export function DashboardPage() {
   });
 
   const statsCards = [
-    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-blue-500', change: '+12%', changeType: 'up' as const },
-    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-green-500', change: '+5%', changeType: 'up' as const },
-    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-500', change: '+8%', changeType: 'up' as const },
+    // Brand ramp for neutral counts. Published, drafts and pending keep their
+    // semantic green/yellow/red so status stays readable.
+    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: '+12%', changeType: 'up' as const },
+    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: '+5%', changeType: 'up' as const },
+    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: '+8%', changeType: 'up' as const },
     { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: '-2%', changeType: 'down' as const },
-    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-purple-500', change: '+23%', changeType: 'up' as const },
-    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-orange-500', change: '-3%', changeType: 'down' as const },
+    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: '+23%', changeType: 'up' as const },
+    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: '-3%', changeType: 'down' as const },
     { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: '+5', changeType: 'up' as const },
-    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-indigo-500', change: '+3', changeType: 'up' as const },
+    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: '+3', changeType: 'up' as const },
   ];
 
   if (statsLoading) {
@@ -153,7 +155,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ClipboardList className="h-5 w-5 p-1 rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" aria-hidden="true" />
+              <ClipboardList className="h-5 w-5 p-1 rounded bg-primary/10 text-primary" aria-hidden="true" />
               {t('dashboard.recentContent')}
             </CardTitle>
           </CardHeader>

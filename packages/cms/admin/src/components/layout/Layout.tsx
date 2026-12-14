@@ -1,8 +1,9 @@
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { useState, useEffect, useMemo } from 'react';
-import { ChevronDown, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus } from 'lucide-react';
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useContentTypes, pluralLabelOf, singularLabelOf, type ContentType } from '@/hooks/useContentTypes';
@@ -242,8 +243,8 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
     <div className="flex h-full flex-col">
       <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
         {!collapsed && (
-          <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-            OkCMS
+          <NavLink to="/" aria-label="OkCMS" className="flex items-center">
+            <BrandLogo />
           </NavLink>
         )}
         {onToggleCollapsed && (
@@ -254,7 +255,7 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
             className={cn(collapsed && 'mx-auto')}
             aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
           >
-            <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
+            {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </Button>
         )}
       </div>

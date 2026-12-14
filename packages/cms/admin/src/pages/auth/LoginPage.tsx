@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
+import { BrandMark } from '@/components/brand/BrandLogo';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email'),
@@ -51,10 +52,11 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">{t('auth.signInOkCMS')}</CardTitle>
+          <BrandMark className="mx-auto mb-4 h-14 w-14" />
+          <CardTitle className="text-2xl font-bold">{t('auth.signInTitle')}</CardTitle>
           <CardDescription>{t('auth.signInToAccess')}</CardDescription>
         </CardHeader>
         <CardContent>

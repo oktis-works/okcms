@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LOCALES } from '@/components/providers/LocaleProvider';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -80,7 +81,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
           </Button>
           {!collapsed && (
             <div className="hidden sm:flex sm:items-center">
-              <h1 className="text-xl font-bold text-primary">OkCMS</h1>
+              <BrandLogo size="sm" />
             </div>
           )}
         </div>

@@ -43,7 +43,8 @@
     "invalidToken": "Invalid token",
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
     "requestNewLink": "Request a new link",
-    "enterNewPassword": "Enter your new password"
+    "enterNewPassword": "Enter your new password",
+    "signInTitle": "Sign in"
   },
   "blocks": {
     "title": "Content Blocks",

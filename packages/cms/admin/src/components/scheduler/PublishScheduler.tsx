@@ -439,7 +439,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                               size="icon"
                               onClick={() => retrySchedule(schedule.id)}
                               disabled={isRetrying}
-                              className="text-blue-600 hover:text-blue-700"
+                              className="text-primary hover:text-primary/80"
                               title={t('common.retry')}
                             >
                               <RefreshCw className="h-4 w-4" />
@@ -464,7 +464,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                   <div className="space-y-2">
                     <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">{t('scheduling.status.cancelled')}</h4>
                     {cancelledSchedules.slice(0, 5).map(schedule => (
-                      <div key={schedule.id} className="flex items-center justify-between p-3 border rounded-lg bg-gray-50 dark:bg-gray-900/10">
+                      <div key={schedule.id} className="flex items-center justify-between p-3 border rounded-lg bg-muted/50">
                         <div className="flex items-center gap-3">
                           {getActionIcon(schedule.action)}
                           <div>

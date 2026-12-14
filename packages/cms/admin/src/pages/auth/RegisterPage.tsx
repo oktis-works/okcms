@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { BrandMark } from '@/components/brand/BrandLogo';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name deve ter pelo menos 2 caracteres'),
@@ -51,9 +52,10 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
+          <BrandMark className="mx-auto mb-4 h-14 w-14" />
           <CardTitle className="text-2xl font-bold">{t('auth.createAccount')}</CardTitle>
           <CardDescription>{t('auth.registerToAccess')}</CardDescription>
         </CardHeader>
