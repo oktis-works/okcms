@@ -67,8 +67,8 @@ function LoadingScreen() {
 function ContentIndexRedirect() {
   const { data: types = [], isLoading } = useContentTypes();
   if (isLoading) return <LoadingScreen />;
-  if (types.length === 0) return <Navigate to="/content-types/new" replace />;
-  return <Navigate to={`/content/type/${types[0].slug}`} replace />;
+  if (types.length === 0) return <Navigate to="/content-types" replace />;
+  return <Navigate to={`/content/${types[0].slug}`} replace />;
 }
 
 /** Keeps old `/content/create/:typeId?` links working. */
@@ -78,7 +78,7 @@ function LegacyCreateRedirect() {
   if (isLoading) return <LoadingScreen />;
   const type = types.find((candidate) => candidate.id === typeId || candidate.slug === typeId);
   if (!type) return <Navigate to="/content" replace />;
-  return <Navigate to={`/content/type/${type.slug}/new`} replace />;
+  return <Navigate to={`/content/${type.slug}/new`} replace />;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
@@ -109,9 +109,9 @@ export function App() {
         <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="content" element={<ContentIndexRedirect />} />
-          <Route path="content/type/:typeSlug" element={<ContentListPage />} />
-          <Route path="content/type/:typeSlug/new" element={<ContentEditPage />} />
-          <Route path="content/type/:typeSlug/taxonomy/:taxonomySlug" element={<TaxonomyTermsPage />} />
+          <Route path="content/:typeSlug" element={<ContentListPage />} />
+          <Route path="content/:typeSlug/new" element={<ContentEditPage />} />
+          <Route path="content/:typeSlug/taxonomy/:taxonomySlug" element={<TaxonomyTermsPage />} />
           <Route path="content/create" element={<LegacyCreateRedirect />} />
           <Route path="content/create/:typeId" element={<LegacyCreateRedirect />} />
           <Route path="content-types" element={<ContentTypesPage />} />
