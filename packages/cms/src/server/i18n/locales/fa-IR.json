@@ -1566,7 +1566,14 @@
     "manage": "Gerencie os themes do seu site",
     "sync": "Sincronizar",
     "configuration": "Theme configuration",
-    "import": "Importar"
+    "import": "Importar",
+    "saveConfig": "ذخیره پیکربندی",
+    "saving": "ذخیره می‌شود…",
+    "errorActivating": "خطا در فعال کردن قالب",
+    "errorDeactivating": "خطا در غیرفعال کردن قالب",
+    "removeTheme": "حذف قالب \"{name}\"",
+    "slug": "اسلاگ",
+    "theme": "قالب"
   },
   "themes.backToThemes": "Back aos Themes",
   "themes.changesCreateSnapshot": "Changes create a snapshot in the theme configuration history.",
@@ -1860,5 +1867,11 @@
   "settings.tabMedia": "Media",
   "settings.tabI18n": "Languages",
   "settings.tabSeo": "SEO",
-  "settings.tabSecurity": "Security"
+  "settings.tabSecurity": "Security",
+  "themes.errorActivating": "خطا در فعال کردن قالب",
+  "themes.errorDeactivating": "خطا در غیرفعال کردن قالب",
+  "themes.saving": "ذخیره می‌شود…",
+  "themes.saveConfig": "ذخیره پیکربندی",
+  "themes.theme": "قالب",
+  "themes.slug": "اسلاگ"
 }

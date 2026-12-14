@@ -1566,7 +1566,14 @@
     "manage": "Gerencie os themes do seu site",
     "sync": "Sincronizar",
     "configuration": "Theme configuration",
-    "import": "Importar"
+    "import": "Importar",
+    "saveConfig": "حفظ التكوين",
+    "saving": "جاري الحفظ…",
+    "errorActivating": "خطأ في تنشيط السمة",
+    "errorDeactivating": "خطأ في إلغاء تنشيط السمة",
+    "removeTheme": "حذف السمة \"{name}\"",
+    "slug": "الرابط المختصر",
+    "theme": "السمة"
   },
   "themes.backToThemes": "Back aos Themes",
   "themes.changesCreateSnapshot": "Changes create a snapshot in the theme configuration history.",
@@ -1860,5 +1867,11 @@
   "settings.tabMedia": "Media",
   "settings.tabI18n": "Languages",
   "settings.tabSeo": "SEO",
-  "settings.tabSecurity": "Security"
+  "settings.tabSecurity": "Security",
+  "themes.errorActivating": "خطأ في تنشيط السمة",
+  "themes.errorDeactivating": "خطأ في إلغاء تنشيط السمة",
+  "themes.saving": "جاري الحفظ…",
+  "themes.saveConfig": "حفظ التكوين",
+  "themes.theme": "السمة",
+  "themes.slug": "الرابط المختصر"
 }

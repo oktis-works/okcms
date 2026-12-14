@@ -1566,7 +1566,14 @@
     "manage": "Gerencie os themes do seu site",
     "sync": "Sincronizar",
     "configuration": "Theme configuration",
-    "import": "Importar"
+    "import": "Importar",
+    "saveConfig": "設定を保存",
+    "saving": "保存中…",
+    "errorActivating": "テーマの有効化中にエラーが発生しました",
+    "errorDeactivating": "テーマの無効化中にエラーが発生しました",
+    "removeTheme": "テーマ \"{name}\" を削除",
+    "slug": "スラッグ",
+    "theme": "テーマ"
   },
   "themes.backToThemes": "Back aos Themes",
   "themes.changesCreateSnapshot": "Changes create a snapshot in the theme configuration history.",
@@ -1860,5 +1867,11 @@
   "settings.tabMedia": "Media",
   "settings.tabI18n": "Languages",
   "settings.tabSeo": "SEO",
-  "settings.tabSecurity": "Security"
+  "settings.tabSecurity": "Security",
+  "themes.errorActivating": "テーマの有効化中にエラーが発生しました",
+  "themes.errorDeactivating": "テーマの無効化中にエラーが発生しました",
+  "themes.saving": "保存中…",
+  "themes.saveConfig": "設定を保存",
+  "themes.theme": "テーマ",
+  "themes.slug": "スラッグ"
 }

@@ -1566,7 +1566,14 @@
     "manage": "Gerencie os themes do seu site",
     "sync": "Sincronizar",
     "configuration": "Theme configuration",
-    "import": "Importar"
+    "import": "Importar",
+    "saveConfig": "설정 저장",
+    "saving": "저장 중…",
+    "errorActivating": "테마 활성화 중 오류가 발생했습니다",
+    "errorDeactivating": "테마 비활성화 중 오류가 발생했습니다",
+    "removeTheme": "테마 \"{name}\" 삭제",
+    "slug": "슬러그",
+    "theme": "테마"
   },
   "themes.backToThemes": "Back aos Themes",
   "themes.changesCreateSnapshot": "Changes create a snapshot in the theme configuration history.",
@@ -1860,5 +1867,11 @@
   "settings.tabMedia": "Media",
   "settings.tabI18n": "Languages",
   "settings.tabSeo": "SEO",
-  "settings.tabSecurity": "Security"
+  "settings.tabSecurity": "Security",
+  "themes.errorActivating": "테마 활성화 중 오류가 발생했습니다",
+  "themes.errorDeactivating": "테마 비활성화 중 오류가 발생했습니다",
+  "themes.saving": "저장 중…",
+  "themes.saveConfig": "설정 저장",
+  "themes.theme": "테마",
+  "themes.slug": "슬러그"
 }

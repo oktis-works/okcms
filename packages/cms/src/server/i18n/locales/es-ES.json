@@ -1566,7 +1566,14 @@
     "manage": "Gerencie os themes do seu site",
     "sync": "Sincronizar",
     "configuration": "Theme configuration",
-    "import": "Importar"
+    "import": "Importar",
+    "saveConfig": "Guardar configuración",
+    "saving": "Guardando…",
+    "errorActivating": "Error al activar el tema",
+    "errorDeactivating": "Error al desactivar el tema",
+    "removeTheme": "Eliminar tema \"{name}\"",
+    "slug": "Slug",
+    "theme": "Tema"
   },
   "themes.backToThemes": "Back aos Themes",
   "themes.changesCreateSnapshot": "Changes create a snapshot in the theme configuration history.",
@@ -1860,5 +1867,11 @@
   "settings.tabMedia": "Media",
   "settings.tabI18n": "Languages",
   "settings.tabSeo": "SEO",
-  "settings.tabSecurity": "Security"
+  "settings.tabSecurity": "Security",
+  "themes.errorActivating": "Error al activar el tema",
+  "themes.errorDeactivating": "Error al desactivar el tema",
+  "themes.saving": "Guardando…",
+  "themes.saveConfig": "Guardar configuración",
+  "themes.theme": "Tema",
+  "themes.slug": "Slug"
 }

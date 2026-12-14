@@ -1566,7 +1566,14 @@
     "manage": "Gerencie os themes do seu site",
     "sync": "Sincronizar",
     "configuration": "Theme configuration",
-    "import": "Importar"
+    "import": "Importar",
+    "saveConfig": "שמירת הגדרה",
+    "saving": "נשמר…",
+    "errorActivating": "שגיאה בהפעלת ערכת נושא",
+    "errorDeactivating": "שגיאה בהשבתת ערכת נושא",
+    "removeTheme": "מחק ערכת נושא \"{name}\"",
+    "slug": "כתובת מקוצרת",
+    "theme": "ערכת נושא"
   },
   "themes.backToThemes": "Back aos Themes",
   "themes.changesCreateSnapshot": "Changes create a snapshot in the theme configuration history.",
@@ -1860,5 +1867,11 @@
   "settings.tabMedia": "Media",
   "settings.tabI18n": "Languages",
   "settings.tabSeo": "SEO",
-  "settings.tabSecurity": "Security"
+  "settings.tabSecurity": "Security",
+  "themes.errorActivating": "שגיאה בהפעלת ערכת נושא",
+  "themes.errorDeactivating": "שגיאה בהשבתת ערכת נושא",
+  "themes.saving": "נשמר…",
+  "themes.saveConfig": "שמירת הגדרה",
+  "themes.theme": "ערכת נושא",
+  "themes.slug": "כתובת מקוצרת"
 }
