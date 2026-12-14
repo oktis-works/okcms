@@ -159,32 +159,42 @@ function validateProductionConfig(): void {
   }
 }
 
-async function start() {
+async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {}) {
+  const { skipJobs = false, skipSitemaps = false } = options;
+  const bootStarted = Date.now();
+
+  const timed = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+    const stepStarted = Date.now();
+    try {
+      const result = await fn();
+      logger.info('server.timing', `${name} completed in ${Date.now() - stepStarted}ms`);
+      return result;
+    } catch (error) {
+      logger.warn('server.timing', `${name} failed after ${Date.now() - stepStarted}ms`, {
+        error: (error as Error).message,
+      });
+      throw error;
+    }
+  };
+
   try {
     validateProductionConfig();
 
     // Test database connection
-    const dbConnected = await testConnection();
+    const dbConnected = await timed('testConnection', testConnection);
     if (!dbConnected) {
       throw new Error('Database connection failed');
     }
     logger.info('db.connection', 'Database connected successfully');
 
     // Apply persisted settings (storage drivers, etc.)
-    await applyRuntimeSettings();
+    await timed('applyRuntimeSettings', applyRuntimeSettings);
 
     // Load enabled plugins and their hooks
-    await loadActivePlugins();
-
-    // Start job scheduler (single instance via advisory lock)
-    await startJobs();
-    logger.info('jobs.started', 'Job scheduler started');
+    await timed('loadActivePlugins', loadActivePlugins);
 
     // Development: keep theme bundles in sync with their sources.
     startThemeWatcher();
-
-    // Both environments serve the sitemap files; generate them on first boot.
-    await ensureSitemaps();
 
     const collaborationWsHandler = createCollaborationWebSocketHandler();
 
@@ -228,7 +238,28 @@ async function start() {
     // Start auto-persist for collaboration documents
     startAutoPersist(30000);
 
-    logger.info('server.started', `Server running on http://localhost:${port}`);
+    const totalMs = Date.now() - bootStarted;
+    logger.info('server.started', `Server running on http://localhost:${port} (booted in ${totalMs}ms)`);
+
+    // Background initialization (does not block HTTP readiness):
+    // jobs and sitemaps start after the server is already accepting requests.
+    if (!skipJobs) {
+      startJobs().catch((error) => {
+        logger.fatal('jobs.start', 'Failed to start job scheduler', error as Error);
+      });
+    } else {
+      logger.info('jobs.started', 'Job scheduler skipped (--skip-jobs)');
+    }
+
+    if (!skipSitemaps) {
+      ensureSitemaps().catch((error) => {
+        logger.warn('seo.sitemap.bootstrap', 'Could not generate initial sitemaps', {
+          error: (error as Error).message,
+        });
+      });
+    } else {
+      logger.info('seo.sitemap.bootstrap', 'Sitemap generation skipped (--skip-sitemaps)');
+    }
 
     // Graceful shutdown
     const shutdown = async () => {
@@ -249,7 +280,10 @@ async function start() {
 }
 
 if (import.meta.main) {
-  start();
+  start({
+    skipJobs: process.env.OKCMS_SKIP_JOBS === '1',
+    skipSitemaps: process.env.OKCMS_SKIP_SITEMAPS === '1',
+  });
 }
 
 export { app, start };

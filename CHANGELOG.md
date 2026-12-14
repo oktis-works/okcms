@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- CLI: new `okcms update` command. Updates all project packages (dependencies and devDependencies) to the latest version compatible with the `package.json` ranges, then applies pending database migrations. Use `--check` to only report outdated packages, `--skip-migrate` to skip migrations, `--dry-run` to preview without executing. Exposed in generated projects as `bun run update` (`"update": "okcms update"` in the scaffolded `package.json`).
+- CLI: `okcms dev` and `okcms dev:all` now accept `--skip-jobs` and `--skip-sitemaps` to skip job scheduler startup and initial sitemap generation, speeding up server readiness.
+- Server: `startJobs` (pg-boss) and `ensureSitemaps` now initialize in the background after `Bun.serve`, so `/health` responds immediately. Boot timing is logged per stage (`server.timing`).
+
+## [2.2.0] - 2026-12-14
+
+### Added
 - Admin: new `/admin/profile` page. The signed-in user can change name, avatar URL, language and timezone, and change their own password. New endpoints `PATCH /api/v1/auth/me` and `POST /api/v1/auth/me/password` back it
 - Admin: the content editor now registers the five core block types (hero, content, two-column, gallery, cta), so the block picker is no longer empty. `registerBlock` is exported in `OkCMSAdminSDK` for plugins
 - API: `PUT` and `DELETE /api/v1/i18n/content/:id/translations/:locale` update and remove one translation
@@ -17,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Webhooks: `user.created`, `user.updated`, `user.deleted`, `user.login`, `media.uploaded`, `media.deleted`, `comment.created`, `comment.approved`, `comment.spam`, `comment.trashed`, `settings.updated`, `theme.activated`, `plugin.activated` and `plugin.deactivated` are now emitted. Before this change only `content.*` events were delivered
 - Admin: sidebar items are filtered by the user's permissions, and Revisions plus every Settings tab have a menu entry
 - Migration `0003_default_locale_en` sets the `users.locale` and `content.locale` defaults to `en`
+- Admin: the sidebar now builds one menu per content type from the API. Each menu holds the type listing, "New <item>", the taxonomies attached to that type and the type settings. `/admin/content` redirects to the first type, and old `/admin/content/create/:typeId` links redirect to the matching type's new-item page
+- API: `GET /api/v1/content/types/list` now returns the taxonomies attached to each type
+- API: `GET /api/v1/content/types/:id/taxonomies` lists the taxonomies attached to a content type
+- Admin: `/admin/content-types/new` and `/admin/content-types/:id` replace the single content-types page. The edit view attaches or detaches taxonomies through the existing attach/detach endpoints
+- Admin: `/admin/content/type/:typeSlug/taxonomy/:taxonomySlug` edits the terms of one taxonomy from its content type menu
+- Admin: brand assets `logo-horizontal.svg` and `logo-square.svg`, plus the square mark as the favicon. The sidebar and the header show the horizontal logo in place of the "OkCMS" text, and the sign-in, register, forgot-password and reset-password pages show the square mark
+- Admin: the login heading uses `auth.signInTitle` in all 14 locales
+- Admin: `admin-favicon.svg` is the admin-only favicon. `public/favicon.svg` keeps the theme icon, so activating a theme does not change the admin tab icon
 
 ### Changed
 - i18n: all 14 locale files are now nested JSON with the same 1920 keys. The 903 flat dotted keys were merged into their sections, 13 duplicate keys were removed, and 5 junk entries whose key was a Portuguese sentence were deleted
@@ -24,13 +39,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: `tr()` was removed. Notification titles and every other string now go through `t()`
 - Admin: sidebar links with a query string (`/taxonomies?type=tag`, `/settings?tab=seo`) now open the requested view and highlight only that item
 - Docs: `API.md` matches the code again (31 endpoints had a wrong path or method). The four scaffold templates carry the same file
+- Admin: the content listing and the editor are scoped to a type. `/admin/content/type/:typeSlug` lists only that type, the editor shows the type as a fixed badge instead of a selector, and the term pickers only offer the taxonomies attached to the type
+- Admin: the sidebar item body navigates to its page and the chevron opens the children. "Settings" opens `/admin/settings?tab=general`
+- Admin: `/admin/taxonomies` only registers taxonomy types (create, edit, delete). Terms moved to the per-type taxonomy page
+- API: `GET /api/v1/content?contentType=` accepts the type id or slug
+- Admin: new design tokens from the brand palette (gold `#D0A445`, deep gold `#8C681A`, sand `#E8CD92`, cream `#F8F4E8`, ink `#090909`). Light mode uses deep gold for primary and cream surfaces; dark mode uses warm near-black surfaces and bright gold for primary. Brand tokens `--brand-*` are available for future components
+- Admin: auth pages use `bg-background` instead of hardcoded gray, the dashboard stat tiles follow the gold ramp (published, drafts and pending keep green, yellow and red), and the collaboration and scheduler surfaces use `muted` tokens
+- Admin: the header shows the logo only below `lg`; on desktop the sidebar already carries it
 
 ### Fixed
+- Admin: the content type filter sent a slug while the API expected a UUID, so filtering a listing by type returned no rows. The list now sends the type id
+- Admin: the content type filter options were hardcoded to `post` and `page`. They come from the API
+- Admin: the taxonomy dialogs showed hardcoded English and Portuguese strings (`Saving...`, a delete sentence). They use `t()` keys now
 - Admin: `/admin/collaboration` called `/collaboration/sessions` without the `/api/v1` prefix and read `response.data` instead of `response.data.sessions`, so the page always failed
 - Admin: revoking a preview token called `DELETE /api/v1/preview-tokens/:id`; the route is `DELETE /api/v1/content/preview-tokens/:id`
 - Admin: 8 sidebar labels rendered as raw keys (`nav.content.list`, `nav.content.types`, `nav.content.create`, `nav.content.categories`, `nav.content.tags`, `nav.users.list`, `nav.users.roles`, `nav.scheduling.list`) because the keys did not exist in any locale
 - Admin: 24 `t()` keys had no entry in any locale (`common.action`, `common.entityId`, `common.user`, `common.remove`, `common.of`, `common.updated`, `scheduling.intervalLabel`, `notifications.plugin*`, `plugins.install*`, `plugins.system`, `plugins.dependencies`, `plugins.slots` and others)
 - Admin: the Profile menu item pointed to `/admin/profile`, which had no route
+- Admin: the whole app rendered a blank page with `useTranslation must be used within a TranslationProvider`, because `ThemeProvider` called the hook outside the provider
+- Admin: `DashboardPage` and `ContentEditPage` called the plugin render functions inside their own render, which changed the hook order and crashed both pages. The widgets and meta boxes now render from `DashboardWidgets` and `MetaBoxSlots`
+- Admin: the plugin slot provider retriggered its own effect on every render while no plugins were loaded, which looped on the login page
+- Admin: the dashboard heading read "Ações Ações Rápidas"
+- i18n: the pt-BR and pt-PT login and register labels, the sign-in button and the dashboard quick actions were in English
 - Admin: the Header used `window.location.href` for Settings, which reloaded the whole SPA
 - Admin: Taxonomies toasts used English sentences and Portuguese words as keys (`t('Taxonomy criada')`, `t('Failed to create termo')`)
 - Admin: hardcoded strings in Menus, Content edit, Email templates, Revisions and Collaboration pages now use `t()`; the Collaboration page no longer forces the `pt-BR` date locale
@@ -63,7 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed outdated e2e tests
 
 ### Tests
-- 55 tests passing, typecheck clean
+- 75 tests passing, typecheck clean
 
 ## [2.1.30] - 2026-12-13
 

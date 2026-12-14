@@ -19,6 +19,8 @@ interface DevAllOptions {
   composeFile?: string;
   waitTimeout?: number;
   autoEnv?: boolean;
+  skipJobs?: boolean;
+  skipSitemaps?: boolean;
 }
 
 async function devAll(options: DevAllOptions = {}) {
@@ -29,6 +31,8 @@ async function devAll(options: DevAllOptions = {}) {
     composeFile = 'docker-compose.yml',
     waitTimeout = 60000,
     autoEnv = true,
+    skipJobs = false,
+    skipSitemaps = false,
   } = options;
 
   console.log('🚀 Iniciando okcms dev:all (ambiente completo)...');
@@ -85,6 +89,8 @@ async function devAll(options: DevAllOptions = {}) {
     skipMigrate: false,
     skipSeed: false,
     skipThemeBuild: false,
+    skipJobs,
+    skipSitemaps,
   });
 }
 
@@ -204,6 +210,8 @@ if (import.meta.main) {
     else if (arg === '--compose-file') options.composeFile = args[++i];
     else if (arg === '--wait-timeout') options.waitTimeout = parseInt(args[++i]);
     else if (arg === '--no-auto-env') options.autoEnv = false;
+    else if (arg === '--skip-jobs') options.skipJobs = true;
+    else if (arg === '--skip-sitemaps') options.skipSitemaps = true;
   }
 
   devAll(options).catch(err => {

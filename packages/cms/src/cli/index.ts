@@ -130,6 +130,17 @@ program
     await devTheme(theme, options.port);
   });
 
+// Update (pacotes + migrations)
+program
+  .command('update')
+  .description('Atualiza pacotes do projeto e aplica migrations pendentes')
+  .option('--check', 'Apenas verificar atualizações disponíveis (não aplicar)')
+  .option('--skip-migrate', 'Pular execução de migrations após atualizar')
+  .option('--dry-run', 'Mostrar o que seria feito sem executar')
+  .action(async (options) => {
+    await updateCommand(options);
+  });
+
 // Version sync
 program
   .command('sync-version')
@@ -198,6 +209,11 @@ async function devTheme(theme: string, port: string) {
 async function syncVersion(options: { write?: boolean; bump?: string }) {
   const { syncVersion: runSyncVersion } = await import('../scripts/sync-version');
   await runSyncVersion(options);
+}
+
+async function updateCommand(options: { check?: boolean; skipMigrate?: boolean; dryRun?: boolean }) {
+  const { update: runUpdate } = await import('../scripts/update');
+  await runUpdate(options);
 }
 
 program.parse();

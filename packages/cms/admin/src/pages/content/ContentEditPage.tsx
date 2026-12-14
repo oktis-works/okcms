@@ -27,6 +27,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useTranslations } from '@/hooks/useTranslations';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useAuth } from '@/hooks/useAuth';
+import { useContentTypes, pluralLabelOf, singularLabelOf } from '@/hooks/useContentTypes';
 import { renderMetaBoxes } from '@/lib/component-registry.tsx';
 import { BlocksEditor } from '@/components/blocks/BlocksEditor';
 import { CollaborativeEditor } from '@/components/blocks/CollaborativeEditor';
@@ -45,13 +46,6 @@ const contentCreateSchema = z.object({
   meta: z.record(z.string(), z.unknown()).default({}),
   termIds: z.array(z.string().uuid()).optional(),
 });
-
-interface ContentType {
-  id: string;
-  name: string;
-  slug: string;
-  supports: Record<string, boolean>;
-}
 
 interface Content {
   id: string;
@@ -81,12 +75,6 @@ interface MediaPickerItem {
   altText: string | null;
 }
 
-interface Taxonomy {
-  id: string;
-  name: string;
-  slug: string;
-}
-
 interface TaxonomyTerm {
   id: string;
   name: string;
@@ -95,7 +83,7 @@ interface TaxonomyTerm {
 
 export function ContentEditPage() {
   const { t } = useTranslation();
-  const { id, typeId } = useParams();
+  const { id, typeId, typeSlug } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const typeSlugParam = searchParams.get('type');
@@ -203,36 +191,22 @@ export function ContentEditPage() {
     enabled: isEditing,
   });
 
-  const { data: contentTypes = [] } = useQuery({
-    queryKey: ['content-types-list'],
-    queryFn: async () => {
-      const response = await api.get('/api/v1/content/types/list');
-      return (response.data.data ?? []) as ContentType[];
-    },
-    enabled: !isEditing,
-  });
+  const { data: contentTypes = [] } = useContentTypes();
 
-  // Resolve ?type=<slug> or the optional :typeId route param into a content type id.
+  // Resolve `:typeSlug`, the legacy `?type=<slug>` query or `:typeId` into a type.
+  const currentType =
+    contentTypes.find((type) => type.id === content?.contentTypeId) ??
+    contentTypes.find((type) => type.slug === typeSlug) ??
+    contentTypes.find((type) => type.slug === typeSlugParam) ??
+    contentTypes.find((type) => type.id === typeId) ??
+    contentTypes.find((type) => type.id === formData.contentTypeId);
+
   useEffect(() => {
-    if (isEditing || contentTypes.length === 0 || formData.contentTypeId) return;
-    const match = contentTypes.find((type) => type.slug === typeSlugParam || type.id === typeId);
-    if (match) {
-      setFormData((prev) => ({ ...prev, contentTypeId: match.id }));
-    }
-  }, [isEditing, contentTypes, typeSlugParam, typeId, formData.contentTypeId]);
+    if (isEditing || !currentType || formData.contentTypeId) return;
+    setFormData((prev) => ({ ...prev, contentTypeId: currentType.id }));
+  }, [isEditing, currentType, formData.contentTypeId]);
 
-  // Fetch content type to get supports for feature gating
-  const contentTypeId = content?.contentTypeId || typeId || formData.contentTypeId || '';
-  const { data: contentType } = useQuery({
-    queryKey: ['content-type', contentTypeId],
-    queryFn: async () => {
-      const response = await api.get(`/api/v1/content/types/${contentTypeId}`);
-      return response.data.data as ContentType;
-    },
-    enabled: !!contentTypeId,
-  });
-
-  const contentTypeSupports = contentType?.supports || {};
+  const contentTypeSupports = currentType?.supports || {};
 
   // Centralized feature support checks
   const supports = {
@@ -246,13 +220,8 @@ export function ContentEditPage() {
     publish: contentTypeSupports.publish !== false,
   };
 
-  const { data: taxonomies = [] } = useQuery({
-    queryKey: ['taxonomies-all'],
-    queryFn: async () => {
-      const response = await api.get('/api/v1/taxonomies?limit=100');
-      return (response.data.data ?? []) as Taxonomy[];
-    },
-  });
+  // Only the taxonomies attached to this content type are offered.
+  const taxonomies = currentType?.taxonomies ?? [];
 
   const termQueries = useQueries({
     queries: taxonomies.map((taxonomy) => ({
@@ -325,7 +294,7 @@ export function ContentEditPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
       toast.success(isEditing ? t('toast.updated') : t('toast.created'));
-      navigate('/content');
+      navigate(currentType ? `/content/type/${currentType.slug}` : '/content');
     },
     onError: (error: { response?: { data?: { errors?: Record<string, string>; message?: string } } }) => {
       const responseData = error.response?.data;
@@ -390,24 +359,31 @@ export function ContentEditPage() {
     }
   };
 
+  const backHref = currentType ? `/content/type/${currentType.slug}` : '/content';
+  const typeItemLabel = currentType ? singularLabelOf(currentType) : t('nav.content');
+
   return (
     <div className="container mx-auto px-4 py-6">
       {/* Header */}
       <div className="mb-6">
-        <Link to="/content" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4">
+        <Link to={backHref} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4">
           <ArrowLeft className="h-4 w-4" />
           {t('common.back')}
         </Link>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">{isEditing ? 'Edit' : 'New'} Content</h1>
-            <p className="text-muted-foreground">{isEditing ? 'Update your content' : 'Create new content'}</p>
+            <h1 className="text-3xl font-bold">
+              {isEditing
+                ? t('content.editItem', { name: typeItemLabel })
+                : t('sidebar.newOf', { name: typeItemLabel })}
+            </h1>
+            <p className="text-muted-foreground">{isEditing ? t('content.editDescription') : t('content.createDescription')}</p>
           </div>
           <div className="flex items-center gap-2">
             {isEditing && formData.status === 'PUBLISHED' && (
               <Link to={`/${formData.slug}`} target="_blank" className="btn btn-outline">
                 <Eye className="h-4 w-4 mr-2" />
-                {t('common.preview')} no site
+                {t('common.preview')}
               </Link>
             )}
             {isEditing && (
@@ -438,25 +414,32 @@ export function ContentEditPage() {
                 <div className="space-y-4">
                   {!isEditing && (
                     <div>
-                      <label className="block text-sm font-medium mb-1">{t('content.type')} *</label>
-                      <Select
-                        value={formData.contentTypeId}
-                        onValueChange={(value) => {
-                          setFormData((prev) => ({ ...prev, contentTypeId: value }));
-                          validateField('contentTypeId', value);
-                        }}
-                      >
-                        <SelectTrigger className={fieldErrors.contentTypeId ? 'border-red-500' : ''}>
-                          <SelectValue placeholder={t('content.selectType')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {contentTypes.map((type) => (
-                            <SelectItem key={type.id} value={type.id}>
-                              {type.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <label className="block text-sm font-medium mb-1">{t('content.type')}</label>
+                      {currentType ? (
+                        <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-muted/40 px-3">
+                          <Badge variant="secondary">{pluralLabelOf(currentType)}</Badge>
+                          <span className="text-xs text-muted-foreground">{currentType.slug}</span>
+                        </div>
+                      ) : (
+                        <Select
+                          value={formData.contentTypeId}
+                          onValueChange={(value) => {
+                            setFormData((prev) => ({ ...prev, contentTypeId: value }));
+                            validateField('contentTypeId', value);
+                          }}
+                        >
+                          <SelectTrigger className={fieldErrors.contentTypeId ? 'border-red-500' : ''}>
+                            <SelectValue placeholder={t('content.selectType')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {contentTypes.map((type) => (
+                              <SelectItem key={type.id} value={type.id}>
+                                {pluralLabelOf(type)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                       {fieldErrors.contentTypeId && <p className="mt-1 text-sm text-red-500">{t(fieldErrors.contentTypeId)}</p>}
                     </div>
                   )}
@@ -742,13 +725,7 @@ export function ContentEditPage() {
             </Card>
 
             {/* Plugin Meta Boxes */}
-            <div className="space-y-4">
-              {renderMetaBoxes('side').map((box, index) => (
-                <div key={`plugin-meta-${index}`}>
-                  {box}
-                </div>
-              ))}
-            </div>
+            <MetaBoxSlots context="side" />
 
           </div>
         </div>
@@ -1069,6 +1046,20 @@ function ContentCommentsTab({ contentId }: { contentId: string }) {
             )}
           </div>
         </div>
+      ))}
+    </div>
+  );
+}
+/**
+ * Plugin meta boxes use hooks, so they need their own component. Calling
+ * `renderMetaBoxes()` inside ContentEditPage changed the hook order between
+ * renders.
+ */
+function MetaBoxSlots({ context }: { context: string }) {
+  return (
+    <div className="space-y-4">
+      {renderMetaBoxes(context).map((box, index) => (
+        <div key={`plugin-meta-${index}`}>{box}</div>
       ))}
     </div>
   );

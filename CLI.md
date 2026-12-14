@@ -441,6 +441,57 @@ async function copyCoreTheme(projectRoot: string) {
 | `create-okcms template list` | List templates |
 | `create-okcms template add <name>` | Add custom template |
 
+### `okcms update` — Core CLI
+
+Disponível no projeto gerado (`bun run update` ou `okcms update`). Atualiza todos os pacotes do projeto (dependências e devDependencies) para a versão mais recente compatível com os ranges do `package.json` e, em seguida, aplica migrations pendentes do banco.
+
+```bash
+# Atualizar pacotes + aplicar migrations
+bun run update
+
+# Apenas verificar o que está desatualizado (não aplica nada)
+bun run update --check
+
+# Atualizar pacotes sem tocar no banco
+bun run update --skip-migrate
+
+# Ver o que seria feito sem executar
+bun run update --dry-run
+```
+
+Fluxo:
+1. Detecta o gerenciador de pacotes (bun, npm, yarn ou pnpm pelo lockfile).
+2. Consulta o npm registry pela versão mais recente de cada dependência.
+3. `--check`: reporta pacotes desatualizados e se há migrations pendentes, sem aplicar nada (exit code 1 se houver algo a fazer).
+4. Sem `--check`: atualiza todos os pacotes de uma vez; depois roda `okcms migrate`.
+5. Se o banco já estiver em dia, a etapa de migration é pulada automaticamente (nada é baixado nem executado).
+6. Se não houver pacotes desatualizados, apenas verifica as migrations e encerra.
+
+O script é exposto no `package.json` do projeto gerado como `"update": "okcms update"`.
+
+### `okcms dev` e `okcms dev:all` — flags de inicialização
+
+Os comandos `okcms dev` e `okcms dev:all` aceitam as seguintes flags para acelerar a subida do servidor:
+
+| Flag | Descrição |
+|------|-----------|
+| `--skip-jobs` | Pula a inicialização do agendador de jobs (pg-boss). O servidor fica disponível imediatamente; os jobs não rodam até reiniciar sem a flag. |
+| `--skip-sitemaps` | Pula a geração inicial de sitemaps (SEO). Os sitemaps podem ser gerados depois via `POST /api/v1/seo/sitemap/generate`. |
+| `--skip-migrate` | Pula a execução de migrations do banco. |
+| `--skip-seed` | Pula o seed do banco (`--if-empty`). |
+| `--skip-theme` | Pula o `theme:build` em modo watch. |
+
+Exemplos:
+```bash
+# Servidor sobe o mais rápido possível (sem jobs, sem sitemaps)
+okcms dev --skip-jobs --skip-sitemaps
+
+# Dev:all com Docker, mas sem jobs nem sitemaps
+okcms dev:all --skip-jobs --skip-sitemaps
+```
+
+Quando essas etapas são puladas, o `/health` responde imediatamente. Jobs e sitemaps inicializam em background quando as flags não são usadas, sem bloquear a disponibilidade HTTP. O tempo de boot de cada etapa é logado (`server.timing`) para diagnóstico.
+
 ---
 
 ## 11. Publishing to npm

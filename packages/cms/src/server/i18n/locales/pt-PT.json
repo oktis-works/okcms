@@ -730,12 +730,13 @@
     "sessionExpired": "Session expired, please login again",
     "signIn": "Sign In",
     "signInOkCMS": "Sign in no OkCMS",
-    "signInToAccess": "Sign in to access the admin panel",
+    "signInToAccess": "Entre para acessar o painel de administração",
     "signOut": "Sign Out",
     "signUp": "Sign Up",
     "signingIn": "Entrando...",
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
-    "yourName": "Seu nome"
+    "yourName": "Seu nome",
+    "signInTitle": "Entrar"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -937,7 +938,7 @@
     "title": "Title",
     "translations": "Translations",
     "trashed": "Trashed",
-    "type": "Content Type",
+    "type": "Tipo de conteúdo",
     "unpublish": "Unpublish",
     "view": "View Content",
     "addNew": "Add New Content",
@@ -971,7 +972,7 @@
     "pluralLabel": "Plural label",
     "regenerateSlug": "Regenerate slug",
     "saveError": "Failed to save content type",
-    "searchPlaceholder": "Search content...",
+    "searchPlaceholder": "Pesquisar conteúdo...",
     "selectFromLibrary": "Select from library",
     "selectType": "Select the content type",
     "seoDescPlaceholder": "Description for search engines (max. 160 chars)",
@@ -986,7 +987,16 @@
     "typeUpdated": "Content type updated successfully",
     "typesDescription": "Manage your site's content types",
     "restoreRevisionTitle": "Restore revision",
-    "restoreRevisionConfirm": "The current content will be replaced by this revision."
+    "restoreRevisionConfirm": "The current content will be replaced by this revision.",
+    "createDescription": "Crie um novo item para este tipo de conteúdo",
+    "editDescription": "Atualize este item de conteúdo",
+    "editItem": "Editar {name}",
+    "editTypeTitle": "Editar {name}",
+    "manageTypeDescription": "Gerencie os itens deste tipo de conteúdo",
+    "noItems": "Nenhum item em {name} ainda",
+    "singletonDescription": "Este tipo de conteúdo guarda um único item",
+    "typeNotFound": "Tipo de conteúdo não encontrado",
+    "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos."
   },
   "dashboard": {
     "stats": {
@@ -1001,16 +1011,16 @@
     },
     "quick": "Quick",
     "overview": "Overview of your site",
-    "newPage": "New Page",
-    "newPost": "New Post",
-    "newUser": "New User",
+    "newPage": "Nova página",
+    "newPost": "Novo post",
+    "newUser": "Novo utilizador",
     "noRecentActivity": "No recent activity",
     "noRecentContent": "No recent content",
     "noRecentMedia": "No recent media",
     "recentActivity": "Recent Activity",
     "recentContent": "Recent Content",
     "recentMedia": "Recent Media",
-    "uploadMedia": "Upload Media"
+    "uploadMedia": "Enviar multimédia"
   },
   "date": {
     "today": "Today",
@@ -1119,7 +1129,7 @@
     "logout": "Logout",
     "notifications": "Notifications",
     "profile": "Profile",
-    "search": "Search...",
+    "search": "Pesquisar...",
     "settings": "Settings",
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode",
@@ -1320,7 +1330,9 @@
     "apiKeys": "API Keys",
     "auditLogs": "Audit Logs",
     "fieldGroups": "Field Groups",
-    "revisions": "Revisions"
+    "revisions": "Revisions",
+    "contentTypeNew": "Novo tipo de conteúdo",
+    "taxonomyTypes": "Tipos de taxonomia"
   },
   "nav.themes.configHistory": "Configuration History",
   "nav.themes.list": "Temas",
@@ -1692,7 +1704,11 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "mainNavigation": "Main navigation",
-    "toggleMenu": "Toggle menu"
+    "toggleMenu": "Toggle menu",
+    "allOf": "Ver {name}",
+    "newOf": "Novo item em {name}",
+    "typeSettings": "Configurações do tipo",
+    "toggleSection": "Abrir menu {name}"
   },
   "slug-automatico": "slug-automatico",
   "storage": {
@@ -1737,7 +1753,14 @@
     "deleted": "Taxonomy deleted",
     "termCreated": "Term created",
     "termUpdated": "Term updated",
-    "termDeleted": "Term deleted"
+    "termDeleted": "Term deleted",
+    "deleteConfirmation": "Pretende eliminar a taxonomia \"{name}\"? Os termos dela também serão eliminados.",
+    "notFound": "Taxonomia não encontrada para este tipo de conteúdo",
+    "termDeleteConfirmation": "Pretende eliminar \"{name}\"?",
+    "termsOf": "Termos usados por {name}",
+    "typesDescription": "Registe os tipos de taxonomia do site. Os termos são editados no menu de cada tipo de conteúdo.",
+    "typesTitle": "Tipos de taxonomia",
+    "updated": "Taxonomia atualizada"
   },
   "themes": {
     "activate": "Activate",

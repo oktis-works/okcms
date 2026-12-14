@@ -340,7 +340,7 @@ export function SchedulingListPage() {
                               variant="ghost"
                               size="icon"
                               onClick={() => retrySchedule(schedule.id)}
-                              className="text-blue-600 hover:text-blue-700"
+                              className="text-primary hover:text-primary/80"
                               title={t('common.retry')}
                             >
                               <RefreshCw className="h-4 w-4" />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Filter, MoreHorizontal, Edit, Trash2, Eye, Copy, Flag } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, Search, Filter, MoreHorizontal, Edit, Trash2, Eye, Copy, Flag, FileText } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useContentType, pluralLabelOf, singularLabelOf } from '@/hooks/useContentTypes';
 import { formatDate } from '@/lib/utils';
 
 interface Content {
@@ -32,30 +33,39 @@ interface ContentListResponse {
 
 export function ContentListPage() {
   const { t } = useTranslation();
+  const { typeSlug = '' } = useParams();
+  const { type, isLoading: isLoadingType } = useContentType(typeSlug);
   const [searchParams] = useSearchParams();
   const querySearch = searchParams.get('search') ?? '';
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(querySearch);
+  const [status, setStatus] = useState('');
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     setSearch(querySearch);
     setPage(1);
   }, [querySearch]);
-  const [status, setStatus] = useState('');
-  const [contentType, setContentType] = useState('');
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+
+  // A different type means a different list.
+  useEffect(() => {
+    setPage(1);
+    setSearch('');
+    setStatus('');
+  }, [typeSlug]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['content', page, search, status, contentType],
+    queryKey: ['content', type?.id, page, search, status],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
       if (status) params.append('status', status);
-      if (contentType) params.append('contentType', contentType);
+      if (type?.id) params.append('contentType', type.id);
       const response = await api.get(`/api/v1/content?${params}`);
       return response.data as ContentListResponse;
     },
+    enabled: Boolean(type?.id),
   });
 
   const deleteMutation = useMutation({
@@ -92,17 +102,47 @@ export function ContentListPage() {
     PENDING: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
   };
 
+  if (isLoadingType) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (!type) {
+    return (
+      <div className="container mx-auto px-4 py-6">
+        <Card>
+          <CardContent className="p-8 text-center space-y-4">
+            <FileText className="h-10 w-10 mx-auto text-muted-foreground" />
+            <p className="text-muted-foreground">{t('content.typeNotFound')}</p>
+            <Button asChild>
+              <Link to="/content-types/new">{t('nav.contentTypeNew')}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const typeBase = `/content/type/${type.slug}`;
+
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('nav.content')}</h1>
-          <p className="text-muted-foreground">{t('content.manageDescription')}</p>
+          <h1 className="text-3xl font-bold">{pluralLabelOf(type)}</h1>
+          <p className="text-muted-foreground">{singletonDescription(type.singleton, t)}</p>
         </div>
-        <Link to="/content/create" className="btn btn-primary">
-          <Plus className="h-4 w-4 mr-2" />
-          {t('common.new')}
-        </Link>
+        {!type.singleton && (
+          <Button asChild>
+            <Link to={`${typeBase}/new`}>
+              <Plus className="h-4 w-4 mr-2" />
+              {t('sidebar.newOf', { name: singularLabelOf(type) })}
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -119,7 +159,7 @@ export function ContentListPage() {
                 className="pl-10"
               />
             </div>
-            <Select value={status} onValueChange={setStatus}>
+            <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder={t('common.status')} />
               </SelectTrigger>
@@ -131,17 +171,7 @@ export function ContentListPage() {
                 <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={contentType} onValueChange={setContentType}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder={t('common.type')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="post">Post</SelectItem>
-                <SelectItem value="page">Page</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setContentType(''); setPage(1); }}>
+            <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setPage(1); }}>
               <Filter className="h-4 w-4 mr-2" />
               {t('common.clear')}
             </Button>
@@ -164,7 +194,6 @@ export function ContentListPage() {
                   <TableRow>
                     <TableHead className="w-[50px]">{t('common.number')}</TableHead>
                     <TableHead>{t('common.title')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('common.type')}</TableHead>
                     <TableHead className="hidden lg:table-cell">{t('common.author')}</TableHead>
                     <TableHead>{t('common.status')}</TableHead>
                     <TableHead className="hidden md:table-cell">{t('common.publishedAt')}</TableHead>
@@ -172,16 +201,20 @@ export function ContentListPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {data?.data.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="p-8 text-center text-muted-foreground">
+                        {t('content.noItems', { name: pluralLabelOf(type) })}
+                      </TableCell>
+                    </TableRow>
+                  )}
                   {data?.data.map((item, index) => (
                     <TableRow key={item.id}>
                       <TableCell className="text-muted-foreground">
                         {(page - 1) * 20 + index + 1}
                       </TableCell>
                       <TableCell className="font-medium max-w-[300px] truncate">{item.title}</TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        <Badge variant="secondary">{item.contentType.name}</Badge>
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell">{item.author.name || '—'}</TableCell>
+                      <TableCell className="hidden lg:table-cell">{item.author?.name || '—'}</TableCell>
                       <TableCell>
                         <Badge className={statusStyles[item.status]}>
                           {item.status === 'PUBLISHED' ? t('common.published') : item.status === 'DRAFT' ? t('common.draft') : item.status === 'TRASHED' ? t('common.trashed') : t('common.pending')}
@@ -235,7 +268,7 @@ export function ContentListPage() {
                             ) : (
                               <DropdownMenuItem onClick={() => { if (confirm(t('modal.moveToTrashConfirm', { name: item.title }))) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Mover para {t('common.trashed')}
+                                {t('content.moveToTrash')}
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
@@ -268,4 +301,9 @@ export function ContentListPage() {
       </Card>
     </div>
   );
+}
+
+/** Singletons hold one item, so the listing page says so instead of "Manage ...". */
+function singletonDescription(singleton: boolean, t: (key: string) => string): string {
+  return singleton ? t('content.singletonDescription') : t('content.manageTypeDescription');
 }

@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, users, webhooks, previewTokens, themes } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, webhooks, previewTokens, themes } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -104,7 +104,19 @@ export const contentRoutes = new Hono()
     }
 
     if (contentType) {
-      conditions.push(eq(content.contentTypeId, contentType));
+      // Accept either the content type id (UUID) or its slug.
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(contentType);
+      if (isUuid) {
+        conditions.push(eq(content.contentTypeId, contentType));
+      } else {
+        const type = await db.query.contentTypes.findFirst({
+          where: eq(contentTypes.slug, contentType),
+        });
+        if (!type) {
+          return c.json({ data: [], pagination: { page, limit, total: 0, totalPages: 0 } });
+        }
+        conditions.push(eq(content.contentTypeId, type.id));
+      }
     }
 
     if (author) {
@@ -569,9 +581,57 @@ export const contentRoutes = new Hono()
   })
 
   // GET /api/v1/content-types - List content types
+  // Each type carries its attached taxonomies, so the admin sidebar can build
+  // one menu per type without a request per type.
   .get('/types/list', requirePermission('content:read'), async (c) => {
     const types = await db.select().from(contentTypes).orderBy(asc(contentTypes.name));
-    return c.json({ data: types });
+
+    const links = await db
+      .select({
+        contentTypeId: contentTypeTaxonomy.contentTypeId,
+        id: taxonomies.id,
+        name: taxonomies.name,
+        slug: taxonomies.slug,
+        hierarchical: taxonomies.hierarchical,
+        labels: taxonomies.labels,
+      })
+      .from(contentTypeTaxonomy)
+      .innerJoin(taxonomies, eq(contentTypeTaxonomy.taxonomyId, taxonomies.id))
+      .orderBy(asc(taxonomies.name));
+
+    const byType = new Map<string, typeof links>();
+    for (const link of links) {
+      const list = byType.get(link.contentTypeId) ?? [];
+      list.push(link);
+      byType.set(link.contentTypeId, list);
+    }
+
+    return c.json({
+      data: types.map((type) => ({
+        ...type,
+        taxonomies: (byType.get(type.id) ?? []).map(({ contentTypeId: _contentTypeId, ...tax }) => tax),
+      })),
+    });
+  })
+
+  // GET /api/v1/content/types/:id/taxonomies - Taxonomies attached to a content type
+  .get('/types/:id/taxonomies', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const items = await db
+      .select({
+        id: taxonomies.id,
+        name: taxonomies.name,
+        slug: taxonomies.slug,
+        hierarchical: taxonomies.hierarchical,
+        labels: taxonomies.labels,
+      })
+      .from(contentTypeTaxonomy)
+      .innerJoin(taxonomies, eq(contentTypeTaxonomy.taxonomyId, taxonomies.id))
+      .where(eq(contentTypeTaxonomy.contentTypeId, id))
+      .orderBy(asc(taxonomies.name));
+
+    return c.json({ data: items });
   })
 
   // GET /api/v1/content-types/:id - Get content type

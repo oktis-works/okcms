@@ -1,10 +1,13 @@
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { Header } from './Header';
-import { useState, useEffect } from 'react';
-import { ChevronDown, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useContentTypes, pluralLabelOf, singularLabelOf, type ContentType } from '@/hooks/useContentTypes';
+import { renderSidebarSlots } from '@/lib/component-registry.tsx';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -20,6 +23,14 @@ interface NavigationChild {
   name: string;
   href: string;
   permission?: string;
+  /** Parameters for the `t()` lookup of `name`. */
+  params?: Record<string, string | number>;
+  /** `name` is data (a content type or taxonomy label), not a translation key. */
+  raw?: boolean;
+  /** Highlight only when the path matches exactly (no child route). */
+  exact?: boolean;
+  /** Draw a separator above this entry. */
+  dividerBefore?: boolean;
 }
 
 interface NavigationItem extends NavigationChild {
@@ -27,29 +38,23 @@ interface NavigationItem extends NavigationChild {
   children?: NavigationChild[];
 }
 
-const navigation: NavigationItem[] = [
+/** Static entries. Content types are appended from the API in `buildNavigation`. */
+const staticNavigation: NavigationItem[] = [
   { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'nav.content', href: '/content', icon: FileText, permission: 'content:read', children: [
-    { name: 'nav.content.list', href: '/content' },
-    { name: 'nav.content.types', href: '/content-types' },
-    { name: 'nav.content.create', href: '/content/create' },
-    { name: 'nav.content.revisions', href: '/revisions' },
-    { name: 'nav.content.categories', href: '/taxonomies?type=category' },
-    { name: 'nav.content.tags', href: '/taxonomies?type=tag' },
-  ]},
   { name: 'nav.media', href: '/media', icon: ImageIcon, permission: 'media:read' },
   { name: 'nav.comments', href: '/comments', icon: MessageSquare, permission: 'comments:read' },
   { name: 'nav.users', href: '/users', icon: Users, permission: 'users:read', children: [
     { name: 'nav.users.list', href: '/users' },
     { name: 'nav.users.roles', href: '/roles' },
   ]},
-  { name: 'nav.taxonomies', href: '/taxonomies', icon: Tags, permission: 'taxonomies:read' },
   { name: 'nav.menus', href: '/menus', icon: List, permission: 'menus:read' },
   { name: 'nav.fieldGroups', href: '/field-groups', icon: Database, permission: 'field-types:read' },
+  { name: 'nav.taxonomyTypes', href: '/taxonomies', icon: Tags, permission: 'taxonomies:read' },
+  { name: 'nav.contentTypeNew', href: '/content-types/new', icon: Plus, permission: 'content:write' },
   { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, permission: 'content:read', children: [
     { name: 'nav.scheduling.list', href: '/scheduling/list' },
   ]},
-  { name: 'nav.settings', href: '/settings', icon: SettingsIcon, permission: 'settings:read', children: [
+  { name: 'nav.settings', href: '/settings?tab=general', icon: SettingsIcon, permission: 'settings:read', children: [
     { name: 'settings.tabGeneral', href: '/settings?tab=general' },
     { name: 'settings.tabReading', href: '/settings?tab=reading' },
     { name: 'settings.tabWriting', href: '/settings?tab=writing' },
@@ -71,25 +76,77 @@ const navigation: NavigationItem[] = [
   { name: 'nav.collaboration', href: '/collaboration', icon: Users2, permission: 'content:read' },
 ];
 
+/**
+ * Sidebar menu: one entry per content type, WordPress style.
+ * Clicking the label opens the type listing. The chevron opens the children:
+ * the current listing, "new item", the taxonomies attached to the type and the
+ * type settings.
+ */
+function buildNavigation(contentTypes: ContentType[]): NavigationItem[] {
+  const typeItems: NavigationItem[] = contentTypes.map((type) => {
+    const base = `/content/type/${type.slug}`;
+    const plural = pluralLabelOf(type);
+    const singular = singularLabelOf(type);
+
+    const children: NavigationChild[] = [
+      { name: 'sidebar.allOf', params: { name: plural }, href: base, exact: true },
+    ];
+    if (!type.singleton) {
+      children.push({ name: 'sidebar.newOf', params: { name: singular }, href: `${base}/new`, permission: 'content:write' });
+    }
+    type.taxonomies.forEach((taxonomy, index) => {
+      children.push({
+        name: taxonomy.name,
+        raw: true,
+        href: `${base}/taxonomy/${taxonomy.slug}`,
+        permission: 'taxonomies:read',
+        dividerBefore: index === 0,
+      });
+    });
+    children.push({
+      name: 'sidebar.typeSettings',
+      href: `/content-types/${type.id}`,
+      permission: 'content:write',
+      dividerBefore: type.taxonomies.length > 0,
+    });
+
+    return {
+      name: plural,
+      raw: true,
+      href: base,
+      icon: FileText,
+      permission: 'content:read',
+      children,
+    };
+  });
+
+  const [dashboard, ...rest] = staticNavigation;
+  return [dashboard, ...typeItems, ...rest];
+}
+
 type Location = ReturnType<typeof useLocation>;
 
 /**
  * A link is active when both its path and its query string match.
- * `/taxonomies?type=category` and `/settings?tab=seo` must not all highlight
- * at once, which is what NavLink's path-only check does.
+ * `/settings?tab=seo` and `/content/type/posts` must not all highlight at once,
+ * which is what NavLink's path-only check does.
  */
-function isHrefActive(href: string, location: Location): boolean {
+function isHrefActive(href: string, location: Location, exact = false): boolean {
   const [path, query] = href.split('?');
   if (query !== undefined) {
     return location.pathname === path && location.search === `?${query}`;
   }
-  if (path === '/') return location.pathname === '/';
+  if (exact || path === '/') return location.pathname === path;
   return location.pathname === path || location.pathname.startsWith(`${path}/`);
 }
 
 function isItemActive(item: NavigationItem, location: Location): boolean {
-  if (item.children?.some((child) => isHrefActive(child.href, location))) return true;
+  if (item.children?.some((child) => isHrefActive(child.href, location, child.exact))) return true;
   return isHrefActive(item.href, location);
+}
+
+function SidebarPluginSlots() {
+  return <>{renderSidebarSlots()}</>;
 }
 
 export function Layout() {
@@ -98,19 +155,22 @@ export function Layout() {
   const location = useLocation();
   const { user, logout } = useAuth();
   const { t, locale, setLocale } = useTranslation();
+  const { data: contentTypes = [], isLoading: isLoadingTypes } = useContentTypes();
 
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
 
-  const permissions = user?.permissions ?? [];
-  const canSee = (permission?: string) => !permission || permissions.includes(permission);
-  const visibleNavigation = navigation
-    .filter((item) => canSee(item.permission))
-    .map((item) => ({
-      ...item,
-      children: item.children?.filter((child) => canSee(child.permission)),
-    }));
+  const visibleNavigation = useMemo(() => {
+    const permissions = user?.permissions ?? [];
+    const canSee = (permission?: string) => !permission || permissions.includes(permission);
+    return buildNavigation(contentTypes)
+      .filter((item) => canSee(item.permission))
+      .map((item) => ({
+        ...item,
+        children: item.children?.filter((child) => canSee(child.permission)),
+      }));
+  }, [contentTypes, user]);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -131,6 +191,7 @@ export function Layout() {
           setLocale={setLocale}
           user={user}
           logout={logout}
+          isLoadingTypes={isLoadingTypes && contentTypes.length === 0}
         />
       </aside>
 
@@ -149,6 +210,7 @@ export function Layout() {
             setLocale={setLocale}
             user={user}
             logout={logout}
+            isLoadingTypes={isLoadingTypes && contentTypes.length === 0}
           />
         </SheetContent>
       </Sheet>
@@ -173,15 +235,16 @@ interface SidebarContentProps {
   setLocale: (l: string) => Promise<void> | void;
   user: UserMenuUser | null;
   logout: () => Promise<void> | void;
+  isLoadingTypes?: boolean;
 }
 
-function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout }: SidebarContentProps) {
+function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout, isLoadingTypes }: SidebarContentProps) {
   return (
     <div className="flex h-full flex-col">
       <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
         {!collapsed && (
-          <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary">
-            OkCMS
+          <NavLink to="/" aria-label="OkCMS" className="flex items-center">
+            <BrandLogo />
           </NavLink>
         )}
         {onToggleCollapsed && (
@@ -192,15 +255,22 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
             className={cn(collapsed && 'mx-auto')}
             aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
           >
-            <ChevronDown className={cn('h-5 w-5', collapsed && 'rotate-180')} />
+            {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </Button>
         )}
       </div>
 
       <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('sidebar.mainNavigation')}>
         {items.map((item) => (
-          <NavItem key={item.name} item={item} location={location} collapsed={collapsed} t={t} />
+          <NavItem key={`${item.name}-${item.href}`} item={item} location={location} collapsed={collapsed} t={t} />
         ))}
+        {isLoadingTypes && !collapsed && (
+          <div className="space-y-2 px-3 py-2" aria-hidden="true">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+          </div>
+        )}
+        <SidebarPluginSlots />
       </nav>
 
       <div className="p-4 border-t">
@@ -236,27 +306,54 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
   );
 }
 
-function NavItem({ item, location, collapsed, t }: { item: NavigationItem; location: Location; collapsed: boolean; t: (key: string) => string }) {
+function NavItem({ item, location, collapsed, t }: { item: NavigationItem; location: Location; collapsed: boolean; t: (key: string, params?: Record<string, string | number>) => string }) {
   const isActive = isItemActive(item, location);
   const hasChildren = Boolean(item.children && item.children.length > 0);
+  const [open, setOpen] = useState(isActive);
+
+  // Open the group when the user navigates into one of its pages.
+  useEffect(() => {
+    if (isActive) setOpen(true);
+  }, [isActive]);
+
+  const label = (node: NavigationChild) =>
+    node.raw ? node.name : t(node.name, node.params);
 
   if (hasChildren) {
     return (
-      <details className="group" open={isActive || undefined}>
-        <summary className={cn(
-          'flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors',
+      <div>
+        <div className={cn(
+          'flex items-center rounded-lg transition-colors',
           isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         )}>
-          <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-          {!collapsed && <span className="flex-1 truncate font-medium">{t(item.name)}</span>}
-          {!collapsed && <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />}
-        </summary>
-        {!collapsed && (
+          <Link
+            to={item.href}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn('flex min-w-0 flex-1 items-center gap-3 px-3 py-2', collapsed && 'justify-center')}
+            title={collapsed ? label(item) : undefined}
+          >
+            <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+            {!collapsed && <span className="flex-1 truncate font-medium">{label(item)}</span>}
+          </Link>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-label={t('sidebar.toggleSection', { name: label(item) })}
+              className="p-2 text-muted-foreground hover:text-foreground"
+            >
+              <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+            </button>
+          )}
+        </div>
+        {!collapsed && open && (
           <ul className="mt-1 ml-8 space-y-1 border-l-2 border-muted pl-2">
             {item.children!.map((child) => {
-              const childActive = isHrefActive(child.href, location);
+              const childActive = isHrefActive(child.href, location, child.exact);
               return (
-                <li key={child.href}>
+                <li key={`${child.name}-${child.href}`}>
+                  {child.dividerBefore && <div className="my-1 border-t border-muted" role="presentation" />}
                   <Link
                     to={child.href}
                     aria-current={childActive ? 'page' : undefined}
@@ -265,14 +362,14 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
                       childActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                     )}
                   >
-                    {t(child.name)}
+                    {label(child)}
                   </Link>
                 </li>
               );
             })}
           </ul>
         )}
-      </details>
+      </div>
     );
   }
 
@@ -285,10 +382,10 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
         navActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         collapsed && 'justify-center'
       )}
-      title={collapsed ? t(item.name) : undefined}
+      title={collapsed ? label(item) : undefined}
     >
       <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-      {!collapsed && <span className="truncate font-medium">{t(item.name)}</span>}
+      {!collapsed && <span className="truncate font-medium">{label(item)}</span>}
     </NavLink>
   );
 }

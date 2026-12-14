@@ -124,6 +124,8 @@ export function getAllAdminComponents(): Record<string, ComponentType<Record<str
  * `dist/plugins/<slug>/admin/index.js`.
  * Loading is deduplicated per slug so a re-render never injects a second script.
  */
+const EMPTY_PLUGINS: PluginWithSlots[] = [];
+
 const loadedBundles = new Set<string>();
 const loadingBundles = new Map<string, Promise<void>>();
 const failedBundles = new Set<string>();
@@ -187,7 +189,7 @@ export function SlotProvider({ children }: { children: ReactNode }) {
   // page only produces 401 responses.
   const { isAuthenticated, isLoading: authLoading } = useAuth();
 
-  const { data: plugins = [], isLoading: pluginsLoading } = useQuery<PluginWithSlots[]>({
+  const { data: pluginsData, isLoading: pluginsLoading } = useQuery<PluginWithSlots[]>({
     queryKey: ['plugin-slots'],
     enabled: isAuthenticated && !authLoading,
     queryFn: async () => {
@@ -195,6 +197,9 @@ export function SlotProvider({ children }: { children: ReactNode }) {
       return response.data.data;
     },
   });
+
+  // Stable fallback: a fresh `[]` on every render retriggers the effect below.
+  const plugins = pluginsData ?? EMPTY_PLUGINS;
 
   useEffect(() => subscribeAdminComponents(() => setComponentsVersion((v) => v + 1)), []);
 
@@ -208,7 +213,9 @@ export function SlotProvider({ children }: { children: ReactNode }) {
     }
 
     if (slugs.size === 0) {
-      setFailedSlugs([]);
+      // Keep the previous array when it is already empty: a new `[]` on every
+      // render would retrigger this effect without end.
+      setFailedSlugs((previous) => (previous.length === 0 ? previous : []));
       setIsLoading(false);
       return;
     }

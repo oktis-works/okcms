@@ -110,7 +110,7 @@ export function CollaborativeEditor({
       <div className="relative">
         <Textarea
           ref={editorRef}
-          className="min-h-[400px] p-4 font-mono text-sm bg-gray-50"
+          className="min-h-[400px] p-4 font-mono text-sm bg-muted"
           value={contentString}
           onChange={() => {
             const text = editorRef.current?.value || '';
@@ -129,7 +129,7 @@ export function CollaborativeEditor({
       </div>
 
       {connectedUsers.length > 0 && (
-        <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 rounded-lg text-xs">
+        <div className="flex items-center gap-2 px-2 py-1 bg-primary/10 rounded-lg text-xs">
           <span className="font-medium">{t('collab.editingTogether')}</span>
           {connectedUsers.map((u) => (
             <span key={u.id} className="flex items-center gap-1">
