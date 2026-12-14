@@ -30,6 +30,26 @@ interface DashboardStats {
     url: string;
     createdAt: string;
   }>;
+  changes: {
+    users: string;
+    posts: string;
+    published: string;
+    drafts: string;
+    media: string;
+    comments: string;
+    pending: string;
+    scheduled: string;
+  };
+  changeTypes: {
+    users: 'up' | 'down' | 'neutral';
+    posts: 'up' | 'down' | 'neutral';
+    published: 'up' | 'down' | 'neutral';
+    drafts: 'up' | 'down' | 'neutral';
+    media: 'up' | 'down' | 'neutral';
+    comments: 'up' | 'down' | 'neutral';
+    pending: 'up' | 'down' | 'neutral';
+    scheduled: 'up' | 'down' | 'neutral';
+  };
 }
 
 interface DashboardActivity {
@@ -59,16 +79,15 @@ export function DashboardPage() {
   });
 
   const statsCards = [
-    // Brand ramp for neutral counts. Published, drafts and pending keep their
-    // semantic green/yellow/red so status stays readable.
-    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: '+12%', changeType: 'up' as const },
-    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: '+5%', changeType: 'up' as const },
-    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: '+8%', changeType: 'up' as const },
-    { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: '-2%', changeType: 'down' as const },
-    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: '+23%', changeType: 'up' as const },
-    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: '-3%', changeType: 'down' as const },
-    { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: '+5', changeType: 'up' as const },
-    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: '+3', changeType: 'up' as const },
+    // All values are now real data from the API
+    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: stats?.changes?.users || '0%', changeType: (stats?.changeTypes?.users as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: stats?.changes?.posts || '0%', changeType: (stats?.changeTypes?.posts as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: stats?.changes?.published || '0%', changeType: (stats?.changeTypes?.published as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: stats?.changes?.drafts || '0%', changeType: (stats?.changeTypes?.drafts as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: stats?.changes?.media || '0%', changeType: (stats?.changeTypes?.media as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: stats?.changes?.comments || '0%', changeType: (stats?.changeTypes?.comments as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: stats?.changes?.pending || '0%', changeType: (stats?.changeTypes?.pending as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: stats?.changes?.scheduled || '0%', changeType: (stats?.changeTypes?.scheduled as 'up' | 'down' | 'neutral') || 'neutral' },
   ];
 
   if (translationsLoading) {
@@ -230,7 +249,7 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stat.value.toLocaleString()}</div>
-              <p className={cn('text-xs mt-1', stat.changeType === 'up' ? 'text-green-600' : 'text-red-600')}>
+              <p className={cn('text-xs mt-1', stat.changeType === 'up' ? 'text-green-600' : stat.changeType === 'down' ? 'text-red-600' : 'text-muted-foreground')}>
                 {stat.change} vs previous month
               </p>
             </CardContent>
