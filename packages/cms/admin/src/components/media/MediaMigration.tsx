@@ -109,7 +109,7 @@ export function MediaMigration() {
           setMigrationState({ status: 'cancelled', migrated, failed, total });
           setJobId(null);
         } else if (job.state === 'failed') {
-          setMigrationState({ status: 'failed', migrated, failed, total, error: 'The migration job failed' });
+          setMigrationState({ status: 'failed', migrated, failed, total, error: t('migration.jobFailed') });
           setJobId(null);
         } else {
           setMigrationState({
@@ -124,7 +124,7 @@ export function MediaMigration() {
         setMigrationState((prev) => ({
           ...prev,
           status: 'failed',
-          error: 'Could not check migration status',
+          error: t('migration.couldNotCheckStatus'),
         }));
         setJobId(null);
       }
@@ -162,21 +162,21 @@ export function MediaMigration() {
           migrated: 0,
           failed: 0,
           total: 0,
-          error: 'The job scheduler is not active on this server',
+          error: t('migration.schedulerInactive'),
         });
         toast.error(t('migration.schedulerInactive'));
         return;
       }
 
       setJobId(startedJobId);
-      toast.success(response.data.message || 'Migration queued');
+      toast.success(response.data.message || t('migration.queued'));
     } catch {
       setMigrationState({
         status: 'failed',
         migrated: 0,
         failed: 0,
         total: 0,
-        error: 'Failed to start migration',
+        error: t('migration.errorStarting'),
       });
       toast.error(t('migration.errorStarting'));
     } finally {
@@ -246,14 +246,14 @@ export function MediaMigration() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium capitalize">{driver.driver}</p>
                   <p className="text-sm text-muted-foreground">
-                    {driver.driver === defaultDriver ? 'Default driver' : 'Available'}
+                    {driver.driver === defaultDriver ? t('migration.defaultDriver') : t('migration.available')}
                     {!driver.success && driver.error && (
                       <span className="text-red-600"> · {driver.error}</span>
                     )}
                   </p>
                 </div>
                 {driver.driver === defaultDriver && (
-                  <Badge className="bg-primary text-primary-foreground">Default</Badge>
+                  <Badge className="bg-primary text-primary-foreground">{t('migration.defaultDriver')}</Badge>
                 )}
               </div>
             ))}
@@ -336,7 +336,7 @@ export function MediaMigration() {
                 disabled={isRunning}
               />
               <Label htmlFor="dryRun" className="text-sm">
-                Simulation (dry-run) - does not move files, only counts
+                {t('migration.simulationDescription')}
               </Label>
             </div>
           </div>

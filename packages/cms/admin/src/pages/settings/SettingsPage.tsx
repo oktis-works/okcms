@@ -122,7 +122,7 @@ export function SettingsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Settings</h1>
+          <h1 className="text-3xl font-bold">{t('settings.title')}</h1>
           <p className="text-muted-foreground">{t('settings.manage')}</p>
         </div>
         <Button onClick={handleSave} disabled={saveMutation.isPending} className="btn btn-primary">
@@ -153,7 +153,7 @@ export function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="site_title">{t('common.title')} do Site</Label>
+                  <Label htmlFor="site_title">{t('settings.siteTitle')}</Label>
                   <Input
                     id="site_title"
                     value={settings.site_title || ''}
@@ -203,7 +203,7 @@ export function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="timezone">Timezone</Label>
+                  <Label htmlFor="timezone">{t('settings.timezone')}</Label>
                   <Select value={settings.timezone || 'UTC'} onValueChange={v => handleChange('timezone', v)}>
                     <SelectTrigger>
                       <SelectValue placeholder={t('settings.utc')} />
@@ -217,7 +217,7 @@ export function SettingsPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="date_format">Formato de {t('common.publishedAt')}</Label>
+                  <Label htmlFor="date_format">{t('settings.dateFormat')}</Label>
                   <Select value={settings.date_format || 'DD/MM/YYYY'} onValueChange={v => handleChange('date_format', v)}>
                     <SelectTrigger>
                       <SelectValue />
@@ -236,8 +236,8 @@ export function SettingsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="HH:mm">HH:mm (24h)</SelectItem>
-                      <SelectItem value="hh:mm a">hh:mm a (12h)</SelectItem>
+                      <SelectItem value="HH:mm">{t('settings.timeFormat24h')}</SelectItem>
+                      <SelectItem value="hh:mm a">{t('settings.timeFormat12h')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -308,14 +308,14 @@ export function SettingsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tipTap">TipTap (Rich Text)</SelectItem>
-                    <SelectItem value="markdown">Markdown</SelectItem>
+                    <SelectItem value="tipTap">{t('settings.editorTipTap')}</SelectItem>
+                    <SelectItem value="markdown">{t('settings.editorMarkdown')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="auto_save" checked={true} onCheckedChange={v => handleChange('auto_save', v)} />
-                <Label htmlFor="auto_save">Autosave (every 30 seconds)</Label>
+                <Label htmlFor="auto_save">{t('settings.autosave')}</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="revisions" checked={true} onCheckedChange={v => handleChange('revisions', v)} />
@@ -337,7 +337,7 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="max_file_size">Max size (MB)</Label>
+                <Label htmlFor="max_file_size">{t('settings.maxFileSize')}</Label>
                 <Input type="number" min={1} max={500} value={settings.max_file_size ?? 50} onChange={e => handleChange('max_file_size', parseInt(e.target.value))} />
               </div>
               <div className="flex items-center gap-2">
@@ -363,13 +363,13 @@ export function SettingsPage() {
               <div className="grid gap-4 md:grid-cols-3">
                 <div>
                   <Label htmlFor="default_locale">{t('settings.defaultLocale')}</Label>
-                  <Select value="pt-BR" onValueChange={v => handleChange('default_locale', v)}>
+                  <Select value={settings.default_locale || 'pt-BR'} onValueChange={v => handleChange('default_locale', v)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pt-BR">Portuguese (Brazil)</SelectItem>
-                      <SelectItem value="en">English</SelectItem>
+                      <SelectItem value="pt-BR">{t('settings.localePtBR')}</SelectItem>
+                      <SelectItem value="en">{t('settings.localeEn')}</SelectItem>
                       <SelectItem value="es-ES">{t('settings.spanish')}</SelectItem>
                     </SelectContent>
                   </Select>
@@ -397,7 +397,7 @@ export function SettingsPage() {
                   </div>
                 </div>
                 <div className="flex items-center pt-6 gap-2">
-                  <Switch id="locale_in_url" checked={true} onCheckedChange={v => handleChange('locale_in_url', v)} />
+                  <Switch id="locale_in_url" checked={settings.locale_in_url ?? true} onCheckedChange={v => handleChange('locale_in_url', v)} />
                   <Label htmlFor="locale_in_url">{t('settings.localeInUrl')}</Label>
                 </div>
               </div>
@@ -416,11 +416,11 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-2">
-                <Switch id="seo_enabled" checked={true} onCheckedChange={v => handleChange('seo.enabled', v)} />
+                <Switch id="seo_enabled" checked={settings.seo?.enabled ?? true} onCheckedChange={v => handleChange('seo.enabled', v)} />
                 <Label htmlFor="seo_enabled">{t('settings.enableAutoSeo')}</Label>
               </div>
               <div className="flex items-center gap-2">
-                <Switch id="locale_in_url_seo" checked={true} onCheckedChange={v => handleChange('seo.includeLocaleInUrl', v)} />
+                <Switch id="locale_in_url_seo" checked={settings.seo?.includeLocaleInUrl ?? true} onCheckedChange={v => handleChange('seo.includeLocaleInUrl', v)} />
                 <Label htmlFor="locale_in_url_seo">{t('settings.localeInSitemapUrls')}</Label>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
@@ -431,10 +431,10 @@ export function SettingsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="always">Sempre</SelectItem>
-                      <SelectItem value="daily">Daily</SelectItem>
-                      <SelectItem value="weekly">Weekly</SelectItem>
-                      <SelectItem value="monthly">Monthly</SelectItem>
+                      <SelectItem value="always">{t('settings.changefreqAlways')}</SelectItem>
+                      <SelectItem value="daily">{t('settings.changefreqDaily')}</SelectItem>
+                      <SelectItem value="weekly">{t('settings.changefreqWeekly')}</SelectItem>
+                      <SelectItem value="monthly">{t('settings.changefreqMonthly')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -444,8 +444,8 @@ export function SettingsPage() {
                 </div>
               </div>
               <div>
-                <Label htmlFor="ping_search_engines">Notificar buscadores (Google/Bing) ao generate sitemap</Label>
-                <Switch id="ping_search_engines" checked={true} onCheckedChange={v => handleChange('seo.pingSearchEngines', v)} />
+                <Label htmlFor="ping_search_engines">{t('settings.pingSearchEngines')}</Label>
+                <Switch id="ping_search_engines" checked={settings.seo?.pingSearchEngines ?? true} onCheckedChange={v => handleChange('seo.pingSearchEngines', v)} />
               </div>
             </CardContent>
           </Card>
@@ -462,15 +462,15 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-2">
-                <Switch id="two_factor" checked={false} onCheckedChange={v => handleChange('two_factor', v)} />
-                <Label htmlFor="two_factor">Two-factor authentication (2FA)</Label>
+                <Switch id="two_factor" checked={settings.two_factor ?? false} onCheckedChange={v => handleChange('two_factor', v)} />
+                <Label htmlFor="two_factor">{t('settings.twoFactorAuth')}</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="login_notifications" checked={true} onCheckedChange={v => handleChange('login_notifications', v)} />
                 <Label htmlFor="login_notifications">{t('settings.loginNotifications')}</Label>
               </div>
               <div>
-                <Label htmlFor="session_timeout">Session timeout (minutes)</Label>
+                <Label htmlFor="session_timeout">{t('settings.sessionTimeout')}</Label>
                 <Input type="number" min={5} max={1440} value={60} onChange={e => handleChange('session_timeout', parseInt(e.target.value))} />
               </div>
             </CardContent>

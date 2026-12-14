@@ -20,77 +20,77 @@ interface StorageConfig {
 }
 
 const driverLabels: Record<DriverName, string> = {
-  local: 'Local (disco)',
-  s3: 'Amazon S3',
-  r2: 'Cloudflare R2',
-  minio: 'MinIO',
-  spaces: 'DigitalOcean Spaces',
-  wasabi: 'Wasabi',
-  b2: 'Backblaze B2',
-  gcs: 'Google Cloud Storage',
-  azure: 'Azure Blob Storage',
+  local: 'storageDriver.local',
+  s3: 'storageDriver.s3',
+  r2: 'storageDriver.r2',
+  minio: 'storageDriver.minio',
+  spaces: 'storageDriver.spaces',
+  wasabi: 'storageDriver.wasabi',
+  b2: 'storageDriver.b2',
+  gcs: 'storageDriver.gcs',
+  azure: 'storageDriver.azure',
 };
 
 const fieldsByDriver: Record<DriverName, Array<{ key: string; label: string; secret?: boolean }>> = {
   local: [
-    { key: 'path', label: 'Directory' },
-    { key: 'url', label: 'Public URL' },
+    { key: 'path', label: 'storageField.directory' },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   s3: [
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'region', label: 'Region' },
-    { key: 'access_key_id', label: 'Access Key ID' },
-    { key: 'secret_access_key', label: 'Secret Access Key', secret: true },
-    { key: 'url', label: 'Public URL' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'region', label: 'storageField.region' },
+    { key: 'access_key_id', label: 'storageField.accessKeyId' },
+    { key: 'secret_access_key', label: 'storageField.secretAccessKey', secret: true },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   r2: [
-    { key: 'endpoint', label: 'Endpoint (https://<account>.r2.cloudflarestorage.com)' },
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'access_key_id', label: 'Access Key ID' },
-    { key: 'secret_access_key', label: 'Secret Access Key', secret: true },
-    { key: 'url', label: 'Public URL' },
+    { key: 'endpoint', label: 'storageField.endpointR2' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'access_key_id', label: 'storageField.accessKeyId' },
+    { key: 'secret_access_key', label: 'storageField.secretAccessKey', secret: true },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   minio: [
-    { key: 'endpoint', label: 'Endpoint' },
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'access_key_id', label: 'Access Key' },
-    { key: 'secret_access_key', label: 'Secret Key', secret: true },
-    { key: 'url', label: 'Public URL' },
+    { key: 'endpoint', label: 'storageField.endpoint' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'access_key_id', label: 'storageField.accessKey' },
+    { key: 'secret_access_key', label: 'storageField.secretKey', secret: true },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   spaces: [
-    { key: 'endpoint', label: 'Endpoint' },
-    { key: 'region', label: 'Region' },
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'access_key_id', label: 'Access Key' },
-    { key: 'secret_access_key', label: 'Secret Key', secret: true },
-    { key: 'url', label: 'Public URL (CDN)' },
+    { key: 'endpoint', label: 'storageField.endpoint' },
+    { key: 'region', label: 'storageField.region' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'access_key_id', label: 'storageField.accessKey' },
+    { key: 'secret_access_key', label: 'storageField.secretKey', secret: true },
+    { key: 'url', label: 'storageField.publicUrlCdn' },
   ],
   wasabi: [
-    { key: 'endpoint', label: 'Endpoint' },
-    { key: 'region', label: 'Region' },
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'access_key_id', label: 'Access Key' },
-    { key: 'secret_access_key', label: 'Secret Key', secret: true },
-    { key: 'url', label: 'Public URL' },
+    { key: 'endpoint', label: 'storageField.endpoint' },
+    { key: 'region', label: 'storageField.region' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'access_key_id', label: 'storageField.accessKey' },
+    { key: 'secret_access_key', label: 'storageField.secretKey', secret: true },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   b2: [
-    { key: 'endpoint', label: 'Endpoint S3' },
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'access_key_id', label: 'Key ID' },
-    { key: 'secret_access_key', label: 'Application Key', secret: true },
-    { key: 'url', label: 'Public URL' },
+    { key: 'endpoint', label: 'storageField.endpointS3' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'access_key_id', label: 'storageField.keyId' },
+    { key: 'secret_access_key', label: 'storageField.applicationKey', secret: true },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   gcs: [
-    { key: 'project_id', label: 'Project ID' },
-    { key: 'bucket', label: 'Bucket' },
-    { key: 'credentials_json', label: 'Service Account JSON', secret: true },
-    { key: 'url', label: 'Public URL' },
+    { key: 'project_id', label: 'storageField.projectId' },
+    { key: 'bucket', label: 'storageField.bucket' },
+    { key: 'credentials_json', label: 'storageField.credentialsJson', secret: true },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
   azure: [
-    { key: 'account_name', label: 'Account Name' },
-    { key: 'account_key', label: 'Account Key', secret: true },
-    { key: 'container', label: 'Container' },
-    { key: 'url', label: 'Public URL' },
+    { key: 'account_name', label: 'storageField.accountName' },
+    { key: 'account_key', label: 'storageField.accountKey', secret: true },
+    { key: 'container', label: 'storageField.container' },
+    { key: 'url', label: 'storageField.publicUrl' },
   ],
 };
 
@@ -149,8 +149,8 @@ export function StorageSettings() {
       return response.data as { success: boolean; error?: string };
     },
     onSuccess: (result) => {
-      if (result.success) toast.success(`Driver "${config.driver}" conectado`);
-      else toast.error(`Driver failure "${config.driver}": ${result.error ?? 'unknown error'}`);
+      if (result.success) toast.success(t('storage.driverConnected', { driver: config.driver }));
+        else toast.error(t('storage.driverFailure', { driver: config.driver, error: result.error ?? 'unknown error' }));
     },
     onError: () => toast.error(t('storage.couldNotTestDriver')),
   });
@@ -176,7 +176,7 @@ export function StorageSettings() {
             <SelectContent>
               {(Object.keys(driverLabels) as DriverName[]).map((driver) => (
                 <SelectItem key={driver} value={driver}>
-                  {driverLabels[driver]}
+                  {t(driverLabels[driver])}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -188,13 +188,13 @@ export function StorageSettings() {
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((field) => (
             <div key={field.key} className="space-y-2">
-              <Label htmlFor={`storage-${field.key}`}>{field.label}</Label>
+              <Label htmlFor={`storage-${field.key}`}>{t(field.label)}</Label>
               <Input
                 id={`storage-${field.key}`}
                 type={field.secret ? 'password' : 'text'}
                 value={current[field.key] ?? ''}
                 onChange={(event) => updateField(field.key, event.target.value)}
-                placeholder={field.secret ? '••••••••' : undefined}
+                placeholder={field.secret ? t('storage.secretPlaceholder') : undefined}
               />
             </div>
           ))}
