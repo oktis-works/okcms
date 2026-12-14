@@ -327,8 +327,21 @@ export const usersRoutes = new Hono()
 
   // GET /api/v1/users/roles - List roles
   .get('/roles/list', requirePermission('users:read'), async (c) => {
-    const rolesList = await db.select().from(roles).orderBy(asc(roles.name));
-    return c.json({ data: rolesList });
+    const page = c.req.query('page') ? Number(c.req.query('page')) : 1;
+    const limit = c.req.query('limit') ? Number(c.req.query('limit')) : 20;
+    const offset = (page - 1) * limit;
+
+    const [rolesList, totalResult] = await Promise.all([
+      db.select().from(roles).orderBy(asc(roles.name)).limit(limit).offset(offset),
+      db.select({ count: count() }).from(roles),
+    ]);
+
+    const total = Number(totalResult[0]?.count || 0);
+
+    return c.json({
+      data: rolesList,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   })
 
   // GET /api/v1/users/permissions - List permissions
