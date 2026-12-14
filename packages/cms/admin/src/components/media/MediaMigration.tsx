@@ -260,7 +260,7 @@ export function MediaMigration() {
           </div>
           {fallbackOrder.length > 1 && (
             <p className="text-xs text-muted-foreground mt-2">
-              Ordem de fallback: {fallbackOrder.join(' → ')}
+              {t('migration.fallbackOrder', { order: fallbackOrder.join(' → ') })}
             </p>
           )}
         </div>
@@ -350,12 +350,12 @@ export function MediaMigration() {
               {isRunning || isStarting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  {migrationState.status === 'queued' ? 'Na fila...' : 'Migrando...'}
+                  {migrationState.status === 'queued' ? t('migration.queued') : t('migration.running')}
                 </>
               ) : (
                 <>
                   <ArrowRight className="h-4 w-4 mr-2" />
-                  {formData.dryRun ? 'Simulate migration' : 'Start migration'}
+                  {formData.dryRun ? t('migration.simulate') : t('migration.start')}
                 </>
               )}
             </Button>
@@ -381,16 +381,16 @@ export function MediaMigration() {
               </div>
               <span className="text-sm text-muted-foreground">
                 {migrationState.total > 0
-                  ? `${processed}/${migrationState.total} files`
-                  : 'Calculando total...'}
+                  ? t('migration.progress', { processed, total: migrationState.total })
+                  : t('migration.calculating')}
                 {migrationState.failed > 0 && (
-                  <span className="ml-2 text-red-600">({migrationState.failed} falharam)</span>
+                  <span className="ml-2 text-red-600">{t('migration.failedCount', { count: migrationState.failed })}</span>
                 )}
               </span>
             </div>
             <Progress value={progress} className="h-3" />
             {migrationState.error && (
-              <p className="text-sm text-red-600">Error: {migrationState.error}</p>
+              <p className="text-sm text-red-600">{t('migration.errorPrefix')}: {migrationState.error}</p>
             )}
           </div>
         )}

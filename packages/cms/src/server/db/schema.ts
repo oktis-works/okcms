@@ -299,11 +299,10 @@ export const menuItems = pgTable('menu_items', {
 export const media = pgTable('media', {
   id: uuid('id').primaryKey().defaultRandom(),
   uploadedBy: uuid('uploaded_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
-  filename: varchar('filename', { length: 255 }).notNull(),
+  filename: varchar('filename', { length: 500 }).notNull(), // Storage key (with UUID suffix)
   originalFilename: varchar('original_filename', { length: 255 }).notNull(),
   mimeType: varchar('mime_type', { length: 100 }).notNull(),
   sizeBytes: integer('size_bytes').notNull(),
-  filePath: varchar('file_path', { length: 500 }).notNull(),
   url: varchar('url', { length: 500 }).notNull(),
   title: varchar('title', { length: 255 }),
   altText: varchar('alt_text', { length: 255 }),

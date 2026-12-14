@@ -70,7 +70,6 @@ export const mediaRoutes = new Hono()
         originalFilename: media.originalFilename,
         mimeType: media.mimeType,
         sizeBytes: media.sizeBytes,
-        filePath: media.filePath,
         url: media.url,
         title: media.title,
         altText: media.altText,
@@ -185,7 +184,6 @@ export const mediaRoutes = new Hono()
         originalFilename: originalName,
         mimeType,
         sizeBytes: file.size,
-        filePath: uploadResult.key, // Store the storage key
         url: uploadResult.url,
         title: baseName,
         metadata: {
@@ -303,7 +301,6 @@ export const mediaRoutes = new Hono()
           originalFilename: originalName,
           mimeType,
           sizeBytes: file.size,
-          filePath: uploadResult.key,
           url: uploadResult.url,
           title: baseName,
           metadata: {

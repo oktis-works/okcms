@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, FileText, Image as ImageIcon, MessageSquare, Zap, ClipboardList, ArrowRight, AlertTriangle, Clock, CheckCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { renderDashboardWidgets } from '@/lib/component-registry.tsx';
@@ -238,21 +238,6 @@ export function DashboardPage() {
 }
 
 function ActivityItem({ item }: { item: DashboardActivity }) {
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'agora mesmo';
-    if (diffMins < 60) return `${diffMins} min atrás`;
-    if (diffHours < 24) return `${diffHours} h atrás`;
-    if (diffDays < 7) return `${diffDays} d atrás`;
-    return date.toLocaleDateString('pt-BR');
-  };
-
   const userName = item.user?.name || item.user?.email || 'Sistema';
   const userInitial = userName.charAt(0).toUpperCase();
 
@@ -270,7 +255,7 @@ function ActivityItem({ item }: { item: DashboardActivity }) {
           <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-medium">
             {userInitial}
           </div>
-          <p className="text-xs text-muted-foreground">{userName} • {formatTime(item.createdAt)}</p>
+          <p className="text-xs text-muted-foreground">{userName} • {formatRelativeTime(item.createdAt)}</p>
         </div>
       </div>
     </div>

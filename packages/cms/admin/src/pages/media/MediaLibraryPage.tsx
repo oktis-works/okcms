@@ -146,7 +146,7 @@ export function MediaLibraryPage() {
           {t('media.selectFiles')}
         </Button>
         {uploadMutation.isPending && (
-          <div className="mt-4 text-sm text-primary">Enviando {Array.isArray(uploadMutation.variables) ? uploadMutation.variables.length : 1} file(s)...</div>
+          <div className="mt-4 text-sm text-primary">{t('media.uploading', { count: Array.isArray(uploadMutation.variables) ? uploadMutation.variables.length : 1 })}</div>
         )}
       </div>
 
@@ -221,7 +221,7 @@ export function MediaLibraryPage() {
                       <TableRow className="border-b border-border">
                         <TableHead className="text-left p-4 font-medium text-muted-foreground">File</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Tamanho</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.size')}</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.publishedAt')}</TableHead>
                         <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
                       </TableRow>
@@ -261,7 +261,11 @@ export function MediaLibraryPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Showing {(page - 1) * (viewMode === 'grid' ? 40 : 20) + 1} a {Math.min(page * (viewMode === 'grid' ? 40 : 20), data.pagination.total)} de {data.pagination.total}
+                    {t('media.paginationInfo', {
+                      start: (page - 1) * (viewMode === 'grid' ? 40 : 20) + 1,
+                      end: Math.min(page * (viewMode === 'grid' ? 40 : 20), data.pagination.total),
+                      total: data.pagination.total,
+                    })}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>

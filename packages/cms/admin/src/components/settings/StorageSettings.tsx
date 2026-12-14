@@ -203,11 +203,11 @@ export function StorageSettings() {
         <div className="flex items-center gap-2 pt-2">
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || isLoading}>
             <Save className="h-4 w-4 mr-2" />
-            {saveMutation.isPending ? 'Saving...' : 'Save armazenamento'}
+            {saveMutation.isPending ? t('storage.saving') : t('storage.save')}
           </Button>
           <Button variant="outline" onClick={() => testMutation.mutate()} disabled={testMutation.isPending}>
             <Plug className="h-4 w-4 mr-2" />
-            {testMutation.isPending ? 'Testing…' : 'Test connection'}
+            {testMutation.isPending ? t('storage.testing') : t('storage.testConnection')}
           </Button>
         </div>
       </CardContent>

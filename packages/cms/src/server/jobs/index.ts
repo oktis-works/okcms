@@ -247,11 +247,11 @@ export const jobs: Record<string, JobDefinition> = {
   'media.cleanup-orphans': {
     schedule: '0 4 * * 0', // Weekly on Sunday at 4 AM
     handler: async () => {
-      const rows = await db.select({ id: media.id, filePath: media.filePath }).from(media);
+      const rows = await db.select({ id: media.id, filename: media.filename }).from(media);
       let removed = 0;
 
       for (const row of rows) {
-        const exists = await storageService.exists(row.filePath).catch(() => true);
+        const exists = await storageService.exists(row.filename).catch(() => true);
         if (!exists) {
           await db.delete(media).where(eq(media.id, row.id));
           removed++;
