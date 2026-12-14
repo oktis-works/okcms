@@ -51,13 +51,13 @@ interface Settings {
 }
 
 const tabs = [
-  { id: 'general', label: 'Geral', icon: Globe },
-  { id: 'reading', label: 'Leitura', icon: BookOpen },
-  { id: 'writing', label: 'Escrita', icon: Edit },
-  { id: 'media', label: 'Media', icon: Image },
-  { id: 'i18n', label: 'Idiomas', icon: Languages },
-  { id: 'seo', label: 'SEO', icon: Search },
-  { id: 'security', label: 'Security', icon: Shield },
+  { id: 'general', label: 'settings.tabGeneral', icon: Globe },
+  { id: 'reading', label: 'settings.tabReading', icon: BookOpen },
+  { id: 'writing', label: 'settings.tabWriting', icon: Edit },
+  { id: 'media', label: 'settings.tabMedia', icon: Image },
+  { id: 'i18n', label: 'settings.tabI18n', icon: Languages },
+  { id: 'seo', label: 'settings.tabSeo', icon: Search },
+  { id: 'security', label: 'settings.tabSecurity', icon: Shield },
 ];
 
 export function SettingsPage() {
@@ -136,7 +136,7 @@ export function SettingsPage() {
           {tabs.map(tab => (
             <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-2">
               <tab.icon className="h-4 w-4" />
-              {tab.label}
+              {t(tab.label)}
             </TabsTrigger>
           ))}
         </TabsList>

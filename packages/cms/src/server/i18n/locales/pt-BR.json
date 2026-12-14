@@ -1999,5 +1999,12 @@
   "settings.changefreqAlways": "Sempre",
   "settings.changefreqDaily": "Diário",
   "settings.changefreqWeekly": "Semanal",
-  "settings.changefreqMonthly": "Mensal"
+  "settings.changefreqMonthly": "Mensal",
+  "settings.tabGeneral": "Geral",
+  "settings.tabReading": "Leitura",
+  "settings.tabWriting": "Escrita",
+  "settings.tabMedia": "Media",
+  "settings.tabI18n": "Idiomas",
+  "settings.tabSeo": "SEO",
+  "settings.tabSecurity": "Segurança"
 }

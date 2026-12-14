@@ -1893,5 +1893,12 @@
   "settings.changefreqAlways": "Always",
   "settings.changefreqDaily": "Daily",
   "settings.changefreqWeekly": "Weekly",
-  "settings.changefreqMonthly": "Monthly"
+  "settings.changefreqMonthly": "Monthly",
+  "settings.tabGeneral": "General",
+  "settings.tabReading": "Reading",
+  "settings.tabWriting": "Writing",
+  "settings.tabMedia": "Media",
+  "settings.tabI18n": "Languages",
+  "settings.tabSeo": "SEO",
+  "settings.tabSecurity": "Security"
 }
