@@ -45,7 +45,7 @@ interface MenuItem {
   meta: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
-  content: { id: string; title: string; slug: string } | null;
+  content: { id: string; title: string; slug: string; contentTypeId: string | null } | null;
   children?: MenuItem[];
 }
 
