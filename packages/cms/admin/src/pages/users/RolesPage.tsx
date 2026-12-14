@@ -175,7 +175,7 @@ export function RolesPage() {
       <Dialog open={showCreate} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
+            <DialogTitle>{editingRole ? t('roles.editRole') : t('roles.createRole')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -197,7 +197,7 @@ export function RolesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="block text-sm font-medium mb-1">{t('roles.description')}</label>
                 <Input
                   value={formData.description}
                   onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
@@ -205,7 +205,7 @@ export function RolesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Permissions</label>
+                <label className="block text-sm font-medium mb-2">{t('roles.permissions')}</label>
                 <div className="space-y-4 max-h-96 overflow-y-auto border rounded-lg p-4">
                   {Object.entries(groupedPermissions).map(([resource, perms]) => (
                     <div key={resource} className="border-b pb-4 last:border-0">
@@ -234,10 +234,10 @@ export function RolesPage() {
                 <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
                   {createMutation.isPending || updateMutation.isPending
-                    ? 'Saving...'
+                    ? t('common.saving')
                     : editingRole
-                      ? 'Save changes'
-                      : 'Create Role'}
+                      ? t('roles.saveChanges')
+                      : t('roles.createRole')}
                 </Button>
               </div>
           </form>
@@ -249,7 +249,7 @@ export function RolesPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Roles ({rolesData?.pagination.total || 0})
+            {t('roles.titleWithCount', { count: rolesData?.pagination.total || 0 })}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -263,11 +263,11 @@ export function RolesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Sistema</TableHead>
-                    <TableHead>Permissions</TableHead>
+                    <TableHead>{t('common.name')}</TableHead>
+                    <TableHead>{t('common.slug')}</TableHead>
+                    <TableHead>{t('roles.columnDescription')}</TableHead>
+                    <TableHead>{t('roles.system')}</TableHead>
+                    <TableHead>{t('roles.permissions')}</TableHead>
                     <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -278,10 +278,10 @@ export function RolesPage() {
                       <TableCell><code>{role.slug}</code></TableCell>
                       <TableCell className="text-muted-foreground max-w-[200px] truncate">{role.description || '—'}</TableCell>
                       <TableCell>
-                        {role.isSystem && <Badge variant="secondary">Sistema</Badge>}
+                        {role.isSystem && <Badge variant="secondary">{t('roles.system')}</Badge>}
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm text-muted-foreground">{role.permissions.length} permissions</span>
+                        <span className="text-sm text-muted-foreground">{t('roles.permissionsCount', { count: role.permissions.length })}</span>
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -297,7 +297,7 @@ export function RolesPage() {
                             </DropdownMenuItem>
                             {!role.isSystem && (
                               <DropdownMenuItem onClick={() => confirm({
-                                title: 'Delete papel',
+                                title: t('roles.deleteConfirmTitle'),
                                 description: `Are you sure you want to delete "${role.name}"?`,
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(role.id),
@@ -318,7 +318,7 @@ export function RolesPage() {
               {rolesData && rolesData.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, rolesData.pagination.total)} de {rolesData.pagination.total}
+                    {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, rolesData.pagination.total), total: rolesData.pagination.total })} {t('roles.roles')}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
@@ -348,9 +348,9 @@ export function RolesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Recurso</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Description</TableHead>
+                  <TableHead>{t('roles.resource')}</TableHead>
+                  <TableHead>{t('roles.action')}</TableHead>
+                  <TableHead>{t('roles.columnDescription')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

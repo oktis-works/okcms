@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, User, Mail } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Shield, Key, User, Mail } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -81,8 +81,23 @@ export function UsersPage() {
     onError: () => toast.error(t('users.failedToUpdateStatus')),
   });
 
+  const changePasswordMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { currentPassword: string; newPassword: string } }) =>
+      api.post(`/api/v1/users/${id}/password`, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success(t('users.passwordChanged'));
+    },
+    onError: () => toast.error(t('users.failedToChangePassword')),
+  });
+
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [changePasswordUser, setChangePasswordUser] = useState<User | null>(null);
+  const [changePasswordForm, setChangePasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+  });
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -141,9 +156,19 @@ export function UsersPage() {
     setShowForm(true);
   };
 
+  const openChangePassword = (user: User) => {
+    setChangePasswordUser(user);
+    setChangePasswordForm({ currentPassword: '', newPassword: '' });
+  };
+
   const closeForm = () => {
     setShowForm(false);
     setEditingUser(null);
+  };
+
+  const closeChangePassword = () => {
+    setChangePasswordUser(null);
+    setChangePasswordForm({ currentPassword: '', newPassword: '' });
   };
 
   const handleUserSubmit = (event: React.FormEvent) => {
@@ -175,11 +200,51 @@ export function UsersPage() {
     }
   };
 
+  const handleChangePasswordSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!changePasswordUser) return;
+    if (!changePasswordForm.currentPassword || !changePasswordForm.newPassword) return;
+    if (changePasswordForm.newPassword.length < 8) {
+      toast.error(t('users.passwordMinLength'));
+      return;
+    }
+    changePasswordMutation.mutate({
+      id: changePasswordUser.id,
+      payload: {
+        currentPassword: changePasswordForm.currentPassword,
+        newPassword: changePasswordForm.newPassword,
+      },
+    });
+    closeChangePassword();
+  };
+
+  const copyEmail = (email: string) => {
+    try {
+      navigator.clipboard.writeText(email);
+    } catch {
+      // Fallback for browsers without Clipboard API support
+      const textarea = document.createElement('textarea');
+      textarea.value = email;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'absolute';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // Silent fallback: clipboard not available
+      }
+      document.body.removeChild(textarea);
+    }
+    toast.success(t('users.emailCopied'));
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Users</h1>
+          <h1 className="text-3xl font-bold">{t('users.title')}</h1>
           <p className="text-muted-foreground">{t('users.manage')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
@@ -208,8 +273,8 @@ export function UsersPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="ACTIVE">Active</SelectItem>
-                <SelectItem value="INACTIVE">Inactive</SelectItem>
+                <SelectItem value="ACTIVE">{t('users.active')}</SelectItem>
+                <SelectItem value="INACTIVE">{t('users.inactive')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -230,9 +295,9 @@ export function UsersPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[50px]">{t('common.number')}</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead className="hidden md:table-cell">Roles</TableHead>
+                    <TableHead>{t('users.user')}</TableHead>
+                    <TableHead>{t('users.email')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('users.roles')}</TableHead>
                     <TableHead>{t('common.status')}</TableHead>
                     <TableHead className="hidden lg:table-cell">{t('users.lastLogin')}</TableHead>
                     <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
@@ -254,7 +319,7 @@ export function UsersPage() {
                             </div>
                           )}
                           <div>
-                            <p className="font-medium">{user.name || 'Sem nome'}</p>
+                            <p className="font-medium">{user.name || t('users.noName')}</p>
                             <p className="text-xs text-muted-foreground">{user.locale} • {user.timezone}</p>
                           </div>
                         </div>
@@ -269,7 +334,7 @@ export function UsersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge className={user.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                          {user.status === 'ACTIVE' ? 'Active' : 'Inactive'}
+                          {user.status === 'ACTIVE' ? t('users.active') : t('users.inactive')}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell text-muted-foreground">
@@ -288,18 +353,22 @@ export function UsersPage() {
                               {t('common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(user.email); toast.success(t('users.emailCopied')); }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); copyEmail(user.email); }}>
                                 <Mail className="h-4 w-4 mr-2" />
                                 {t('users.copyEmail')}
                               </a>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => toggleStatusMutation.mutate({ id: user.id, status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })} disabled={toggleStatusMutation.isPending}>
+                            <DropdownMenuItem onClick={() => openChangePassword(user)}>
+                              <Key className="h-4 w-4 mr-2" />
+                              {t('users.changePassword')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => toggleStatusMutation.mutate({ id: user.id, status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })} disabled={toggleStatusMutation.isPending || changePasswordMutation.isPending}>
                               <Shield className="h-4 w-4 mr-2" />
-                              {user.status === 'ACTIVE' ? 'Desativar' : 'Ativar'}
+                              {user.status === 'ACTIVE' ? t('users.deactivate') : t('users.activate')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => confirm({
-                              title: 'Delete user',
-                              description: `Are you sure you want to delete "${user.name || user.email}"? This action cannot be undone.`,
+                              title: t('users.deleteConfirmTitle'),
+                              description: t('users.deleteConfirmDescription', { name: user.name || user.email }),
                               variant: 'destructive',
                               onConfirm: () => deleteMutation.mutate(user.id),
                             })} className="text-destructive">
@@ -318,7 +387,7 @@ export function UsersPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total} users
+                    {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, data.pagination.total), total: data.pagination.total })} {t('users.users')}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
@@ -338,11 +407,11 @@ export function UsersPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingUser ? 'Edit User' : 'New User'}</DialogTitle>
+            <DialogTitle>{editingUser ? t('users.editUser') : t('users.newUser')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleUserSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="user-name">Name</Label>
+                <Label htmlFor="user-name">{t('common.name')}</Label>
                 <Input
                   id="user-name"
                   value={form.name}
@@ -373,7 +442,7 @@ export function UsersPage() {
                 </div>
               )}
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label>{t('common.status')}</Label>
                 <Select
                   value={form.status}
                   onValueChange={(value) => setForm({ ...form, status: value as User['status'] })}
@@ -382,13 +451,13 @@ export function UsersPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ACTIVE">Active</SelectItem>
-                    <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    <SelectItem value="ACTIVE">{t('users.active')}</SelectItem>
+                    <SelectItem value="INACTIVE">{t('users.inactive')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Roles</Label>
+                <Label>{t('users.roles')}</Label>
                 <div className="flex flex-wrap gap-3 border rounded-lg p-3">
                   {availableRoles.length === 0 ? (
                     <span className="text-sm text-muted-foreground">{t('users.noRoleAvailable')}</span>
@@ -417,12 +486,53 @@ export function UsersPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createUserMutation.isPending || updateUserMutation.isPending}>
-                  {createUserMutation.isPending || updateUserMutation.isPending ? 'Saving...' : 'Save'}
+                  {createUserMutation.isPending || updateUserMutation.isPending ? t('common.saving') : t('users.save')}
                 </Button>
               </div>
           </form>
         </DialogContent>
       </Dialog>
+
+      {changePasswordUser && (
+        <Dialog open={!!changePasswordUser} onOpenChange={(open) => { if (!open) closeChangePassword(); }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>{t('users.changePassword')}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="cp-current-password">{t('users.currentPassword')}</Label>
+                <Input
+                  id="cp-current-password"
+                  type="password"
+                  value={changePasswordForm.currentPassword}
+                  onChange={(event) => setChangePasswordForm({ ...changePasswordForm, currentPassword: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cp-new-password">{t('users.newPassword')}</Label>
+                <Input
+                  id="cp-new-password"
+                  type="password"
+                  value={changePasswordForm.newPassword}
+                  onChange={(event) => setChangePasswordForm({ ...changePasswordForm, newPassword: event.target.value })}
+                  minLength={8}
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={closeChangePassword}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" disabled={changePasswordMutation.isPending}>
+                  {changePasswordMutation.isPending ? t('common.saving') : t('users.save')}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
