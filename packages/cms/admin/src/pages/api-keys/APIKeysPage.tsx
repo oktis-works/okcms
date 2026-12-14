@@ -131,7 +131,7 @@ export function APIKeysPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Expira em (opcional)</label>
+                <label className="block text-sm font-medium mb-1">{t('apiKeys.expiresAtLabel')}</label>
                 <Input
                   type="datetime-local"
                   value={formData.expiresAt}
@@ -144,12 +144,12 @@ export function APIKeysPage() {
                   checked={formData.oneTime}
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, oneTime: checked === true }))}
                 />
-                <label htmlFor="oneTime" className="text-sm">Single use (expires after first use)</label>
+                <label htmlFor="oneTime" className="text-sm">{t('apiKeys.singleUseLabel')}</label>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Creating...' : 'Create API Key'}
+                  {createMutation.isPending ? t('apiKeys.creating') : 'Create API Key'}
                 </Button>
               </div>
           </form>
@@ -166,8 +166,8 @@ export function APIKeysPage() {
             keyData={key}
             onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success(t('apiKeys.prefixCopied')); }}
             onRevoke={() => confirm({
-              title: 'Revogar API Key',
-              description: `Are you sure you want to revoke "${key.name}"? This action cannot be undone.`,
+              title: t('apiKeys.revokeTitle'),
+              description: t('apiKeys.revokeConfirmWithName', { name: key.name }),
               variant: 'destructive',
               onConfirm: () => revokeMutation.mutate(key.id),
             })}
@@ -211,28 +211,28 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{keyData.name}</h3>
                 <Badge variant={isRevoked ? 'destructive' : isExpired ? 'secondary' : 'default'}>
-                  {isRevoked ? 'Revogada' : isExpired ? 'Expirada' : 'Ativa'}
+                  {isRevoked ? t('apiKeys.statusRevoked') : isExpired ? t('apiKeys.statusExpired') : t('apiKeys.statusActive')}
                 </Badge>
                 {keyData.oneTime && <Badge variant="secondary">{t('apiKeys.singleUse')}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground font-mono">{keyData.keyPrefix}••••••••</p>
-              <p className="text-xs text-muted-foreground">Criada por {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
+              <p className="text-xs text-muted-foreground">{t('apiKeys.createdBy')} {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Usos: {keyData.useCount}</span>
+              <span>{t('apiKeys.uses')}: {keyData.useCount}</span>
               {keyData.lastUsedAt && (
                 <>
                   <span>•</span>
-                  <span>Último: {formatRelativeTime(keyData.lastUsedAt)}</span>
+                  {t('apiKeys.lastUsedLabel')} {formatRelativeTime(keyData.lastUsedAt)}
                 </>
               )}
               {keyData.expiresAt && (
                 <>
                   <span>•</span>
                   <span className={isExpired ? 'text-destructive' : ''}>
-                    Expira: {formatDate(keyData.expiresAt)}
+                    {t('apiKeys.expiresLabel')} {formatDate(keyData.expiresAt)}
                   </span>
                 </>
               )}
@@ -251,7 +251,7 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
                 {!isRevoked && (
                   <DropdownMenuItem onClick={onRevoke} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {t('preview.revoke')}
+                    {t('apiKeys.revoke')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
