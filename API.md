@@ -94,7 +94,7 @@ Reset password using a valid reset token.
 ### GET /api/v1/content
 List content with pagination and filters.
 
-**Query params:** `page`, `limit`, `search`, `status` (DRAFT/PUBLISHED/TRASHED/PENDING), `contentType`, `author`, `sortBy`, `sortOrder`
+**Query params:** `page`, `limit`, `search`, `status` (DRAFT/PUBLISHED/TRASHED/PENDING), `contentType` (id or slug), `author`, `sortBy`, `sortOrder`
 
 **Response:**
 ```json
@@ -159,10 +159,22 @@ List translations of content.
 Create a translation.
 
 ### GET /api/v1/content/types/list
-List content types.
+List content types. Each item includes the taxonomies attached to the type.
 
 ### GET /api/v1/content/types/:id
 Get a content type.
+
+### GET /api/v1/content/types/:id/taxonomies
+List the taxonomies attached to a content type.
+
+### POST /api/v1/content/types
+Create a content type.
+
+### PUT /api/v1/content/types/:id
+Update a content type.
+
+### DELETE /api/v1/content/types/:id
+Delete a content type.
 
 ---
 
@@ -441,6 +453,19 @@ Update taxonomy.
 
 ### DELETE /api/v1/taxonomies/:id
 Delete taxonomy.
+
+### GET /api/v1/taxonomies/:id/terms
+List the terms of a taxonomy.
+
+**Query params:** `page`, `limit`, `search`, `parentId`
+
+### POST /api/v1/taxonomies/:taxonomyId/content-types
+Attach a content type to a taxonomy.
+
+**Request body:** `{ "contentTypeId": "<uuid>" }`
+
+### DELETE /api/v1/taxonomies/:id/content-types/:contentTypeId
+Detach a content type from a taxonomy.
 
 ### POST /api/v1/taxonomies/:taxonomyId/terms
 Create taxonomy term.

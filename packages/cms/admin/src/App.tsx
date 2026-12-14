@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
@@ -6,7 +6,7 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { ContentListPage } from '@/pages/content/ContentListPage';
-import { ContentTypesPage } from '@/pages/content-types/ContentTypesPage';
+import { ContentTypeFormPage } from '@/pages/content-types/ContentTypeFormPage';
 import { SchedulingPage } from '@/pages/scheduling/SchedulingPage';
 import { SchedulingListPage } from '@/pages/scheduling/SchedulingListPage';
 import { TranslationsPage } from '@/pages/translations/TranslationsPage';
@@ -26,12 +26,14 @@ import { WebhooksPage } from '@/pages/webhooks/WebhooksPage';
 import { APIKeysPage } from '@/pages/api-keys/APIKeysPage';
 import { CommentsPage } from '@/pages/comments/CommentsPage';
 import { TaxonomiesPage } from '@/pages/taxonomies/TaxonomiesPage';
+import { TaxonomyTermsPage } from '@/pages/taxonomies/TaxonomyTermsPage';
 import { MenusPage } from '@/pages/menus/MenusPage';
 import { FieldGroupsPage } from '@/pages/field-groups/FieldGroupsPage';
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
 import { CollaborationPage } from '@/pages/collaboration/CollaborationPage';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
 import { useAuth } from '@/hooks/useAuth';
+import { useContentTypes } from '@/hooks/useContentTypes';
 
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -50,6 +52,32 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+function LoadingScreen() {
+  return (
+    <div className="flex h-screen items-center justify-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+    </div>
+  );
+}
+
+/** `/content` no longer lists every type: it goes to the first type listing. */
+function ContentIndexRedirect() {
+  const { data: types = [], isLoading } = useContentTypes();
+  if (isLoading) return <LoadingScreen />;
+  if (types.length === 0) return <Navigate to="/content-types/new" replace />;
+  return <Navigate to={`/content/type/${types[0].slug}`} replace />;
+}
+
+/** Keeps old `/content/create/:typeId?` links working. */
+function LegacyCreateRedirect() {
+  const { typeId } = useParams();
+  const { data: types = [], isLoading } = useContentTypes();
+  if (isLoading) return <LoadingScreen />;
+  const type = types.find((candidate) => candidate.id === typeId || candidate.slug === typeId);
+  if (!type) return <Navigate to="/content" replace />;
+  return <Navigate to={`/content/type/${type.slug}/new`} replace />;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
@@ -79,13 +107,18 @@ export function App() {
         <Route path="/reset-password" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
         <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="content" element={<ContentListPage />} />
-          <Route path="content-types" element={<ContentTypesPage />} />
+          <Route path="content" element={<ContentIndexRedirect />} />
+          <Route path="content/type/:typeSlug" element={<ContentListPage />} />
+          <Route path="content/type/:typeSlug/new" element={<ContentEditPage />} />
+          <Route path="content/type/:typeSlug/taxonomy/:taxonomySlug" element={<TaxonomyTermsPage />} />
+          <Route path="content/create" element={<LegacyCreateRedirect />} />
+          <Route path="content/create/:typeId" element={<LegacyCreateRedirect />} />
+          <Route path="content-types/new" element={<ContentTypeFormPage />} />
+          <Route path="content-types/:id" element={<ContentTypeFormPage />} />
           <Route path="scheduling" element={<SchedulingPage />} />
           <Route path="scheduling/list" element={<SchedulingListPage />} />
           <Route path="translations" element={<TranslationsPage />} />
           <Route path="revisions" element={<RevisionsPage />} />
-          <Route path="content/create/:typeId?" element={<ContentEditPage />} />
           <Route path="content/edit/:id" element={<ContentEditPage />} />
           <Route path="media" element={<MediaLibraryPage />} />
           <Route path="comments" element={<CommentsPage />} />

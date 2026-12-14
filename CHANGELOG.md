@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-14
+
 ### Added
 - Admin: new `/admin/profile` page. The signed-in user can change name, avatar URL, language and timezone, and change their own password. New endpoints `PATCH /api/v1/auth/me` and `POST /api/v1/auth/me/password` back it
 - Admin: the content editor now registers the five core block types (hero, content, two-column, gallery, cta), so the block picker is no longer empty. `registerBlock` is exported in `OkCMSAdminSDK` for plugins
@@ -17,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Webhooks: `user.created`, `user.updated`, `user.deleted`, `user.login`, `media.uploaded`, `media.deleted`, `comment.created`, `comment.approved`, `comment.spam`, `comment.trashed`, `settings.updated`, `theme.activated`, `plugin.activated` and `plugin.deactivated` are now emitted. Before this change only `content.*` events were delivered
 - Admin: sidebar items are filtered by the user's permissions, and Revisions plus every Settings tab have a menu entry
 - Migration `0003_default_locale_en` sets the `users.locale` and `content.locale` defaults to `en`
+- Admin: the sidebar now builds one menu per content type from the API. Each menu holds the type listing, "New <item>", the taxonomies attached to that type and the type settings. `/admin/content` redirects to the first type, and old `/admin/content/create/:typeId` links redirect to the matching type's new-item page
+- API: `GET /api/v1/content/types/list` now returns the taxonomies attached to each type
+- API: `GET /api/v1/content/types/:id/taxonomies` lists the taxonomies attached to a content type
+- Admin: `/admin/content-types/new` and `/admin/content-types/:id` replace the single content-types page. The edit view attaches or detaches taxonomies through the existing attach/detach endpoints
+- Admin: `/admin/content/type/:typeSlug/taxonomy/:taxonomySlug` edits the terms of one taxonomy from its content type menu
+- Admin: plugin sidebar slots now render (they were registered but never displayed)
 
 ### Changed
 - i18n: all 14 locale files are now nested JSON with the same 1920 keys. The 903 flat dotted keys were merged into their sections, 13 duplicate keys were removed, and 5 junk entries whose key was a Portuguese sentence were deleted
@@ -24,8 +32,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: `tr()` was removed. Notification titles and every other string now go through `t()`
 - Admin: sidebar links with a query string (`/taxonomies?type=tag`, `/settings?tab=seo`) now open the requested view and highlight only that item
 - Docs: `API.md` matches the code again (31 endpoints had a wrong path or method). The four scaffold templates carry the same file
+- Admin: the content listing and the editor are scoped to a type. `/admin/content/type/:typeSlug` lists only that type, the editor shows the type as a fixed badge instead of a selector, and the term pickers only offer the taxonomies attached to the type
+- Admin: the sidebar item body navigates to its page and the chevron opens the children. "Settings" opens `/admin/settings?tab=general`
+- Admin: `/admin/taxonomies` only registers taxonomy types (create, edit, delete). Terms moved to the per-type taxonomy page
+- API: `GET /api/v1/content?contentType=` accepts the type id or slug
 
 ### Fixed
+- Admin: the content type filter sent a slug while the API expected a UUID, so filtering a listing by type returned no rows. The list now sends the type id
+- Admin: the content type filter options were hardcoded to `post` and `page`. They come from the API
+- Admin: the taxonomy dialogs showed hardcoded English and Portuguese strings (`Saving...`, a delete sentence). They use `t()` keys now
 - Admin: `/admin/collaboration` called `/collaboration/sessions` without the `/api/v1` prefix and read `response.data` instead of `response.data.sessions`, so the page always failed
 - Admin: revoking a preview token called `DELETE /api/v1/preview-tokens/:id`; the route is `DELETE /api/v1/content/preview-tokens/:id`
 - Admin: 8 sidebar labels rendered as raw keys (`nav.content.list`, `nav.content.types`, `nav.content.create`, `nav.content.categories`, `nav.content.tags`, `nav.users.list`, `nav.users.roles`, `nav.scheduling.list`) because the keys did not exist in any locale
@@ -63,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed outdated e2e tests
 
 ### Tests
-- 55 tests passing, typecheck clean
+- 75 tests passing, typecheck clean
 
 ## [2.1.30] - 2026-12-13
 

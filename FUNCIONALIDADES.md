@@ -112,6 +112,7 @@ O `customerAuthMiddleware` popula `c.get('customer')` automaticamente a partir d
 - Autor do conteúdo
 - Slug automático a partir do título
 - Ordenação por created_at/updated_at
+- Admin: um menu no sidebar por content type, com listagem, novo item, taxonomias vinculadas e configurações do tipo
 
 **Regras de negócio:**
 - Slug deve ser único dentro do content type
@@ -309,6 +310,7 @@ class MediaService {
 **Regras de negócio:**
 - Slug do termo único dentro da taxonomia
 - Taxonomia pode ser compartilhada entre vários content types
+- Admin: `/admin/taxonomies` cadastra apenas tipos de taxonomia; os termos são editados no menu do content type, em `/admin/content/type/:typeSlug/taxonomy/:taxonomySlug`
 
 ---
 

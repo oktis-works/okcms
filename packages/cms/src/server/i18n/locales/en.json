@@ -293,7 +293,16 @@
     "newType": "New content type",
     "slugPattern": "Use only lowercase letters, numbers, and hyphens",
     "restoreRevisionTitle": "Restore revision",
-    "restoreRevisionConfirm": "The current content will be replaced by this revision."
+    "restoreRevisionConfirm": "The current content will be replaced by this revision.",
+    "createDescription": "Create a new item for this content type",
+    "editDescription": "Update this content item",
+    "editItem": "Edit {name}",
+    "editTypeTitle": "Edit {name}",
+    "manageTypeDescription": "Manage the items of this content type",
+    "noItems": "No {name} yet",
+    "singletonDescription": "This content type holds a single item",
+    "typeNotFound": "Content type not found",
+    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms."
   },
   "date": {
     "today": "Today",
@@ -478,7 +487,9 @@
     "apiKeys": "API Keys",
     "auditLogs": "Audit Logs",
     "fieldGroups": "Field Groups",
-    "revisions": "Revisions"
+    "revisions": "Revisions",
+    "contentTypeNew": "New Content Type",
+    "taxonomyTypes": "Taxonomy Types"
   },
   "dashboard": {
     "stats": {
@@ -792,7 +803,11 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "toggleMenu": "Toggle menu",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "allOf": "All {name}",
+    "newOf": "New {name}",
+    "typeSettings": "Type settings",
+    "toggleSection": "Toggle {name} section"
   },
   "taxonomies": {
     "category": "Category",
@@ -822,7 +837,14 @@
     "deleted": "Taxonomy deleted",
     "termCreated": "Term created",
     "termUpdated": "Term updated",
-    "termDeleted": "Term deleted"
+    "termDeleted": "Term deleted",
+    "deleteConfirmation": "Are you sure you want to delete the taxonomy \"{name}\"? Its terms will be deleted too.",
+    "notFound": "Taxonomy not found for this content type",
+    "termDeleteConfirmation": "Are you sure you want to delete \"{name}\"?",
+    "termsOf": "Terms used by {name}",
+    "typesDescription": "Register the taxonomy types of your site. Terms are edited from each content type menu.",
+    "typesTitle": "Taxonomy Types",
+    "updated": "Taxonomy updated"
   },
   "themes": {
     "activate": "Activate",

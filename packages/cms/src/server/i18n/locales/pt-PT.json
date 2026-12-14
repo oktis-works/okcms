@@ -986,7 +986,16 @@
     "typeUpdated": "Content type updated successfully",
     "typesDescription": "Manage your site's content types",
     "restoreRevisionTitle": "Restore revision",
-    "restoreRevisionConfirm": "The current content will be replaced by this revision."
+    "restoreRevisionConfirm": "The current content will be replaced by this revision.",
+    "createDescription": "Crie um novo item para este tipo de conteúdo",
+    "editDescription": "Atualize este item de conteúdo",
+    "editItem": "Editar {name}",
+    "editTypeTitle": "Editar {name}",
+    "manageTypeDescription": "Gerencie os itens deste tipo de conteúdo",
+    "noItems": "Nenhum item em {name} ainda",
+    "singletonDescription": "Este tipo de conteúdo guarda um único item",
+    "typeNotFound": "Tipo de conteúdo não encontrado",
+    "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos."
   },
   "dashboard": {
     "stats": {
@@ -1320,7 +1329,9 @@
     "apiKeys": "API Keys",
     "auditLogs": "Audit Logs",
     "fieldGroups": "Field Groups",
-    "revisions": "Revisions"
+    "revisions": "Revisions",
+    "contentTypeNew": "Novo tipo de conteúdo",
+    "taxonomyTypes": "Tipos de taxonomia"
   },
   "nav.themes.configHistory": "Configuration History",
   "nav.themes.list": "Temas",
@@ -1692,7 +1703,11 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "mainNavigation": "Main navigation",
-    "toggleMenu": "Toggle menu"
+    "toggleMenu": "Toggle menu",
+    "allOf": "Ver {name}",
+    "newOf": "Novo item em {name}",
+    "typeSettings": "Configurações do tipo",
+    "toggleSection": "Abrir menu {name}"
   },
   "slug-automatico": "slug-automatico",
   "storage": {
@@ -1737,7 +1752,14 @@
     "deleted": "Taxonomy deleted",
     "termCreated": "Term created",
     "termUpdated": "Term updated",
-    "termDeleted": "Term deleted"
+    "termDeleted": "Term deleted",
+    "deleteConfirmation": "Pretende eliminar a taxonomia \"{name}\"? Os termos dela também serão eliminados.",
+    "notFound": "Taxonomia não encontrada para este tipo de conteúdo",
+    "termDeleteConfirmation": "Pretende eliminar \"{name}\"?",
+    "termsOf": "Termos usados por {name}",
+    "typesDescription": "Registe os tipos de taxonomia do site. Os termos são editados no menu de cada tipo de conteúdo.",
+    "typesTitle": "Tipos de taxonomia",
+    "updated": "Taxonomia atualizada"
   },
   "themes": {
     "activate": "Activate",

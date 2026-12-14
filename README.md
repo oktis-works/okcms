@@ -23,7 +23,8 @@
 
 ### Admin Interface
 - **React 18 + Vite + Tailwind + Shadcn UI**: Modern, accessible, responsive
-- **28 Admin Pages**: Dashboard, Content (List/Edit), Content Types, Media, Settings, Settings History, Email Templates, Users, Roles, Themes, Theme Config History, Plugins, Webhooks, API Keys, Comments, Taxonomies, Menus, Field Groups, Audit Logs, Scheduling, Scheduling List, Translations, Revisions, Collaboration
+- **28 Admin Pages**: Dashboard, Content list per type, Content editor, Content Type settings, Media, Settings, Settings History, Email Templates, Users, Roles, Themes, Theme Config History, Plugins, Webhooks, API Keys, Comments, Taxonomy Types, Taxonomy Terms, Menus, Field Groups, Audit Logs, Scheduling, Scheduling List, Translations, Revisions, Collaboration
+- **Per-type navigation**: every content type has its own sidebar menu with the type listing, a new-item action, the taxonomies attached to that type and the type settings. The label opens the listing and the chevron opens the menu. A separate "New Content Type" entry creates types, and "Taxonomy Types" only registers taxonomy definitions
 - **Dark Mode + RTL Support**: Full theming with CSS logical properties
 - **28+ Field Types**: Text, rich text (TipTap), media, relationships, repeaters, flexible content, groups, conditional logic (show/hide fields based on other field values)
 - **Dashboard Widgets**: At a Glance, Quick Draft, Recent Activity
