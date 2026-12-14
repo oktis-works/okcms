@@ -356,6 +356,7 @@ function PluginSlotFallback({
   componentId: string;
   bundleFailed: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="p-4 border border-dashed rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
       <div className="font-medium mb-1">Plugin: {pluginSlug}</div>

@@ -34,6 +34,10 @@ interface Settings {
   image_optimization: boolean;
   active_theme: string;
   theme_config: Record<string, unknown>;
+  // Optional security toggles; stored as plain settings keys.
+  two_factor?: boolean;
+  login_notifications?: boolean;
+  session_timeout?: number;
   seo: {
     enabled: boolean;
     includeLocaleInUrl: boolean;

@@ -93,7 +93,7 @@ interface AuditStats {
   lastMonth: number;
   byAction: Array<{ action: string; count: number }>;
   byEntity: Array<{ entityType: string; count: number }>;
-  topUsers: Array<{ userId: string; count: number; user: { name: string | null; email: string } }>;
+  topUsers: Array<{ userId: string; count: number; user: { name: string | null; email: string } | null }>;
 }
 
 export function AuditLogsPage() {
@@ -108,7 +108,7 @@ export function AuditLogsPage() {
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['audit-logs', page, search, entityType, action, startDate, endDate],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: '50' });
@@ -118,7 +118,10 @@ export function AuditLogsPage() {
       if (startDate) params.append('startDate', startDate);
       if (endDate) params.append('endDate', endDate);
       const response = await api.get(`/api/v1/audit-logs?${params}`);
-      return response.data as AuditLogListResponse;
+      // The endpoint answers `{ data, pagination }`.
+      return (response.data?.data && response.data?.pagination
+        ? response.data
+        : { data: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } }) as AuditLogListResponse;
     },
   });
 
@@ -143,8 +146,8 @@ export function AuditLogsPage() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch {
-      // t() não está disponível aqui sem hook extra; o erro é silencioso por design
-      // (o usuário ainda vê os logs na tela).
+      // t() is not available here without an extra hook; the error is silent by
+      // design (the user still sees the logs on screen).
     } finally {
       setIsExporting(false);
     }
@@ -154,7 +157,8 @@ export function AuditLogsPage() {
     queryKey: ['audit-stats'],
     queryFn: async () => {
       const response = await api.get('/api/v1/audit-logs/stats/summary');
-      return response.data as AuditStats;
+      // The endpoint answers `{ data: stats }`.
+      return (response.data?.data ?? response.data) as AuditStats;
     },
   });
 
@@ -203,10 +207,10 @@ export function AuditLogsPage() {
                 <>
                   {/* Summary Cards */}
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <StatCard title={t('auditLogs.total')} value={statsData.total.toLocaleString()} icon={Shield} color="blue" />
-                    <StatCard title={t('auditLogs.last24h')} value={statsData.last24h.toLocaleString()} icon={Clock} color="green" />
-                    <StatCard title={t('auditLogs.lastWeek')} value={statsData.lastWeek.toLocaleString()} icon={Calendar} color="purple" />
-                    <StatCard title={t('auditLogs.lastMonth')} value={statsData.lastMonth.toLocaleString()} icon={TrendingUp} color="orange" />
+                    <StatCard title={t('auditLogs.total')} value={(statsData.total ?? 0).toLocaleString()} icon={Shield} color="blue" />
+                    <StatCard title={t('auditLogs.last24h')} value={(statsData.last24h ?? 0).toLocaleString()} icon={Clock} color="green" />
+                    <StatCard title={t('auditLogs.lastWeek')} value={(statsData.lastWeek ?? 0).toLocaleString()} icon={Calendar} color="purple" />
+                    <StatCard title={t('auditLogs.lastMonth')} value={(statsData.lastMonth ?? 0).toLocaleString()} icon={TrendingUp} color="orange" />
                   </div>
 
                   {/* Charts */}
@@ -217,7 +221,7 @@ export function AuditLogsPage() {
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
-                          {statsData.byAction.slice(0, 10).map((item, index) => (
+                          {(statsData.byAction ?? []).slice(0, 10).map((item, index) => (
                             <div key={item.action} className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <span className="text-sm font-medium text-muted-foreground w-8">{index + 1}.</span>
@@ -225,7 +229,7 @@ export function AuditLogsPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 <div className="flex-1 h-2 bg-muted rounded overflow-hidden">
-                                  <div className="h-full bg-primary rounded" style={{ width: `${(item.count / statsData.byAction[0]?.count) * 100}%` }} />
+                                  <div className="h-full bg-primary rounded" style={{ width: `${(Number(item.count) / Math.max(Number(statsData.byAction?.[0]?.count) || 1, 1)) * 100}%` }} />
                                 </div>
                                 <span className="text-sm font-medium w-16 text-right">{t('auditLogs.actionsCount', { count: item.count })}</span>
                               </div>
@@ -241,7 +245,7 @@ export function AuditLogsPage() {
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
-                          {statsData.byEntity.slice(0, 10).map((item, index) => (
+                          {(statsData.byEntity ?? []).slice(0, 10).map((item, index) => (
                             <div key={item.entityType} className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <span className="text-sm font-medium text-muted-foreground w-8">{index + 1}.</span>
@@ -249,7 +253,7 @@ export function AuditLogsPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 <div className="flex-1 h-2 bg-muted rounded overflow-hidden">
-                                  <div className="h-full bg-green-500 rounded" style={{ width: `${(item.count / statsData.byEntity[0]?.count) * 100}%` }} />
+                                  <div className="h-full bg-green-500 rounded" style={{ width: `${(Number(item.count) / Math.max(Number(statsData.byEntity?.[0]?.count) || 1, 1)) * 100}%` }} />
                                 </div>
                                 <span className="text-sm font-medium w-16 text-right">{t('auditLogs.actionsCount', { count: item.count })}</span>
                               </div>
@@ -265,13 +269,13 @@ export function AuditLogsPage() {
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
-                          {statsData.topUsers.slice(0, 10).map((item, index) => (
+                          {(statsData.topUsers ?? []).slice(0, 10).map((item, index) => (
                             <div key={item.userId} className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <span className="text-sm font-medium text-muted-foreground w-8">{index + 1}.</span>
                                 <div>
-                                  <p className="text-sm font-medium">{item.user.name || item.user.email || t('auditLogs.system')}</p>
-                                  <p className="text-xs text-muted-foreground">{item.user.email}</p>
+                                  <p className="text-sm font-medium">{item.user?.name || item.user?.email || t('auditLogs.system')}</p>
+                                  <p className="text-xs text-muted-foreground">{item.user?.email}</p>
                                 </div>
                               </div>
                               <span className="text-sm font-medium">{t('auditLogs.actionsCount', { count: item.count })}</span>

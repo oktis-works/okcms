@@ -28,7 +28,7 @@ import { db } from '../db';
 const app = new Hono();
 app.route('/audit-logs', auditRoutes);
 
-// Fila de resultados para db.select (cada chamada consome um item)
+// Result queue for db.select (each call consumes one item)
 const selectQueue: any[] = [];
 
 function makeDrizzleLink(nextResult: any) {
@@ -84,7 +84,7 @@ describe('audit-logs routes', () => {
 
   it('GET /audit-logs/stats/summary - returns aggregated stats', async () => {
     const countResult = [{ count: 5 }];
-    // Todas as 7 chamadas de select retornam o mesmo resultado fixo
+    // All 7 select calls return the same fixed result
     selectQueue.push(countResult); // total
     selectQueue.push(countResult); // last24h
     selectQueue.push(countResult); // lastWeek
@@ -106,6 +106,24 @@ describe('audit-logs routes', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.data.id).toBe('log-1');
+  });
+
+  it('GET /audit-logs/export - answers CSV instead of being captured by /:id', async () => {
+    selectQueue.push([baseLog]); // exported rows
+
+    const res = await app.request('/audit-logs/export');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/csv');
+  });
+
+  it('GET /audit-logs - accepts search and date-only filters', async () => {
+    selectQueue.push([baseLog]); // items
+    selectQueue.push([{ count: 1 }]); // total
+
+    const res = await app.request('/audit-logs?search=POST&startDate=2026-01-01&endDate=2026-01-31');
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.data).toHaveLength(1);
   });
 
   it('GET /audit-logs/:id - returns 404 when not found', async () => {

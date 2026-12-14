@@ -51,7 +51,10 @@ export function RolesPage() {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
       const response = await api.get(`/api/v1/users/roles/list?${params}`);
-      return response.data as RoleListResponse;
+      // The endpoint answers `{ data, pagination }`.
+      return (response.data?.data && response.data?.pagination
+        ? response.data
+        : { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } }) as RoleListResponse;
     },
   });
 
@@ -59,7 +62,9 @@ export function RolesPage() {
     queryKey: ['permissions'],
     queryFn: async () => {
       const response = await api.get('/api/v1/users/permissions/list');
-      return response.data as Permission[];
+      // The endpoint answers `{ data: Permission[] }`.
+      const payload = response.data?.data ?? response.data;
+      return (Array.isArray(payload) ? payload : []) as Permission[];
     },
   });
 
@@ -113,7 +118,7 @@ export function RolesPage() {
       name: role.name,
       slug: role.slug,
       description: role.description ?? '',
-      permissionIds: role.permissions.map((permission) => permission.id),
+      permissionIds: (role.permissions ?? []).map((permission) => permission.id),
     });
     setShowCreate(true);
   };
@@ -142,11 +147,11 @@ export function RolesPage() {
     }
   };
 
-  const groupedPermissions = permissionsData?.reduce((acc, perm) => {
+  const groupedPermissions = (Array.isArray(permissionsData) ? permissionsData : []).reduce((acc, perm) => {
     if (!acc[perm.resource]) acc[perm.resource] = [];
     acc[perm.resource].push(perm);
     return acc;
-  }, {} as Record<string, Permission[]>) || {};
+  }, {} as Record<string, Permission[]>);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -281,7 +286,7 @@ export function RolesPage() {
                         {role.isSystem && <Badge variant="secondary">{t('roles.system')}</Badge>}
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm text-muted-foreground">{t('roles.permissionsCount', { count: role.permissions.length })}</span>
+                        <span className="text-sm text-muted-foreground">{t('roles.permissionsCount', { count: (role.permissions ?? []).length })}</span>
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>

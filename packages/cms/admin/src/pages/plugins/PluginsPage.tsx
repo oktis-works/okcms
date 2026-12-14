@@ -42,6 +42,12 @@ interface PluginListResponse {
  * Maps a plugin manifest sidebar icon string to a lucide-react component.
  * Falls back to Puzzle when the icon name is unknown or missing.
  */
+/** Reads `admin.sidebar.icon` from an untyped plugin manifest. */
+function getSidebarIconName(manifest: Record<string, unknown> | undefined): string {
+  const admin = manifest?.admin as { sidebar?: { icon?: string } } | undefined;
+  return admin?.sidebar?.icon ?? '';
+}
+
 const PLUGIN_ICONS: Record<string, React.ElementType> = {
   user: User,
   settings: Settings,
@@ -275,7 +281,7 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-lg bg-primary/10">
-              <PluginIcon name={String(plugin.manifest?.admin?.sidebar?.icon || '')} />
+              <PluginIcon name={getSidebarIconName(plugin.manifest)} />
             </div>
             <div>
               <div className="flex items-center gap-2">

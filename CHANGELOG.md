@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Admin: `/admin/roles` crashed on open with `u?.reduce is not a function` — `GET /api/v1/users/permissions/list` answers `{ data: [...] }` and the page read the wrapper as an array; the page now unwraps it, and the roles query unwraps `{ data, pagination }` and tolerates missing `permissions`
+- API: `GET /api/v1/users/roles/list` returns each role's `permissions` (the page read `role.permissions.length` on an undefined array) and honours the `search` parameter
+- Admin: `/admin/audit-logs` crashed on open with `Cannot read properties of undefined (reading 'toLocaleString')` — the stats query read `{ data: {...} }` as the stats object; it now unwraps `data`, and the page reads the list `isError` flag it used without destructuring
+- API: `GET /api/v1/audit-logs/export` and `GET /api/v1/audit-logs/stats/summary` are registered before `/:id`, so `/export` is no longer answered as a log id (404)
+- API: audit log list and export accept `search` and date-only `startDate`/`endDate` (`YYYY-MM-DD`), which the admin date inputs send
+- Admin: fixed four type errors that broke `admin` build — missing `useTranslation` in `PluginSlotFallback`, untyped plugin manifest sidebar icon, and missing security settings keys in the `Settings` interface
 - Admin: `/admin/comments` page fully internationalized with `t()` — all hardcoded strings replaced, missing translation keys added to all 14 locales, broken Portuguese keys fixed, author avatar now uses the real `Avatar` component instead of a text initial
 - Admin: media page review — translations, icons, accessibility, schema cleanup
 - Admin: content page review — replaced emoji, fixed translations, removed hardcoded strings

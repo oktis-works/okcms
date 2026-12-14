@@ -2,19 +2,22 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 
-// Mock do banco (drizzle) antes de importar as rotas
-const webhooksTable = Symbol('webhooks');
-const webhookLogsTable = Symbol('webhookLogs');
-
-const mockDb = {
-  select: vi.fn(),
-  insert: vi.fn(),
-  update: vi.fn(),
-  delete: vi.fn(),
-  query: {
-    webhooks: { findFirst: vi.fn() },
-  },
-};
+// Database mock (drizzle), declared with vi.hoisted so the `vi.mock` factories
+// below can reach it before the route module is imported.
+const { webhooksTable, webhookLogsTable, mockDb } = vi.hoisted(() => {
+  const webhooksTable = Symbol('webhooks');
+  const webhookLogsTable = Symbol('webhookLogs');
+  const mockDb = {
+    select: vi.fn(),
+    insert: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    query: {
+      webhooks: { findFirst: vi.fn() },
+    },
+  };
+  return { webhooksTable, webhookLogsTable, mockDb };
+});
 
 vi.mock('../db', () => ({ db: mockDb }));
 vi.mock('../db/schema', () => ({
@@ -31,7 +34,7 @@ import { webhooksRoutes } from './webhooks';
 
 const app = new Hono();
 app.use('*', cors());
-// Autenticação simulada: usuário com todas as permissões de webhook.
+// Simulated auth: a user with every webhook permission.
 app.use('*', async (c, next) => {
   c.set('user', { permissions: ['webhooks:read', 'webhooks:write', 'webhooks:delete'] });
   c.set('requestId', 'test-1');
@@ -39,7 +42,7 @@ app.use('*', async (c, next) => {
 });
 app.route('/webhooks', webhooksRoutes);
 
-// Helper para encadeamento drizzle-like (thenable)
+// Helper for a drizzle-like (thenable) chain
 function chain<T>(result: T) {
   const thenable = {
     then: (onFulfilled: (v: T) => unknown) => onFulfilled(result),
