@@ -5,6 +5,7 @@ import { db } from '../db';
 import { media, users } from '../db/schema';
 import { eq, desc, asc, like, or, and, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { getClientIp } from '../utils/rate-limit';
 
@@ -194,6 +195,7 @@ export const mediaRoutes = new Hono()
         },
       }).returning();
 
+      await fireWebhookEvent('media.uploaded', { mediaId: newMedia.id, filename, size: file.size });
       logger.info('media.uploaded', 'Media uploaded', { mediaId: newMedia.id, filename, size: file.size, requestId });
 
       return c.json({ data: newMedia }, 201);
@@ -350,6 +352,7 @@ export const mediaRoutes = new Hono()
     // Delete from database
     await db.delete(media).where(eq(media.id, id));
 
+    await fireWebhookEvent('media.deleted', { mediaId: id });
     logger.info('media.deleted', 'Media deleted', { mediaId: id, requestId });
 
     return c.json({ success: true });

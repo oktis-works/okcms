@@ -40,6 +40,8 @@ function makeDrizzleLink(nextResult: any) {
     where: vi.fn(() => link),
     limit: vi.fn(() => link),
     offset: vi.fn(() => link),
+    // The mock must be thenable: the code under test awaits the query builder.
+    // eslint-disable-next-line unicorn/no-thenable
     then: (onFulfilled: (v: any) => unknown) => onFulfilled(nextResult),
   };
   return link as unknown as Promise<any>;

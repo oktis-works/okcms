@@ -11,7 +11,6 @@ import { Users, Wifi, Trash2, RefreshCw, Eye } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useToast } from '@/hooks/useToast';
-import { ptBR } from 'date-fns/locale';
 
 interface CollaborationSession {
   contentId: string;
@@ -39,8 +38,9 @@ export function CollaborationPage() {
   const fetchSessions = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/collaboration/sessions');
-      setSessions(response.data);
+      const response = await api.get('/api/v1/collaboration/sessions');
+      // The route answers `{ sessions: [...] }`.
+      setSessions(response.data?.sessions ?? []);
     } catch (err) {
       setError(t('collab.failedToLoadSessions'));
       console.error(err);
@@ -51,14 +51,14 @@ export function CollaborationPage() {
 
   const terminateSession = async (contentId: string) => {
     const confirmed = await confirm({
-      title: 'End session',
-      description: 'Are you sure you want to end this collaboration session?',
+      title: t('collab.endSessionTitle'),
+      description: t('collab.endSessionConfirm'),
       variant: 'destructive',
     });
     if (!confirmed) return;
 
     try {
-      await api.post(`/collaboration/sessions/${contentId}/terminate`);
+      await api.post(`/api/v1/collaboration/sessions/${contentId}/terminate`);
       await fetchSessions();
     } catch (err) {
       toast.error(t('collab.failedToEndSession'));
@@ -114,8 +114,8 @@ export function CollaborationPage() {
                   <TableRow>
                     <TableHead>{t('nav.content')}</TableHead>
                     <TableHead>{t('common.type')}</TableHead>
-                    <TableHead className="text-center">Users</TableHead>
-                    <TableHead>Started</TableHead>
+                    <TableHead className="text-center">{t('collab.users')}</TableHead>
+                    <TableHead>{t('collab.started')}</TableHead>
                     <TableHead>{t('collab.lastActivity')}</TableHead>
                     <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
@@ -136,15 +136,15 @@ export function CollaborationPage() {
                           <Wifi className="h-4 w-4 text-green-500" />
                           <span className="font-medium">{session.activeUsers}</span>
                           <Badge variant="outline" className="ml-1">
-                            {session.connectedUsers.length} online
+                            {t('collab.online', { count: session.connectedUsers.length })}
                           </Badge>
                         </div>
                       </TableCell>
                       <TableCell>
-                        {formatDistanceToNow(new Date(session.createdAt), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(session.createdAt), { addSuffix: true })}
                       </TableCell>
                       <TableCell>
-                        {formatDistanceToNow(new Date(session.lastActivity), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(session.lastActivity), { addSuffix: true })}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
@@ -200,7 +200,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Content types {t('nav.content')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('collab.contentTypes')}</p>
                 <p className="text-3xl font-bold">
                   {new Set(sessions.map(s => s.contentType)).size}
                 </p>

@@ -177,6 +177,7 @@ export const webhooksRoutes = new Hono()
       'content.unpublished',
       'content.deleted',
       'content.trashed',
+      'content.translated',
       'user.created',
       'user.updated',
       'user.deleted',

@@ -21,7 +21,6 @@ import { seoRoutes } from './seo';
 import { fieldGroupsRoutes } from './field-groups';
 import { revisionsRoutes } from './revisions';
 import { schedulingRoutes } from './scheduling';
-import { pluginSystemRoutes } from './plugin-system';
 import { dashboardRoutes } from './dashboard';
 import { collaborationRoutes } from './collaboration';
 import { blocksRoutes } from './blocks';
@@ -50,7 +49,6 @@ export const apiRoutes = new Hono()
   .route('/field-groups', fieldGroupsRoutes)
   .route('/revisions', revisionsRoutes)
   .route('/scheduling', schedulingRoutes)
-  .route('/plugin-system', pluginSystemRoutes)
   .route('/dashboard', dashboardRoutes)
   .route('/collaboration', collaborationRoutes)
   .route('/blocks', blocksRoutes)

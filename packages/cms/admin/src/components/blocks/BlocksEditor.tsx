@@ -9,8 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
-import { useBlockRegistry, registerBlock } from '@/hooks/useBlockRegistry';
-import { type BlockTypeDefinition } from '@/lib/blocks/registry';
+import { useBlockRegistry } from '@/hooks/useBlockRegistry';
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface Block {

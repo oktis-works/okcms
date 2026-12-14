@@ -11,6 +11,8 @@ const taxonomyQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(20),
   search: z.string().optional(),
+  // Taxonomy slug, used by the admin sidebar (`?type=category`, `?type=tag`).
+  type: z.string().optional(),
 });
 
 const taxonomyCreateSchema = z.object({
@@ -46,7 +48,7 @@ export const taxonomiesRoutes = new Hono()
 
   // GET /api/v1/taxonomies - List taxonomies
   .get('/', requirePermission('taxonomies:read'), zValidator('query', taxonomyQuerySchema), async (c) => {
-    const { page, limit, search } = c.req.valid('query');
+    const { page, limit, search, type } = c.req.valid('query');
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -56,6 +58,10 @@ export const taxonomiesRoutes = new Hono()
         like(taxonomies.name, `%${search}%`),
         like(taxonomies.slug, `%${search}%`)
       ));
+    }
+
+    if (type) {
+      conditions.push(eq(taxonomies.slug, type));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

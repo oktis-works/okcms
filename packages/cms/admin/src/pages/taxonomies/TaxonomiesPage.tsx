@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, MoreHorizontal, Edit, Trash2, Tag } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,9 @@ const emptyTermForm = { name: '', slug: '', description: '', parentId: '' };
 
 export function TaxonomiesPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  // `/taxonomies?type=category|tag` narrows the list to one taxonomy type.
+  const typeFilter = searchParams.get('type') ?? '';
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [selectedTaxonomy, setSelectedTaxonomy] = useState<string | null>(null);
@@ -70,10 +74,11 @@ export function TaxonomiesPage() {
   const { confirm } = useConfirm();
 
   const { data: taxonomiesData, isLoading: taxonomiesLoading } = useQuery({
-    queryKey: ['taxonomies', page, search],
+    queryKey: ['taxonomies', page, search, typeFilter],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
+      if (typeFilter) params.append('type', typeFilter);
       const response = await api.get(`/api/v1/taxonomies?${params}`);
       return response.data as TaxonomyListResponse;
     },
@@ -95,11 +100,11 @@ export function TaxonomiesPage() {
     mutationFn: (data: typeof taxonomyForm) => api.post('/api/v1/taxonomies', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success(t('Taxonomy criada'));
+      toast.success(t('taxonomies.created'));
       setShowCreateTaxonomy(false);
       setTaxonomyForm(emptyTaxonomyForm);
     },
-    onError: () => toast.error(t('Failed to create')),
+    onError: () => toast.error(t('common.failedToCreate')),
   });
 
   const deleteTaxonomyMutation = useMutation({
@@ -107,9 +112,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
       setSelectedTaxonomy(null);
-      toast.success(t('Taxonomy deleted'));
+      toast.success(t('taxonomies.deleted'));
     },
-    onError: () => toast.error(t('Failed to delete')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   const createTermMutation = useMutation({
@@ -118,10 +123,10 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success(t('Termo criado'));
+      toast.success(t('taxonomies.termCreated'));
       closeTermModal();
     },
-    onError: () => toast.error(t('Failed to create termo')),
+    onError: () => toast.error(t('common.failedToCreate')),
   });
 
   const updateTermMutation = useMutation({
@@ -129,10 +134,10 @@ export function TaxonomiesPage() {
       api.put(`/api/v1/taxonomies/${selectedTaxonomy}/terms/${termId}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
-      toast.success(t('Termo atualizado'));
+      toast.success(t('taxonomies.termUpdated'));
       closeTermModal();
     },
-    onError: () => toast.error(t('Failed to update termo')),
+    onError: () => toast.error(t('common.failedToUpdate')),
   });
 
   const deleteTermMutation = useMutation({
@@ -140,9 +145,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', selectedTaxonomy] });
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
-      toast.success(t('Term deleted'));
+      toast.success(t('taxonomies.termDeleted'));
     },
-    onError: () => toast.error(t('Failed to delete termo')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   function openCreateTerm() {

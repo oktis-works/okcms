@@ -11,6 +11,7 @@ import { requirePermission } from '../middleware/auth';
 import { emitHook } from '../plugins/hooks';
 import { queueJob } from '../jobs';
 import { createNotification } from '../utils/notifications';
+import { fireWebhookEvent } from '../utils/webhook-events';
 
 /** Mirror the `meta` object into `content_meta` rows (one row per key). */
 async function syncContentMeta(
@@ -34,22 +35,11 @@ async function syncContentMeta(
 }
 
 /**
- * Enfileira disparo de webhook para todos os webhooks ativos inscritos no evento.
- *
- * Conecta os eventos de conteúdo (FUNCIONALIDADES.md §13 / diagramas/webhooks.mmd)
- * ao job `webhook.send` (jobs/index.ts:290), que já entrega com retry, auth e logs.
+ * Queues a content webhook through the shared dispatcher.
+ * See FUNCIONALIDADES.md §13 and diagramas/webhooks.mmd.
  */
 async function fireContentWebhooks(event: string, content: unknown) {
-  const activeWebhooks = await db.select().from(webhooks).where(eq(webhooks.active, true));
-  for (const wh of activeWebhooks) {
-    const events = (wh.events as string[]) ?? [];
-    if (!events.includes(event)) continue;
-    await queueJob('webhook.send', {
-      webhookId: wh.id,
-      event,
-      webhookPayload: { content },
-    });
-  }
+  await fireWebhookEvent(event, { content });
 }
 
 const contentQuerySchema = z.object({

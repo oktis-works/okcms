@@ -278,14 +278,6 @@ export const jobs: Record<string, JobDefinition> = {
     },
   },
 
-  // Deploy jobs
-  'deploy.preview': {
-    schedule: null,
-    handler: async (payload: JobPayload) => {
-      logger.info('jobs.deploy.preview', 'Deploying preview', { deploymentId: (payload.deploymentId as string) });
-    },
-  },
-
   // Webhook jobs
   'webhook.send': {
     schedule: null,
@@ -355,13 +347,6 @@ export const jobs: Record<string, JobDefinition> = {
     },
   },
 
-  'mail.retry-failed': {
-    schedule: '*/15 * * * *', // Every 15 minutes
-    handler: async () => {
-      // Retry failed emails
-      logger.info('jobs.mail.retry_failed', 'Retrying failed emails');
-    },
-  },
 };
 
 async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string, payload: unknown) {

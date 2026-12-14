@@ -418,8 +418,8 @@ export function MenusPage() {
 
   const handleDeleteItem = (item: MenuItem) => {
     confirm({
-      title: 'Remove item',
-      description: `Remove "${item.label}" do menu? Child items will also be removed.`,
+      title: t('menus.removeItemTitle'),
+      description: t('menus.itemDeleteConfirm'),
       variant: 'destructive',
       onConfirm: () => deleteItemMutation.mutate(item.id),
     });
@@ -471,7 +471,7 @@ export function MenusPage() {
           <CardContent className="p-0">
             <div className="p-4 border-b">
               <Input
-                placeholder={t('header.search')}
+                placeholder={t('menus.searchPlaceholder')}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -528,8 +528,8 @@ export function MenusPage() {
                               className="text-destructive"
                               onClick={() =>
                                 confirm({
-                                  title: 'Delete menu',
-                                  description: `Are you sure you want to delete "${menu.name}"?`,
+                                  title: t('menus.deleteMenuTitle'),
+                                  description: t('menus.deleteConfirm'),
                                   variant: 'destructive',
                                   onConfirm: () => deleteMenuMutation.mutate(menu.id),
                                 })

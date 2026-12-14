@@ -1,3 +1,3 @@
 export const pluginService = {
-  // Adicione aqui a lógica de negócio do plugin
+  // Add the plugin business logic here
 };

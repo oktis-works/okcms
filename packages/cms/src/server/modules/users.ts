@@ -6,6 +6,7 @@ import { users, roles, userRoles, permissions, rolePermissions } from '../db/sch
 import { eq, desc, asc, like, or, and, count, inArray, sql } from 'drizzle-orm';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 
 const userQuerySchema = z.object({
@@ -211,6 +212,7 @@ export const usersRoutes = new Hono()
       );
     }
 
+    await fireWebhookEvent('user.created', { userId: newUser.id, email: newUser.email });
     logger.info('user.created', 'User created', { userId: newUser.id, requestId });
 
     const { passwordHash: _, ...safeUser } = newUser;
@@ -260,6 +262,7 @@ export const usersRoutes = new Hono()
       }
     }
 
+    await fireWebhookEvent('user.updated', { userId: id, email: updated.email });
     logger.info('user.updated', 'User updated', { userId: id, requestId });
 
     const { passwordHash: _, ...safeUser } = updated;
@@ -286,6 +289,7 @@ export const usersRoutes = new Hono()
 
     await db.delete(users).where(eq(users.id, id));
 
+    await fireWebhookEvent('user.deleted', { userId: id });
     logger.info('user.deleted', 'User deleted', { userId: id, requestId });
 
     return c.json({ success: true });

@@ -27,30 +27,30 @@
     {
       "name": "primaryColor",
       "type": "color",
-      "label": "Cor Primária",
+      "label": "Primary Color",
       "default": "#2563eb"
     },
     {
       "name": "fontFamily",
       "type": "select",
-      "label": "Fonte",
+      "label": "Font",
       "options": {
         "inter": "Inter",
         "roboto": "Roboto",
-        "system": "Sistema"
+        "system": "System"
       },
       "default": "inter"
     },
     {
       "name": "showSidebar",
       "type": "boolean",
-      "label": "Mostrar Sidebar",
+      "label": "Show Sidebar",
       "default": true
     },
     {
       "name": "postsPerPage",
       "type": "number",
-      "label": "Posts por Página",
+      "label": "Posts per Page",
       "default": 10,
       "min": 1,
       "max": 50

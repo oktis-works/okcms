@@ -48,11 +48,11 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   console.log(`   Porta: ${port}`);
   console.log(`   Tema: ${theme}`);
 
-  // 1. Migrações (idempotente)
+  // 1. Migrations (idempotent)
   if (!skipMigrate) {
-    console.log('\n🔄 Rodando migrações...');
+    console.log('\n🔄 Running migrations...');
     await runCommand('bunx', ['okcms', 'migrate']);
-    console.log('✅ Migrações aplicadas');
+    console.log('✅ Migrations applied');
   }
 
   // 2. Seed apenas se vazio (seedIfEmpty)

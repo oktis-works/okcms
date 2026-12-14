@@ -954,7 +954,7 @@ function ContentRevisionsTab({ contentId }: { contentId: string }) {
               <span className="text-sm font-medium truncate">{revision.title || 'Untitled'}</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {formatDate(revision.createdAt)} · {revision.author?.name || revision.author?.email || 'Sistema'}
+              {formatDate(revision.createdAt)} · {revision.author?.name || revision.author?.email || t('common.unknown')}
               {revision.changeSummary ? ` · ${revision.changeSummary}` : ''}
             </p>
           </div>
@@ -964,8 +964,8 @@ function ContentRevisionsTab({ contentId }: { contentId: string }) {
             disabled={restoreMutation.isPending}
             onClick={() =>
               confirm({
-                title: 'Restore revision',
-                description: `Replace the current content with the revision from ${formatDate(revision.createdAt)}?`,
+                title: t('content.restoreRevisionTitle'),
+                description: t('content.restoreRevisionConfirm'),
                 onConfirm: () => restoreMutation.mutate(revision.id),
               })
             }

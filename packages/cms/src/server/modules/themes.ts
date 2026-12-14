@@ -5,6 +5,7 @@ import { db } from '../db';
 import { themes, themeConfigHistory, previewTokens } from '../db/schema';
 import { eq, desc, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join } from 'path';
@@ -171,6 +172,7 @@ export const themesRoutes = new Hono()
       .set({ status: 'ACTIVE', activatedAt: new Date(), updatedAt: new Date() })
       .where(eq(themes.id, id));
 
+    await fireWebhookEvent('theme.activated', { themeId: id });
     logger.info('theme.activated', 'Theme activated', { themeId: id, userId: user.id, requestId });
 
     return c.json({ success: true });

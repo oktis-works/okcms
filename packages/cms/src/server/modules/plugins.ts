@@ -5,6 +5,7 @@ import { db } from '../db';
 import { plugins, pluginDependencies, pluginSlots } from '../db/schema';
 import { eq, desc, count, inArray } from 'drizzle-orm';
 import { logger } from '../utils/logger';
+import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
@@ -403,6 +404,7 @@ export const pluginsRoutes = new Hono()
       .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
       .where(eq(plugins.id, id));
 
+    await fireWebhookEvent('plugin.activated', { pluginId: id });
     logger.info('plugin.activated', 'Plugin activated', { pluginId: id, requestId });
 
     return c.json({ success: true });
@@ -439,6 +441,7 @@ export const pluginsRoutes = new Hono()
       .set({ enabled: false, status: 'INSTALLED', updatedAt: new Date() })
       .where(eq(plugins.id, id));
 
+    await fireWebhookEvent('plugin.deactivated', { pluginId: id });
     logger.info('plugin.deactivated', 'Plugin deactivated', { pluginId: id, requestId });
 
     return c.json({ success: true });

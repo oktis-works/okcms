@@ -1,6 +1,6 @@
 import { registerAdminComponents } from '@oktis-works/okcms/admin-sdk';
 
-// Registre aqui os componentes do plugin:
+// Register the plugin components here:
 // registerAdminComponents({
 //   '{{slug}}:MeuCampo': MeuCampo,
 //   '{{slug}}:MeuWidget': MeuWidget,

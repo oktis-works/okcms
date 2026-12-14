@@ -94,8 +94,8 @@ export function EmailTemplatesPage() {
 
   const deleteTemplate = (name: string) => {
     confirm({
-      title: 'Delete template',
-      description: `Are you sure you want to delete o template "${name}"? The file will be removed from the theme.`,
+      title: t('emailTemplates.deleteTitle'),
+      description: t('emailTemplates.deleteConfirm', { name }),
       variant: 'destructive',
       onConfirm: () => {
         void (async () => {

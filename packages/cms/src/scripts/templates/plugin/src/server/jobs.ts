@@ -1,5 +1,5 @@
 export const jobs = {
-  // Exemplo:
+  // Example:
   // '{{slug}}:minha-tarefa': {
   //   schedule: null, // manual only
   //   handler: async (payload: any): Promise<void> => {

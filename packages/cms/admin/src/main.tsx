@@ -11,6 +11,9 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { LocaleProvider } from '@/components/providers/LocaleProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { SlotProvider, registerAdminComponents } from '@/lib/component-registry.tsx';
+import { registerBlock } from '@/lib/blocks/registry';
+// Registers the core block types the editor can create.
+import '@/lib/blocks/core-blocks';
 import { ConfirmProvider } from '@/hooks/useConfirm';
 import { ModalProvider } from '@/hooks/useModal';
 import { SettingsProvider } from '@/hooks/useSettings';
@@ -35,6 +38,7 @@ globals.ReactQuery = ReactQuery;
 globals.LucideReact = LucideReact;
 globals.OkCMSAdminSDK = {
   registerAdminComponents,
+  registerBlock,
   useToast,
   useTranslation,
   useConfirm,

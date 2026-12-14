@@ -134,7 +134,7 @@ export function RevisionsPage() {
                 <TableBody>
                   {revisions.data.map((revision) => (
                     <TableRow key={revision.id}>
-                      <TableCell>{new Date(revision.createdAt).toLocaleString('pt-BR')}</TableCell>
+                      <TableCell>{new Date(revision.createdAt).toLocaleString()}</TableCell>
                       <TableCell>{revision.author?.name || revision.author?.email || '—'}</TableCell>
                       <TableCell className="max-w-[220px] truncate">{revision.changeSummary ?? '—'}</TableCell>
                       <TableCell><Badge variant="secondary">{revision.status}</Badge></TableCell>
@@ -144,8 +144,8 @@ export function RevisionsPage() {
                           size="sm"
                           onClick={() =>
                             confirm({
-                              title: 'Restore revision',
-                              description: 'O content atual será substituído por esta revision.',
+                              title: t('revisions.restoreTitle'),
+                              description: t('revisions.restoreConfirm'),
                               onConfirm: () => restoreMutation.mutate(revision.id),
                             })
                           }

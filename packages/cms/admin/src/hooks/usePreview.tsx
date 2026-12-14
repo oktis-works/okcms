@@ -42,7 +42,8 @@ export function usePreview(contentId?: string) {
   });
 
   const revokeMutation = useMutation({
-    mutationFn: (tokenId: string) => api.delete(`/api/v1/preview-tokens/${tokenId}`),
+    // The endpoint lives under `/content`; a top-level `/preview-tokens` path 404s.
+    mutationFn: (tokenId: string) => api.delete(`/api/v1/content/preview-tokens/${tokenId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-tokens', contentId] });
       toast.success(t('preview.tokenRevoked'));

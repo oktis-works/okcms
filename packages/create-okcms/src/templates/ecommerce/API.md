@@ -140,17 +140,17 @@ Unpublish content (status → DRAFT).
 ### DELETE /api/v1/content/:id
 Move content to trash (soft delete). If already TRASHED, permanent delete.
 
-### GET /api/v1/content/:id/revisions
+### GET /api/v1/revisions/content/:id/revisions
 List content revisions.
 
-### GET /api/v1/content/:id/revisions/:revisionId
+### GET /api/v1/revisions/content/revisions/:id
 Get a specific revision.
 
-### POST /api/v1/content/:id/revisions/:revisionId/restore
+### POST /api/v1/revisions/content/:id/revisions/:revisionId/restore
 Restore a revision.
 
-### GET /api/v1/content/:id/revisions/:revisionId/diff
-Get diff between revisions.
+### GET /api/v1/revisions/content/revisions/:id/diff
+Get diff between a revision and the current content.
 
 ### GET /api/v1/content/:id/translations
 List translations of content.
@@ -158,10 +158,10 @@ List translations of content.
 ### POST /api/v1/content/:id/translate
 Create a translation.
 
-### GET /api/v1/content-types
+### GET /api/v1/content/types/list
 List content types.
 
-### GET /api/v1/content-types/:id
+### GET /api/v1/content/types/:id
 Get a content type.
 
 ---
@@ -244,8 +244,8 @@ Update role.
 ### DELETE /api/v1/users/roles/:id
 Delete role.
 
-### POST /api/v1/users/password-change
-Change password.
+### POST /api/v1/users/:id/password
+Change a user's password. Requires `users:write`.
 
 ---
 
@@ -256,36 +256,33 @@ List settings by group.
 
 **Query param:** `group`
 
-### PUT /api/v1/settings
+### GET /api/v1/settings/groups/public
+List the options whose visibility is `public`. No session required; the admin SPA reads them before sign-in.
+
+### PATCH /api/v1/settings/bulk
 Batch update settings.
 
 ---
 
 ## Settings History
 
-### GET /api/v1/settings/history
-List option history.
-
-### GET /api/v1/settings/history/:id
-Get option history detail.
+### GET /api/v1/settings/history/:key
+List the history of one option.
 
 ---
 
 ## Email Templates
 
-### GET /api/v1/settings/email-templates
+### GET /api/v1/email-templates
 List email templates.
 
-### GET /api/v1/settings/email-templates/:id
+### GET /api/v1/email-templates/:name
 Get email template.
 
-### POST /api/v1/settings/email-templates
-Create email template.
+### PUT /api/v1/email-templates/:name
+Create or update email template.
 
-### PUT /api/v1/settings/email-templates/:id
-Update email template.
-
-### DELETE /api/v1/settings/email-templates/:id
+### DELETE /api/v1/email-templates/:name
 Delete email template.
 
 ---
@@ -348,9 +345,6 @@ Update plugin config.
 
 ### DELETE /api/v1/plugins/:id
 Uninstall plugin.
-
-### GET /api/v1/plugin-system
-List plugin system info.
 
 ---
 
@@ -423,7 +417,7 @@ List comments with filters.
 ### POST /api/v1/comments
 Create comment.
 
-### PATCH /api/v1/comments/:id
+### PUT /api/v1/comments/:id
 Update comment (approve, reject, mark spam).
 
 ### DELETE /api/v1/comments/:id
@@ -448,13 +442,13 @@ Update taxonomy.
 ### DELETE /api/v1/taxonomies/:id
 Delete taxonomy.
 
-### POST /api/v1/taxonomies/terms
+### POST /api/v1/taxonomies/:taxonomyId/terms
 Create taxonomy term.
 
-### PUT /api/v1/taxonomies/terms/:id
+### PUT /api/v1/taxonomies/:taxonomyId/terms/:termId
 Update taxonomy term.
 
-### DELETE /api/v1/taxonomies/terms/:id
+### DELETE /api/v1/taxonomies/:taxonomyId/terms/:termId
 Delete taxonomy term.
 
 ---
@@ -476,16 +470,16 @@ Update menu.
 ### DELETE /api/v1/menus/:id
 Delete menu.
 
-### POST /api/v1/menus/items
+### POST /api/v1/menus/:menuId/items
 Create menu item.
 
-### PUT /api/v1/menus/items/:id
+### PUT /api/v1/menus/:menuId/items/:itemId
 Update menu item.
 
-### DELETE /api/v1/menus/items/:id
+### DELETE /api/v1/menus/:menuId/items/:itemId
 Delete menu item.
 
-### POST /api/v1/menus/items/reorder
+### POST /api/v1/menus/:menuId/reorder
 Reorder menu items.
 
 ---
@@ -507,23 +501,23 @@ Update field type group.
 ### DELETE /api/v1/field-groups/:id
 Delete field type group.
 
-### GET /api/v1/field-types
+### GET /api/v1/field-groups/types/list
 List available field types.
 
 ---
 
 ## Revisions
 
-### GET /api/v1/revisions
+### GET /api/v1/revisions/content/:id/revisions
 List content revisions.
 
-### GET /api/v1/revisions/:id
+### GET /api/v1/revisions/content/revisions/:id
 Get revision details.
 
-### POST /api/v1/revisions/:id/restore
+### POST /api/v1/revisions/content/:id/revisions/:revisionId/restore
 Restore revision.
 
-### GET /api/v1/revisions/:id/diff
+### GET /api/v1/revisions/content/revisions/:id/diff
 Get revision diff.
 
 ---
@@ -599,8 +593,11 @@ List content translations.
 ### POST /api/v1/i18n/content/:id/translate
 Create content translation.
 
-### GET /api/v1/i18n/content/:id/translations/:locale
-Get specific translation.
+### PUT /api/v1/i18n/content/:id/translations/:locale
+Update one translation.
+
+### DELETE /api/v1/i18n/content/:id/translations/:locale
+Remove one translation.
 
 ---
 
@@ -621,7 +618,7 @@ Update block.
 ### DELETE /api/v1/blocks/:id
 Delete block.
 
-### POST /api/v1/blocks/reorder
+### PATCH /api/v1/blocks/reorder
 Reorder blocks.
 
 ---
@@ -638,11 +635,14 @@ Get audit log statistics.
 
 ## Dashboard
 
-### GET /api/v1/dashboard
+### GET /api/v1/dashboard/stats
 Get dashboard statistics.
 
-### GET /api/v1/dashboard/widgets
-Get dashboard widgets.
+### GET /api/v1/dashboard/activity
+Get recent dashboard activity.
+
+### GET /api/v1/dashboard/published
+Get recently published content.
 
 ---
 
@@ -650,25 +650,6 @@ Get dashboard widgets.
 
 ### GET /api/v1/search
 Search content.
-
----
-
-## Email Templates
-
-### GET /api/v1/email-templates
-List email templates.
-
-### GET /api/v1/email-templates/:id
-Get email template details.
-
-### POST /api/v1/email-templates
-Create email template.
-
-### PUT /api/v1/email-templates/:id
-Update email template.
-
-### DELETE /api/v1/email-templates/:id
-Delete email template.
 
 ---
 

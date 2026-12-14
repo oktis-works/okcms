@@ -8,11 +8,11 @@ const plugin: Plugin = {
   jobs: {},
 
   async onLoad(api) {
-    console.log('[{{pluginName}}] Carregado');
+    console.log('[{{pluginName}}] Loaded');
   },
 
   async onUnload(api) {
-    console.log('[{{pluginName}}] Descarregado');
+    console.log('[{{pluginName}}] Unloaded');
   },
 };
 

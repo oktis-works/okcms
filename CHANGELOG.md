@@ -7,7 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Admin: new `/admin/profile` page. The signed-in user can change name, avatar URL, language and timezone, and change their own password. New endpoints `PATCH /api/v1/auth/me` and `POST /api/v1/auth/me/password` back it
+- Admin: the content editor now registers the five core block types (hero, content, two-column, gallery, cta), so the block picker is no longer empty. `registerBlock` is exported in `OkCMSAdminSDK` for plugins
+- API: `PUT` and `DELETE /api/v1/i18n/content/:id/translations/:locale` update and remove one translation
+- API: `POST /api/v1/scheduling/:id/cancel` cancels a pending or processing scheduled action
+- API: `GET /api/v1/blocks/:id` and `GET /api/v1/revisions/content/revisions/:id/diff`
+- API: `GET /api/v1/taxonomies?type=<slug>` filters taxonomies by slug, used by the sidebar Categories and Tags links
+- Webhooks: `user.created`, `user.updated`, `user.deleted`, `user.login`, `media.uploaded`, `media.deleted`, `comment.created`, `comment.approved`, `comment.spam`, `comment.trashed`, `settings.updated`, `theme.activated`, `plugin.activated` and `plugin.deactivated` are now emitted. Before this change only `content.*` events were delivered
+- Admin: sidebar items are filtered by the user's permissions, and Revisions plus every Settings tab have a menu entry
+- Migration `0003_default_locale_en` sets the `users.locale` and `content.locale` defaults to `en`
+
+### Changed
+- i18n: all 14 locale files are now nested JSON with the same 1920 keys. The 903 flat dotted keys were merged into their sections, 13 duplicate keys were removed, and 5 junk entries whose key was a Portuguese sentence were deleted
+- i18n: the theme catalog falls back to the theme's `en.json` when it has no file for the active locale, so a theme never shows raw keys
+- Admin: `tr()` was removed. Notification titles and every other string now go through `t()`
+- Admin: sidebar links with a query string (`/taxonomies?type=tag`, `/settings?tab=seo`) now open the requested view and highlight only that item
+- Docs: `API.md` matches the code again (31 endpoints had a wrong path or method). The four scaffold templates carry the same file
+
 ### Fixed
+- Admin: `/admin/collaboration` called `/collaboration/sessions` without the `/api/v1` prefix and read `response.data` instead of `response.data.sessions`, so the page always failed
+- Admin: revoking a preview token called `DELETE /api/v1/preview-tokens/:id`; the route is `DELETE /api/v1/content/preview-tokens/:id`
+- Admin: 8 sidebar labels rendered as raw keys (`nav.content.list`, `nav.content.types`, `nav.content.create`, `nav.content.categories`, `nav.content.tags`, `nav.users.list`, `nav.users.roles`, `nav.scheduling.list`) because the keys did not exist in any locale
+- Admin: 24 `t()` keys had no entry in any locale (`common.action`, `common.entityId`, `common.user`, `common.remove`, `common.of`, `common.updated`, `scheduling.intervalLabel`, `notifications.plugin*`, `plugins.install*`, `plugins.system`, `plugins.dependencies`, `plugins.slots` and others)
+- Admin: the Profile menu item pointed to `/admin/profile`, which had no route
+- Admin: the Header used `window.location.href` for Settings, which reloaded the whole SPA
+- Admin: Taxonomies toasts used English sentences and Portuguese words as keys (`t('Taxonomy criada')`, `t('Failed to create termo')`)
+- Admin: hardcoded strings in Menus, Content edit, Email templates, Revisions and Collaboration pages now use `t()`; the Collaboration page no longer forces the `pt-BR` date locale
+- Admin: `en.json` still had Portuguese values in `common.retry`, `auth.requestNewLink`, `emailTemplates.title` and `settings.loginNotifications`
+- Backend: removed the no-op `deploy.preview` job and the `mail.retry-failed` cron that only wrote a log line
+- Backend: removed the empty `/api/v1/plugin-system` router
+- Code: Portuguese comments, log messages and CLI output in `content.ts`, `blocks.ts`, `public-routes.ts`, `email-templates.ts`, `deploy.ts`, `dev-enhanced.ts`, `seed.ts` and the scaffold templates are now in English
+- Lint: 4 `no-useless-escape` errors in `deploy.ts` and 2 `unicorn/no-thenable` errors in the test mocks are resolved
 - i18n: `en.json` had 215 values in Portuguese — 15 of them nested in `auth`, `menus`, `plugins`, `roles`, `translations`, `users` and `scheduler` — such as `users.passwordMinLength`, `webhooks.noDeliveries`, `settings.adminUrl`, `preview.tokenRevoked` and `auditLogs.mostActiveUsers`; all of them are now in English. The key names were kept unchanged, so existing `t()` lookups still work
 - i18n: the 59 new keys in `pt-PT.json` were translated to European Portuguese
 - i18n: all 14 locale files now share the same 1853 key paths — 13 files were missing 59 keys (17 missing in `en.json`), filled with the English text from `en.json` as a placeholder until each locale is translated

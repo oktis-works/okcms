@@ -45,6 +45,8 @@ app.route('/webhooks', webhooksRoutes);
 // Helper for a drizzle-like (thenable) chain
 function chain<T>(result: T) {
   const thenable = {
+    // The mock must be thenable: the code under test awaits the query builder.
+    // eslint-disable-next-line unicorn/no-thenable
     then: (onFulfilled: (v: T) => unknown) => onFulfilled(result),
   };
   return thenable as unknown as Promise<T>;
