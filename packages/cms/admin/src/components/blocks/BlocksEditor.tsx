@@ -11,8 +11,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useBlockRegistry, registerBlock } from '@/hooks/useBlockRegistry';
 import { type BlockTypeDefinition } from '@/lib/blocks/registry';
-
-import { tr } from '@/lib/translate';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Block {
   id: string;
@@ -29,6 +28,7 @@ interface BlocksEditorProps {
 }
 
 export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditorProps) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { blockTypes, getBlock, hasBlock, refresh } = useBlockRegistry();
   const [localBlocks, setLocalBlocks] = useState<Block[]>(blocks);
@@ -111,9 +111,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
       setLocalBlocks(saved);
       setDeletedIds([]);
       onBlocksChange(saved);
-      toast.success(tr('Blocks saved successfully'));
+      toast.success(t('blocks.saved'));
     } catch (error) {
-      toast.error(tr('Failed to save blocks'));
+      toast.error(t('blocks.failedToSave'));
       console.error(error);
     }
   };
@@ -124,7 +124,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="h-4 w-4" />
-            {tr('Content blocks')}
+            {t('blocks.contentBlocks')}
           </CardTitle>
         </CardHeader>
         {isAdding ? (
@@ -134,7 +134,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               onValueChange={(v) => addBlock(v)}
             >
               <SelectTrigger>
-                <SelectValue placeholder={tr('Add block...')} />
+                <SelectValue placeholder={t('blocks.placeholder.addBlock')} />
               </SelectTrigger>
               <SelectContent>
                 {blockTypes.map(bt => (
@@ -145,7 +145,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm" onClick={() => setIsAdding(false)}>
-              {tr('Cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         ) : (
@@ -154,10 +154,10 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
             size="sm"
             onClick={() => setIsAdding(true)}
             disabled={blockTypes.length === 0}
-            title={blockTypes.length === 0 ? tr('No block types registered') : undefined}
+            title={blockTypes.length === 0 ? t('blocks.noTypes') : undefined}
           >
             <Plus className="h-4 w-4 mr-1" />
-            {tr('Add block')}
+            {t('blocks.addBlock')}
           </Button>
         )}
       </div>
@@ -198,7 +198,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                             setEditData(null);
                             setEditingId(null);
                           }}
-                          aria-label={tr('Save changes')}
+                          aria-label={t('blocks.saveChanges')}
                         >
                           <Check className="h-4 w-4 text-green-600" />
                         </Button>
@@ -209,7 +209,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                             setEditData(null);
                             setEditingId(null);
                           }}
-                          aria-label={tr('Cancel editing')}
+                          aria-label={t('blocks.cancelEditing')}
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -222,7 +222,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                           setEditData({ name: block.name, type: block.type, content: block.content });
                           setEditingId(block.id);
                         }}
-                        aria-label={tr('Edit block')}
+                        aria-label={t('blocks.editBlock')}
                       >
                         <Edit2 className="h-4 w-4" />
                       </Button>
@@ -232,7 +232,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                       size="icon"
                       onClick={() => moveBlock(block.id, 'up')}
                       disabled={index === 0}
-                      aria-label={tr('Move block up')}
+                      aria-label={t('blocks.moveUp')}
                     >
                       <ArrowUp className="h-3 w-3" />
                     </Button>
@@ -241,7 +241,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                       size="icon"
                       onClick={() => moveBlock(block.id, 'down')}
                       disabled={index === localBlocks.length - 1}
-                      aria-label={tr('Move block down')}
+                      aria-label={t('blocks.moveDown')}
                     >
                       <ArrowDown className="h-3 w-3" />
                     </Button>
@@ -250,7 +250,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                       size="icon"
                       onClick={() => deleteBlock(block.id)}
                       className="text-red-500 hover:text-red-700"
-                      aria-label={tr('Delete block')}
+                      aria-label={t('blocks.deleteBlock')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -286,9 +286,9 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                   })}
                   {editingId === block.id && (
                     <div className="flex items-start gap-2 pt-2">
-                      <span className="text-xs text-muted-foreground w-24">{tr('New field:')}</span>
+                      <span className="text-xs text-muted-foreground w-24">{t('blocks.newField')}</span>
                       <Input
-                        placeholder={tr('nome do campo')}
+                        placeholder={t('blocks.fieldName')}
                         className="text-xs flex-1"
                         value={newFieldKey}
                         onChange={(e) => setNewFieldKey(e.target.value)}
@@ -305,7 +305,7 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
                           setNewFieldKey('');
                         }}
                       >
-                        {tr('Add')}
+                        {t('common.add')}
                       </Button>
                     </div>
                   )}
@@ -318,14 +318,14 @@ export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditor
 
       {localBlocks.length === 0 && (
         <div className="text-center py-8 text-muted-foreground">
-          <p>{tr('blocks.noBlocks')}</p>
-          <p className="text-sm">{tr('blocks.placeholder.addBlock')}</p>
+          <p>{t('blocks.noBlocks')}</p>
+          <p className="text-sm">{t('blocks.placeholder.addBlock')}</p>
         </div>
       )}
 
       <div className="flex justify-end pt-4">
         <Button onClick={saveBlocks} disabled={localBlocks.length === 0}>
-          {tr('Save blocks')}
+          {t('blocks.saveBlocks')}
         </Button>
       </div>
     </div>

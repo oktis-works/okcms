@@ -20,7 +20,6 @@ import { Calendar, AlertCircle, CheckCircle, XCircle, RefreshCw, Trash2 } from '
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-import { tr } from '@/lib/translate';
 interface ScheduledAction {
   id: string;
   contentId: string;
@@ -73,7 +72,7 @@ export function SchedulingListPage() {
       setSchedules(response.data.data);
       setTotal(response.data.pagination.total);
     } catch (err) {
-      setError(tr('Failed to load agendamentos'));
+      setError(t('Failed to load agendamentos'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -91,7 +90,7 @@ export function SchedulingListPage() {
       await api.post(`/api/v1/scheduling/${id}/cancel`);
       await loadSchedules();
     } catch (err) {
-      setError(tr('Failed to cancel agendamento'));
+      setError(t('scheduler.failedToCancel'));
       console.error(err);
     }
   };
@@ -101,7 +100,7 @@ export function SchedulingListPage() {
       await api.post(`/api/v1/scheduling/${id}/retry`);
       await loadSchedules();
     } catch (err) {
-      setError(tr('Failed to tentar novamente'));
+      setError(t('Failed to tentar novamente'));
       console.error(err);
     }
   };
@@ -162,7 +161,7 @@ export function SchedulingListPage() {
             <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate('/scheduling')} variant="outline">
-              {tr('Tentar novamente')}
+              {t('common.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -175,13 +174,13 @@ export function SchedulingListPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Schedules</h1>
-          <p className="text-muted-foreground">{tr('Manage scheduled publishing and unpublishing')}</p>
+          <p className="text-muted-foreground">{t('Manage scheduled publishing and unpublishing')}</p>
         </div>
         <Button
           onClick={() => navigate('/content/create')}
           variant="outline"
         >
-          <Calendar className="h-4 w-4 mr-2" /> {tr('New Schedule')}
+          <Calendar className="h-4 w-4 mr-2" /> {t('New Schedule')}
         </Button>
       </div>
 
@@ -219,7 +218,7 @@ export function SchedulingListPage() {
         </Select>
 
         <Label htmlFor="actionFilter" className="text-xs font-medium text-muted-foreground mx-4">
-          {tr('Action')}
+          {t('auditLogs.action')}
         </Label>
         <Select
           value={actionFilter}
@@ -231,7 +230,7 @@ export function SchedulingListPage() {
           }}
         >
           <SelectTrigger id="actionFilter">
-            <SelectValue placeholder={tr('All')} />
+            <SelectValue placeholder={t('All')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="">All</SelectItem>
@@ -298,7 +297,7 @@ export function SchedulingListPage() {
                 <TableRow>
                   <TableHead>{t('nav.content')}</TableHead>
                   <TableHead className="text-center">Action</TableHead>
-                  <TableHead className="text-center">{tr('Scheduled para')}</TableHead>
+                  <TableHead className="text-center">{t('Scheduled para')}</TableHead>
                   <TableHead className="text-center">{t('common.status')}</TableHead>
                   <TableHead className="text-center">Tentativas</TableHead>
                   <TableHead className="text-right">{t('common.actions')}</TableHead>
@@ -308,7 +307,7 @@ export function SchedulingListPage() {
                 {schedules.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      {tr('No agendamento encontrado')}
+                      {t('scheduler.notFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -348,7 +347,7 @@ export function SchedulingListPage() {
                               size="icon"
                               onClick={() => retrySchedule(schedule.id)}
                               className="text-blue-600 hover:text-blue-700"
-                              title={tr('Tentar novamente')}
+                              title={t('common.retry')}
                             >
                               <RefreshCw className="h-4 w-4" />
                             </Button>

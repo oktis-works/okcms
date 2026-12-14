@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -17,6 +18,7 @@ function getSystemTheme(): 'light' | 'dark' {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
   const [theme, setThemeState] = useState<Theme>(() => {
     const stored = typeof window !== 'undefined' ? localStorage.getItem('okcms_theme') : null;
     return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';

@@ -15,7 +15,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Menu {
   id: string;
   name: string;
@@ -157,7 +156,7 @@ function MenuItemRow({
             className="h-8 w-8 p-0"
             onClick={() => onMove(-1, item.id)}
             disabled={position === 0}
-            aria-label={tr('Mover para cima')}
+            aria-label={t('menus.moveUp')}
           >
             <ArrowUp className="h-4 w-4" />
           </Button>
@@ -167,7 +166,7 @@ function MenuItemRow({
             className="h-8 w-8 p-0"
             onClick={() => onMove(1, item.id)}
             disabled={position === siblingsCount - 1}
-            aria-label={tr('Mover para baixo')}
+            aria-label={t('menus.moveDown')}
           >
             <ArrowDown className="h-4 w-4" />
           </Button>
@@ -269,10 +268,10 @@ export function MenusPage() {
       api.post('/api/v1/menus', data),
     onSuccess: () => {
       invalidateMenus();
-      toast.success(tr('Menu criado'));
+      toast.success(t('menus.created'));
       closeMenuModal();
     },
-    onError: () => toast.error(tr('Failed to create')),
+    onError: () => toast.error(t('common.failedToCreate')),
   });
 
   const updateMenuMutation = useMutation({
@@ -281,10 +280,10 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateMenus();
       invalidateItems();
-      toast.success(tr('Menu atualizado'));
+      toast.success(t('menus.updated'));
       closeMenuModal();
     },
-    onError: () => toast.error(tr('Failed to update')),
+    onError: () => toast.error(t('common.failedToUpdate')),
   });
 
   const deleteMenuMutation = useMutation({
@@ -292,9 +291,9 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateMenus();
       setSelectedMenu(null);
-      toast.success(tr('Menu deleted'));
+      toast.success(t('menus.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   const createItemMutation = useMutation({
@@ -302,10 +301,10 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateItems();
       invalidateMenus();
-      toast.success(tr('Item adicionado'));
+      toast.success(t('menus.itemAdded'));
       closeItemModal();
     },
-    onError: () => toast.error(tr('Failed to add item')),
+    onError: () => toast.error(t('menus.failedToAddItem')),
   });
 
   const updateItemMutation = useMutation({
@@ -313,10 +312,10 @@ export function MenusPage() {
       api.put(`/api/v1/menus/${selectedMenu}/items/${itemId}`, data),
     onSuccess: () => {
       invalidateItems();
-      toast.success(tr('Item atualizado'));
+      toast.success(t('menus.itemUpdated'));
       closeItemModal();
     },
-    onError: () => toast.error(tr('Failed to update item')),
+    onError: () => toast.error(t('menus.failedToUpdateItem')),
   });
 
   const deleteItemMutation = useMutation({
@@ -324,9 +323,9 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateItems();
       invalidateMenus();
-      toast.success(tr('Item removido'));
+      toast.success(t('menus.itemRemoved'));
     },
-    onError: () => toast.error(tr('Failed to remove item')),
+    onError: () => toast.error(t('menus.failedToRemoveItem')),
   });
 
   const reorderMutation = useMutation({
@@ -334,9 +333,9 @@ export function MenusPage() {
       api.post(`/api/v1/menus/${selectedMenu}/reorder`, { items: payload }),
     onSuccess: () => {
       invalidateItems();
-      toast.success(tr('Ordem atualizada'));
+      toast.success(t('menus.orderUpdated'));
     },
-    onError: () => toast.error(tr('Failed to reorder')),
+    onError: () => toast.error(t('menus.failedToReorder')),
   });
 
   function openCreateMenu() {
@@ -447,11 +446,11 @@ export function MenusPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Menus</h1>
-          <p className="text-muted-foreground">{tr('Manage navigation menus')}</p>
+          <p className="text-muted-foreground">{t('menus.manage')}</p>
         </div>
         <Button onClick={openCreateMenu} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {tr('New Menu')}
+          {t('menus.newMenu')}
         </Button>
       </div>
 
@@ -464,7 +463,7 @@ export function MenusPage() {
                 <MenuIcon className="h-5 w-5" />
                 Menus ({menusData?.pagination.total || 0})
               </span>
-              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label={tr('New menu')}>
+              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label={t('menus.newMenu')}>
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -472,7 +471,7 @@ export function MenusPage() {
           <CardContent className="p-0">
             <div className="p-4 border-b">
               <Input
-                placeholder={tr('Search...')}
+                placeholder={t('header.search')}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -546,7 +545,7 @@ export function MenusPage() {
                   </div>
                 ))
               ) : (
-                <p className="p-4 text-sm text-muted-foreground">{tr('No menu criado')}</p>
+                <p className="p-4 text-sm text-muted-foreground">{t('menus.noMenuCreated')}</p>
               )}
             </div>
           </CardContent>
@@ -565,11 +564,11 @@ export function MenusPage() {
                   <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={() => selectedMenuData && openEditMenu(selectedMenuData)}>
                       <Edit className="h-4 w-4 mr-2" />
-                      {tr('Edit menu')}
+                      {t('menus.edit')}
                     </Button>
                     <Button onClick={() => openCreateItem()}>
                       <Plus className="h-4 w-4 mr-2" />
-                      {tr('Add Item')}
+                      {t('menus.addItem')}
                     </Button>
                   </div>
                 </div>
@@ -577,7 +576,7 @@ export function MenusPage() {
               <CardContent>
                 {items.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-6 text-center">
-                    {tr('This menu has no items yet')}
+                    {t('menus.noItemsYet')}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -598,7 +597,7 @@ export function MenusPage() {
             </>
           ) : (
             <CardContent className="p-10 text-center text-muted-foreground">
-              {tr('Select um menu para gerenciar seus itens')}
+              {t('menus.selectMenu')}
             </CardContent>
           )}
         </Card>
@@ -635,7 +634,7 @@ export function MenusPage() {
                   id="menu-location"
                   value={menuForm.location}
                   onChange={(event) => setMenuForm({ ...menuForm, location: event.target.value })}
-                  placeholder={tr('primary, footer...')}
+                  placeholder={t('menus.locations')}
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -655,7 +654,7 @@ export function MenusPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{editingItem ? 'Edit Item' : 'New Item'}</DialogTitle>
-            <DialogDescription>{tr('Set the label, destination and position of the menu item.')}</DialogDescription>
+            <DialogDescription>{t('menus.setLabelDestPos')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleItemSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -679,8 +678,8 @@ export function MenusPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="custom">{tr('Link personalizado')}</SelectItem>
-                    <SelectItem value="home">{tr('Page inicial')}</SelectItem>
+                    <SelectItem value="custom">{t('menus.customLink')}</SelectItem>
+                    <SelectItem value="home">{t('menus.homePage')}</SelectItem>
                     <SelectItem value="page">Page</SelectItem>
                     <SelectItem value="post">Post</SelectItem>
                     <SelectItem value="content">Content</SelectItem>
@@ -698,7 +697,7 @@ export function MenusPage() {
                     onValueChange={(value) => setItemForm({ ...itemForm, contentId: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={tr('Select content')} />
+                      <SelectValue placeholder={t('menus.selectContent')} />
                     </SelectTrigger>
                     <SelectContent>
                       {contentOptions.map((option) => (
@@ -718,13 +717,13 @@ export function MenusPage() {
                     id="item-url"
                     value={itemForm.url}
                     onChange={(event) => setItemForm({ ...itemForm, url: event.target.value })}
-                    placeholder={tr('/caminho')}
+                    placeholder={t('menus.pathPlaceholder')}
                   />
                 </div>
               ) : null}
 
               <div className="space-y-2">
-                <Label>{tr('Item pai')}</Label>
+                <Label>{t('menus.parentItem')}</Label>
                 <Select
                   value={itemForm.parentId || 'root'}
                   onValueChange={(value) =>

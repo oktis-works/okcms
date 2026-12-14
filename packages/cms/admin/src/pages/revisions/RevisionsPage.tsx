@@ -11,7 +11,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface ContentItem {
   id: string;
   title: string;
@@ -58,16 +57,16 @@ export function RevisionsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['revisions', selected?.id] });
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(tr('Revision restaurada'));
+      toast.success(t('revisions.restored'));
     },
-    onError: () => toast.error(tr('Failed to restore revision')),
+    onError: () => toast.error(t('revisions.failedToRestore')),
   });
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Revisions</h1>
-        <p className="text-muted-foreground">{tr('Change history per content item, with restore.')}</p>
+        <p className="text-muted-foreground">{t('revisions.description')}</p>
       </div>
 
       <Card>
@@ -100,7 +99,7 @@ export function RevisionsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        {tr('View revisions')}
+                        {t('revisions.view')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -116,11 +115,11 @@ export function RevisionsPage() {
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Revisions de “{selected.title}”</DialogTitle>
-            <DialogDescription>{tr('As mais recentes aparecem primeiro.')}</DialogDescription>
+            <DialogDescription>{t('revisions.newestFirst')}</DialogDescription>
           </DialogHeader>
 
           {!revisions || revisions.data.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{tr('No revisions recorded.')}</p>
+              <p className="text-sm text-muted-foreground">{t('revisions.noneRecorded')}</p>
             ) : (
               <Table>
                 <TableHeader>

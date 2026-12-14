@@ -15,7 +15,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Plugin {
   id: string;
   name: string;
@@ -88,35 +87,35 @@ export function PluginsPage() {
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/activate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(tr('Plugin ativado'));
+      toast.success(t('plugins.activated'));
     },
-    onError: () => toast.error(tr('Error ao ativar')),
+    onError: () => toast.error(t('plugins.errorActivating')),
   });
 
   const deactivateMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/deactivate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(tr('Plugin desativado'));
+      toast.success(t('plugins.deactivated'));
     },
-    onError: () => toast.error(tr('Error ao desativar')),
+    onError: () => toast.error(t('plugins.errorDeactivating')),
   });
 
   const uninstallMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/plugins/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(tr('Plugin desinstalado'));
+      toast.success(t('plugins.uninstalled'));
     },
-    onError: () => toast.error(tr('Error ao desinstalar')),
+    onError: () => toast.error(t('plugins.errorUninstalling')),
   });
 
   const buildMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/build`),
     onSuccess: () => {
-      toast.success(tr('Build iniciado'));
+      toast.success(t('plugins.buildStarted'));
     },
-    onError: () => toast.error(tr('Error no build')),
+    onError: () => toast.error(t('plugins.buildError')),
   });
 
   return (
@@ -124,7 +123,7 @@ export function PluginsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Plugins</h1>
-          <p className="text-muted-foreground">{tr('Gerencie os plugins do seu site')}</p>
+          <p className="text-muted-foreground">{t('plugins.manage')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={() => setShowInstallModal(true)} className="btn btn-primary">
@@ -181,7 +180,7 @@ export function PluginsPage() {
                   id="source"
                   value={installSource}
                   onChange={e => setInstallSource(e.target.value)}
-                  placeholder={tr('ex: meu-plugin, github:usuario/repo, ./caminho/local')}
+                  placeholder={t('plugins.examplePath')}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
@@ -195,7 +194,7 @@ export function PluginsPage() {
                   id="version"
                   value={installVersion}
                   onChange={e => setInstallVersion(e.target.value)}
-                  placeholder={tr('opcional (ex: 1.0.0, latest)')}
+                  placeholder={t('plugins.optionalVersion')}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
@@ -272,22 +271,22 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
                 {plugin.enabled ? (
                   <DropdownMenuItem onClick={onDeactivate}>
                     <Plug className="h-4 w-4 mr-2" />
-                    {tr('Desativar')}
+                    {t('plugins.deactivate')}
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem onClick={onActivate}>
                     <Check className="h-4 w-4 mr-2" />
-                    {tr('Ativar')}
+                    {t('plugins.activate')}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={onBuild}>
                   <Zap className="h-4 w-4 mr-2" />
-                  {tr('Build Admin')}
+                  {t('plugins.buildAdmin')}
                 </DropdownMenuItem>
                 {!plugin.isSystem && (
                   <DropdownMenuItem onClick={onUninstall} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {tr('Desinstalar')}
+                    {t('plugins.uninstall')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -319,7 +318,7 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         {Boolean(plugin.compatibility?.cms) && (
           <Alert variant="warning" className="mt-4">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>{tr('Compatibilidade from plugin')}</AlertTitle>
+            <AlertTitle>{t('plugins.compatibility')}</AlertTitle>
             <AlertDescription>{String(plugin.compatibility.cms)}</AlertDescription>
           </Alert>
         )}

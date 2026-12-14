@@ -11,8 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn, formatDate } from '@/lib/utils';
 import { useScheduling, ScheduleConfig, ScheduledAction } from '@/hooks/useScheduling';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface PublishSchedulerProps {
   contentId: string;
   currentStatus: 'DRAFT' | 'PUBLISHED' | 'TRASHED' | 'PENDING';
@@ -23,6 +23,7 @@ const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
 );
 
 export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerProps) {
+  const { t } = useTranslation();
   const { schedules, createSchedule, cancelSchedule, retrySchedule, isLoading, isCreating, isCancelling, isRetrying } = useScheduling(contentId);
   const [activeTab, setActiveTab] = useState<'config' | 'list'>('config');
   const [config, setConfig] = useState<ScheduleConfig>({
@@ -132,7 +133,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2">
           <Calendar className="h-5 w-5" />
-          {tr('Scheduled publishing')}
+          {t('scheduler.title')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -140,7 +141,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="config">
               <Calendar className="h-4 w-4 mr-2" />
-              {tr('Configurar')}
+              {t('scheduler.configure')}
             </TabsTrigger>
             <TabsTrigger value="list">
               <RotateCcw className="h-4 w-4 mr-2" />
@@ -152,7 +153,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Mode Selector */}
               <div className="space-y-2">
-                <Label className="font-medium">{tr('Modo de agendamento')}</Label>
+                <Label className="font-medium">{t('scheduler.mode')}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { value: 'single', label: 'Publish uma vez', desc: 'Single date/time' },
@@ -177,7 +178,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
               {(config.mode === 'single' || config.mode === 'range') && (
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="publishAt">{tr('Publish em *')}</Label>
+                    <Label htmlFor="publishAt">{t('scheduler.publishAt')}</Label>
                     <Input
                       id="publishAt"
                       type="datetime-local"
@@ -187,13 +188,13 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                       min={new Date().toISOString().slice(0, 16)}
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      {tr('The content will be published automatically at this date/time')}
+                      {t('scheduler.publishAuto')}
                     </p>
                   </div>
 
                   {config.mode === 'range' && (
                     <div className="pt-2 border-t">
-                      <Label htmlFor="unpublishAt">{tr('Unpublish automaticamente em')}</Label>
+                      <Label htmlFor="unpublishAt">{t('scheduler.unpublishAt')}</Label>
                       <Input
                         id="unpublishAt"
                         type="datetime-local"
@@ -202,7 +203,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                         min={config.publishAt}
                       />
                       <p className="text-xs text-muted-foreground mt-1">
-                        {tr('Opcional: the content will return to draft at this date/time')}
+                        {t('scheduler.optionalReturnToDraft')}
                       </p>
                     </div>
                   )}
@@ -212,7 +213,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
               {/* Recurring Mode */}
               {config.mode === 'recurring' && (
                 <div className="space-y-4 border-t pt-4">
-                  <Label className="font-medium">{tr('Recurrence settings')}</Label>
+                  <Label className="font-medium">{t('scheduler.recurrenceSettings')}</Label>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="frequency">Frequency</Label>
@@ -221,7 +222,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                         onValueChange={v => handleRecurrenceChange('frequency', v as 'daily' | 'weekly' | 'monthly')}
                       >
                         <SelectTrigger id="frequency">
-                          <SelectValue placeholder={tr('Select')} />
+                          <SelectValue placeholder={t('common.select')} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="daily">Daily</SelectItem>
@@ -246,7 +247,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
 
                   {config.recurrence?.frequency === 'weekly' && (
                     <div className="space-y-2">
-                      <Label>{tr('Dias da semana')}</Label>
+                      <Label>{t('scheduler.daysOfWeek')}</Label>
                       <div className="flex gap-2 flex-wrap">
                         {weekdayLabels.map((day, idx) => (
                           <Button
@@ -265,7 +266,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
 
                   {config.recurrence?.frequency === 'monthly' && (
                     <div>
-                      <Label htmlFor="dayOfMonth">{tr('Day of month')}</Label>
+                      <Label htmlFor="dayOfMonth">{t('scheduler.dayOfMonth')}</Label>
                       <Input
                         id="dayOfMonth"
                         type="number"
@@ -301,7 +302,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                   </div>
 
                   <div className="p-3 bg-muted rounded-lg text-sm text-muted-foreground">
-                    <p className="font-medium mb-1">{tr('Preview:')}</p>
+                    <p className="font-medium mb-1">{t('scheduler.preview')}</p>
                     <p>
                       {config.recurrence?.frequency === 'daily' && `All os dias`}
                       {config.recurrence?.frequency === 'weekly' && config.recurrence.daysOfWeek?.length
@@ -327,7 +328,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                 </Button>
                 <Button type="button" variant="outline" onClick={() => { setConfig({ mode: 'single', publishAt: '', unpublishAt: '', recurrence: undefined }); setActiveTab('list'); }}>
                   <XCircle className="h-4 w-4 mr-2" />
-                  {tr('Cancel')}
+                  {t('common.cancel')}
                 </Button>
               </div>
             </form>
@@ -337,19 +338,19 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
             {isLoading ? (
               <div className="text-center py-8">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto text-muted-foreground" />
-                <p className="text-muted-foreground mt-2">{tr('Loading agendamentos...')}</p>
+                <p className="text-muted-foreground mt-2">{t('scheduler.loading')}</p>
               </div>
             ) : schedules.length === 0 ? (
               <div className="text-center py-8">
                 <Calendar className="h-12 w-12 mx-auto text-muted-foreground/50" />
-                <p className="text-muted-foreground mt-2">{tr('No agendamento configurado')}</p>
-                <p className="text-sm text-muted-foreground/70 mt-1">{tr('Use a aba "Configurar" para create um novo agendamento')}</p>
+                <p className="text-muted-foreground mt-2">{t('scheduler.noneConfigured')}</p>
+                <p className="text-sm text-muted-foreground/70 mt-1">{t('scheduler.useConfigureTab')}</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {pendingSchedules.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">{tr('Upcoming runs')}</h4>
+                    <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">{t('scheduler.upcomingRuns')}</h4>
                     {pendingSchedules.map(schedule => (
                       <div key={schedule.id} className="flex items-center justify-between p-3 border rounded-lg bg-yellow-50 dark:bg-yellow-900/10">
                         <div className="flex items-center gap-3">
@@ -361,7 +362,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                             </p>
                             <p className="text-sm text-muted-foreground">
                               {formatScheduledAt(schedule.scheduledAt)}
-                              {schedule.recurrence && <span className="ml-2">{tr('· Recorrente')}</span>}
+                              {schedule.recurrence && <span className="ml-2">{t('scheduler.recurring')}</span>}
                             </p>
                           </div>
                         </div>
@@ -437,7 +438,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                               onClick={() => retrySchedule(schedule.id)}
                               disabled={isRetrying}
                               className="text-blue-600 hover:text-blue-700"
-                              title={tr('Tentar novamente')}
+                              title={t('common.retry')}
                             >
                               <RefreshCw className="h-4 w-4" />
                             </Button>

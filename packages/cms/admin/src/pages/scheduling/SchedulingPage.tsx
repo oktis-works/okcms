@@ -11,7 +11,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Schedule {
   id: string;
   contentId: string;
@@ -53,18 +52,18 @@ export function SchedulingPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/scheduling/${id}`),
     onSuccess: () => {
       invalidate();
-      toast.success(tr('Schedule cancelado'));
+      toast.success(t('scheduler.cancelled'));
     },
-    onError: () => toast.error(tr('Failed to cancel agendamento')),
+    onError: () => toast.error(t('scheduler.failedToCancel')),
   });
 
   const retryMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/scheduling/${id}/retry`),
     onSuccess: () => {
       invalidate();
-      toast.success(tr('Schedule requeued'));
+      toast.success(t('scheduler.requeued'));
     },
-    onError: () => toast.error(tr('Error ao tentar novamente')),
+    onError: () => toast.error(t('scheduler.errorRetrying')),
   });
 
   return (
@@ -72,7 +71,7 @@ export function SchedulingPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Schedules</h1>
-          <p className="text-muted-foreground">{tr('Scheduled publishing and unpublishing.')}</p>
+          <p className="text-muted-foreground">{t('scheduler.description')}</p>
         </div>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-[180px]">
@@ -100,7 +99,7 @@ export function SchedulingPage() {
           {isLoading ? (
             <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
           ) : !data || data.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{tr('No agendamento encontrado.')}</p>
+            <p className="text-sm text-muted-foreground">{t('scheduler.notFound')}</p>
           ) : (
             <Table>
               <TableHeader>

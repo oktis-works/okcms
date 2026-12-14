@@ -5,8 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface CollaborationToolbarProps {
   contentId: string;
   editor?: Record<string, unknown> | null; // TipTap Editor (optional)
@@ -20,6 +20,7 @@ export function CollaborationToolbar({
   user,
   enabled = true,
 }: CollaborationToolbarProps) {
+  const { t } = useTranslation();
   const {
     isConnected,
     connectedUsers,
@@ -68,7 +69,7 @@ export function CollaborationToolbar({
           </PopoverTrigger>
           <PopoverContent side="bottom" align="start" className="w-64 p-0">
             <div className="p-3 border-b flex items-center justify-between">
-              <h4 className="font-medium">{tr('Connected editors')}</h4>
+              <h4 className="font-medium">{t('collab.connectedEditors')}</h4>
               <span className="text-sm text-muted-foreground">{allUsers.length} pessoa{allUsers.length !== 1 ? 's' : ''}</span>
             </div>
             <ScrollArea className="max-h-64">
@@ -90,7 +91,7 @@ export function CollaborationToolbar({
                       </div>
                       <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <span style={{ color: u.color }} className="font-medium">●</span>
-                        <span>{tr('Cursor color')}</span>
+                        <span>{t('collab.cursorColor')}</span>
                       </div>
                     </div>
                   </div>

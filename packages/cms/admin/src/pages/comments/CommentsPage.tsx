@@ -15,7 +15,6 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatRelativeTime } from '@/lib/utils';
 
-import { tr } from '@/lib/translate';
 interface Comment {
   id: string;
   contentId: string;
@@ -60,27 +59,27 @@ export function CommentsPage() {
     mutationFn: (id: string) => api.post(`/api/v1/comments/${id}/approve`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
-      toast.success(tr('Comment approved'));
+      toast.success(t('comments.approved'));
     },
-    onError: () => toast.error(tr('Failed to approve')),
+    onError: () => toast.error(t('comments.failedToApprove')),
   });
 
   const spamMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/comments/${id}/spam`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
-      toast.success(tr('Marcado como spam'));
+      toast.success(t('comments.markedAsSpam'));
     },
-    onError: () => toast.error(tr('Failed to mark como spam')),
+    onError: () => toast.error(t('comments.failedToMarkSpam')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/comments/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
-      toast.success(tr('Comment deleted'));
+      toast.success(t('comments.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   return (
@@ -88,7 +87,7 @@ export function CommentsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Comments</h1>
-          <p className="text-muted-foreground">{tr('Manage site comments')}</p>
+          <p className="text-muted-foreground">{t('comments.manage')}</p>
         </div>
       </div>
 
@@ -99,7 +98,7 @@ export function CommentsPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={tr('Search comments...')}
+                placeholder={t('comments.searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -200,13 +199,13 @@ export function CommentsPage() {
                               {comment.status !== 'APPROVED' && (
                                 <DropdownMenuItem onClick={() => approveMutation.mutate(comment.id)} disabled={approveMutation.isPending}>
                                   <Check className="h-4 w-4 mr-2" />
-                                  {tr('Aprovar')}
+                                  {t('comments.approve')}
                                 </DropdownMenuItem>
                               )}
                               {comment.status !== 'SPAM' && (
                                 <DropdownMenuItem onClick={() => spamMutation.mutate(comment.id)} disabled={spamMutation.isPending}>
                                   <Flag className="h-4 w-4 mr-2" />
-                                  {tr('Marcar como Spam')}
+                                  {t('comments.markAsSpam')}
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem onClick={() => confirm({

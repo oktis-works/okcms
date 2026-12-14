@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 
 import { ArrowLeft, Palette, History } from 'lucide-react';
 
-import { tr } from '@/lib/translate';
 interface ThemeInfo {
   id: string;
   name: string;
@@ -34,7 +33,7 @@ export function ThemeConfigHistoryListPage() {
       const response = await api.get('/api/v1/themes');
       setThemes(response.data.data);
     } catch (err) {
-      setError(tr('Failed to load themes'));
+      setError(t('themes.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -57,7 +56,7 @@ export function ThemeConfigHistoryListPage() {
             <History className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate('/themes')} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back')}
+              <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
             </Button>
           </CardContent>
         </Card>
@@ -69,14 +68,14 @@ export function ThemeConfigHistoryListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <CardHeader>
-          <CardTitle>{tr('Theme configuration history')}</CardTitle>
-          <CardDescription>{tr('Select a theme to view its configuration history')}</CardDescription>
+          <CardTitle>{t('themes.configHistory')}</CardTitle>
+          <CardDescription>{t('themes.selectForHistory')}</CardDescription>
         </CardHeader>
         <Button
           onClick={() => navigate('/themes')}
           variant="outline"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back aos Themes')}
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t('themes.backToThemes')}
         </Button>
       </div>
 
@@ -102,7 +101,7 @@ export function ThemeConfigHistoryListPage() {
                 {themes.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      {tr('No theme encontrado')}
+                      {t('themes.noneFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -128,7 +127,7 @@ export function ThemeConfigHistoryListPage() {
                           variant="ghost"
                           size="sm"
                         >
-                          {tr('View history')}
+                          {t('themes.viewHistory')}
                         </Button>
                       </TableCell>
                     </TableRow>

@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface Role {
   id: string;
   name: string;
@@ -69,9 +68,9 @@ export function RolesPage() {
       api.post('/api/v1/users/roles', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
-      toast.success(tr('Role criado'));
+      toast.success(t('roles.created'));
     },
-    onError: () => toast.error(tr('Failed to create papel')),
+    onError: () => toast.error(t('roles.failedToCreate')),
   });
 
   const updateMutation = useMutation({
@@ -79,18 +78,18 @@ export function RolesPage() {
       api.put(`/api/v1/users/roles/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
-      toast.success(tr('Role atualizado'));
+      toast.success(t('roles.updated'));
     },
-    onError: () => toast.error(tr('Failed to update papel')),
+    onError: () => toast.error(t('roles.failedToUpdate')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/users/roles/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
-      toast.success(tr('Role deleted'));
+      toast.success(t('roles.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete papel')),
+    onError: () => toast.error(t('roles.failedToDelete')),
   });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -153,19 +152,19 @@ export function RolesPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{tr('Roles e Permissions')}</h1>
-          <p className="text-muted-foreground">{tr('Manage roles and access control')}</p>
+          <h1 className="text-3xl font-bold">{t('roles.title')}</h1>
+          <p className="text-muted-foreground">{t('roles.description')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {tr('New Role')}
+          {t('roles.addNew')}
         </Button>
       </div>
 
       <div className="relative max-w-sm mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder={tr('Search roles...')}
+          placeholder={t('roles.searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="pl-10"
@@ -180,20 +179,20 @@ export function RolesPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('Name *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={tr('Ex: Editor')}
+                  placeholder={t('roles.exampleEditor')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">{tr('Slug *')}</label>
+                <label className="block text-sm font-medium mb-1">{t('common.slug')}</label>
                 <Input
                   value={formData.slug}
                   onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
-                  placeholder={tr('ex: editor')}
+                  placeholder={t('roles.exampleEditorLower')}
                   required
                 />
               </div>
@@ -202,7 +201,7 @@ export function RolesPage() {
                 <Input
                   value={formData.description}
                   onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder={tr('Description do papel')}
+                  placeholder={t('roles.description')}
                 />
               </div>
               <div>
@@ -341,7 +340,7 @@ export function RolesPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Key className="h-5 w-5" />
-            {tr('Permissions reference')}
+            {t('roles.permissionsReference')}
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -14,7 +14,6 @@ import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 
-import { tr } from '@/lib/translate';
 const STAT_CARD_COLORS = {
   blue: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
   green: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400',
@@ -109,8 +108,8 @@ export function AuditLogsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{tr('Logs de Audit')}</h1>
-          <p className="text-muted-foreground">{tr('Monitore todas as atividades do sistema')}</p>
+          <h1 className="text-3xl font-bold">{t('auditLogs.title')}</h1>
+          <p className="text-muted-foreground">{t('auditLogs.description')}</p>
         </div>
       </div>
 
@@ -119,11 +118,11 @@ export function AuditLogsPage() {
         <TabsList>
           <TabsTrigger value="stats">
             <BarChart2 className="h-4 w-4 mr-2" />
-            {tr('Statistics')}
+            {t('auditLogs.statistics')}
           </TabsTrigger>
           <TabsTrigger value="logs">
             <Shield className="h-4 w-4 mr-2" />
-            {tr('Logs')}
+            {t('auditLogs.logs')}
           </TabsTrigger>
         </TabsList>
 
@@ -133,10 +132,10 @@ export function AuditLogsPage() {
             <>
               {/* Summary Cards */}
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <StatCard title={tr('Total de Logs')} value={statsData.total.toLocaleString()} icon={Shield} color="blue" />
-                <StatCard title={tr('Last 24h')} value={statsData.last24h.toLocaleString()} icon={Clock} color="green" />
-                <StatCard title={tr('Last week')} value={statsData.lastWeek.toLocaleString()} icon={Calendar} color="purple" />
-                <StatCard title={tr('Last month')} value={statsData.lastMonth.toLocaleString()} icon={TrendingUp} color="orange" />
+                <StatCard title={t('auditLogs.total')} value={statsData.total.toLocaleString()} icon={Shield} color="blue" />
+                <StatCard title={t('auditLogs.last24h')} value={statsData.last24h.toLocaleString()} icon={Clock} color="green" />
+                <StatCard title={t('auditLogs.lastWeek')} value={statsData.lastWeek.toLocaleString()} icon={Calendar} color="purple" />
+                <StatCard title={t('auditLogs.lastMonth')} value={statsData.lastMonth.toLocaleString()} icon={TrendingUp} color="orange" />
               </div>
 
               {/* Charts */}
@@ -167,7 +166,7 @@ export function AuditLogsPage() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>{tr('Entidades Mais Afetadas')}</CardTitle>
+                    <CardTitle>{t('auditLogs.mostAffectedEntities')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -191,7 +190,7 @@ export function AuditLogsPage() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>{tr('Users Mais Ativos')}</CardTitle>
+                    <CardTitle>{t('auditLogs.mostActiveUsers')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -224,7 +223,7 @@ export function AuditLogsPage() {
                 <div className="relative flex-1 min-w-[250px]">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder={tr('Search logs...')}
+                    placeholder={t('auditLogs.searchPlaceholder')}
                     value={search}
                     onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                     onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -233,7 +232,7 @@ export function AuditLogsPage() {
                 </div>
                 <Select value={entityType} onValueChange={setEntityType}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder={tr('Entidade')} />
+                    <SelectValue placeholder={t('auditLogs.entity')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">All</SelectItem>
@@ -247,14 +246,14 @@ export function AuditLogsPage() {
                 </Select>
                 <Select value={action} onValueChange={setAction}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder={tr('Action')} />
+                    <SelectValue placeholder={t('auditLogs.action')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">All</SelectItem>
                     <SelectItem value="POST">Create</SelectItem>
                     <SelectItem value="PUT">Update</SelectItem>
                     <SelectItem value="DELETE">{t('common.delete')}</SelectItem>
-                    <SelectItem value="PATCH">{tr('Publish/Unpublish')}</SelectItem>
+                    <SelectItem value="PATCH">{t('auditLogs.publishUnpublish')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className="flex gap-2">
@@ -404,7 +403,7 @@ export function AuditLogsPage() {
                   <p>{formatDate(selectedLog.createdAt)}</p>
                 </div>
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-muted-foreground">{tr('Request ID')}</label>
+                  <label className="text-sm font-medium text-muted-foreground">{t('auditLogs.requestId')}</label>
                   <p className="font-mono text-xs break-all">{selectedLog.requestId || '—'}</p>
                 </div>
               </div>
@@ -417,7 +416,7 @@ export function AuditLogsPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">{tr('User Agent')}</label>
+                <label className="text-sm font-medium text-muted-foreground">{t('auditLogs.userAgent')}</label>
                 <pre className="mt-2 p-4 bg-muted/50 rounded-lg text-xs overflow-auto max-h-32">
                   {selectedLog.userAgent || '—'}
                 </pre>

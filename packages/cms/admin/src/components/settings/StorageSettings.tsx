@@ -9,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 type DriverName = 'local' | 's3' | 'r2' | 'minio' | 'spaces' | 'wasabi' | 'b2' | 'gcs' | 'azure';
 
 interface StorageConfig {
@@ -97,6 +97,7 @@ const fieldsByDriver: Record<DriverName, Array<{ key: string; label: string; sec
 const defaults: StorageConfig = { driver: 'local', fallback: ['local'], drivers: {} };
 
 export function StorageSettings() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [config, setConfig] = useState<StorageConfig>(defaults);
@@ -137,9 +138,9 @@ export function StorageSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['storage-config'] });
       queryClient.invalidateQueries({ queryKey: ['storage-drivers'] });
-      toast.success(tr('Storage configuration saved'));
+      toast.success(t('storage.saved'));
     },
-    onError: () => toast.error(tr('Failed to save armazenamento')),
+    onError: () => toast.error(t('storage.failedToSave')),
   });
 
   const testMutation = useMutation({
@@ -151,7 +152,7 @@ export function StorageSettings() {
       if (result.success) toast.success(`Driver "${config.driver}" conectado`);
       else toast.error(`Driver failure "${config.driver}": ${result.error ?? 'unknown error'}`);
     },
-    onError: () => toast.error(tr('Could not test o driver')),
+    onError: () => toast.error(t('storage.couldNotTestDriver')),
   });
 
   return (
@@ -159,12 +160,12 @@ export function StorageSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Image className="h-4 w-4" />
-          {tr('Armazenamento Media')}
+          {t('storage.mediaStorage')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <Label>{tr('Driver ativo')}</Label>
+          <Label>{t('storage.activeDriver')}</Label>
           <Select
             value={config.driver}
             onValueChange={(value) => setConfig((prev) => ({ ...prev, driver: value as DriverName }))}

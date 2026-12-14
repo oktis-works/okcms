@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface CollaborativeEditorProps {
   contentId: string;
   content: Record<string, unknown>;
@@ -26,6 +26,7 @@ export function CollaborativeEditor({
   user,
   enabled = true,
 }: CollaborativeEditorProps) {
+  const { t } = useTranslation();
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const docRef = useRef<Y.Doc | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -89,7 +90,7 @@ export function CollaborativeEditor({
   if (!enabled || !contentId) {
     return (
       <div className="h-96 border rounded-lg p-4 text-center text-muted-foreground">
-        <p>{tr('Edicao colaborativa nao disponivel')}</p>
+        <p>{t('collab.unavailable')}</p>
       </div>
     );
   }
@@ -129,7 +130,7 @@ export function CollaborativeEditor({
 
       {connectedUsers.length > 0 && (
         <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 rounded-lg text-xs">
-          <span className="font-medium">{tr('Editando junto:')}</span>
+          <span className="font-medium">{t('collab.editingTogether')}</span>
           {connectedUsers.map((u) => (
             <span key={u.id} className="flex items-center gap-1">
               <span className={`w-2 h-2 rounded-full`} style={{ backgroundColor: u.color }} />

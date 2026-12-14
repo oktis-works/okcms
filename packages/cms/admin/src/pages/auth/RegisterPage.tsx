@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 
-import { tr } from '@/lib/translate';
 const registerSchema = z.object({
   name: z.string().min(2, 'Name deve ter pelo menos 2 caracteres'),
   email: z.string().email('Invalid email'),
@@ -55,8 +54,8 @@ export function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">{tr('Create account')}</CardTitle>
-          <CardDescription>{tr('Registre-se para acessar o OkCMS')}</CardDescription>
+          <CardTitle className="text-2xl font-bold">{t('auth.createAccount')}</CardTitle>
+          <CardDescription>{t('auth.registerToAccess')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -65,7 +64,7 @@ export function RegisterPage() {
               <Input
                 id="name"
                 type="text"
-                placeholder={tr('Seu nome')}
+                placeholder={t('auth.yourName')}
                 {...register('name')}
                 disabled={isSubmitting}
               />
@@ -77,7 +76,7 @@ export function RegisterPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder={tr('seu@email.com')}
+                placeholder={t('auth.emailPlaceholder')}
                 {...register('email')}
                 disabled={isSubmitting}
               />
@@ -123,7 +122,7 @@ export function RegisterPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {tr('Criando conta...')}
+                  {t('auth.creatingAccount')}
                 </>
               ) : (
                 'Create account'
@@ -133,7 +132,7 @@ export function RegisterPage() {
         </CardContent>
         <CardFooter className="text-center">
           <p className="text-sm text-muted-foreground">
-            {tr('Already have an account?')} <a href="/admin/login" className="text-primary hover:underline ml-1">{tr('Sign in')}</a>
+            {t('auth.alreadyHaveAccount')} <a href="/admin/login" className="text-primary hover:underline ml-1">{t('auth.signIn')}</a>
           </p>
         </CardFooter>
       </Card>

@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate } from '@/lib/utils';
 
-import { tr } from '@/lib/translate';
 interface Content {
   id: string;
   title: string;

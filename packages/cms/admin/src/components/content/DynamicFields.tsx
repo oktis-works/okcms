@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface FieldDefinition {
   fieldKey: string;
@@ -132,6 +133,7 @@ function fieldMatchesLogic(field: FieldDefinition, values: Record<string, unknow
 }
 
 export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps) {
+  const { t } = useTranslation();
   const { data: groups = [] } = useQuery<FieldGroup[]>({
     queryKey: ['content-field-groups', contentId],
     enabled: Boolean(contentId),

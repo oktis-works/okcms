@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { usePreview, PreviewToken } from '@/hooks/usePreview';
+import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface PreviewTokenModalProps {
   contentId: string;
   contentTitle: string;
@@ -22,6 +22,7 @@ interface PreviewTokenModalProps {
 }
 
 export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, onOpenPreview }: PreviewTokenModalProps) {
+  const { t } = useTranslation();
   const { tokens, createToken, revokeToken, isCreating, isRevoking, refetch } = usePreview(contentId);
   const [showNewTokenForm, setShowNewTokenForm] = useState(false);
   const [ttlMinutes, setTtlMinutes] = useState(30);
@@ -94,7 +95,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
         <DialogHeader className="p-4 border-b">
           <DialogTitle className="flex items-center gap-2">
             <ExternalLink className="h-5 w-5" />
-            {tr('Content preview')}
+            {t('preview.content')}
           </DialogTitle>
         </DialogHeader>
 
@@ -102,7 +103,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
           {generatedUrl && (
             <Alert variant="success" className="mb-4">
               <Check className="h-4 w-4" />
-              <AlertTitle>{tr('Token gerado successfully!')}</AlertTitle>
+              <AlertTitle>{t('preview.tokenGenerated')}</AlertTitle>
               <div className="flex gap-2 mt-2">
                 <Input
                   value={generatedUrl}
@@ -112,15 +113,15 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                 />
                 <Button variant="outline" size="sm" onClick={() => handleCopyUrl(generatedUrl)}>
                   <Copy className="h-4 w-4 mr-1" />
-                  {tr('Copy')}
+                  {t('common.copy')}
                 </Button>
                 <Button size="sm" onClick={() => { onOpenPreview(generatedUrl); onClose(); }}>
                   <ExternalLink className="h-4 w-4 mr-1" />
-                  {tr('Open')}
+                  {t('common.open')}
                 </Button>
               </div>
               <AlertDescription className="mt-2">
-                {tr('Click the field to copy or use the buttons above.')}
+                {t('preview.copyInstructions')}
               </AlertDescription>
             </Alert>
           )}
@@ -128,20 +129,20 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
           {!showNewTokenForm && tokens.length === 0 ? (
             <div className="text-center py-8">
               <ExternalLink className="h-12 w-12 mx-auto text-muted-foreground/50" />
-              <h3 className="mt-4 font-medium">{tr('No token de preview')}</h3>
-              <p className="text-muted-foreground text-sm mt-1">{tr('Create a token to preview the content as it will appear on the public site')}</p>
+              <h3 className="mt-4 font-medium">{t('preview.noTokens')}</h3>
+              <p className="text-muted-foreground text-sm mt-1">{t('preview.createTokenDescription')}</p>
               <Button className="mt-4" onClick={() => setShowNewTokenForm(true)}>
                 <ExternalLink className="h-4 w-4 mr-2" />
-                {tr('Gerar token de preview')}
+                {t('preview.generateToken')}
               </Button>
             </div>
           ) : !showNewTokenForm ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-medium">{tr('Tokens ativos')}</h3>
+                <h3 className="font-medium">{t('preview.activeTokens')}</h3>
                 <Button variant="outline" size="sm" onClick={() => setShowNewTokenForm(true)}>
                   <ExternalLink className="h-4 w-4 mr-1" />
-                  {tr('New token')}
+                  {t('preview.newToken')}
                 </Button>
               </div>
 
@@ -157,7 +158,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                     </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <span>Expira em: {formatExpiry(token.expiresAt)}</span>
-                      {token.isMultiUse && <span className="px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded">{tr('Multi-use')}</span>}
+                      {token.isMultiUse && <span className="px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded">{t('preview.multiUse')}</span>}
                     </div>
                     <div className="flex gap-2 mt-2">
                       <Button
@@ -167,7 +168,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                         className="flex-1"
                       >
                         <Copy className="h-4 w-4 mr-1" />
-                        {tr('Copy URL')}
+                        {t('preview.copyUrl')}
                       </Button>
                       <Button
                         variant="outline"
@@ -176,7 +177,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                         className="flex-1"
                       >
                         <ExternalLink className="h-4 w-4 mr-1" />
-                        {tr('Open')}
+                        {t('common.open')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -185,7 +186,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                         disabled={isRevoking}
                         className="text-red-600 hover:text-red-700"
                       >
-                        {tr('Revogar')}
+                        {t('preview.revoke')}
                       </Button>
                     </div>
                   </div>
@@ -195,11 +196,11 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle>{tr('New token de preview')}</CardTitle>
+                <CardTitle>{t('preview.newPreviewToken')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  {tr('Generate a token to preview')} <strong>"{contentTitle}"</strong> {tr('on the public site. The token allows access even while the content is a draft.')}
+                  {t('preview.generateToken')} <strong>"{contentTitle}"</strong> {t('preview.publicSiteAccess')}
                 </p>
 
                 <div className="space-y-2">
@@ -230,7 +231,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
 
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => setShowNewTokenForm(false)}>
-                    {tr('Cancel')}
+                    {t('common.cancel')}
                   </Button>
                   <Button onClick={handleCreateToken} disabled={isCreating} className="flex-1">
                     {isCreating ? 'Gerando...' : 'Gerar token'}

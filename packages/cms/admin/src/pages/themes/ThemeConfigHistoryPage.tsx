@@ -11,7 +11,6 @@ import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-import { tr } from '@/lib/translate';
 interface ThemeConfigHistoryEntry {
   id: string;
   themeId: string;
@@ -44,7 +43,7 @@ export function ThemeConfigHistoryPage() {
       const response = await api.get(`/api/v1/themes/${id}/config/history`);
       setHistory(response.data.data);
     } catch (err) {
-      setError(tr('Failed to load theme configuration history'));
+      setError(t('themes.failedToLoadHistory'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -73,7 +72,7 @@ export function ThemeConfigHistoryPage() {
             <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate(-1)} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back')}
+              <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
             </Button>
           </CardContent>
         </Card>
@@ -85,14 +84,14 @@ export function ThemeConfigHistoryPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <CardHeader>
-          <CardTitle>{tr('Theme configuration history')}</CardTitle>
-          <CardDescription>{tr('Configuration changes for the selected theme')}</CardDescription>
+          <CardTitle>{t('themes.configHistory')}</CardTitle>
+          <CardDescription>{t('themes.configChanges')}</CardDescription>
         </CardHeader>
         <Button
           onClick={() => navigate('/themes')}
           variant="outline"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" /> {tr('Back aos Themes')}
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t('themes.backToThemes')}
         </Button>
       </div>
 
@@ -108,7 +107,7 @@ export function ThemeConfigHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{tr('Alterado em')}</TableHead>
+                  <TableHead>{t('settingsHistory.changedAt')}</TableHead>
                   <TableHead>User</TableHead>
                   <TableHead>Excerpt</TableHead>
                   <TableHead>Configuration {t('common.previous')}</TableHead>
@@ -118,7 +117,7 @@ export function ThemeConfigHistoryPage() {
                 {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      {tr('No changes recorded')}
+                      {t('settingsHistory.noChanges')}
                     </TableCell>
                   </TableRow>
                 ) : (

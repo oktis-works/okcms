@@ -18,7 +18,6 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
 interface User {
   id: string;
   email: string;
@@ -67,9 +66,9 @@ export function UsersPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/users/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(tr('User deleted'));
+      toast.success(t('users.deleted'));
     },
-    onError: () => toast.error(tr('Failed to delete')),
+    onError: () => toast.error(t('common.failedToDelete')),
   });
 
   const toggleStatusMutation = useMutation({
@@ -77,9 +76,9 @@ export function UsersPage() {
       api.put(`/api/v1/users/${id}`, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(tr('Status atualizado'));
+      toast.success(t('users.statusUpdated'));
     },
-    onError: () => toast.error(tr('Failed to update status')),
+    onError: () => toast.error(t('users.failedToUpdateStatus')),
   });
 
   const [showForm, setShowForm] = useState(false);
@@ -107,10 +106,10 @@ export function UsersPage() {
       api.post('/api/v1/users', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(tr('User criado'));
+      toast.success(t('users.created'));
       closeForm();
     },
-    onError: () => toast.error(tr('Failed to create user')),
+    onError: () => toast.error(t('users.failedToCreate')),
   });
 
   const updateUserMutation = useMutation({
@@ -118,10 +117,10 @@ export function UsersPage() {
       api.put(`/api/v1/users/${id}`, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(tr('User atualizado'));
+      toast.success(t('users.updated'));
       closeForm();
     },
-    onError: () => toast.error(tr('Failed to update user')),
+    onError: () => toast.error(t('users.failedToUpdate')),
   });
 
   const openCreate = () => {
@@ -163,7 +162,7 @@ export function UsersPage() {
       });
     } else {
       if (form.password.length < 8) {
-        toast.error(tr('A senha deve ter pelo menos 8 caracteres'));
+        toast.error(t('users.passwordMinLength'));
         return;
       }
       createUserMutation.mutate({
@@ -181,11 +180,11 @@ export function UsersPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Users</h1>
-          <p className="text-muted-foreground">{tr('Manage system users')}</p>
+          <p className="text-muted-foreground">{t('users.manage')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {tr('Add User')}
+          {t('users.addNew')}
         </Button>
       </div>
 
@@ -196,7 +195,7 @@ export function UsersPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={tr('Search users...')}
+                placeholder={t('users.searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -235,7 +234,7 @@ export function UsersPage() {
                     <TableHead>Email</TableHead>
                     <TableHead className="hidden md:table-cell">Roles</TableHead>
                     <TableHead>{t('common.status')}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{tr('Last login')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('users.lastLogin')}</TableHead>
                     <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -289,9 +288,9 @@ export function UsersPage() {
                               {t('common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(user.email); toast.success(tr('Email copiado')); }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(user.email); toast.success(t('users.emailCopied')); }}>
                                 <Mail className="h-4 w-4 mr-2" />
-                                {tr('Copy Email')}
+                                {t('users.copyEmail')}
                               </a>
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => toggleStatusMutation.mutate({ id: user.id, status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })} disabled={toggleStatusMutation.isPending}>
@@ -351,7 +350,7 @@ export function UsersPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="user-email">{tr('Email *')}</Label>
+                <Label htmlFor="user-email">{t('users.emailRequired')}</Label>
                 <Input
                   id="user-email"
                   type="email"
@@ -362,7 +361,7 @@ export function UsersPage() {
               </div>
               {!editingUser && (
                 <div className="space-y-2">
-                  <Label htmlFor="user-password">{tr('Password *')}</Label>
+                  <Label htmlFor="user-password">{t('users.passwordRequired')}</Label>
                   <Input
                     id="user-password"
                     type="password"
@@ -392,7 +391,7 @@ export function UsersPage() {
                 <Label>Roles</Label>
                 <div className="flex flex-wrap gap-3 border rounded-lg p-3">
                   {availableRoles.length === 0 ? (
-                    <span className="text-sm text-muted-foreground">{tr('No role available')}</span>
+                    <span className="text-sm text-muted-foreground">{t('users.noRoleAvailable')}</span>
                   ) : (
                     availableRoles.map((role) => (
                       <label key={role.id} className="flex items-center gap-2 text-sm cursor-pointer">

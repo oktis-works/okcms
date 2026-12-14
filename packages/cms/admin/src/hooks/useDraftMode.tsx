@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DraftModeContextType {
   isDraftMode: boolean;
@@ -10,6 +11,7 @@ interface DraftModeContextType {
 const DraftModeContext = createContext<DraftModeContextType | undefined>(undefined);
 
 export function DraftModeProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [isDraftMode, setIsDraftMode] = useState(false);
 
   const enableDraftMode = () => setIsDraftMode(true);
@@ -24,6 +26,7 @@ export function DraftModeProvider({ children }: { children: ReactNode }) {
 }
 
 export function useDraftMode() {
+  const { t } = useTranslation();
   const context = useContext(DraftModeContext);
   if (!context) throw new Error('useDraftMode must be used within a DraftModeProvider');
   return context;

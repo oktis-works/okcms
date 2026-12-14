@@ -1,8 +1,10 @@
 import { useCallback } from 'react';
 import type { AxiosRequestConfig } from 'axios';
 import { api } from '@/lib/api';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export function useApiClient() {
+  const { t } = useTranslation();
   const get = useCallback(async function <T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     const response = await api.get<T>(url, config);
     return response.data;

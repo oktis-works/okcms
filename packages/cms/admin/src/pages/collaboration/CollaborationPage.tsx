@@ -13,7 +13,6 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useToast } from '@/hooks/useToast';
 import { ptBR } from 'date-fns/locale';
 
-import { tr } from '@/lib/translate';
 interface CollaborationSession {
   contentId: string;
   contentTitle: string;
@@ -43,7 +42,7 @@ export function CollaborationPage() {
       const response = await api.get('/collaboration/sessions');
       setSessions(response.data);
     } catch (err) {
-      setError(tr('Failed to load collaboration sessions'));
+      setError(t('collab.failedToLoadSessions'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -62,7 +61,7 @@ export function CollaborationPage() {
       await api.post(`/collaboration/sessions/${contentId}/terminate`);
       await fetchSessions();
     } catch (err) {
-      toast.error(tr('Failed to end session'));
+      toast.error(t('collab.failedToEndSession'));
       console.error(err);
     }
   };
@@ -79,11 +78,11 @@ export function CollaborationPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{tr('Real-time collaboration')}</h1>
-          <p className="text-muted-foreground">{tr('Manage active collaborative editing sessions')}</p>
+          <h1 className="text-3xl font-bold">{t('collab.realTime')}</h1>
+          <p className="text-muted-foreground">{t('collab.manageSessions')}</p>
         </div>
         <Button onClick={refreshSessions} disabled={loading} variant="outline">
-          <RefreshCw className="h-4 w-4 mr-2" /> {tr('Update')}
+          <RefreshCw className="h-4 w-4 mr-2" /> {t('common.update')}
         </Button>
       </div>
 
@@ -95,7 +94,7 @@ export function CollaborationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{tr('Active sessions')}</CardTitle>
+          <CardTitle>{t('collab.activeSessions')}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -105,8 +104,8 @@ export function CollaborationPage() {
           ) : sessions.length === 0 ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">{tr('No active session')}</h3>
-              <p className="text-muted-foreground">{tr('Collaboration sessions will appear here when users edit content together.')}</p>
+              <h3 className="text-lg font-medium mb-2">{t('collab.noActiveSession')}</h3>
+              <p className="text-muted-foreground">{t('collab.sessionsAppearHere')}</p>
             </div>
           ) : (
             <ScrollArea className="max-h-[600px]">
@@ -117,7 +116,7 @@ export function CollaborationPage() {
                     <TableHead>{t('common.type')}</TableHead>
                     <TableHead className="text-center">Users</TableHead>
                     <TableHead>Started</TableHead>
-                    <TableHead>{tr('Last activity')}</TableHead>
+                    <TableHead>{t('collab.lastActivity')}</TableHead>
                     <TableHead className="text-right">{t('common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -177,7 +176,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{tr('Total sessions')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('collab.totalSessions')}</p>
                 <p className="text-3xl font-bold">{sessions.length}</p>
               </div>
               <Users className="h-12 w-12 text-muted-foreground" />
@@ -188,7 +187,7 @@ export function CollaborationPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{tr('Users editing')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('collab.usersEditing')}</p>
                 <p className="text-3xl font-bold">
                   {sessions.reduce((sum, s) => sum + s.activeUsers, 0)}
                 </p>

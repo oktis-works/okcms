@@ -7,8 +7,6 @@ import { api } from '@/lib/api';
 import { renderDashboardWidgets } from '@/lib/component-registry.tsx';
 import { useTranslation } from '@/hooks/useTranslation';
 
-import { tr } from '@/lib/translate';
-
 interface DashboardStats {
   users: number;
   posts: number;
@@ -75,7 +73,7 @@ export function DashboardPage() {
       <div className="container mx-auto px-4 py-6">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">{tr('Overview of your site')}</p>
+          <p className="text-muted-foreground">{t('dashboard.overview')}</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 mb-8">
           {[...Array(8)].map((_, i) => (
@@ -98,7 +96,7 @@ export function DashboardPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">{tr('Overview of your site')}</p>
+        <p className="text-muted-foreground">{t('dashboard.overview')}</p>
       </div>
 
       {/* Stats Cards */}
@@ -134,19 +132,19 @@ export function DashboardPage() {
           <CardContent className="space-y-3">
             <Link to="/content/create" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <FileText className="h-5 w-5 text-muted-foreground" />
-              <span>{tr('New Post')}</span>
+              <span>{t('dashboard.newPost')}</span>
             </Link>
             <Link to="/content/create?type=page" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <FileText className="h-5 w-5 text-muted-foreground" />
-              <span>{tr('New Page')}</span>
+              <span>{t('dashboard.newPage')}</span>
             </Link>
             <Link to="/media" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <ImageIcon className="h-5 w-5 text-muted-foreground" />
-              <span>{tr('Upload Media')}</span>
+              <span>{t('dashboard.uploadMedia')}</span>
             </Link>
             <Link to="/users" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <Users className="h-5 w-5 text-muted-foreground" />
-              <span>{tr('New User')}</span>
+              <span>{t('dashboard.newUser')}</span>
             </Link>
           </CardContent>
         </Card>
@@ -156,7 +154,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 p-1 rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" aria-hidden="true" />
-              {tr('dashboard.recentContent')}
+              {t('dashboard.recentContent')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -167,7 +165,7 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">{tr('dashboard.noRecentContent')}</p>
+              <p className="text-sm text-muted-foreground text-center py-4">{t('dashboard.noRecentContent')}</p>
             )}
           </CardContent>
         </Card>
@@ -180,7 +178,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 p-1 rounded bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" aria-hidden="true" />
-              {tr('dashboard.recentActivity')}
+              {t('dashboard.recentActivity')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -200,7 +198,7 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">{tr('dashboard.noRecentActivity')}</p>
+              <p className="text-sm text-muted-foreground text-center py-4">{t('dashboard.noRecentActivity')}</p>
             )}
           </CardContent>
         </Card>
@@ -210,7 +208,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5 p-1 rounded bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400" aria-hidden="true" />
-              {tr('dashboard.recentMedia')}
+              {t('dashboard.recentMedia')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -221,7 +219,7 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">{tr('dashboard.noRecentMedia')}</p>
+              <p className="text-sm text-muted-foreground text-center py-4">{t('dashboard.noRecentMedia')}</p>
             )}
           </CardContent>
         </Card>
