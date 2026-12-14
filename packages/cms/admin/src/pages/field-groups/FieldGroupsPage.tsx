@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Copy, Eye, Database } from 'lucide-react';
+import { useState, ComponentType } from 'react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Copy, Eye, Database, Text, Mail, Image, File, Calendar, Clock, Palette, Link, Phone, Barcode, LayoutList, Settings, Hash, Pin, AlertCircle, HelpCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -95,6 +95,33 @@ const RULE_PARAMS = [
   'post_status',
   'block',
 ] as const;
+
+// Maps icon names stored in the database (field_type_extensions.icon) to
+// real lucide components. Avoids rendering raw DB values (including emojis).
+const FIELD_TYPE_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  text: Text,
+  email: Mail,
+  image: Image,
+  file: File,
+  calendar: Calendar,
+  clock: Clock,
+  color: Palette,
+  link: Link,
+  phone: Phone,
+  barcode: Barcode,
+  list: LayoutList,
+  settings: Settings,
+  hash: Hash,
+  pin: Pin,
+  alert: AlertCircle,
+  help: HelpCircle,
+  edit: Edit,
+};
+
+function FieldTypeIcon({ name, className }: { name: string | null | undefined; className?: string }) {
+  const Icon = FIELD_TYPE_ICONS[name ?? ''];
+  return <Icon className={className} />;
+}
 
 export function FieldGroupsPage() {
   const { t } = useTranslation();
@@ -306,8 +333,8 @@ export function FieldGroupsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="active">Ativos</SelectItem>
-                <SelectItem value="inactive">Inativos</SelectItem>
+                <SelectItem value="active">{t('common.active')}</SelectItem>
+                <SelectItem value="inactive">{t('common.inactive')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -346,17 +373,17 @@ export function FieldGroupsPage() {
                         </TableCell>
                         <TableCell className="p-4 hidden md:table-cell"><code>{group.key}</code></TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
-                          <Badge variant="secondary">{group.position}</Badge>
+                          <Badge variant="secondary">{t(`fieldGroups.position.${group.position}`)}</Badge>
                         </TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
-                          <span className="text-sm text-muted-foreground">{group.fields.length} fields</span>
+                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fields.length })}</span>
                         </TableCell>
                         <TableCell className="p-4 hidden xl:table-cell">
-                          <span className="text-sm text-muted-foreground">{group.locationRules.length} grupo(s) de rules</span>
+                          <span className="text-sm text-muted-foreground">{t('fieldGroups.ruleGroupsCount', { count: group.locationRules.length })}</span>
                         </TableCell>
                         <TableCell className="p-4">
                           <Badge variant={group.active ? 'default' : 'secondary'}>
-                            {group.active ? 'Active' : 'Inactive'}
+                            {group.active ? t('common.active') : t('common.inactive')}
                           </Badge>
                         </TableCell>
                         <TableCell className="p-4 text-right">
@@ -373,15 +400,15 @@ export function FieldGroupsPage() {
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => setPreviewGroup(group)}>
                                 <Eye className="h-4 w-4 mr-2" />
-                                {t('common.preview')} Fields
+                                {t('common.preview')} {t('fieldGroups.fields')}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => duplicateMutation.mutate(group)}>
                                 <Copy className="h-4 w-4 mr-2" />
                                 {t('common.duplicate')}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => confirm({
-                                title: 'Delete grupo',
-                                description: `Are you sure you want to delete "${group.name}"?`,
+                                title: t('common.delete'),
+                                description: t('fieldGroups.deleteConfirm', { name: group.name }),
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(group.id),
                               })} className="text-destructive">
@@ -400,7 +427,7 @@ export function FieldGroupsPage() {
                 {data && data.pagination.totalPages > 1 && (
                   <div className="flex items-center justify-between p-4 border-t">
                     <p className="text-sm text-muted-foreground">
-                      Showing {(page - 1) * 20 + 1} a {Math.min(page * 20, data.pagination.total)} de {data.pagination.total}
+                      {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, data.pagination.total), total: data.pagination.total })}
                     </p>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
@@ -423,7 +450,7 @@ export function FieldGroupsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Database className="h-5 w-5" />
-            {t('common.type')}s de Field Disponíveis
+            {t('fieldGroups.availableFieldTypes')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -445,7 +472,7 @@ export function FieldGroupsPage() {
                       <TableCell className="p-4"><code>{type.type}</code></TableCell>
                       <TableCell className="p-4">{type.label}</TableCell>
                       <TableCell className="p-4">
-                        <span className="text-lg">{type.icon || '—'}</span>
+                        <FieldTypeIcon name={type.icon} className="text-lg" />
                       </TableCell>
                     </TableRow>
                   ))
@@ -460,7 +487,7 @@ export function FieldGroupsPage() {
       <Dialog open={showCreate} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-3xl p-0 gap-0">
           <DialogHeader className="p-6 border-b">
-            <DialogTitle>{editingGroup ? 'Edit Group Fields' : 'New Group Fields'}</DialogTitle>
+            <DialogTitle>{editingGroup ? t('fieldGroups.edit') : t('fieldGroups.addNew')}</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
@@ -494,30 +521,30 @@ export function FieldGroupsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Position</Label>
+                  <Label>{t('fieldGroups.position')}</Label>
                   <Select
                     value={formData.position}
                     onValueChange={(value) => setFormData({ ...formData, position: value as FieldGroup['position'] })}
                   >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="side">Lateral</SelectItem>
-                      <SelectItem value="after_title">{t('fieldGroups.afterTitle')}</SelectItem>
+                      <SelectItem value="normal">{t('fieldGroups.position.normal')}</SelectItem>
+                      <SelectItem value="side">{t('fieldGroups.position.side')}</SelectItem>
+                      <SelectItem value="after_title">{t('fieldGroups.position.after_title')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Estilo</Label>
+                  <Label>{t('fieldGroups.style')}</Label>
                   <Select
                     value={formData.style}
                     onValueChange={(value) => setFormData({ ...formData, style: value as FieldGroup['style'] })}
                   >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="standard">Default</SelectItem>
-                      <SelectItem value="seamless">{t('fieldGroups.seamless')}</SelectItem>
-                      <SelectItem value="grouped">Agrupado</SelectItem>
+                      <SelectItem value="standard">{t('fieldGroups.style.standard')}</SelectItem>
+                      <SelectItem value="seamless">{t('fieldGroups.style.seamless')}</SelectItem>
+                      <SelectItem value="grouped">{t('fieldGroups.style.grouped')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -533,7 +560,7 @@ export function FieldGroupsPage() {
               {/* Fields */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-medium">Fields ({formData.fields.length})</h3>
+                  <h3 className="font-medium">{t('fieldGroups.fieldsCount', { count: formData.fields.length })}</h3>
                   <Button type="button" variant="outline" size="sm" onClick={addField}>
                     <Plus className="h-4 w-4 mr-1" /> {t('fieldGroups.addField')}
                   </Button>
@@ -590,12 +617,12 @@ export function FieldGroupsPage() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Groups are combined with AND; rules inside a group with OR. With no rules, the group always appears.
+                  {t('fieldGroups.rulesHelpText')}
                 </p>
                 {formData.locationRules.map((ruleGroup, groupIndex) => (
                   <div key={groupIndex} className="border rounded-lg p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">Group {groupIndex + 1}</span>
+                      <span className="text-sm font-medium">{t('fieldGroups.ruleGroup', { number: groupIndex + 1 })}</span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -666,11 +693,11 @@ export function FieldGroupsPage() {
           <DialogContent className="max-w-xl p-0 gap-0">
             <DialogHeader className="p-6 border-b">
               <DialogTitle>{previewGroup.name}</DialogTitle>
-              <DialogDescription>{previewGroup.slug} · {previewGroup.position}</DialogDescription>
+              <DialogDescription>{previewGroup.slug} · {t(`fieldGroups.position.${previewGroup.position}`)}</DialogDescription>
             </DialogHeader>
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div>
-                <h3 className="font-medium mb-2">Fields</h3>
+                <h3 className="font-medium mb-2">{t('fieldGroups.fields')}</h3>
                 {previewGroup.fields.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('fieldGroups.noField')}</p>
                 ) : (
@@ -703,7 +730,7 @@ export function FieldGroupsPage() {
               </div>
             </div>
             <DialogFooter className="p-6 border-t">
-              <Button variant="outline" onClick={() => setPreviewGroup(null)}>Close</Button>
+              <Button variant="outline" onClick={() => setPreviewGroup(null)}>{t('common.close')}</Button>
             </DialogFooter>
           </DialogContent>
         )}
