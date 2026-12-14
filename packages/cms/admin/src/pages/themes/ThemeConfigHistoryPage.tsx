@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 
 import { Clock, User, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { ptBR, enUS } from 'date-fns/locale';
 
 interface ThemeConfigHistoryEntry {
   id: string;
@@ -25,12 +25,14 @@ interface ThemeConfigHistoryEntry {
 }
 
 export function ThemeConfigHistoryPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const [history, setHistory] = useState<ThemeConfigHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const dateFnsLocale = locale === 'pt-BR' ? ptBR : enUS;
 
   useEffect(() => {
     if (!id) return;
@@ -124,7 +126,7 @@ export function ThemeConfigHistoryPage() {
                   history.map((entry) => (
                     <TableRow key={entry.id}>
                       <TableCell>
-                        {formatDistanceToNow(new Date(entry.createdAt), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(entry.createdAt), { addSuffix: true, locale: dateFnsLocale })}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -150,7 +152,7 @@ export function ThemeConfigHistoryPage() {
       {history.length > 0 && (
         <div className="flex justify-end">
           <Badge variant="outline">
-            {history.length} change{history.length !== 1 ? 's' : ''} recorded{history.length !== 1 ? 's' : ''}
+            {t('settingsHistory.changesRecorded', { count: history.length })}
           </Badge>
         </div>
       )}

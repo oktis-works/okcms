@@ -112,6 +112,26 @@ export const themesRoutes = new Hono()
     }
   })
 
+  // DELETE /api/v1/themes/:id - Delete theme
+  .delete('/:id', requirePermission('themes:write'), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const theme = await db.query.themes.findFirst({
+      where: eq(themes.id, id),
+    });
+
+    if (!theme) {
+      return c.json({ error: 'Theme not found' }, 404);
+    }
+
+    await db.delete(themes).where(eq(themes.id, id));
+
+    logger.info('theme.deleted', 'Theme deleted', { themeId: id, requestId });
+
+    return c.json({ success: true });
+  })
+
   // GET /api/v1/themes/:id - Get theme
   .get('/:id', requirePermission('themes:read'), async (c) => {
     const id = c.req.param('id');
