@@ -158,7 +158,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                     </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <span>Expira em: {formatExpiry(token.expiresAt)}</span>
-                      {token.isMultiUse && <span className="px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded">{t('preview.multiUse')}</span>}
+                      {token.isMultiUse && <span className="px-2 py-0.5 bg-secondary text-secondary-foreground text-xs rounded">{t('preview.multiUse')}</span>}
                     </div>
                     <div className="flex gap-2 mt-2">
                       <Button

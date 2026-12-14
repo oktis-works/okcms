@@ -128,7 +128,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Zap className="h-5 w-5 p-1 rounded bg-primary/10 text-primary" aria-hidden="true" />
-              {t('common.actions')} {t('dashboard.quick')}
+              {t('dashboard.quick')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -228,13 +228,24 @@ export function DashboardPage() {
       </div>
 
       {/* Plugin Dashboard Widgets */}
-      <div className="mt-6">
-        {renderDashboardWidgets().map((widget, index) => (
-          <div key={`plugin-widget-${index}`} className="mb-6">
-            {widget}
-          </div>
-        ))}
-      </div>
+      <DashboardWidgets />
+    </div>
+  );
+}
+
+/**
+ * Plugin widgets use hooks, so they need their own component. Calling
+ * `renderDashboardWidgets()` in DashboardPage changed the hook order between
+ * the loading and the loaded render.
+ */
+function DashboardWidgets() {
+  return (
+    <div className="mt-6">
+      {renderDashboardWidgets().map((widget, index) => (
+        <div key={`plugin-widget-${index}`} className="mb-6">
+          {widget}
+        </div>
+      ))}
     </div>
   );
 }

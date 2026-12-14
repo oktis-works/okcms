@@ -49,7 +49,7 @@ export function TranslationsTab({
       return <CheckCircle className="h-5 w-5 text-green-600" />;
     }
     if (locale.exists) {
-      return <CheckCircle className="h-5 w-5 text-blue-600" />;
+      return <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />;
     }
     return <Circle className="h-5 w-5 text-gray-300 dark:text-gray-600" />;
   };
@@ -59,7 +59,7 @@ export function TranslationsTab({
       return <Badge className="bg-green-100 text-green-800">{t('translations.original')}</Badge>;
     }
     if (locale.exists) {
-      return <Badge className="bg-blue-100 text-blue-800">{t('translations.translated')}</Badge>;
+      return <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">{t('translations.translated')}</Badge>;
     }
     return <Badge variant="outline" className="text-muted-foreground">{t('translations.untranslated')}</Badge>;
   };

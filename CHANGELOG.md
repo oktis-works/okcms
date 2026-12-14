@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: `/admin/content/type/:typeSlug/taxonomy/:taxonomySlug` edits the terms of one taxonomy from its content type menu
 - Admin: brand assets `logo-horizontal.svg` and `logo-square.svg`, plus the square mark as the favicon. The sidebar and the header show the horizontal logo in place of the "OkCMS" text, and the sign-in, register, forgot-password and reset-password pages show the square mark
 - Admin: the login heading uses `auth.signInTitle` in all 14 locales
+- Admin: `admin-favicon.svg` is the admin-only favicon. `public/favicon.svg` keeps the theme icon, so activating a theme does not change the admin tab icon
 
 ### Changed
 - i18n: all 14 locale files are now nested JSON with the same 1920 keys. The 903 flat dotted keys were merged into their sections, 13 duplicate keys were removed, and 5 junk entries whose key was a Portuguese sentence were deleted
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `GET /api/v1/content?contentType=` accepts the type id or slug
 - Admin: new design tokens from the brand palette (gold `#D0A445`, deep gold `#8C681A`, sand `#E8CD92`, cream `#F8F4E8`, ink `#090909`). Light mode uses deep gold for primary and cream surfaces; dark mode uses warm near-black surfaces and bright gold for primary. Brand tokens `--brand-*` are available for future components
 - Admin: auth pages use `bg-background` instead of hardcoded gray, the dashboard stat tiles follow the gold ramp (published, drafts and pending keep green, yellow and red), and the collaboration and scheduler surfaces use `muted` tokens
+- Admin: the header shows the logo only below `lg`; on desktop the sidebar already carries it
 
 ### Fixed
 - Admin: the content type filter sent a slug while the API expected a UUID, so filtering a listing by type returned no rows. The list now sends the type id
@@ -49,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: 8 sidebar labels rendered as raw keys (`nav.content.list`, `nav.content.types`, `nav.content.create`, `nav.content.categories`, `nav.content.tags`, `nav.users.list`, `nav.users.roles`, `nav.scheduling.list`) because the keys did not exist in any locale
 - Admin: 24 `t()` keys had no entry in any locale (`common.action`, `common.entityId`, `common.user`, `common.remove`, `common.of`, `common.updated`, `scheduling.intervalLabel`, `notifications.plugin*`, `plugins.install*`, `plugins.system`, `plugins.dependencies`, `plugins.slots` and others)
 - Admin: the Profile menu item pointed to `/admin/profile`, which had no route
+- Admin: the whole app rendered a blank page with `useTranslation must be used within a TranslationProvider`, because `ThemeProvider` called the hook outside the provider
+- Admin: `DashboardPage` and `ContentEditPage` called the plugin render functions inside their own render, which changed the hook order and crashed both pages. The widgets and meta boxes now render from `DashboardWidgets` and `MetaBoxSlots`
+- Admin: the plugin slot provider retriggered its own effect on every render while no plugins were loaded, which looped on the login page
+- Admin: the dashboard heading read "Ações Ações Rápidas"
+- i18n: the pt-BR and pt-PT login and register labels, the sign-in button and the dashboard quick actions were in English
 - Admin: the Header used `window.location.href` for Settings, which reloaded the whole SPA
 - Admin: Taxonomies toasts used English sentences and Portuguese words as keys (`t('Taxonomy criada')`, `t('Failed to create termo')`)
 - Admin: hardcoded strings in Menus, Content edit, Email templates, Revisions and Collaboration pages now use `t()`; the Collaboration page no longer forces the `pt-BR` date locale

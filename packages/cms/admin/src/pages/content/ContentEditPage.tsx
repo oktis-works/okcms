@@ -725,13 +725,7 @@ export function ContentEditPage() {
             </Card>
 
             {/* Plugin Meta Boxes */}
-            <div className="space-y-4">
-              {renderMetaBoxes('side').map((box, index) => (
-                <div key={`plugin-meta-${index}`}>
-                  {box}
-                </div>
-              ))}
-            </div>
+            <MetaBoxSlots context="side" />
 
           </div>
         </div>
@@ -1052,6 +1046,20 @@ function ContentCommentsTab({ contentId }: { contentId: string }) {
             )}
           </div>
         </div>
+      ))}
+    </div>
+  );
+}
+/**
+ * Plugin meta boxes use hooks, so they need their own component. Calling
+ * `renderMetaBoxes()` inside ContentEditPage changed the hook order between
+ * renders.
+ */
+function MetaBoxSlots({ context }: { context: string }) {
+  return (
+    <div className="space-y-4">
+      {renderMetaBoxes(context).map((box, index) => (
+        <div key={`plugin-meta-${index}`}>{box}</div>
       ))}
     </div>
   );

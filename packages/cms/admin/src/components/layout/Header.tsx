@@ -79,8 +79,9 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
           >
             <Menu className="h-6 w-6" />
           </Button>
+          {/* The sidebar already carries the logo on desktop. */}
           {!collapsed && (
-            <div className="hidden sm:flex sm:items-center">
+            <div className="hidden sm:flex lg:hidden sm:items-center">
               <BrandLogo size="sm" />
             </div>
           )}
