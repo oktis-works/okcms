@@ -1463,6 +1463,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "الصفحة غير موجودة",
+    "pageNotFoundDesc": "الصفحة \"{page}\" غير موجودة في المكون الإضافي \"{plugin}\".",
+    "loadError": "فشل تحميل المكون الإضافي",
+    "reload": "إعادة تحميل",
     "slots": "Slots"
   },
   "preview": {

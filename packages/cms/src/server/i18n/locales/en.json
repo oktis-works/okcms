@@ -630,7 +630,7 @@
     "pageNotFound": "Page not found",
     "pageNotFoundDesc": "The page \"{page}\" does not exist in plugin \"{plugin}\".",
     "loadError": "Failed to load plugin",
-    "reload": "Reload"
+    "reload": "Reload",
     "slots": "Slots"
   },
   "revisions": {

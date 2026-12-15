@@ -1463,6 +1463,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "ページが見つかりません",
+    "pageNotFoundDesc": "ページ \"{page}\" がプラグイン \"{plugin}\" に存在しません。",
+    "loadError": "プラグインの読み込みに失敗しました",
+    "reload": "再読み込み",
     "slots": "Slots"
   },
   "preview": {

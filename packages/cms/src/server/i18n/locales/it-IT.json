@@ -1463,6 +1463,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "Pagina non trovata",
+    "pageNotFoundDesc": "La pagina \"{page}\" non esiste nel plugin \"{plugin}\".",
+    "loadError": "Impossibile caricare il plugin",
+    "reload": "Ricarica",
     "slots": "Slots"
   },
   "preview": {

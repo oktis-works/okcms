@@ -1463,6 +1463,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "דף לא נמצא",
+    "pageNotFoundDesc": "הדף \"{page}\" אינו קיים בתוסף \"{plugin}\".",
+    "loadError": "כשל בטעינת התוסף",
+    "reload": "טען מחדש",
     "slots": "Slots"
   },
   "preview": {
