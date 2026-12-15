@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.1] - 2026-12-15
+
+### Fixed
+- **PostgreSQL connection validation**: `okcms update` and `okcms migrate` now validate database connectivity before running migrations, preventing silent failures when PostgreSQL is not running
+- **Migration error handling**: Fixed `drizzle-kit migrate` exit code 1 with empty stderr being treated as error instead of "no pending migrations" - now correctly detects and handles this case
+- **Container port mismatch**: Automatic detection and fix when Docker container maps port 5432 to different host port than DATABASE_URL specifies
+
+### Added
+- **Pre-migration validation**: New validation step checks TCP connectivity, PostgreSQL authentication, and container status before attempting migrations
+- **Interactive recovery flow**: When connection fails, `okcms update` offers contextual options:
+  - Start/stop existing PostgreSQL containers
+  - Create new PostgreSQL container with sensible defaults
+  - Auto-fix DATABASE_URL port mismatch
+  - Switch to external managed database (RDS, Supabase, Neon, etc.)
+- **New CLI flags**:
+  - `--skip-validation` / `--no-db-check` - Skip connection validation (legacy behavior)
+  - `--non-interactive` - Fail fast without prompts (CI/CD)
+  - `--db-url <url>` - Override DATABASE_URL for single command
+- **New command**: `okcms db:check` - Validate PostgreSQL connection without running migrations
+- **Docker utilities**: Full container lifecycle management (find, start, stop, create, logs, port inspection)
+- **Smart defaults**: Auto-creates `okcms-postgres` container with healthchecks, restart policy, and named volume
+
+### Changed
+- `okcms migrate` now validates connection by default (use `--skip-validation` to disable)
+- `okcms update` validates database connection before running migrations
+- Improved error messages with actionable suggestions instead of generic "connection refused"
+- Migration script handles empty stderr exit code 1 as "already up to date"
+
 ## [2.3.0] - 2026-12-15
 
 ### Added
