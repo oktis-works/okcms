@@ -736,7 +736,26 @@
     "signingIn": "Entrando...",
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
     "yourName": "Seu nome",
-    "signInTitle": "Entrar"
+    "signInTitle": "Entrar",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "passwordMinLengthLogin": "Password must be at least 6 characters",
+    "passwordsDontMatch": "Passwords do not match",
+    "nameMinLength": "Name must be at least 2 characters",
+    "invalidEmail": "Invalid email",
+    "accountCreated": "Account created successfully",
+    "passwordReset": "Reset Password",
+    "confirmNewPassword": "Confirm new password",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "resetLinkSent": "Password reset link sent to your email",
+    "checkEmail": "Check your email for instructions",
+    "errorSendingEmail": "Error sending email",
+    "passwordStrength": "Password strength",
+    "tooWeak": "Too weak",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -1021,7 +1040,9 @@
     "noItems": "Nenhum item em {name} ainda",
     "singletonDescription": "Este tipo de conteúdo guarda um único item",
     "typeNotFound": "Tipo de conteúdo não encontrado",
-    "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos."
+    "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos.",
+    "typeRequired": "Content type is required",
+    "titleRequired": "Title is required"
   },
   "dashboard": {
     "stats": {

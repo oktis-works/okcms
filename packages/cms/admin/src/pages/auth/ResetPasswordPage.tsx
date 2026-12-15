@@ -14,10 +14,10 @@ import { Loader2, Eye, EyeOff, Lock } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(8, 'Password deve ter pelo menos 8 caracteres'),
+  password: z.string().min(8, { message: 'auth.passwordMinLength' }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'Passwords do not match',
+  message: 'auth.passwordsDontMatch',
   path: ['confirmPassword'],
 });
 
@@ -43,16 +43,16 @@ export function ResetPasswordPage() {
 
   const onSubmit = async (data: ResetPasswordForm) => {
     if (!token) {
-      toast({ title: 'Error', description: 'Invalid or expired token', variant: 'destructive' });
+      toast({ title: t('common.error'), description: t('auth.invalidToken'), variant: 'destructive' });
       return;
     }
     setIsSubmitting(true);
     try {
       await resetPassword(token, data.password);
       setPasswordReset(true);
-      toast({ title: 'Success', description: 'Password alterada successfully', variant: 'success' });
+      toast({ title: t('common.success'), description: t('auth.passwordChanged'), variant: 'success' });
     } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }

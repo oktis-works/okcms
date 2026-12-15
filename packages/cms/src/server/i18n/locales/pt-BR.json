@@ -736,7 +736,26 @@
     "signingIn": "Entrando...",
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
     "yourName": "Seu nome",
-    "signInTitle": "Entrar"
+    "signInTitle": "Entrar",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "passwordMinLengthLogin": "Password must be at least 6 characters",
+    "passwordsDontMatch": "Passwords do not match",
+    "nameMinLength": "Name must be at least 2 characters",
+    "invalidEmail": "Invalid email",
+    "accountCreated": "Account created successfully",
+    "passwordReset": "Reset Password",
+    "confirmNewPassword": "Confirm new password",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "resetLinkSent": "Password reset link sent to your email",
+    "checkEmail": "Check your email for instructions",
+    "errorSendingEmail": "Error sending email",
+    "passwordStrength": "Password strength",
+    "tooWeak": "Too weak",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -1024,7 +1043,9 @@
     "typeTaxonomiesDescription": "Marque as taxonomias que aparecem no menu deste tipo de conteúdo. Cada taxonomia tem os seus próprios termos.",
     "typesTitle": "Tipos de Conteúdo",
     "existingTypes": "Tipos Existentes ({{count}})",
-    "noTypes": "Nenhum tipo de conteúdo criado ainda. Crie o primeiro usando o formulário ao lado."
+    "noTypes": "Nenhum tipo de conteúdo criado ainda. Crie o primeiro usando o formulário ao lado.",
+    "typeRequired": "Tipo de conteúdo é obrigatório",
+    "titleRequired": "Título é obrigatório"
   },
   "dashboard": {
     "stats": {
@@ -1983,9 +2004,7 @@
     "maxValue": "Maximum value is {{max}}",
     "minLength": "Minimum {{min}} characters",
     "minValue": "Minimum value is {{min}}",
-    "passwordMismatch": "Passwords do not match",
-    "titleRequired": "Título é obrigatório",
-    "typeRequired": "Tipo de conteúdo é obrigatório"
+    "passwordMismatch": "Passwords do not match"
   },
   "valor": "valor",
   "webhooks": {

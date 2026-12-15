@@ -44,7 +44,26 @@
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
     "requestNewLink": "Request a new link",
     "enterNewPassword": "Enter your new password",
-    "signInTitle": "Sign in"
+    "signInTitle": "Sign in",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "passwordMinLengthLogin": "Password must be at least 6 characters",
+    "passwordsDontMatch": "Passwords do not match",
+    "nameMinLength": "Name must be at least 2 characters",
+    "invalidEmail": "Invalid email",
+    "accountCreated": "Account created successfully",
+    "passwordReset": "Reset Password",
+    "confirmNewPassword": "Confirm new password",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "resetLinkSent": "Password reset link sent to your email",
+    "checkEmail": "Check your email for instructions",
+    "errorSendingEmail": "Error sending email",
+    "passwordStrength": "Password strength",
+    "tooWeak": "Too weak",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -331,7 +350,9 @@
     "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms.",
     "typesTitle": "Content Types",
     "existingTypes": "Existing Types ({{count}})",
-    "noTypes": "No content types created yet. Create your first one using the form on the left."
+    "noTypes": "No content types created yet. Create your first one using the form on the left.",
+    "typeRequired": "Content type is required",
+    "titleRequired": "Title is required"
   },
   "date": {
     "today": "Today",
@@ -1068,9 +1089,7 @@
     "minLength": "Minimum {{min}} characters",
     "minValue": "Minimum value is {{min}}",
     "passwordMismatch": "Passwords do not match",
-    "fixErrors": "Please fix the errors below",
-    "typeRequired": "Content type is required",
-    "titleRequired": "Title is required"
+    "fixErrors": "Please fix the errors below"
   },
   "webhooks": {
     "title": "Webhooks",
