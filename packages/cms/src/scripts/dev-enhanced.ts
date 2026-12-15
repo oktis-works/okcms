@@ -150,7 +150,7 @@ if (import.meta.main) {
   }
 
   devEnhanced(options).catch(err => {
-    console.error('❌ Dev falhou:', err.message);
+    console.error('❌ Dev failed:', err.message);
     process.exit(1);
   });
 }

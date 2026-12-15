@@ -14,6 +14,8 @@ async function build() {
     await $`mkdir -p ${DIST_DIR}`;
 
     // Build server using tsc for correct TypeScript compilation
+    // This also emits the root entry point dist/index.js + dist/index.d.ts
+    // for the '@oktis-works/okcms' bare import.
     console.log('📦 Building server...');
     await $`bunx tsc --project ${ROOT}/tsconfig.json`;
 
