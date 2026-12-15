@@ -398,7 +398,7 @@ export function ContentEditPage() {
             )}
             <Button type="submit" form="content-form" disabled={saveMutation.isPending || !formData.contentTypeId} className="btn btn-primary">
               <Save className="h-4 w-4 mr-2" />
-              {saveMutation.isPending ? 'Saving...' : 'Save'}
+              {saveMutation.isPending ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         </div>
@@ -522,7 +522,7 @@ export function ContentEditPage() {
                   onChange={(body) => setFormData((prev) => ({ ...prev, body }))}
                   user={{
                     id: user?.id ?? 'current-user',
-                    name: user?.name || user?.email || 'Current user',
+                    name: user?.name || user?.email || t('collab.currentUser'),
                     color: '#2563eb',
                   }}
                   enabled={supports.richText}
@@ -856,7 +856,7 @@ export function ContentEditPage() {
       {/* Preview Token Modal */}
       <PreviewTokenModal
         contentId={id!}
-        contentTitle={formData.title || 'New content'}
+        contentTitle={formData.title || t('content.newContent')}
         isOpen={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
         onOpenPreview={handleOpenPreview}

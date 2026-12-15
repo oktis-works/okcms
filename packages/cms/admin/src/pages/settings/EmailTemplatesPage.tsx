@@ -244,7 +244,7 @@ export function EmailTemplatesPage() {
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="template-source">Content (Handlebars)</Label>
+                <Label htmlFor="template-source">{t('emailTemplates.contentHandlebars')}</Label>
                 <Textarea
                   id="template-source"
                   value={editor.source}
@@ -264,7 +264,7 @@ export function EmailTemplatesPage() {
                 onClick={() => void saveTemplate()}
                 disabled={isSaving || !editor.name.trim() || !editor.source.trim()}
               >
-                {isSaving ? 'Saving...' : 'Save'}
+                {isSaving ? t('common.saving') : t('common.save')}
               </Button>
             </DialogFooter>
           </DialogContent>

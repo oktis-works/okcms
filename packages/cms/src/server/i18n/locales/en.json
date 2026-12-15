@@ -63,7 +63,8 @@
     "weak": "Weak",
     "fair": "Fair",
     "good": "Good",
-    "strong": "Strong"
+    "strong": "Strong",
+    "sendRecoveryLink": "Send recovery link"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -141,7 +142,8 @@
     "alignJustify": "Justify",
     "undo": "Undo",
     "redo": "Redo",
-    "started": "Started"
+    "started": "Started",
+    "currentUser": "Current user"
   },
   "comments": {
     "approve": "Approve",
@@ -352,7 +354,8 @@
     "existingTypes": "Existing Types ({{count}})",
     "noTypes": "No content types created yet. Create your first one using the form on the left.",
     "typeRequired": "Content type is required",
-    "titleRequired": "Title is required"
+    "titleRequired": "Title is required",
+    "newContent": "New content"
   },
   "date": {
     "today": "Today",
@@ -509,7 +512,9 @@
     "pathPlaceholder": "/path",
     "parentItem": "Parent item",
     "removeItemTitle": "Remove item",
-    "deleteMenuTitle": "Delete menu"
+    "deleteMenuTitle": "Delete menu",
+    "editItem": "Edit Item",
+    "newItem": "New Item"
   },
   "modal": {
     "cancel": "Cancel",
@@ -1023,7 +1028,8 @@
     "manageVersions": "Manage versions of the same content in other languages.",
     "defaultLocale": "en",
     "leaveEmptyToCopy": "Leave empty to copy the original",
-    "addNew": "New translation"
+    "addNew": "New translation",
+    "language": "Language (e.g., en, es)"
   },
   "users": {
     "active": "Active",
@@ -1185,7 +1191,8 @@
     "publicSiteAccess": "on the public site. The token allows access even while the content is a draft.",
     "failedToGenerate": "Failed to generate preview token",
     "tokenRevoked": "Token revoked",
-    "failedToRevoke": "Failed to revoke token"
+    "failedToRevoke": "Failed to revoke token",
+    "generating": "Gerando…"
   },
   "scheduler": {
     "title": "Scheduled publishing",
@@ -2042,7 +2049,8 @@
     "exampleName": "welcome, password-reset...",
     "savedAs": "Will be saved as",
     "deleteTitle": "Delete template",
-    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme."
+    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme.",
+    "contentHandlebars": "Content (Handlebars)"
   },
   "settingsHistory": {
     "failedToLoad": "Failed to load settings history",

@@ -13,7 +13,7 @@ import { Loader2, AlertCircle, Mail } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.string().email({ message: 'auth.invalidEmail' }),
 });
 
 type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
@@ -38,9 +38,9 @@ export function ForgotPasswordPage() {
     try {
       await forgotPassword(data.email);
       setEmailSent(true);
-      toast({ title: 'Email enviado', description: 'Verifique sua caixa de entrada', variant: 'success' });
+      toast({ title: t('common.success'), description: t('auth.checkEmail'), variant: 'success' });
     } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -111,7 +111,7 @@ export function ForgotPasswordPage() {
                   {t('auth.sending')}
                 </>
               ) : (
-                'Send recovery link'
+                t('auth.sendRecoveryLink')
               )}
             </Button>
           </form>

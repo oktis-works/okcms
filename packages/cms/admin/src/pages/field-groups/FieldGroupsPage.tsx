@@ -680,7 +680,7 @@ export function FieldGroupsPage() {
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={isSaving}>
-                  {isSaving ? 'Saving...' : 'Save'}
+                  {isSaving ? t('common.saving') : t('common.save')}
                 </Button>
               </div>
           </form>

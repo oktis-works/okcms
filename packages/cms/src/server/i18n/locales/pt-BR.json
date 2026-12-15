@@ -755,7 +755,8 @@
     "weak": "Weak",
     "fair": "Fair",
     "good": "Good",
-    "strong": "Strong"
+    "strong": "Strong",
+    "sendRecoveryLink": "Send recovery link"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -834,7 +835,8 @@
     "alignRight": "Alinhar à direita",
     "alignJustify": "Justificar",
     "undo": "Desfazer",
-    "redo": "Refazer"
+    "redo": "Refazer",
+    "currentUser": "Current user"
   },
   "comments": {
     "approve": "Aprovar",
@@ -1045,7 +1047,8 @@
     "existingTypes": "Tipos Existentes ({{count}})",
     "noTypes": "Nenhum tipo de conteúdo criado ainda. Crie o primeiro usando o formulário ao lado.",
     "typeRequired": "Tipo de conteúdo é obrigatório",
-    "titleRequired": "Título é obrigatório"
+    "titleRequired": "Título é obrigatório",
+    "newContent": "New content"
   },
   "dashboard": {
     "stats": {
@@ -1104,7 +1107,8 @@
     "savedAs": "Will be saved as",
     "title": "Email Templates",
     "deleteTitle": "Delete template",
-    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme."
+    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme.",
+    "contentHandlebars": "Content (Handlebars)"
   },
   "empty": {
     "getStarted": "Get started by creating your first {{item}}",
@@ -1314,7 +1318,9 @@
     "selectMenu": "Select um menu para gerenciar seus itens",
     "setLabelDestPos": "Set the label, destination and position of the menu item.",
     "removeItemTitle": "Remove item",
-    "deleteMenuTitle": "Delete menu"
+    "deleteMenuTitle": "Delete menu",
+    "editItem": "Edit Item",
+    "newItem": "New Item"
   },
   "migration": {
     "completed": "Migração concluída",
@@ -1478,7 +1484,8 @@
     "noTokens": "No token de preview",
     "publicSiteAccess": "on the public site. The token allows access even while the content is a draft.",
     "tokenGenerated": "Token de preview gerado",
-    "tokenRevoked": "Token revogado"
+    "tokenRevoked": "Token revogado",
+    "generating": "Gerando…"
   },
   "primary, footer...": "primary, footer...",
   "revisions": {
@@ -1938,7 +1945,8 @@
     "searchPlaceholder": "Search translations...",
     "targetLocale": "Target Language",
     "translationCreated": "Translation criada. Recarregue a página para editá-la.",
-    "urlsIncludeLocale": "URLs include the locale code:"
+    "urlsIncludeLocale": "URLs include the locale code:",
+    "language": "Language (e.g., en, es)"
   },
   "users": {
     "active": "Ativo",
