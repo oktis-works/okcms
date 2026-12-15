@@ -50,8 +50,12 @@ program
   .command('migrate')
   .description('Run database migrations')
   .option('--push', 'Push schema changes directly to database')
+  .option('--skip-validation', 'Skip PostgreSQL connection validation')
+  .option('--no-db-check', 'Alias for --skip-validation')
+  .option('--non-interactive', 'Fail fast without interactive prompts')
+  .option('--db-url <url>', 'Override DATABASE_URL for this command')
   .action(async (options) => {
-    await migrate(options.push);
+    await migrate(options.push, options);
   });
 
 program
@@ -60,6 +64,15 @@ program
   .option('--if-empty', 'Only seed if database is empty')
   .action(async (options) => {
     await seed(options.ifEmpty);
+  });
+
+program
+  .command('db:check')
+  .description('Validate PostgreSQL connection without running migrations')
+  .option('--non-interactive', 'Fail fast without interactive prompts')
+  .option('--db-url <url>', 'Override DATABASE_URL for this command')
+  .action(async (options) => {
+    await dbCheck(options);
   });
 
 // Plugins
@@ -137,6 +150,10 @@ program
   .option('--check', 'Only check for available updates (apply nothing)')
   .option('--skip-migrate', 'Skip running migrations after updating')
   .option('--dry-run', 'Show what would be done without executing')
+  .option('--skip-validation', 'Skip PostgreSQL connection validation')
+  .option('--no-db-check', 'Alias for --skip-validation')
+  .option('--non-interactive', 'Fail fast without interactive prompts (CI/CD)')
+  .option('--db-url <url>', 'Override DATABASE_URL for this command')
   .action(async (options) => {
     await updateCommand(options);
   });
@@ -156,9 +173,9 @@ async function build() {
   await buildServer();
 }
 
-async function migrate(push?: boolean) {
+async function migrate(push?: boolean, options?: { skipValidation?: boolean; noDbCheck?: boolean; nonInteractive?: boolean; dbUrl?: string }) {
   const { migrate: runMigrate } = await import('../scripts/migrate');
-  await runMigrate(push);
+  await runMigrate({ push, skipValidation: options?.skipValidation || options?.noDbCheck, nonInteractive: options?.nonInteractive, dbUrl: options?.dbUrl });
 }
 
 async function seed(ifEmpty?: boolean) {
@@ -211,9 +228,51 @@ async function syncVersion(options: { write?: boolean; bump?: string }) {
   await runSyncVersion(options);
 }
 
-async function updateCommand(options: { check?: boolean; skipMigrate?: boolean; dryRun?: boolean }) {
+async function updateCommand(options: { check?: boolean; skipMigrate?: boolean; dryRun?: boolean; skipValidation?: boolean; noDbCheck?: boolean; nonInteractive?: boolean; dbUrl?: string }) {
   const { update: runUpdate } = await import('../scripts/update');
-  await runUpdate(options);
+  await runUpdate({
+    check: options.check,
+    skipMigrate: options.skipMigrate,
+    dryRun: options.dryRun,
+    skipValidation: options.skipValidation || options.noDbCheck,
+    nonInteractive: options.nonInteractive,
+    dbUrl: options.dbUrl,
+  });
+}
+
+async function dbCheck(options: { nonInteractive?: boolean; dbUrl?: string }) {
+  const { validatePostgresConnection, getDatabaseUrl } = await import('../scripts/validate-db');
+  const { showSuccess, showError, showInfo } = await import('../scripts/prompts');
+  
+  const dbUrl = options.dbUrl || await getDatabaseUrl();
+  console.log('🔍 Validating PostgreSQL connection...');
+  
+  const result = await validatePostgresConnection(dbUrl, { timeout: 15000, retries: 1 });
+  
+  if (result.success) {
+    showSuccess(`Connection OK (${result.connectionType}) - ${result.latencyMs}ms`);
+    if (result.containerInfo) {
+      showInfo(`Container: ${result.containerInfo.name} (${result.containerInfo.status})`);
+      showInfo(`Image: ${result.containerInfo.image}`);
+      showInfo(`Ports: ${result.containerInfo.ports.map(p => `${p.hostPort}:${p.containerPort}`).join(', ')}`);
+    }
+    showInfo(`Host: ${result.host}:${result.port}`);
+    showInfo(`Database: ${result.database}`);
+    showInfo(`User: ${result.user || '(default)'}`);
+    process.exit(0);
+  } else {
+    showError(result.error?.message || 'Connection failed');
+    if (result.error?.suggestion) {
+      showInfo(result.error.suggestion);
+    }
+    if (result.containerInfo) {
+      showInfo(`Container: ${result.containerInfo.name} (${result.containerInfo.status})`);
+    }
+    if (options.nonInteractive) {
+      process.exit(1);
+    }
+    process.exit(1);
+  }
 }
 
 program.parse();

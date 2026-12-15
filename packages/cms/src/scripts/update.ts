@@ -20,6 +20,9 @@ interface UpdateOptions {
   check?: boolean;
   skipMigrate?: boolean;
   dryRun?: boolean;
+  skipValidation?: boolean;
+  nonInteractive?: boolean;
+  dbUrl?: string;
 }
 
 async function readPkg(): Promise<{
@@ -93,17 +96,29 @@ async function updatePackages(
   execSync(cmd, { cwd: ROOT, stdio: 'inherit' });
 }
 
-async function runMigrate(dryRun: boolean): Promise<void> {
-  if (dryRun) {
+async function runMigrate(options: { dryRun: boolean; skipValidation: boolean; nonInteractive: boolean; dbUrl?: string }): Promise<void> {
+  if (options.dryRun) {
     console.log('[dry-run] would run: okcms migrate');
     return;
   }
   const { migrate } = await import('./migrate');
-  await migrate(false);
+  await migrate({ 
+    push: false, 
+    skipValidation: options.skipValidation, 
+    nonInteractive: options.nonInteractive,
+    dbUrl: options.dbUrl,
+  });
 }
 
 async function update(options: UpdateOptions = {}) {
-  const { check = false, skipMigrate = false, dryRun = false } = options;
+  const { 
+    check = false, 
+    skipMigrate = false, 
+    dryRun = false,
+    skipValidation = false,
+    nonInteractive = false,
+    dbUrl,
+  } = options;
 
   const pm = detectPackageManager();
   console.log(`🔍 Package manager: ${pm}`);
@@ -164,7 +179,20 @@ async function update(options: UpdateOptions = {}) {
   // 5. Apply pending migrations (unless --skip-migrate)
   if (!skipMigrate) {
     console.log('\n🗄️  Checking for pending migrations...');
-    await runMigrate(dryRun);
+    try {
+      await runMigrate({ 
+        dryRun, 
+        skipValidation, 
+        nonInteractive,
+        dbUrl,
+      });
+    } catch (error) {
+      console.error('❌ Migration failed:', (error as Error).message);
+      if (nonInteractive) {
+        process.exit(1);
+      }
+      throw error;
+    }
   } else {
     console.log('\n⏭️  Migration skipped (--skip-migrate).');
   }
@@ -175,11 +203,15 @@ async function update(options: UpdateOptions = {}) {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const options: UpdateOptions = {};
+  
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--check') options.check = true;
     else if (arg === '--skip-migrate') options.skipMigrate = true;
     else if (arg === '--dry-run') options.dryRun = true;
+    else if (arg === '--skip-validation' || arg === '--no-db-check') options.skipValidation = true;
+    else if (arg === '--non-interactive') options.nonInteractive = true;
+    else if (arg.startsWith('--db-url=')) options.dbUrl = arg.split('=')[1];
   }
 
   update(options).catch((error) => {
