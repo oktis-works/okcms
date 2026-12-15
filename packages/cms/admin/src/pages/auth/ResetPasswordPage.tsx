@@ -127,7 +127,7 @@ export function ResetPasswordPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
-              {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
+              {errors.password && <p className="text-sm text-red-500">{t(errors.password.message || '')}</p>}
             </div>
 
             <div className="space-y-2">
@@ -139,7 +139,7 @@ export function ResetPasswordPage() {
                 {...register('confirmPassword')}
                 disabled={isSubmitting}
               />
-              {errors.confirmPassword && <p className="text-sm text-red-500">{errors.confirmPassword.message}</p>}
+              {errors.confirmPassword && <p className="text-sm text-red-500">{t(errors.confirmPassword.message || '')}</p>}
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting} size="lg">

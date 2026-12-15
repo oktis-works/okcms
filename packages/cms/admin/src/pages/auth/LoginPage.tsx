@@ -76,7 +76,7 @@ export function LoginPage() {
                 )}
               </div>
               {errors.email && (
-                <p className="text-sm text-red-500">{errors.email.message}</p>
+                <p className="text-sm text-red-500">{t(errors.email.message || '')}</p>
               )}
             </div>
 
@@ -106,7 +106,7 @@ export function LoginPage() {
                 </Button>
               </div>
               {errors.password && (
-                <p className="text-sm text-red-500">{errors.password.message}</p>
+                <p className="text-sm text-red-500">{t(errors.password.message || '')}</p>
               )}
             </div>
 
