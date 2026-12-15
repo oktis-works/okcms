@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-12-15
+
+### Added
+- Plugin admin pages: full-page routes at `/plugins/{slug}/{pageSlug}` with sidebar integration
+- `PluginPageRouter` component for dynamic plugin page rendering with lazy bundle loading
+- `adminPages` export in plugin admin bundles for declaring page components
+- `admin.sidebar.pages[]` in plugin manifest for declarative page definition
+- Permission guards per plugin page (granular, defined in manifest)
+- Error fallbacks for bundle load failures and missing pages
+- Plugin sidebar pages injected into admin navigation after "Plugins" menu
+
+### Changed
+- Admin sidebar now injects plugin pages from `manifest.admin.sidebar.pages`
+- `loadPluginAdminBundle` and `getPluginAdminPages` exported from component-registry
+- Plugin admin template includes `adminPages` export example
+
+### Fixed
+- Build warns if plugin defines sidebar pages but omits adminPages export
+
 ## [2.2.2] - 2026-12-15
 
 ### Added

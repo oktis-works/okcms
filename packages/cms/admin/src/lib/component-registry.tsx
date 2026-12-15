@@ -135,7 +135,7 @@ export function getFailedBundles(): string[] {
   return [...failedBundles];
 }
 
-function loadPluginAdminBundle(slug: string): Promise<void> {
+export function loadPluginAdminBundle(slug: string): Promise<void> {
   if (loadedBundles.has(slug)) return Promise.resolve();
   const inFlight = loadingBundles.get(slug);
   if (inFlight) return inFlight;
@@ -164,6 +164,17 @@ function loadPluginAdminBundle(slug: string): Promise<void> {
 
   loadingBundles.set(slug, promise);
   return promise;
+}
+
+export interface AdminPagesMap {
+  [pageSlug: string]: React.ComponentType<any>;
+}
+
+export function getPluginAdminPages(slug: string): AdminPagesMap | null {
+  const globalName = `${slug.replace(/[^a-zA-Z0-9_$]/g, '_')}Admin`;
+  // @ts-ignore
+  const bundleGlobal: { adminPages?: AdminPagesMap } = window[globalName];
+  return bundleGlobal?.adminPages ?? null;
 }
 
 const SlotRegistryContext = createContext<{

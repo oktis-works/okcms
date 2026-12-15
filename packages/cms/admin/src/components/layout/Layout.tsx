@@ -1,13 +1,15 @@
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { useState, useEffect, useMemo } from 'react';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings as SettingsIcon, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus } from 'lucide-react';
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus, BarChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useContentTypes, pluralLabelOf, singularLabelOf, type ContentType } from '@/hooks/useContentTypes';
 import { renderSidebarSlots } from '@/lib/component-registry.tsx';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { LOCALES } from '@/components/providers/LocaleProvider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -54,7 +56,7 @@ const staticNavigation: NavigationItem[] = [
   { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, permission: 'content:read', children: [
     { name: 'nav.scheduling.list', href: '/scheduling/list' },
   ]},
-  { name: 'nav.settings', href: '/settings?tab=general', icon: SettingsIcon, permission: 'settings:read', children: [
+  { name: 'nav.settings', href: '/settings?tab=general', icon: Settings, permission: 'settings:read', children: [
     { name: 'settings.tabGeneral', href: '/settings?tab=general' },
     { name: 'settings.tabReading', href: '/settings?tab=reading' },
     { name: 'settings.tabWriting', href: '/settings?tab=writing' },
@@ -145,6 +147,13 @@ function isItemActive(item: NavigationItem, location: Location): boolean {
   return isHrefActive(item.href, location);
 }
 
+function getLucideIcon(name: string) {
+  const icons: Record<string, any> = {
+    LayoutDashboard, Settings, Users, Database, FileText, BarChart, Package, Webhook, Key, History, CalendarClock, Users2, Plus, ImageIcon, MessageSquare, Tags, List, Palette,
+  };
+  return icons[name] || Package;
+}
+
 function SidebarPluginSlots() {
   return <>{renderSidebarSlots()}</>;
 }
@@ -157,6 +166,15 @@ export function Layout() {
   const { t, locale, setLocale } = useTranslation();
   const { data: contentTypes = [], isLoading: isLoadingTypes } = useContentTypes();
 
+  // Fetch plugins with sidebar pages for navigation
+  const { data: pluginsData, isLoading: _pluginsLoading } = useQuery({
+    queryKey: ['plugin-sidebar-pages'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/plugins?limit=100');
+      return response.data.data;
+    },
+  });
+
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
@@ -164,13 +182,55 @@ export function Layout() {
   const visibleNavigation = useMemo(() => {
     const permissions = user?.permissions ?? [];
     const canSee = (permission?: string) => !permission || permissions.includes(permission);
-    return buildNavigation(contentTypes)
+    // Add plugin sidebar pages
+    const pluginItems: NavigationItem[] = [];
+    const plugins = pluginsData ?? [];
+    
+    for (const plugin of plugins) {
+      if (!plugin.enabled) continue;
+      
+      const manifest = plugin.manifest as any;
+      const sidebarPages = manifest?.admin?.sidebar?.pages;
+      
+      if (!sidebarPages || !Array.isArray(sidebarPages) || sidebarPages.length === 0) continue;
+      
+      // Sort by position
+      const sortedPages = [...sidebarPages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+      
+      for (const page of sortedPages) {
+        // Permission check
+        if (page.permission && !permissions.includes(page.permission)) continue;
+        
+        // Build icon component (optional)
+        const IconComponent = page.icon ? getLucideIcon(page.icon) : Package;
+        
+        pluginItems.push({
+          name: page.label,
+          raw: true,
+          href: `/plugins/${plugin.slug}/${page.slug}`,
+          icon: IconComponent,
+          permission: page.permission,
+          exact: true,
+        });
+      }
+    }
+
+    // Merge plugin items after the "Plugins" menu item
+    const staticBase = buildNavigation([])
       .filter((item) => canSee(item.permission))
       .map((item) => ({
         ...item,
         children: item.children?.filter((child) => canSee(child.permission)),
       }));
-  }, [contentTypes, user]);
+    
+    // Find the index of "nav.plugins" to insert plugin items after it
+    const pluginsIndex = staticBase.findIndex(item => item.name === 'nav.plugins');
+    const merged = pluginsIndex >= 0
+      ? [...staticBase.slice(0, pluginsIndex + 1), ...pluginItems, ...staticBase.slice(pluginsIndex + 1)]
+      : [...staticBase, ...pluginItems];
+    
+    return merged;
+  }, [contentTypes, user, pluginsData]);
 
   return (
     <div className="min-h-screen bg-background flex">

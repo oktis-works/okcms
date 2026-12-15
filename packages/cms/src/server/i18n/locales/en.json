@@ -627,6 +627,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "Page not found",
+    "pageNotFoundDesc": "The page \"{page}\" does not exist in plugin \"{plugin}\".",
+    "loadError": "Failed to load plugin",
+    "reload": "Reload"
     "slots": "Slots"
   },
   "revisions": {
