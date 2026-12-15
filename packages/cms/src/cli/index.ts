@@ -130,13 +130,13 @@ program
     await devTheme(theme, options.port);
   });
 
-// Update (pacotes + migrations)
+// Update (packages + migrations)
 program
   .command('update')
-  .description('Atualiza pacotes do projeto e aplica migrations pendentes')
-  .option('--check', 'Apenas verificar atualizações disponíveis (não aplicar)')
-  .option('--skip-migrate', 'Pular execução de migrations após atualizar')
-  .option('--dry-run', 'Mostrar o que seria feito sem executar')
+  .description('Update project packages and apply pending migrations')
+  .option('--check', 'Only check for available updates (apply nothing)')
+  .option('--skip-migrate', 'Skip running migrations after updating')
+  .option('--dry-run', 'Show what would be done without executing')
   .action(async (options) => {
     await updateCommand(options);
   });

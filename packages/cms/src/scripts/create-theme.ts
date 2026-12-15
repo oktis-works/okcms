@@ -7,13 +7,13 @@ export async function createTheme(themeName: string): Promise<void> {
   const themesDir = resolve(cwd, 'themes');
 
   if (!themeName) {
-    console.error('Uso: okcms create:theme <nome-do-tema>');
+    console.error('Usage: okcms create:theme <theme-name>');
     process.exit(1);
   }
 
   const themeDir = resolve(themesDir, themeName);
   if (existsSync(themeDir)) {
-    console.error(`Tema "${themeName}" já existe em ${themeDir}`);
+    console.error(`Theme "${themeName}" already exists at ${themeDir}`);
     process.exit(1);
   }
 
@@ -62,7 +62,7 @@ export async function createTheme(themeName: string): Promise<void> {
     await copyTemplate(file);
   }
 
-  console.log(`✅ Tema "${themeName}" criado em ${themeDir}`);
+  console.log(`✅ Theme "${themeName}" created at ${themeDir}`);
   console.log('   Execute: okcms theme:build ' + themeName);
   console.log('   Execute: okcms theme:dev ' + themeName);
 }

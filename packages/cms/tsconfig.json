@@ -52,6 +52,8 @@
     "node_modules",
     "dist",
     "admin",
+    // src/admin-sdk is typechecked/emitted by tsconfig.admin-sdk.json (it
+    // reaches into admin/, outside this config's rootDir).
     "src/admin-sdk",
     "**/*.test.ts",
     "**/*.spec.ts",

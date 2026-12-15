@@ -4,7 +4,6 @@ import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const PACKAGE_ROOT = resolve(__dirname, '../..');
 
 // Find drizzle config - works both in development and when installed as package
 function findDrizzleConfig(): string {

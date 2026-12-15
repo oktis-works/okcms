@@ -29,7 +29,7 @@ interface BlocksEditorProps {
 export function BlocksEditor({ contentId, blocks, onBlocksChange }: BlocksEditorProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { blockTypes, getBlock, hasBlock, refresh } = useBlockRegistry();
+  const { blockTypes, getBlock, hasBlock: _hasBlock, refresh } = useBlockRegistry();
   const [localBlocks, setLocalBlocks] = useState<Block[]>(blocks);
   const [isAdding, setIsAdding] = useState(false);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);

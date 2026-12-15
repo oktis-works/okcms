@@ -18,7 +18,7 @@ interface ModalContextType {
 const ModalContext = createContext<ModalContextType | undefined>(undefined);
 
 export function ModalProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const value = {
     isOpen,

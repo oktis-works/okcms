@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Plus, Save, Trash2, Edit, FileStack, ArrowLeft } from 'lucide-react';
+import { Save, Trash2, Edit, FileStack } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { slugify } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
@@ -18,7 +17,6 @@ import {
   useContentTypes,
   CONTENT_TYPES_QUERY_KEY,
   pluralLabelOf,
-  singularLabelOf,
   type ContentType,
 } from '@/hooks/useContentTypes';
 

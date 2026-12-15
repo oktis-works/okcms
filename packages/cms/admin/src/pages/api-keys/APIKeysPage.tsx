@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreHorizontal, Trash2, Copy, Key, Clipboard } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Trash2, Copy, Key } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

@@ -16,7 +16,7 @@ export const dashboardRoutes = new Hono()
 
   // GET /api/v1/dashboard/stats
   .get('/stats', requirePermission('content:read'), async (c) => {
-    const { currentMonthStart, previousMonthStart, previousMonthEnd } = getPreviousMonthRange();
+    const { currentMonthStart } = getPreviousMonthRange();
 
     const [
       usersCount,

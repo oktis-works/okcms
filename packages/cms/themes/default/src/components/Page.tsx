@@ -1,4 +1,4 @@
-import { ArrowLeft, Tag, Calendar, User, Clock } from 'lucide-react';
+import { ArrowLeft, Tag, Calendar, User } from 'lucide-react';
 
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';

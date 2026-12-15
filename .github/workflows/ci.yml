@@ -30,6 +30,12 @@ jobs:
       - name: TypeCheck
         run: bun run typecheck
 
+      - name: Lint
+        run: bun run lint
+
+      - name: Check template docs are in sync
+        run: bun run sync-docs:check
+
       - name: Run tests
         run: bun run test
 

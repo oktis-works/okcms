@@ -26,7 +26,7 @@ export const ssrRoutes = new Hono()
     if (!tokenData || tokenData.expiresAt < new Date()) {
       return c.html(`
         <!DOCTYPE html>
-        <html lang="pt-BR">
+        <html lang="en">
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -168,7 +168,7 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
     // Return error page
     const errorHtml = `
       <!DOCTYPE html>
-      <html lang="pt-BR">
+      <html lang="en">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -180,7 +180,7 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
       </head>
       <body>
         <h1 class="error">Error rendering the page</h1>
-        <p>Ocorreu um erro interno. Tente novamente mais tarde.</p>
+        <p>An internal error occurred. Please try again later.</p>
         <p><small>Request ID: ${requestId}</small></p>
       </body>
       </html>

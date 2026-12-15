@@ -41,12 +41,12 @@ async function deploy(options: DeployOptions = {}) {
   const imageName = `ghcr.io/oktis-works/okcms:${version}`;
   const containerName = `okcms-${tunnelName}`;
 
-  console.log('🚀 Iniciando deploy do okcms...');
-  console.log(`   Imagem: ${imageName}`);
+  console.log('🚀 Starting okcms deploy...');
+  console.log(`   Image: ${imageName}`);
   console.log(`   Tunnel: ${tunnelName}`);
-  console.log(`   Porta: ${port}`);
+  console.log(`   Port: ${port}`);
 
-  // 1. Verificar env file
+  // 1. Check env file
   const envPath = resolve(ROOT, envFile);
   if (!existsSync(envPath)) {
     throw new Error(`❌ File ${envFile} not found. Create it from .env.example`);
@@ -57,7 +57,7 @@ async function deploy(options: DeployOptions = {}) {
   const dockerEnvPath = normalizeEnvFile(envPath, version);
   const publicUrl = readEnvValue(envPath, 'APP_URL');
 
-  // 2. Verificar tunnel token
+  // 2. Check tunnel token
   if (!tunnelToken) {
     throw new Error('❌ CLOUDFLARE_TUNNEL_TOKEN is not set. Configure it in .env.prod or as an environment variable');
   }
@@ -101,8 +101,8 @@ async function deploy(options: DeployOptions = {}) {
   // 7. Stop the previous container (when present)
   await stopContainer(containerName);
 
-  // 8. Iniciar container com cloudflared
-  console.log('\n🌐 Iniciando container com Cloudflare Tunnel...');
+  // 8. Start container with cloudflared
+  console.log('\n🌐 Starting container with Cloudflare Tunnel...');
   const containerId = await startContainerWithTunnel({
     imageName,
     containerName,

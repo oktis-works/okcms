@@ -97,7 +97,7 @@ function subscribeAdminComponents(listener: () => void): () => void {
 export function registerAdminComponents(
   components: Record<string, ComponentType<Record<string, unknown>>>
 ): void {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   let registered = 0;
   for (const [key, component] of Object.entries(components)) {
     if (typeof component !== 'function' && typeof component !== 'object') continue;
@@ -110,12 +110,12 @@ export function registerAdminComponents(
 export function getAdminComponent(
   key: string
 ): ComponentType<Record<string, unknown>> | undefined {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   return pluginComponents.get(key);
 }
 
 export function getAllAdminComponents(): Record<string, ComponentType<Record<string, unknown>>> {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   return Object.fromEntries(pluginComponents);
 }
 
@@ -131,7 +131,7 @@ const loadingBundles = new Map<string, Promise<void>>();
 const failedBundles = new Set<string>();
 
 export function getFailedBundles(): string[] {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   return [...failedBundles];
 }
 
@@ -179,7 +179,7 @@ function byPriority(a: SlotComponent, b: SlotComponent) {
 }
 
 export function SlotProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   const [manualSlots, setManualSlots] = useState<SlotRegistry>(emptyRegistry);
   const [failedSlugs, setFailedSlugs] = useState<string[]>([]);
   const [componentsVersion, setComponentsVersion] = useState(0);
@@ -344,7 +344,7 @@ export function SlotProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSlotRegistry() {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   const context = useContext(SlotRegistryContext);
   if (!context) {
     throw new Error('useSlotRegistry must be used within a SlotProvider');
@@ -511,7 +511,7 @@ export function useRegisterPluginComponents(
   pluginSlug: string,
   components: Record<string, ComponentType<Record<string, unknown>>>
 ) {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   useEffect(() => {
     const prefixed: Record<string, ComponentType<Record<string, unknown>>> = {};
     for (const [componentId, component] of Object.entries(components)) {

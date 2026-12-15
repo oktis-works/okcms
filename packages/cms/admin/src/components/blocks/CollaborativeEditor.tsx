@@ -5,8 +5,6 @@ import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Collaboration from '@tiptap/extension-collaboration';
-import CollaborationCursor from '@tiptap/extension-collaboration-cursor';
 import Placeholder from '@tiptap/extension-placeholder';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -14,11 +12,9 @@ import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
-import { Bold, Italic, Code, Strikethrough, Heading1, Heading2, Heading3, Quote, List, ListOrdered, Undo, Redo, Link as LinkIcon, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, AlignJustify, Highlighter, Underline as UnderlineIcon, Type, Minus, X } from 'lucide-react';
+import { Bold, Italic, Code, Strikethrough, Heading1, Heading2, Heading3, Quote, List, ListOrdered, Undo, Redo, Link as LinkIcon, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, AlignJustify, Highlighter, Underline as UnderlineIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface CollaborativeEditorProps {

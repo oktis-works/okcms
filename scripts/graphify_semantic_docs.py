@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Extração semântica de documentação (.md) e diagramas (.mmd) para o graph.json do graphify.
+Semantic extraction of documentation (.md) and diagrams (.mmd) for graphify's graph.json.
 
-Lê todos os .md e .mmd do projeto, extrai:
-  - Um nó por arquivo (file_type: document / diagram)
-  - Um nó por seção/título markdown (H1-H3)
-  - Um nó por subgrafo/nó de diagrama Mermaid
-  - Links: arquivo 'contém' seção; seção 'implementa/especifica' código existente;
-    diagrama 'referencia' funcionalidade; seção 'referencia' diagrama relacionado.
+Reads all .md and .mmd files in the project, extracts:
+  - One node per file (file_type: document / diagram)
+  - One node per markdown section/title (H1-H3)
+  - One node per Mermaid diagram subgraph/node
+  - Links: file 'contains' section; section 'implements/specifies' existing code;
+    diagram 'references' functionality; section 'references' related diagram.
 
-Grava o resultado em graphify-out/graph.json (acrescentando nós/links semânticos).
+Writes the result to graphify-out/graph.json (appending semantic nodes/links).
 """
 
 import json
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GRAPH_PATH = ROOT / "graphify-out" / "graph.json"
 
 # ---------------------------------------------------------------------------
-# 1. Carrega o grafo existente
+# 1. Load the existing graph
 # ---------------------------------------------------------------------------
 with open(GRAPH_PATH, encoding="utf-8") as f:
     graph = json.load(f)
@@ -33,7 +33,7 @@ new_nodes = []
 new_links = []
 
 def node_id(text: str) -> str:
-    """Gera ID determinístico e único no estilo do graphify."""
+    """Generates a deterministic, unique ID in graphify's style."""
     base = re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
     return f"doc_{base}"
 
@@ -79,11 +79,11 @@ def add_link(src, tgt, relation, src_file, src_loc="L1"):
     new_links.append(link)
 
 # ---------------------------------------------------------------------------
-# 2. Mapeamento de seções de markdown → símbolos de código existentes
-#    (para criar links de "implementa" / "especifica")
+# 2. Mapping of markdown sections → existing code symbols
+#    (to create "implements" / "specifies" links)
 # ---------------------------------------------------------------------------
 SECTION_TO_CODE = {
-    # Autenticação
+    # Authentication
     "autenticação e sessão": "packages/cms/src/server/modules/auth.ts",
     "login com e-mail e senha": "packages/cms/src/server/modules/auth.ts",
     "logout": "packages/cms/src/server/modules/auth.ts",
@@ -93,7 +93,7 @@ SECTION_TO_CODE = {
     "sessão via cookie httponly": "packages/cms/src/server/utils/cookies.ts",
     "proteção de rotas da api": "packages/cms/src/server/middleware/auth.ts",
 
-    # Usuários
+    # Users
     "usuários, papéis e permissões": "packages/cms/src/server/modules/users.ts",
     "crud de usuários": "packages/cms/src/server/modules/users.ts",
     "ativação/desativação de usuário": "packages/cms/src/server/modules/users.ts",
@@ -101,7 +101,7 @@ SECTION_TO_CODE = {
     "atribuição e remoção de papéis a usuários": "packages/cms/src/server/modules/users.ts",
     "perfil do usuário logado": "packages/cms/src/server/modules/users.ts",
 
-    # Conteúdo
+    # Content
     "conteúdo (posts, pages e custom post types)": "packages/cms/src/server/modules/content.ts",
     "criação de content types": "packages/cms/src/server/modules/content.ts",
     "crud de conteúdo": "packages/cms/src/server/modules/content.ts",
@@ -113,7 +113,7 @@ SECTION_TO_CODE = {
     "autor do conteúdo": "packages/cms/src/server/modules/content.ts",
     "slug automático a partir do título": "packages/cms/src/server/modules/content.ts",
 
-    # Mídia
+    # Media
     "mídia": "packages/cms/src/server/modules/media.ts",
     "upload de arquivos": "packages/cms/src/server/modules/media.ts",
     "lista de mídia com paginação": "packages/cms/src/server/modules/media.ts",
@@ -123,7 +123,7 @@ SECTION_TO_CODE = {
     "storage drivers configuráveis via admin": "packages/cms/src/server/services/storage.ts",
     "cálculo de bytes usados": "packages/cms/src/server/modules/media.ts",
 
-    # Taxonomias
+    # Taxonomies
     "taxonomias (categorias e tags)": "packages/cms/src/server/modules/taxonomies.ts",
     "criação de taxonomias": "packages/cms/src/server/modules/taxonomies.ts",
     "taxonomias hierárquicas ou não hierárquicas": "packages/cms/src/server/modules/taxonomies.ts",
@@ -137,14 +137,14 @@ SECTION_TO_CODE = {
     "ordenação de itens": "packages/cms/src/server/modules/menus.ts",
     "menu pode ter itens filhos": "packages/cms/src/server/modules/menus.ts",
 
-    # Comentários
+    # Comments
     "comentários": "packages/cms/src/server/modules/comments.ts",
     "listagem de comentários": "packages/cms/src/server/modules/comments.ts",
     "status do comentário: pending, approved, spam, trashed": "packages/cms/src/server/modules/comments.ts",
     "aprovação/reprovação de comentário": "packages/cms/src/server/modules/comments.ts",
     "marcação como spam": "packages/cms/src/server/modules/comments.ts",
 
-    # Configurações
+    # Settings
     "configurações (estilo wordpress options)": "packages/cms/src/server/modules/settings.ts",
     "tabela de configurações chave-valor": "packages/cms/src/server/modules/settings.ts",
     "grupos de configurações": "packages/cms/src/server/modules/settings.ts",
@@ -178,7 +178,7 @@ SECTION_TO_CODE = {
     "tradução de strings de tema e plugin": "packages/cms/src/plugin-sdk/index.ts",
     "configuração de locale do site": "packages/cms/src/server/modules/settings.ts",
 
-    # Temas
+    # Themes
     "temas": "packages/cms/src/server/modules/themes.ts",
     "listagem de temas instalados": "packages/cms/src/server/modules/themes.ts",
     "ativar/desativar tema": "packages/cms/src/server/modules/themes.ts",
@@ -248,7 +248,7 @@ SECTION_TO_CODE = {
     "filas": "packages/cms/src/server/jobs/index.ts",
     "jobs recorrentes": "packages/cms/src/server/jobs/index.ts",
 
-    # Auth - mais específico
+    # Auth - more specific
     "usuários, papéis e permissões": "packages/cms/src/server/modules/users.ts",
 
     # Audit
@@ -258,7 +258,7 @@ SECTION_TO_CODE = {
 }
 
 # ---------------------------------------------------------------------------
-# 3. Processa arquivos .md
+# 3. Process .md files
 # ---------------------------------------------------------------------------
 def process_md(path: Path):
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -274,18 +274,18 @@ def process_md(path: Path):
         add_node(sec_nid, title, "document", rel, f"L{text[:m.start()].count(chr(10))+1}")
         add_link(file_nid, sec_nid, "contains", rel, "L1")
 
-        # Link seção → código existente
+        # Link section → existing code
         key = title.lower()
         for k, code_path in SECTION_TO_CODE.items():
             if k in key:
                 code_nid = node_id(f"code:{code_path}")
-                # Só cria link se o nó de código já existe no grafo
+                # Only create the link if the code node already exists in the graph
                 if code_nid in existing_ids:
                     add_link(sec_nid, code_nid, "especifica", rel, "L1")
                 break
 
 # ---------------------------------------------------------------------------
-# 4. Processa arquivos .mmd (Mermaid)
+# 4. Process .mmd files (Mermaid)
 # ---------------------------------------------------------------------------
 def process_mmd(path: Path):
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -293,12 +293,12 @@ def process_mmd(path: Path):
     file_nid = node_id(f"file:{rel}")
     add_node(file_nid, f"{rel}", "diagram", rel, "L1")
 
-    # Extrai nós do diagrama (estilos flowchart TD/TB/erDiagram)
-    # Nós: ID["label"] ou ID(("label")) ou ID["🔐 Texto"]
+    # Extract diagram nodes (flowchart TD/TB/erDiagram styles)
+    # Nodes: ID["label"] or ID(("label")) or ID["🔐 Text"]
     node_pattern = re.compile(r"^(\w+)\s*[\(\[][^\[\]]*[\]\)]", re.MULTILINE)
     for m in node_pattern.finditer(text):
         n_id = m.group(1)
-        # Tenta extrair o label entre aspas/parenteses
+        # Try to extract the label between quotes/parentheses
         label_match = re.search(r'\[(.+)\]|\((.+)\)', m.group(0))
         label = label_match.group(1) or label_match.group(2) if label_match else n_id
         label = label.strip().replace('"', '')
@@ -306,14 +306,14 @@ def process_mmd(path: Path):
         add_node(diagram_nid, label, "diagram", rel, f"L{text[:m.start()].count(chr(10))+1}")
         add_link(file_nid, diagram_nid, "contains", rel, "L1")
 
-    # Extrai subgrafos
+    # Extract subgraphs
     for m in re.finditer(r"^subgraph\s+(.+)$", text, re.MULTILINE | re.IGNORECASE):
         sub_name = m.group(1).strip().strip('"')
         sub_nid = node_id(f"{rel}:subgraph:{sub_name}")
         add_node(sub_nid, sub_name, "diagram", rel, f"L{text[:m.start()].count(chr(10))+1}")
         add_link(file_nid, sub_nid, "contains", rel, "L1")
 
-    # Conecta diagrama ao módulo de código equivalente (pelo nome do arquivo)
+    # Connect the diagram to the equivalent code module (by file name)
     mmd_name = rel.stem.lower()
     code_map = {
         "autenticacao": "packages/cms/src/server/modules/auth.ts",
@@ -340,7 +340,7 @@ def process_mmd(path: Path):
             add_link(file_nid, code_nid, "especifica", rel, "L1")
 
 # ---------------------------------------------------------------------------
-# 5. Executa
+# 5. Run
 # ---------------------------------------------------------------------------
 md_files = sorted(ROOT.glob("*.md")) + sorted((ROOT / "docs").glob("**/*.md"))
 mmd_files = sorted((ROOT / "diagramas").glob("*.mmd"))
@@ -352,7 +352,7 @@ for mmd in mmd_files:
     process_mmd(mmd)
 
 # ---------------------------------------------------------------------------
-# 6. Atualiza metadados do grafo e grava
+# 6. Update graph metadata and write
 # ---------------------------------------------------------------------------
 graph["graph"]["semantic_docs_extracted"] = True
 graph["graph"]["semantic_nodes"] = len(new_nodes)
@@ -361,8 +361,8 @@ graph["graph"]["semantic_links"] = len(new_links)
 with open(GRAPH_PATH, "w", encoding="utf-8") as f:
     json.dump(graph, f, ensure_ascii=False, indent=1)
 
-print(f"Nós semânticos adicionados: {len(new_nodes)}")
-print(f"Links semânticos adicionados: {len(new_links)}")
-print(f"Total nós no grafo: {len(graph['nodes'])}")
-print(f"Total links no grafo: {len(graph['links'])}")
-print("Grafo atualizado em", GRAPH_PATH)
+print(f"Semantic nodes added: {len(new_nodes)}")
+print(f"Semantic links added: {len(new_links)}")
+print(f"Total nodes in graph: {len(graph['nodes'])}")
+print(f"Total links in graph: {len(graph['links'])}")
+print("Graph updated at", GRAPH_PATH)

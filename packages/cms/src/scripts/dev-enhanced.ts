@@ -48,9 +48,9 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     theme = 'default',
   } = options;
 
-  console.log('🚀 Iniciando okcms dev (enhanced)...');
-  console.log(`   Porta: ${port}`);
-  console.log(`   Tema: ${theme}`);
+  console.log('🚀 Starting okcms dev (enhanced)...');
+  console.log(`   Port: ${port}`);
+  console.log(`   Theme: ${theme}`);
 
   // 1. Migrations (idempotent)
   if (!skipMigrate) {
@@ -69,7 +69,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   // 3. Theme build em watch mode
   let themeProcess: ReturnType<typeof spawn> | null = null;
   if (!skipThemeBuild) {
-    console.log('\n🎨 Iniciando theme:build (watch mode)...');
+    console.log('\n🎨 Starting theme:build (watch mode)...');
     themeProcess = spawn('bunx', ['okcms', 'theme:dev', theme, '--port', String(port + 2)], {
       cwd: ROOT,
       stdio: 'inherit',
@@ -77,11 +77,11 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     });
     // Aguardar theme server subir
     await sleep(3000);
-    console.log('✅ Theme dev server rodando');
+    console.log('✅ Theme dev server running');
   }
 
-  // 4. Iniciar servidor principal
-  console.log('\n🌐 Iniciando servidor principal...');
+  // 4. Start the main server
+  console.log('\n🌐 Starting main server...');
   process.env.PORT = String(port);
   process.env.NODE_ENV = 'development';
 

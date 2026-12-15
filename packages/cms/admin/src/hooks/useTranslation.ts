@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useTranslation as useBaseTranslation } from './useTranslation.tsx';
+import { useTranslation as useBaseTranslation } from './translation-context';
 
 /**
  * Returns a translation API with methods that TypeScript can track in nested scopes.

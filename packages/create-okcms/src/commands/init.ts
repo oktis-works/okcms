@@ -5,7 +5,7 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import { randomBytes } from 'crypto';
 import { select, confirm } from '@clack/prompts';
-import { copyTemplate, renderTemplate } from '../utils/fs';
+import { copyTemplate } from '../utils/fs';
 import { getTemplates } from '../templates';
 import { copyCoreTheme } from '../utils/fs';
 
@@ -110,7 +110,7 @@ async function runInstall(cwd: string, packageManager: string) {
   const cmd = commands[packageManager] || commands.bun;
   
   try {
-    await execAsync(cmd.join(' '), { cwd, stdio: 'inherit' });
+    await execAsync(cmd.join(' '), { cwd });
     console.log('✅ Dependencies installed');
   } catch (error) {
     console.error('❌ Failed to install dependencies:', error);
@@ -121,9 +121,9 @@ async function runInstall(cwd: string, packageManager: string) {
 async function initGit(cwd: string) {
   console.log('\n🔧 Initializing git...');
   try {
-    await execAsync('git init', { cwd, stdio: 'pipe' });
-    await execAsync('git add .', { cwd, stdio: 'pipe' });
-    await execAsync('git commit -m "chore: initial commit"', { cwd, stdio: 'pipe' });
+    await execAsync('git init', { cwd });
+    await execAsync('git add .', { cwd });
+    await execAsync('git commit -m "chore: initial commit"', { cwd });
     console.log('✅ Git initialized');
   } catch (error) {
     console.warn('⚠️ Failed to initialize git:', error);

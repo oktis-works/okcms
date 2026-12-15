@@ -2,13 +2,6 @@
 
 import { cn } from './utils';
 
-interface MetaField {
-  key: string;
-  label: string;
-  value: unknown;
-  type?: string;
-}
-
 /**
  * Render meta fields from DynamicFields as a definition list
  * Usage: <MetaFields fields={page.fields} />

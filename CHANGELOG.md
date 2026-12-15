@@ -92,8 +92,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed TypeScript 7.x context hook scope limitation for `useTranslation`
 - Removed outdated e2e tests
 
+### Added
+- Docs: `scripts/sync-docs.mjs` syncs root `PLUGIN.md`/`THEME.md`/`API.md` into all 5 scaffold templates (`bun run sync-docs` writes, `bun run sync-docs:check` fails CI on drift); templates synced
+- Admin-sdk: `dist/admin-sdk/` is emitted by `bun run build` (`bun build` JS + `tsc -p tsconfig.admin-sdk.json` declarations) so `@oktis-works/okcms/admin-sdk` resolves; `src/admin-sdk/` excluded from root tsconfig
+- Lint: `lint` and `sync-docs:check` gates added to `.github/workflows/ci.yml`
+- Tests: unit tests for `update.ts`, theme-sdk, plugin-sdk, admin smoke (`LoginPage`, `ProfilePage`) and create-okcms CLI scaffold
+
+### Changed
+- Code: translated Portuguese comments/log messages/CLI output to English across `cli/index.ts`, `ssr.ts`, `dev-enhanced.ts`, `deploy.ts`, `create-theme.ts`, `create-plugin.ts`, `dev-all.ts`, the scaffold templates and both `scripts/graphify_*.py` (lookup keys matched against Portuguese files intentionally left untouched)
+- Cleanup: removed empty `packages/cms/src/admin/` skeleton; replaced `__dirname` with `import.meta.dirname` in `packages/cms/vitest.config.ts`
+
+### Fixed
+- Dead code: removed orphan `packages/cms/src/server/utils/conditional-logic.ts` (zero references; the admin has its own `evaluateCondition`) and unused `packages/cms/admin/src/components/collaboration/CollaborationToolbar.tsx`
+- Lint: resolved the 2 `update.ts` errors and all 66 warnings across 36 files
+
 ### Tests
-- 75 tests passing, typecheck clean
+- 123 tests passing (107 cms + 6 admin + 10 create-okcms) across 3 workspaces, typecheck clean, lint clean
 
 ## [2.1.30] - 2026-12-13
 

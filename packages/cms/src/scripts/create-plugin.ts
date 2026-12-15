@@ -7,14 +7,14 @@ export async function createPlugin(pluginName: string): Promise<void> {
   const pluginsDir = resolve(cwd, 'plugins');
 
   if (!pluginName) {
-    console.error('Uso: okcms create:plugin <nome-do-plugin>');
+    console.error('Usage: okcms create:plugin <plugin-name>');
     process.exit(1);
   }
 
   const slug = pluginName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const pluginDir = resolve(pluginsDir, slug);
   if (existsSync(pluginDir)) {
-    console.error(`Plugin "${slug}" já existe em ${pluginDir}`);
+    console.error(`Plugin "${slug}" already exists at ${pluginDir}`);
     process.exit(1);
   }
 
@@ -54,7 +54,7 @@ export async function createPlugin(pluginName: string): Promise<void> {
     await copyTemplate(file);
   }
 
-  console.log(`✅ Plugin "${pluginName}" (slug: ${slug}) criado em ${pluginDir}`);
+  console.log(`✅ Plugin "${pluginName}" (slug: ${slug}) created at ${pluginDir}`);
   console.log('   Adicione ao plugin.json os field types, hooks, jobs e admin que desejar.');
   console.log('   Execute: okcms plugin:build ' + slug);
   console.log('   Execute: okcms plugin:install .');
