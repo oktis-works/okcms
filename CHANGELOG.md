@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Build warns if plugin defines sidebar pages but omits adminPages export
+- Plugin detail endpoint `/api/v1/plugins/:id` now accepts both UUID id and unique slug for lookup (fixes PluginPageRouter manifest fetch)
 
 ## [2.2.2] - 2026-12-15
 
