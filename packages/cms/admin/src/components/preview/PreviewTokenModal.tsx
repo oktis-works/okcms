@@ -234,7 +234,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                     {t('common.cancel')}
                   </Button>
                   <Button onClick={handleCreateToken} disabled={isCreating} className="flex-1">
-                    {isCreating ? 'Gerando...' : 'Gerar token'}
+                    {isCreating ? t('preview.generating') : t('preview.generateToken')}
                   </Button>
                 </div>
               </CardContent>

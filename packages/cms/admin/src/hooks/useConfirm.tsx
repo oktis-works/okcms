@@ -101,7 +101,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 }
 
 export function useConfirm() {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   const context = useContext(ConfirmContext);
   if (!context) throw new Error('useConfirm must be used within a ConfirmProvider');
   return context;

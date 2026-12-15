@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Save, Eye, Tag, Image, Globe, AlertTriangle, Languages, ExternalLink, RotateCcw, Check, Megaphone, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Tag, Image, Globe, AlertTriangle, Languages, ExternalLink, RotateCcw, Check, Megaphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DynamicFields } from '@/components/content/DynamicFields';
@@ -13,7 +13,6 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -398,7 +397,7 @@ export function ContentEditPage() {
             )}
             <Button type="submit" form="content-form" disabled={saveMutation.isPending || !formData.contentTypeId} className="btn btn-primary">
               <Save className="h-4 w-4 mr-2" />
-              {saveMutation.isPending ? 'Saving...' : 'Save'}
+              {saveMutation.isPending ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         </div>
@@ -522,7 +521,7 @@ export function ContentEditPage() {
                   onChange={(body) => setFormData((prev) => ({ ...prev, body }))}
                   user={{
                     id: user?.id ?? 'current-user',
-                    name: user?.name || user?.email || 'Current user',
+                    name: user?.name || user?.email || t('collab.currentUser'),
                     color: '#2563eb',
                   }}
                   enabled={supports.richText}
@@ -856,7 +855,7 @@ export function ContentEditPage() {
       {/* Preview Token Modal */}
       <PreviewTokenModal
         contentId={id!}
-        contentTitle={formData.title || 'New content'}
+        contentTitle={formData.title || t('content.newContent')}
         isOpen={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
         onOpenPreview={handleOpenPreview}

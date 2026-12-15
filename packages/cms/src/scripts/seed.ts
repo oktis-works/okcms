@@ -12,7 +12,7 @@ async function seed(ifEmpty?: boolean) {
 
   // Check if database already has data (for --if-empty)
   if (ifEmpty) {
-    const { users: usersTable } = await import('../server/db/schema');
+    const { users: _usersTable } = await import('../server/db/schema');
     const { db } = await import('../server/db');
     const existingUser = await db.query.users.findFirst();
     if (existingUser) {

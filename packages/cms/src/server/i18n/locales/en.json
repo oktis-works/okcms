@@ -44,7 +44,27 @@
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
     "requestNewLink": "Request a new link",
     "enterNewPassword": "Enter your new password",
-    "signInTitle": "Sign in"
+    "signInTitle": "Sign in",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "passwordMinLengthLogin": "Password must be at least 6 characters",
+    "passwordsDontMatch": "Passwords do not match",
+    "nameMinLength": "Name must be at least 2 characters",
+    "invalidEmail": "Invalid email",
+    "accountCreated": "Account created successfully",
+    "passwordReset": "Reset Password",
+    "confirmNewPassword": "Confirm new password",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "resetLinkSent": "Password reset link sent to your email",
+    "checkEmail": "Check your email for instructions",
+    "errorSendingEmail": "Error sending email",
+    "passwordStrength": "Password strength",
+    "tooWeak": "Too weak",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong",
+    "sendRecoveryLink": "Send recovery link"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -97,7 +117,33 @@
     "online": "{count} online",
     "contentTypes": "Content types",
     "users": "Users",
-    "started": "Started"
+    "connected": "Connected",
+    "connecting": "Connecting...",
+    "startWriting": "Start writing...",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "underline": "Underline",
+    "highlight": "Highlight",
+    "code": "Code",
+    "bulletList": "Bullet List",
+    "orderedList": "Ordered List",
+    "quote": "Quote",
+    "link": "Link",
+    "linkUrl": "Link URL:",
+    "image": "Image",
+    "imageUrl": "Image URL:",
+    "alignLeft": "Align Left",
+    "alignCenter": "Align Center",
+    "alignRight": "Align Right",
+    "alignJustify": "Justify",
+    "undo": "Undo",
+    "redo": "Redo",
+    "started": "Started",
+    "currentUser": "Current user"
   },
   "comments": {
     "approve": "Approve",
@@ -303,7 +349,13 @@
     "noItems": "No {name} yet",
     "singletonDescription": "This content type holds a single item",
     "typeNotFound": "Content type not found",
-    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms."
+    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms.",
+    "typesTitle": "Content Types",
+    "existingTypes": "Existing Types ({{count}})",
+    "noTypes": "No content types created yet. Create your first one using the form on the left.",
+    "typeRequired": "Content type is required",
+    "titleRequired": "Title is required",
+    "newContent": "New content"
   },
   "date": {
     "today": "Today",
@@ -460,7 +512,9 @@
     "pathPlaceholder": "/path",
     "parentItem": "Parent item",
     "removeItemTitle": "Remove item",
-    "deleteMenuTitle": "Delete menu"
+    "deleteMenuTitle": "Delete menu",
+    "editItem": "Edit Item",
+    "newItem": "New Item"
   },
   "modal": {
     "cancel": "Cancel",
@@ -624,6 +678,8 @@
     "roles": "roles",
     "editRole": "Edit Role",
     "createRole": "Create Role",
+    "editDescription": "Modify the role details and permissions below.",
+    "createDescription": "Fill in the details below to create a new role.",
     "saveChanges": "Save changes",
     "resource": "Resource",
     "action": "Action",
@@ -972,7 +1028,8 @@
     "manageVersions": "Manage versions of the same content in other languages.",
     "defaultLocale": "en",
     "leaveEmptyToCopy": "Leave empty to copy the original",
-    "addNew": "New translation"
+    "addNew": "New translation",
+    "language": "Language (e.g., en, es)"
   },
   "users": {
     "active": "Active",
@@ -1038,9 +1095,7 @@
     "minLength": "Minimum {{min}} characters",
     "minValue": "Minimum value is {{min}}",
     "passwordMismatch": "Passwords do not match",
-    "fixErrors": "Please fix the errors below",
-    "typeRequired": "Content type is required",
-    "titleRequired": "Title is required"
+    "fixErrors": "Please fix the errors below"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -1136,7 +1191,8 @@
     "publicSiteAccess": "on the public site. The token allows access even while the content is a draft.",
     "failedToGenerate": "Failed to generate preview token",
     "tokenRevoked": "Token revoked",
-    "failedToRevoke": "Failed to revoke token"
+    "failedToRevoke": "Failed to revoke token",
+    "generating": "Gerando…"
   },
   "scheduler": {
     "title": "Scheduled publishing",
@@ -1993,7 +2049,8 @@
     "exampleName": "welcome, password-reset...",
     "savedAs": "Will be saved as",
     "deleteTitle": "Delete template",
-    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme."
+    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme.",
+    "contentHandlebars": "Content (Handlebars)"
   },
   "settingsHistory": {
     "failedToLoad": "Failed to load settings history",

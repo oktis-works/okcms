@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useTranslation as useBaseTranslation } from './useTranslation.tsx';
+import { useTranslation as useBaseTranslation } from './translation-context';
 
 /**
  * Returns a translation API with methods that TypeScript can track in nested scopes.
@@ -13,8 +13,9 @@ export function useTranslation(): {
   translations: Record<string, string>;
   setLocale: (locale: string) => void;
   loadTranslations: (locale: string) => Promise<void>;
+  isLoading: boolean;
 } {
-  const { t, locale, translations, setLocale, loadTranslations } = useBaseTranslation();
+  const { t, locale, translations, setLocale, loadTranslations, isLoading } = useBaseTranslation();
 
   // Create stable, bound methods that TypeScript tracks in callbacks
   const translate = useCallback(
@@ -39,8 +40,9 @@ export function useTranslation(): {
       translations,
       setLocale,
       loadTranslations,
+      isLoading,
     }),
-    [translate, translatePlural, locale, translations, setLocale, loadTranslations]
+    [translate, translatePlural, locale, translations, setLocale, loadTranslations, isLoading]
   );
 }
 

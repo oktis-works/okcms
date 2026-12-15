@@ -2,18 +2,17 @@
 /**
  * okcms update
  *
- * Atualiza todos os pacotes do projeto (dependências e devDependencies)
- * para a versão mais recente compatível com os ranges do package.json e,
- * em seguida, aplica migrations pendentes do banco de dados.
+ * Updates all project packages (dependencies and devDependencies) to the
+ * latest version compatible with the package.json ranges, then applies
+ * pending database migrations.
  *
- * Se já não houver nada a atualizar e o banco já estiver em dia, nada é
- * baixado nem executado.
+ * When nothing is outdated and the database is already up to date, nothing
+ * is downloaded or executed.
  */
 
 import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { execSync } from 'child_process';
-import { fileURLToPath } from 'url';
 
 const ROOT = process.cwd();
 
@@ -38,7 +37,7 @@ async function readPkg(): Promise<{
   };
 }
 
-/** Detecta o gerenciador de pacotes pelo lockfile presente. */
+/** Detects the package manager from the lockfile present. */
 function detectPackageManager(): 'bun' | 'npm' | 'yarn' | 'pnpm' {
   if (existsSync(resolve(ROOT, 'bun.lockb'))) return 'bun';
   if (existsSync(resolve(ROOT, 'package-lock.json'))) return 'npm';
@@ -47,7 +46,7 @@ function detectPackageManager(): 'bun' | 'npm' | 'yarn' | 'pnpm' {
   return 'bun';
 }
 
-/** Consulta o npm registry pela versão mais recente de um pacote. */
+/** Queries the npm registry for the latest version of a package. */
 async function latestVersion(packageName: string): Promise<string | null> {
   try {
     const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(packageName)}`, {
@@ -61,7 +60,7 @@ async function latestVersion(packageName: string): Promise<string | null> {
   }
 }
 
-/** Compara versões semver simples (ignora range ^ ~ >= etc). */
+/** Compares plain semver versions (ignores ranges like ^ ~ >= etc). */
 function isOutdated(installed: string, latest: string): boolean {
   const norm = (v: string) => v.replace(/^[~^>=<]+/, '').split('.').map(Number);
   const a = norm(installed);
@@ -86,17 +85,17 @@ async function updatePackages(
     'npm update';
 
   if (dryRun) {
-    console.log(`[dry-run] executaria: ${cmd}`);
+    console.log(`[dry-run] would run: ${cmd}`);
     return;
   }
 
-  console.log(`\n📦 Atualizando pacotes com ${pm}...`);
+  console.log(`\n📦 Updating packages with ${pm}...`);
   execSync(cmd, { cwd: ROOT, stdio: 'inherit' });
 }
 
 async function runMigrate(dryRun: boolean): Promise<void> {
   if (dryRun) {
-    console.log('[dry-run] executaria: okcms migrate');
+    console.log('[dry-run] would run: okcms migrate');
     return;
   }
   const { migrate } = await import('./migrate');
@@ -107,10 +106,10 @@ async function update(options: UpdateOptions = {}) {
   const { check = false, skipMigrate = false, dryRun = false } = options;
 
   const pm = detectPackageManager();
-  console.log(`🔍 Gerenciador de pacotes: ${pm}`);
-  console.log(`📁 Projeto: ${ROOT}\n`);
+  console.log(`🔍 Package manager: ${pm}`);
+  console.log(`📁 Project: ${ROOT}\n`);
 
-  // 1. Ler dependências do projeto
+  // 1. Read the project dependencies
   let pkg: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
   try {
     pkg = await readPkg();
@@ -119,57 +118,58 @@ async function update(options: UpdateOptions = {}) {
     process.exit(1);
   }
 
-  const allDeps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+  // Spreading an undefined object is a no-op, no fallback needed.
+  const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
   const depNames = Object.keys(allDeps);
 
-  // 2. Consultar versões mais recentes no npm
-  console.log('🔎 Consultando versões disponíveis no npm...');
+  // 2. Query the npm registry for the latest versions
+  console.log('🔎 Checking for available versions on npm...');
   const outdated: Array<{ name: string; installed: string; latest: string }> = [];
 
   for (const name of depNames) {
     const installed = allDeps[name];
     const latest = await latestVersion(name);
     if (!latest) {
-      console.log(`   ⚠️  ${name}: não foi possível consultar o registro`);
+      console.log(`   ⚠️  ${name}: could not query the registry`);
       continue;
     }
     if (isOutdated(installed, latest)) {
       outdated.push({ name, installed, latest });
       console.log(`   🔄 ${name}: ${installed} → ${latest}`);
     } else {
-      console.log(`   ✅ ${name}: ${installed} (atualizado)`);
+      console.log(`   ✅ ${name}: ${installed} (up to date)`);
     }
   }
 
-  // 3. Modo --check: apenas relatar (não aplica nada)
+  // 3. --check mode: report only (applies nothing)
   if (check) {
-    console.log(`\n📋 Resumo (--check):`);
-    console.log(`   Pacotes desatualizados: ${outdated.length}`);
+    console.log(`\n📋 Summary (--check):`);
+    console.log(`   Outdated packages: ${outdated.length}`);
     if (outdated.length > 0) {
-      console.log('   Rode `okcms update` (sem --check) para aplicar.');
+      console.log('   Run `okcms update` (without --check) to apply.');
     } else {
-      console.log('   Tudo atualizado.');
+      console.log('   Everything is up to date.');
     }
     process.exit(outdated.length > 0 ? 1 : 0);
   }
 
-  // 4. Atualizar pacotes (quando houver algo desatualizado)
+  // 4. Update packages (when something is outdated)
   if (outdated.length > 0) {
     await updatePackages(pm, dryRun);
-    console.log('✅ Pacotes atualizados.');
+    console.log('✅ Packages updated.');
   } else {
-    console.log('\n✅ Todos os pacotes já estão em suas versões mais recentes.');
+    console.log('\n✅ All packages are already at their latest versions.');
   }
 
-  // 5. Aplicar migrations pendentes (a menos que --skip-migrate)
+  // 5. Apply pending migrations (unless --skip-migrate)
   if (!skipMigrate) {
-    console.log('\n🗄️  Verificando migrations pendentes...');
+    console.log('\n🗄️  Checking for pending migrations...');
     await runMigrate(dryRun);
   } else {
-    console.log('\n⏭️  Migração pulada (--skip-migrate).');
+    console.log('\n⏭️  Migration skipped (--skip-migrate).');
   }
 
-  console.log('\n✅ Update concluído.');
+  console.log('\n✅ Update finished.');
 }
 
 if (import.meta.main) {
@@ -183,9 +183,9 @@ if (import.meta.main) {
   }
 
   update(options).catch((error) => {
-    console.error('❌ Update falhou:', (error as Error).message);
+    console.error('❌ Update failed:', (error as Error).message);
     process.exit(1);
   });
 }
 
-export { update };
+export { update, isOutdated, detectPackageManager };

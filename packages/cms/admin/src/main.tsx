@@ -22,7 +22,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useModal } from '@/hooks/useModal';
 import { useSettings } from '@/hooks/useSettings';
-import { TranslationProvider } from '@/hooks/useTranslation.tsx';
+import { TranslationProvider } from '@/hooks/translation-context';
 import { useAuth, useCurrentUser } from '@/hooks/useAuth';
 import { useDraftMode } from '@/hooks/useDraftMode';
 import { App } from './App';

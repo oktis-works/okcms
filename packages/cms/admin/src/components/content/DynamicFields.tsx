@@ -133,7 +133,7 @@ function fieldMatchesLogic(field: FieldDefinition, values: Record<string, unknow
 }
 
 export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps) {
-  const { t } = useTranslation();
+  const { t: _t } = useTranslation();
   const { data: groups = [] } = useQuery<FieldGroup[]>({
     queryKey: ['content-field-groups', contentId],
     enabled: Boolean(contentId),

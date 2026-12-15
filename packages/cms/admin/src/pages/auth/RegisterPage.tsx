@@ -13,12 +13,12 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const registerSchema = z.object({
-  name: z.string().min(2, 'Name deve ter pelo menos 2 caracteres'),
-  email: z.string().email('Invalid email'),
-  password: z.string().min(8, 'Password deve ter pelo menos 8 caracteres'),
+  name: z.string().min(2, { message: 'auth.nameMinLength' }),
+  email: z.string().email({ message: 'auth.invalidEmail' }),
+  password: z.string().min(8, { message: 'auth.passwordMinLength' }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'Passwords do not match',
+  message: 'auth.passwordsDontMatch',
   path: ['confirmPassword'],
 });
 
@@ -43,9 +43,9 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await registerUser({ name: data.name, email: data.email, password: data.password });
-      toast({ title: 'Success', description: 'Conta criada successfully', variant: 'success' });
+      toast({ title: t('common.success'), description: t('auth.accountCreated'), variant: 'success' });
     } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -70,7 +70,7 @@ export function RegisterPage() {
                 {...register('name')}
                 disabled={isSubmitting}
               />
-              {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
+              {errors.name && <p className="text-sm text-red-500">{t(errors.name.message || '')}</p>}
             </div>
 
             <div className="space-y-2">
@@ -82,7 +82,7 @@ export function RegisterPage() {
                 {...register('email')}
                 disabled={isSubmitting}
               />
-              {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
+              {errors.email && <p className="text-sm text-red-500">{t(errors.email.message || '')}</p>}
             </div>
 
             <div className="space-y-2">
@@ -105,7 +105,7 @@ export function RegisterPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
-              {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
+              {errors.password && <p className="text-sm text-red-500">{t(errors.password.message || '')}</p>}
             </div>
 
             <div className="space-y-2">
@@ -117,7 +117,7 @@ export function RegisterPage() {
                 {...register('confirmPassword')}
                 disabled={isSubmitting}
               />
-              {errors.confirmPassword && <p className="text-sm text-red-500">{errors.confirmPassword.message}</p>}
+              {errors.confirmPassword && <p className="text-sm text-red-500">{t(errors.confirmPassword.message || '')}</p>}
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting} size="lg">

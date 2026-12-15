@@ -2,7 +2,7 @@
   "name": "{{pluginName}}",
   "slug": "{{slug}}",
   "version": "1.0.0",
-  "description": "Plugin {{pluginName}} para OkCMS",
+  "description": "OkCMS plugin {{pluginName}}",
   "author": "",
   "type": "plugin",
   "compatibility": {

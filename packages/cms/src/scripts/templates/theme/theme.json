@@ -2,7 +2,7 @@
   "name": "{{themeName}}",
   "slug": "{{themeName}}",
   "version": "1.0.0",
-  "description": "Tema {{themeName}} para OkCMS",
+  "description": "OkCMS theme {{themeName}}",
   "author": "",
   "type": "theme",
   "compatibility": {

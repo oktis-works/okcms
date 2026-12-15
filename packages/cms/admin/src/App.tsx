@@ -7,6 +7,7 @@ import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { ContentListPage } from '@/pages/content/ContentListPage';
 import { ContentTypeFormPage } from '@/pages/content-types/ContentTypeFormPage';
+import { ContentTypesPage } from '@/pages/content-types/ContentTypesPage';
 import { SchedulingPage } from '@/pages/scheduling/SchedulingPage';
 import { SchedulingListPage } from '@/pages/scheduling/SchedulingListPage';
 import { TranslationsPage } from '@/pages/translations/TranslationsPage';
@@ -66,8 +67,8 @@ function LoadingScreen() {
 function ContentIndexRedirect() {
   const { data: types = [], isLoading } = useContentTypes();
   if (isLoading) return <LoadingScreen />;
-  if (types.length === 0) return <Navigate to="/content-types/new" replace />;
-  return <Navigate to={`/content/type/${types[0].slug}`} replace />;
+  if (types.length === 0) return <Navigate to="/content-types" replace />;
+  return <Navigate to={`/content/${types[0].slug}`} replace />;
 }
 
 /** Keeps old `/content/create/:typeId?` links working. */
@@ -77,7 +78,7 @@ function LegacyCreateRedirect() {
   if (isLoading) return <LoadingScreen />;
   const type = types.find((candidate) => candidate.id === typeId || candidate.slug === typeId);
   if (!type) return <Navigate to="/content" replace />;
-  return <Navigate to={`/content/type/${type.slug}/new`} replace />;
+  return <Navigate to={`/content/${type.slug}/new`} replace />;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
@@ -108,12 +109,12 @@ export function App() {
         <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="content" element={<ContentIndexRedirect />} />
-          <Route path="content/type/:typeSlug" element={<ContentListPage />} />
-          <Route path="content/type/:typeSlug/new" element={<ContentEditPage />} />
-          <Route path="content/type/:typeSlug/taxonomy/:taxonomySlug" element={<TaxonomyTermsPage />} />
+          <Route path="content/:typeSlug" element={<ContentListPage />} />
+          <Route path="content/:typeSlug/new" element={<ContentEditPage />} />
+          <Route path="content/:typeSlug/taxonomy/:taxonomySlug" element={<TaxonomyTermsPage />} />
           <Route path="content/create" element={<LegacyCreateRedirect />} />
           <Route path="content/create/:typeId" element={<LegacyCreateRedirect />} />
-          <Route path="content-types/new" element={<ContentTypeFormPage />} />
+          <Route path="content-types" element={<ContentTypesPage />} />
           <Route path="content-types/:id" element={<ContentTypeFormPage />} />
           <Route path="scheduling" element={<SchedulingPage />} />
           <Route path="scheduling/list" element={<SchedulingListPage />} />

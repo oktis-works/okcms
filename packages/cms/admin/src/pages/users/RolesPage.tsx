@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
@@ -176,78 +176,79 @@ export function RolesPage() {
         />
       </div>
 
-      {/* Create Role Modal */}
-      <Dialog open={showCreate} onOpenChange={(open) => { if (!open) closeForm(); }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{editingRole ? t('roles.editRole') : t('roles.createRole')}</DialogTitle>
-          </DialogHeader>
+      {/* Create Role Sheet */}
+      <Sheet open={showCreate} onOpenChange={(open) => { if (!open) closeForm(); }}>
+        <SheetContent className="w-full max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>{editingRole ? t('roles.editRole') : t('roles.createRole')}</SheetTitle>
+            <SheetDescription>{editingRole ? t('roles.editDescription') : t('roles.createDescription')}</SheetDescription>
+          </SheetHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
-                <Input
-                  value={formData.name}
-                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={t('roles.exampleEditor')}
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">{t('common.slug')}</label>
-                <Input
-                  value={formData.slug}
-                  onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
-                  placeholder={t('roles.exampleEditorLower')}
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">{t('roles.description')}</label>
-                <Input
-                  value={formData.description}
-                  onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder={t('roles.description')}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">{t('roles.permissions')}</label>
-                <div className="space-y-4 max-h-96 overflow-y-auto border rounded-lg p-4">
-                  {Object.entries(groupedPermissions).map(([resource, perms]) => (
-                    <div key={resource} className="border-b pb-4 last:border-0">
-                      <h4 className="font-medium text-sm mb-2 capitalize">{resource}</h4>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {perms.map(perm => (
-                          <label key={perm.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox
-                              checked={formData.permissionIds.includes(perm.id)}
-                              onCheckedChange={(checked) => setFormData(prev => ({
-                                ...prev,
-                                permissionIds: checked
-                                  ? [...prev.permissionIds, perm.id]
-                                  : prev.permissionIds.filter(id => id !== perm.id)
-                              }))}
-                            />
-                            <span className="capitalize">{perm.action}</span>
-                          </label>
-                        ))}
-                      </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
+              <Input
+                value={formData.name}
+                onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                placeholder={t('roles.exampleEditor')}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">{t('common.slug')}</label>
+              <Input
+                value={formData.slug}
+                onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
+                placeholder={t('roles.exampleEditorLower')}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">{t('roles.description')}</label>
+              <Input
+                value={formData.description}
+                onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                placeholder={t('roles.description')}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">{t('roles.permissions')}</label>
+              <div className="space-y-4 max-h-[calc(100vh-300px)] overflow-y-auto border rounded-lg p-4">
+                {Object.entries(groupedPermissions).map(([resource, perms]) => (
+                  <div key={resource} className="border-b pb-4 last:border-0">
+                    <h4 className="font-medium text-sm mb-2 capitalize">{resource}</h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {perms.map(perm => (
+                        <label key={perm.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                          <Checkbox
+                            checked={formData.permissionIds.includes(perm.id)}
+                            onCheckedChange={(checked) => setFormData(prev => ({
+                              ...prev,
+                              permissionIds: checked
+                                ? [...prev.permissionIds, perm.id]
+                                : prev.permissionIds.filter(id => id !== perm.id)
+                            }))}
+                          />
+                          <span className="capitalize">{perm.action}</span>
+                        </label>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
-              <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
-                <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                  {createMutation.isPending || updateMutation.isPending
-                    ? t('common.saving')
-                    : editingRole
-                      ? t('roles.saveChanges')
-                      : t('roles.createRole')}
-                </Button>
-              </div>
+            </div>
+            <SheetFooter>
+              <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                {createMutation.isPending || updateMutation.isPending
+                  ? t('common.saving')
+                  : editingRole
+                    ? t('roles.saveChanges')
+                    : t('roles.createRole')}
+              </Button>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       {/* Roles Table */}
       <Card>

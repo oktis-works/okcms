@@ -76,7 +76,7 @@ export async function copyCoreTheme(projectRoot: string) {
       ignore: ['node_modules', 'dist', '.git', '*.log'] 
     });
     console.log('✅ Core theme copied');
-  } catch (error) {
+  } catch {
     console.warn('⚠️ Core theme not found locally, will be installed from npm');
     // Create empty theme directory structure
     await fs.mkdir(destPath, { recursive: true });

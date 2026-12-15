@@ -14,8 +14,8 @@ import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email'),
-  password: z.string().min(6, 'Password deve ter pelo menos 6 caracteres'),
+  email: z.string().email({ message: 'auth.invalidEmail' }),
+  password: z.string().min(6, { message: 'auth.passwordMinLengthLogin' }),
   remember: z.boolean().optional(),
 });
 
@@ -43,9 +43,9 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(data.email, data.password, data.remember);
-      toast({ title: 'Success', description: 'Login realizado successfully', variant: 'success' });
+      toast({ title: t('common.success'), description: t('auth.loginSuccess'), variant: 'success' });
     } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -76,7 +76,7 @@ export function LoginPage() {
                 )}
               </div>
               {errors.email && (
-                <p className="text-sm text-red-500">{errors.email.message}</p>
+                <p className="text-sm text-red-500">{t(errors.email.message || '')}</p>
               )}
             </div>
 
@@ -106,7 +106,7 @@ export function LoginPage() {
                 </Button>
               </div>
               {errors.password && (
-                <p className="text-sm text-red-500">{errors.password.message}</p>
+                <p className="text-sm text-red-500">{t(errors.password.message || '')}</p>
               )}
             </div>
 

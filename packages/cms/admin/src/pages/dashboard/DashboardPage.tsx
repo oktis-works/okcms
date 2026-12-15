@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Users, FileText, Image as ImageIcon, MessageSquare, Zap, ClipboardList, ArrowRight, AlertTriangle, Clock, CheckCircle } from 'lucide-react';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -29,6 +30,26 @@ interface DashboardStats {
     url: string;
     createdAt: string;
   }>;
+  changes: {
+    users: string;
+    posts: string;
+    published: string;
+    drafts: string;
+    media: string;
+    comments: string;
+    pending: string;
+    scheduled: string;
+  };
+  changeTypes: {
+    users: 'up' | 'down' | 'neutral';
+    posts: 'up' | 'down' | 'neutral';
+    published: 'up' | 'down' | 'neutral';
+    drafts: 'up' | 'down' | 'neutral';
+    media: 'up' | 'down' | 'neutral';
+    comments: 'up' | 'down' | 'neutral';
+    pending: 'up' | 'down' | 'neutral';
+    scheduled: 'up' | 'down' | 'neutral';
+  };
 }
 
 interface DashboardActivity {
@@ -41,7 +62,7 @@ interface DashboardActivity {
 }
 
 export function DashboardPage() {
-  const { t } = useTranslation();
+  const { t, isLoading: translationsLoading } = useTranslation();
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: async () => {
@@ -58,37 +79,152 @@ export function DashboardPage() {
   });
 
   const statsCards = [
-    // Brand ramp for neutral counts. Published, drafts and pending keep their
-    // semantic green/yellow/red so status stays readable.
-    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: '+12%', changeType: 'up' as const },
-    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: '+5%', changeType: 'up' as const },
-    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: '+8%', changeType: 'up' as const },
-    { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: '-2%', changeType: 'down' as const },
-    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: '+23%', changeType: 'up' as const },
-    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: '-3%', changeType: 'down' as const },
-    { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: '+5', changeType: 'up' as const },
-    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: '+3', changeType: 'up' as const },
+    // All values are now real data from the API
+    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: stats?.changes?.users || '0%', changeType: (stats?.changeTypes?.users as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: stats?.changes?.posts || '0%', changeType: (stats?.changeTypes?.posts as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: stats?.changes?.published || '0%', changeType: (stats?.changeTypes?.published as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: stats?.changes?.drafts || '0%', changeType: (stats?.changeTypes?.drafts as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: stats?.changes?.media || '0%', changeType: (stats?.changeTypes?.media as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: stats?.changes?.comments || '0%', changeType: (stats?.changeTypes?.comments as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: stats?.changes?.pending || '0%', changeType: (stats?.changeTypes?.pending as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: stats?.changes?.scheduled || '0%', changeType: (stats?.changeTypes?.scheduled as 'up' | 'down' | 'neutral') || 'neutral' },
   ];
+
+  if (translationsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-6">
+        <div className="mb-8">
+          <Skeleton className="h-8 w-1/3" />
+          <Skeleton className="h-4 w-1/4 mt-2" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+          {[...Array(8)].map((_, i) => (
+            <Card key={i} className="animate-pulse">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  <Skeleton className="h-4 w-24" />
+                </CardTitle>
+                <Skeleton className="h-8 w-8 rounded-lg" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-16" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-32" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-40" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2 mt-6">
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-40" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-36" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   if (statsLoading) {
     return (
       <div className="container mx-auto px-4 py-6">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">{t('dashboard.overview')}</p>
+          <Skeleton className="h-8 w-1/3" />
+          <Skeleton className="h-4 w-1/4 mt-2" />
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 mb-8">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
           {[...Array(8)].map((_, i) => (
             <Card key={i} className="animate-pulse">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Loading...</CardTitle>
-                <div className="p-2 rounded-lg bg-muted" />
+                <CardTitle className="text-sm font medium text-muted-foreground">
+                  <Skeleton className="h-4 w-24" />
+                </CardTitle>
+                <Skeleton className="h-8 w-8 rounded-lg" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">—</div>
+                <Skeleton className="h-8 w-16" />
               </CardContent>
             </Card>
           ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-32" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-40" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2 mt-6">
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-40" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+          <Card className="animate-pulse">
+            <CardHeader>
+              <Skeleton className="h-6 w-36" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </CardContent>
+          </Card>
         </div>
       </div>
     );
@@ -102,7 +238,7 @@ export function DashboardPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 mb-8">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
         {statsCards.map((stat) => (
           <Card key={stat.name} className={cn('relative', stat.changeType === 'up' && 'border-l-4 border-green-500', stat.changeType === 'down' && 'border-l-4 border-red-500')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -113,7 +249,7 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stat.value.toLocaleString()}</div>
-              <p className={cn('text-xs mt-1', stat.changeType === 'up' ? 'text-green-600' : 'text-red-600')}>
+              <p className={cn('text-xs mt-1', stat.changeType === 'up' ? 'text-green-600' : stat.changeType === 'down' ? 'text-red-600' : 'text-muted-foreground')}>
                 {stat.change} vs previous month
               </p>
             </CardContent>

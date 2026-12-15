@@ -736,7 +736,27 @@
     "signingIn": "Entrando...",
     "tokenInvalidOrExpired": "This recovery link is invalid or expired.",
     "yourName": "Seu nome",
-    "signInTitle": "Sign in"
+    "signInTitle": "Sign in",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "passwordMinLengthLogin": "Password must be at least 6 characters",
+    "passwordsDontMatch": "Passwords do not match",
+    "nameMinLength": "Name must be at least 2 characters",
+    "invalidEmail": "Invalid email",
+    "accountCreated": "Account created successfully",
+    "passwordReset": "Reset Password",
+    "confirmNewPassword": "Confirm new password",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "resetLinkSent": "Password reset link sent to your email",
+    "checkEmail": "Check your email for instructions",
+    "errorSendingEmail": "Error sending email",
+    "passwordStrength": "Password strength",
+    "tooWeak": "Too weak",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong",
+    "sendRecoveryLink": "Send recovery link"
   },
   "blocks": {
     "title": "Content Blocks",
@@ -790,7 +810,33 @@
     "online": "{count} online",
     "contentTypes": "Content types",
     "users": "Users",
-    "started": "Started"
+    "started": "Started",
+    "connected": "Conectado",
+    "connecting": "Conectando...",
+    "startWriting": "Comece a escrever...",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "strike": "Tachado",
+    "underline": "Sublinhado",
+    "highlight": "Destaque",
+    "code": "Código",
+    "bulletList": "Lista com marcadores",
+    "orderedList": "Lista numerada",
+    "quote": "Citação",
+    "link": "Link",
+    "linkUrl": "URL do link:",
+    "image": "Imagem",
+    "imageUrl": "URL da imagem:",
+    "alignLeft": "Alinhar à esquerda",
+    "alignCenter": "Centralizar",
+    "alignRight": "Alinhar à direita",
+    "alignJustify": "Justificar",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "currentUser": "Current user"
   },
   "comments": {
     "approve": "Approve",
@@ -996,7 +1042,10 @@
     "noItems": "No {name} yet",
     "singletonDescription": "This content type holds a single item",
     "typeNotFound": "Content type not found",
-    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms."
+    "typeTaxonomiesDescription": "Tick the taxonomies that appear in this content type menu. Each taxonomy holds its own terms.",
+    "typeRequired": "Content type is required",
+    "titleRequired": "Title is required",
+    "newContent": "New content"
   },
   "dashboard": {
     "stats": {
@@ -1055,7 +1104,8 @@
     "savedAs": "Will be saved as",
     "title": "Email Templates",
     "deleteTitle": "Delete template",
-    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme."
+    "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme.",
+    "contentHandlebars": "Content (Handlebars)"
   },
   "empty": {
     "getStarted": "Get started by creating your first {{item}}",
@@ -1265,7 +1315,9 @@
     "selectMenu": "Select um menu para gerenciar seus itens",
     "setLabelDestPos": "Set the label, destination and position of the menu item.",
     "removeItemTitle": "Remove item",
-    "deleteMenuTitle": "Delete menu"
+    "deleteMenuTitle": "Delete menu",
+    "editItem": "Edit Item",
+    "newItem": "New Item"
   },
   "migration": {
     "completed": "Migration completed",
@@ -1429,7 +1481,8 @@
     "noTokens": "No token de preview",
     "publicSiteAccess": "on the public site. The token allows access even while the content is a draft.",
     "tokenGenerated": "Token de preview gerado",
-    "tokenRevoked": "Token revogado"
+    "tokenRevoked": "Token revogado",
+    "generating": "Gerando…"
   },
   "primary, footer...": "primary, footer...",
   "revisions": {
@@ -1887,7 +1940,8 @@
     "searchPlaceholder": "Search translations...",
     "targetLocale": "Target Language",
     "translationCreated": "Translation created. Reload the page to edit it.",
-    "urlsIncludeLocale": "URLs include the locale code:"
+    "urlsIncludeLocale": "URLs include the locale code:",
+    "language": "Language (e.g., en, es)"
   },
   "users": {
     "active": "Active",

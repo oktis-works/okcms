@@ -1,4 +1,3 @@
-import { cn } from '../lib/utils';
 import { blockRegistry, type BlockRenderProps, type BlockTypeDefinition } from '../blocks/registry';
 
 interface BlockRendererProps {

@@ -3,13 +3,12 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, webhooks, previewTokens, themes } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, previewTokens, themes } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
 import { emitHook } from '../plugins/hooks';
-import { queueJob } from '../jobs';
 import { createNotification } from '../utils/notifications';
 import { fireWebhookEvent } from '../utils/webhook-events';
 

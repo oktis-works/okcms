@@ -642,7 +642,7 @@ export function MenusPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createMenuMutation.isPending || updateMenuMutation.isPending}>
-                  {createMenuMutation.isPending || updateMenuMutation.isPending ? 'Saving...' : 'Save'}
+                  {createMenuMutation.isPending || updateMenuMutation.isPending ? t('common.saving') : t('common.save')}
                 </Button>
               </div>
           </form>
@@ -653,7 +653,7 @@ export function MenusPage() {
       <Dialog open={itemModalOpen} onOpenChange={(open) => { if (!open) closeItemModal(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingItem ? 'Edit Item' : 'New Item'}</DialogTitle>
+            <DialogTitle>{editingItem ? t('menus.editItem') : t('menus.newItem')}</DialogTitle>
             <DialogDescription>{t('menus.setLabelDestPos')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleItemSubmit} className="space-y-4">
@@ -749,7 +749,7 @@ export function MenusPage() {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createItemMutation.isPending || updateItemMutation.isPending}>
-                  {createItemMutation.isPending || updateItemMutation.isPending ? 'Saving...' : 'Save'}
+                  {createItemMutation.isPending || updateItemMutation.isPending ? t('common.saving') : t('common.save')}
                 </Button>
               </div>
           </form>

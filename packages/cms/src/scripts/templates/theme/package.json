@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Tema {{themeName}} para OkCMS",
+  "description": "OkCMS theme {{themeName}}",
   "scripts": {
     "build": "vite build",
     "dev": "vite dev"

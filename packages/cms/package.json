@@ -1,6 +1,6 @@
 {
   "name": "@oktis-works/okcms",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     },
     "./admin-sdk": {
       "import": "./dist/admin-sdk/index.js",
-      "types": "./dist/admin-sdk/index.d.ts"
+      "types": "./dist/types/src/admin-sdk/index.d.ts"
     },
     "./theme-sdk": {
       "import": "./dist/theme-sdk/index.js",
@@ -45,7 +45,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.admin-sdk.json --noEmit",
     "migrate": "bun run src/cli/index.ts migrate",
     "db:seed": "bun run src/cli/index.ts db:seed",
     "plugin:build": "bun run src/cli/index.ts plugin:build",

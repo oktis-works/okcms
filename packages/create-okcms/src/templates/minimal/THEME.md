@@ -197,11 +197,12 @@ interface ThemePageData {
   menus: Menu[];
   blocks: Block[];
   user: User | null;
+  customer: CustomerUser | null;
   translations: TranslationMap;
   seo: SeoData;
 }
 
-export default function App({ locale, isRTL, site, page, menus, blocks, user, translations, seo }: ThemePageData) {
+export default function App({ locale, isRTL, site, page, menus, blocks, user, customer, translations, seo }: ThemePageData) {
   return (
     <LocaleProvider locale={locale} translations={translations}>
       <ThemeProvider isRTL={isRTL} settings={site.themeConfig}>
@@ -556,6 +557,79 @@ export function PostMeta({ date, author }) {
       <time>{t('theme.publishedOn', { date })}</time>
       <span>{t('theme.byAuthor', { author })}</span>
     </div>
+  );
+}
+```
+
+> **Carregamento automático:** Arquivos em `locales/{locale}.json` do tema são carregados automaticamente pelo sistema de i18n via `GET /api/v1/i18n/translations/:locale`, junto com os catálogos do core e de plugins ativados. Não é necessário registrar manualmente.
+>
+> **Fallback:** quando o tema não tem `locales/{locale}.json` para o idioma ativo, o sistema carrega `locales/en.json` do próprio tema. Assim o tema nunca mostra chaves cruas nos 14 idiomas do admin.
+
+---
+
+## 12.5. Autenticação de Cliente no Tema
+
+Um plugin de autenticação de cliente (ex.: `customer-auth`) pode registrar rotas públicas (`/customer/login`, `/customer/register`, `/customer/refresh`, `/customer/logout`, `/customer/forgot-password`, `/customer/reset-password`) via `registerPublicRoute` no plugin SDK. O cliente autenticado fica disponível no `PageData` como `customer`:
+
+```tsx
+// No tema (qualquer template)
+export function Post({ page, customer, blocks, locale, isRTL }: ThemePageData) {
+  if (!customer) {
+    return (
+      <article className="container mx-auto px-4 py-8">
+        <h1>{page.title}</h1>
+        <p>Faça login para acessar este conteúdo</p>
+        <a href="/customer/login">Entrar</a>
+      </article>
+    );
+  }
+
+  return (
+    <article className="container mx-auto px-4 py-8">
+      <h1>{page.title}</h1>
+      <p>Bem-vindo, {customer.name}</p>
+      <p>Seu email: {customer.email}</p>
+      <BlocksArea blocks={blocks} />
+    </article>
+  );
+}
+```
+
+### Tipo `CustomerUser`
+
+```typescript
+interface CustomerUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  locale: string;
+  timezone: string;
+  roles: string[];
+  permissions: string[];
+}
+```
+
+O `customer` vem preenchido automaticamente pelo `customerAuthMiddleware` quando há um token de sessão válido do tipo `customer` nos cookies. Caso contrário, é `null`.
+
+Exemplo de uso condicional no tema:
+
+```tsx
+export function Header({ menus, user, customer }: ThemePageData) {
+  return (
+    <header>
+      {customer ? (
+        <div>
+          <span>Olá, {customer.name}</span>
+          <a href="/customer/logout">Sair</a>
+        </div>
+      ) : (
+        <div>
+          <a href="/customer/login">Entrar</a>
+          <a href="/customer/register">Criar conta</a>
+        </div>
+      )}
+    </header>
   );
 }
 ```

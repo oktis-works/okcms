@@ -7,11 +7,11 @@ const plugin: Plugin = {
   hooks: {},
   jobs: {},
 
-  async onLoad(api) {
+  async onLoad(_api) {
     console.log('[{{pluginName}}] Loaded');
   },
 
-  async onUnload(api) {
+  async onUnload(_api) {
     console.log('[{{pluginName}}] Unloaded');
   },
 };

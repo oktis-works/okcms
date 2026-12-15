@@ -152,7 +152,7 @@ export function TranslationsPage() {
               }}
             >
               <div className="space-y-2">
-                <Label htmlFor="tr-locale">Idioma (ex.: en, es)</Label>
+                <Label htmlFor="tr-locale">{t('translations.language')}</Label>
                 <Input
                   id="tr-locale"
                   value={locale}

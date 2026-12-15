@@ -1,6 +1,3 @@
-import { Hono } from 'hono';
-import type { ContextVariableMap } from 'hono';
-
 /**
  * Types for public customer-authentication routes.
  * Plugins register routes here for customer authentication on the public

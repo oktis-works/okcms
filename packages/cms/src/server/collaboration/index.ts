@@ -8,6 +8,22 @@ import { encoding, decoding } from 'lib0';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import type { ServerWebSocket } from 'bun';
 
+// Safely convert WebSocket message to Uint8Array
+function toUint8Array(message: string | Buffer | ArrayBuffer | Uint8Array): Uint8Array {
+  if (message instanceof Uint8Array) return message;
+  if (message instanceof ArrayBuffer) return new Uint8Array(message);
+  if (Buffer.isBuffer(message)) return new Uint8Array(message.buffer, message.byteOffset, message.byteLength);
+  if (typeof message === 'string') {
+    // String messages are likely JSON or text, not binary Yjs data
+    try {
+      return new TextEncoder().encode(message);
+    } catch {
+      return new Uint8Array();
+    }
+  }
+  return new Uint8Array();
+}
+
 // WebSocket data type for collaboration
 interface CollaborationWSData {
   contentId: string;
@@ -132,36 +148,54 @@ export function startAutoPersist(intervalMs = 30000): void {
 function handleCollaborationMessage(
   ws: ServerWebSocket<CollaborationWSData>, 
   contentId: string, 
-  message: Uint8Array
+  message: string | Buffer | ArrayBuffer | Uint8Array
 ) {
   const doc = getOrCreateDoc(contentId);
   const awareness = getAwareness(contentId);
   
-  const decoder = decoding.createDecoder(message);
-  const messageType = decoding.readVarUint(decoder);
+  // Convert to Uint8Array safely
+  const messageBuffer = toUint8Array(message);
   
-  switch (messageType) {
-    case messageSync: {
-      // Handle sync message - send current document state
-      const encoder = encoding.createEncoder() as any;
-      encoding.writeVarUint(encoder, messageSync);
-      Y.encodeStateAsUpdate(doc, encoder as any);
-      ws.send(encoding.toUint8Array(encoder) as any);
-      break;
+  // Skip empty messages
+  if (messageBuffer.length === 0) return;
+  
+  try {
+    const decoder = decoding.createDecoder(messageBuffer);
+    
+    // Check if we have enough data for message type
+    if (!decoding.hasContent(decoder)) return;
+    
+    const messageType = decoding.readVarUint(decoder);
+    
+    switch (messageType) {
+      case messageSync: {
+        // Handle sync message - send current document state
+        const update = Y.encodeStateAsUpdate(doc);
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, messageSync);
+        encoding.writeVarUint8Array(encoder, update);
+        ws.send(encoding.toUint8Array(encoder) as unknown as Uint8Array);
+        break;
+      }
+      case messageAwareness: {
+        // Handle awareness updates (cursors, selections)
+        if (!decoding.hasContent(decoder)) return;
+        const awarenessUpdate = decoding.readVarUint8Array(decoder);
+        // Apply awareness update
+        awarenessProtocol.applyAwarenessUpdate(awareness, awarenessUpdate, ws);
+        // Broadcast to other clients
+        broadcastAwareness(awareness, awarenessUpdate, ws, contentId);
+        break;
+      }
+      case messageAuth: {
+        // Handle authentication - placeholder for future use
+        break;
+      }
     }
-    case messageAwareness: {
-      // Handle awareness updates (cursors, selections)
-      const awarenessUpdate = decoding.readVarUint8Array(decoder);
-      // Apply awareness update
-      awarenessProtocol.applyAwarenessUpdate(awareness, awarenessUpdate, ws);
-      // Broadcast to other clients
-      broadcastAwareness(awareness, awarenessUpdate, ws, contentId);
-      break;
-    }
-    case messageAuth: {
-      // Handle authentication
-      break;
-    }
+  } catch (error) {
+    logger.warn('collaboration.message.error', 'Failed to handle collaboration message', {
+      meta: { contentId, errorMessage: (error as Error).message },
+    });
   }
 }
 
@@ -257,21 +291,21 @@ export function createCollaborationWebSocketHandler() {
       
       // Send initial sync
       const doc = getOrCreateDoc(contentId);
-      const encoder = encoding.createEncoder() as any;
+      const update = Y.encodeStateAsUpdate(doc);
+      const encoder = encoding.createEncoder();
       encoding.writeVarUint(encoder, messageSync);
-      Y.encodeStateAsUpdate(doc, encoder as any);
-      ws.send(encoding.toUint8Array(encoder) as any);
+      encoding.writeVarUint8Array(encoder, update);
+      ws.send(encoding.toUint8Array(encoder) as unknown as Uint8Array);
 
       logger.info('collaboration.client.connected', 'Client connected to collaboration', {
         meta: { contentId, clientCount: clientStore.get(contentId)?.size || 0 },
       });
     },
-    message(ws: ServerWebSocket<CollaborationWSData>, message: string | Buffer) {
+    message(ws: ServerWebSocket<CollaborationWSData>, message: string | Buffer | ArrayBuffer | Uint8Array) {
       const contentId = getContentIdFromWs(ws);
       if (!contentId) return;
       
-      const messageBuffer = typeof message === 'string' ? Buffer.from(message) : new Uint8Array(message);
-      handleCollaborationMessage(ws, contentId, messageBuffer);
+      handleCollaborationMessage(ws, contentId, message);
     },
     close(ws: ServerWebSocket<CollaborationWSData>, _code: number, _reason: string) {
       const contentId = getContentIdFromWs(ws);

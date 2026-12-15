@@ -3,7 +3,6 @@ import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 import { BlocksArea } from './BlocksArea';
 import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
-import { BlockRenderer } from './BlockRenderer';
 
 interface PostProps {
   page: {

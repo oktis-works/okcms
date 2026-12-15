@@ -35,9 +35,9 @@ async function devAll(options: DevAllOptions = {}) {
     skipSitemaps = false,
   } = options;
 
-  console.log('🚀 Iniciando okcms dev:all (ambiente completo)...');
-  console.log(`   Porta: ${port}`);
-  console.log(`   Tema: ${theme}`);
+  console.log('🚀 Starting okcms dev:all (full environment)...');
+  console.log(`   Port: ${port}`);
+  console.log(`   Theme: ${theme}`);
   console.log(`   Compose: ${composeFile}`);
   console.log(`   Auto-env: ${autoEnv}`);
 
@@ -55,7 +55,7 @@ async function devAll(options: DevAllOptions = {}) {
     const composePath = resolve(ROOT, composeFile);
     const { existsSync } = await import('fs');
     if (!existsSync(composePath)) {
-      throw new Error(`❌ ${composeFile} não encontrado`);
+      throw new Error(`❌ ${composeFile} not found`);
     }
 
     // Only start infrastructure. The `cms` service runs the app itself, so
@@ -77,11 +77,11 @@ async function devAll(options: DevAllOptions = {}) {
     // 2. Aguardar healthchecks
     console.log('\n🏥 Aguardando healthchecks (postgres + redis)...');
     await waitForHealthChecks(composeFile, waitTimeout);
-    console.log('✅ Serviços saudáveis');
+    console.log('✅ Services healthy');
   }
 
   // 3. Rodar okcms dev (enhanced)
-  console.log('\n🌐 Iniciando okcms dev (enhanced)...');
+  console.log('\n🌐 Starting okcms dev (enhanced)...');
   const { devEnhanced } = await import('./dev-enhanced');
   await devEnhanced({
     port,
@@ -98,15 +98,15 @@ async function setupEnvForDockerCompose(composeFile: string): Promise<void> {
   const envPath = resolve(ROOT, '.env');
   const envExamplePath = resolve(ROOT, '.env.example');
 
-  // Se .env já existe, não sobrescrever
+  // If .env already exists, do not overwrite it
   if (existsSync(envPath)) {
-    console.log('\n📄 .env já existe, mantendo configuração atual');
+    console.log('\n📄 .env already exists, keeping current configuration');
     return;
   }
 
-  // Se não tem .env.example, não pode fazer nada
+  // Without .env.example nothing can be done
   if (!existsSync(envExamplePath)) {
-    console.warn('\n⚠️ .env.example não encontrado, pulando auto-config');
+    console.warn('\n⚠️ .env.example not found, skipping auto-config');
     return;
   }
 
@@ -127,7 +127,7 @@ async function setupEnvForDockerCompose(composeFile: string): Promise<void> {
   try {
     const composeContent = readFileSync(resolve(ROOT, composeFile), 'utf-8');
     
-    // Parse básico do docker-compose.yml para pegar env vars do postgres
+    // Basic parse of docker-compose.yml to get the postgres env vars
     const dbMatch = composeContent.match(/POSTGRES_DB:\s*["']?([^"'\s]+)["']?/);
     if (dbMatch) dbName = dbMatch[1];
     
@@ -167,7 +167,7 @@ async function setupEnvForDockerCompose(composeFile: string): Promise<void> {
   );
 
   writeFileSync(envPath, envContent);
-  console.log(`✅ .env criado com DATABASE_URL="${databaseUrl}"`);
+  console.log(`✅ .env created with DATABASE_URL="${databaseUrl}"`);
 }
 
 async function waitForHealthChecks(composeFile: string, timeout: number): Promise<void> {
