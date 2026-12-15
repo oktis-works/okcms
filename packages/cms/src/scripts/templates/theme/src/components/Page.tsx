@@ -1,4 +1,4 @@
-import { BlocksArea } from './components/BlocksArea';
+import { BlocksArea } from './BlocksArea';
 
 export function Page({ page, blocks, isRTL: _isRTL }: any) {
   return (

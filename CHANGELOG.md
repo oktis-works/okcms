@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.2] - 2026-12-15
+
+### Added
+- Root entry point `src/index.ts` for `@oktis-works/okcms` bare import (`import * as okcms from '@oktis-works/okcms'`), exporting server API (`app`, `start`, `authMiddleware`), plugin SDK, and theme SDK.
+- Admin SDK type contract `packages/cms/admin/src/admin-sdk-types.ts` documenting the `OkCMSAdminSDK` global interface for plugin developers.
+
+### Fixed
+- Broken imports in theme scaffold templates: `Post.tsx`, `Home.tsx`, `Page.tsx` now correctly import `BlocksArea` from `./BlocksArea` instead of `./components/BlocksArea`.
+- Portuguese text remnants in `install-plugin.ts` and `dev-enhanced.ts` translated to English.
+- GitHub Actions publish workflow: updated `softprops/action-gh-release` from v1 to v2 (Node 20 deprecation fix).
+- TypeScript config: restored proper exclusions so root typecheck and admin-sdk typecheck both pass independently.
+- Theme SDK re-exports: removed non-existent `Theme` type from root index exports.
+
+### Changed
+- Root `tsconfig.json` and `tsconfig.admin-sdk.json` properly separate concerns — root config excludes `src/admin-sdk` and `admin/`, while admin-sdk config handles its own declaration emit.
+- `build.ts` explicitly documents that `tsc` emits the root entry point (`dist/index.js` + `dist/index.d.ts`).
+
 ## [2.2.1] - 2026-12-15
 
 ### Added

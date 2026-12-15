@@ -17,7 +17,7 @@ export async function installPlugin(source: string, version?: string) {
       // Local path: use the existing build-plugin
       const { buildPlugin } = await import('./build-plugin');
       await buildPlugin(source);
-      console.log(`✅ Plugin ${source} instalado successfully`);
+      console.log(`✅ Plugin ${source} installed successfully`);
       return;
     }
 
@@ -26,7 +26,7 @@ export async function installPlugin(source: string, version?: string) {
       await installFromNpm(source, version);
       return;
     } catch {
-      // Se falhar, tentar GitHub
+      // If it fails, try GitHub
     }
 
     // Tentar GitHub (formato: usuario/repo ou usuario/repo.git)
@@ -37,7 +37,7 @@ export async function installPlugin(source: string, version?: string) {
 
     throw new Error(`Could not install the plugin "${source}". Unrecognized source.`);
   } catch (error) {
-    console.error(`❌ Failed to instalar plugin ${source}:`, (error as Error).message);
+    console.error(`❌ Failed to install plugin ${source}:`, (error as Error).message);
     throw error;
   }
 }
@@ -87,7 +87,7 @@ async function installFromNpm(packageName: string, version?: string) {
     const { buildPlugin } = await import('./build-plugin');
     await buildPlugin(pluginDestDir);
 
-    console.log(`✅ Plugin ${manifest.slug} instalado via npm`);
+    console.log(`✅ Plugin ${manifest.slug} installed via npm`);
   } else {
     throw new Error(`plugin.json not found in package ${packageName}`);
   }
@@ -168,7 +168,7 @@ async function installFromGitHub(repoSpec: string, version?: string) {
     const { buildPlugin } = await import('./build-plugin');
     await buildPlugin(pluginDestDir);
 
-    console.log(`✅ Plugin ${manifest.slug} instalado via GitHub`);
+    console.log(`✅ Plugin ${manifest.slug} installed via GitHub`);
   } finally {
     // Clean up the temporary directory
     try {
