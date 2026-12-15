@@ -447,6 +447,36 @@ export const pluginsRoutes = new Hono()
     return c.json({ success: true });
   })
 
+  // GET /api/v1/plugins/:id - Get plugin detail with full manifest
+  // Accepts either UUID id or unique slug
+  .get('/:id', requirePermission('plugins:read'), async (c) => {
+    const idOrSlug = c.req.param('id');
+
+    // Try to find by UUID first, then by slug
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
+    const plugin = isUuid
+      ? await db.query.plugins.findFirst({ where: eq(plugins.id, idOrSlug) })
+      : await db.query.plugins.findFirst({ where: eq(plugins.slug, idOrSlug) });
+
+    if (!plugin) {
+      return c.json({ error: 'Plugin not found' }, 404);
+    }
+
+    // Fetch dependencies and slots
+    const [deps, slots] = await Promise.all([
+      db.select().from(pluginDependencies).where(eq(pluginDependencies.pluginId, plugin.id)),
+      db.select().from(pluginSlots).where(eq(pluginSlots.pluginId, plugin.id)),
+    ]);
+
+    return c.json({
+      data: {
+        ...plugin,
+        dependencies: deps,
+        slots: slots,
+      },
+    });
+  })
+
   // GET /api/v1/plugins/:id/config - Get plugin config
   .get('/:id/config', requirePermission('plugins:read'), async (c) => {
     const id = c.req.param('id');

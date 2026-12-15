@@ -33,6 +33,7 @@ import { FieldGroupsPage } from '@/pages/field-groups/FieldGroupsPage';
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
 import { CollaborationPage } from '@/pages/collaboration/CollaborationPage';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
+import { PluginPageRouter } from '@/pages/PluginPageRouter';
 import { useAuth } from '@/hooks/useAuth';
 import { useContentTypes } from '@/hooks/useContentTypes';
 
@@ -140,6 +141,7 @@ export function App() {
           <Route path="audit-logs" element={<AuditLogsPage />} />
           <Route path="collaboration" element={<CollaborationPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="plugins/:slug/*" element={<PluginPageRouter />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

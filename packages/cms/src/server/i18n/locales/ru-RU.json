@@ -1463,6 +1463,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "Страница не найдена",
+    "pageNotFoundDesc": "Страница \"{page}\" не существует в плагине \"{plugin}\".",
+    "loadError": "Не удалось загрузить плагин",
+    "reload": "Перезагрузить",
     "slots": "Slots"
   },
   "preview": {

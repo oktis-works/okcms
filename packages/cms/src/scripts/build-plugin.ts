@@ -151,6 +151,21 @@ export default defineConfig({
       console.warn(`⚠️ Failed to cleanup temp config: ${(error as Error).message}`);
     }
   }
+
+  // Validate adminPages export if sidebar pages are defined
+  if (manifest.admin?.sidebar?.pages?.length) {
+    const bundlePath = join(outputDir, 'index.js');
+    if (existsSync(bundlePath)) {
+      const bundleContent = readFileSync(bundlePath, 'utf-8');
+      if (!bundleContent.includes('export const adminPages') && !bundleContent.includes('adminPages:')) {
+        console.warn(
+          `⚠️ Plugin "${manifest.slug}" defines admin.sidebar.pages but ` +
+          `does not export "adminPages" in its admin entry. ` +
+          `Plugin pages will not work. Add: export const adminPages = { ... };`
+        );
+      }
+    }
+  }
 }
 
 async function copyServerFiles(pluginPath: string, outputDir: string, _manifest: PluginManifest) {

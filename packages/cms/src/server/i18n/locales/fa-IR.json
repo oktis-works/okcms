@@ -1463,6 +1463,10 @@
     "noDescription": "No description",
     "by": "by {name}",
     "dependencies": "Dependencies",
+    "pageNotFound": "صفحه یافت نشد",
+    "pageNotFoundDesc": "صفحه \"{page}\" در افزونه \"{plugin}\" وجود ندارد.",
+    "loadError": "بارگذاری افزونه با خطا مواجه شد",
+    "reload": "بارگذاری مجدد",
     "slots": "Slots"
   },
   "preview": {
