@@ -72,7 +72,6 @@ export interface OkCMSAdminSDK {
     enabled: boolean;
     toggle: () => void;
   };
-  adminPages: Record<string, React.ComponentType<any>>;
 }
 
 // Augment the global namespace so plugins can reference OkCMSAdminSDK without
