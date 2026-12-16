@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Theme SDK field renderers**: added `registerFieldRenderer`/`getFieldRenderer` for client-side renderers of plugin field types.
 - **CI typecheck**: added `@testing-library/jest-dom/vitest` types to the admin test setup.
 - **Locale sync**: added the missing `fieldGroups` keys to 12 server locales, added `validation.titleRequired` and `validation.typeRequired` to `en`/`pt-BR`, removed duplicate `fieldGroups` keys from `en`/`pt-BR`, and fixed invalid JSON in the plugin and theme template `en` locale files.
+- **Field builder sweep**: top-level reorder no longer triggers an immediate API call that could discard unsaved changes, new nested fields receive correct `sortOrder`, duplicated fields get unique names, full-tree saves validate duplicate field names per scope, individual field updates preserve choice IDs, and new fields preserve choice/layout IDs when supplied.
+- **Docs, diagram and migration metadata**: updated the Field Groups API reference (including field CRUD, duplicate and reorder endpoints), the field API section in `FUNCIONALIDADES.md`, the database diagram for the normalized field tables, and added the missing `0004_snapshot.json` Drizzle snapshot so future `drizzle-kit generate` runs diff against the normalized schema.
 
 ### Changed
 - Página `/admin/field-groups` mantida; rota `/admin/field-groups/:uuid` adicionada ao roteador do admin.

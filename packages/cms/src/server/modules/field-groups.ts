@@ -252,7 +252,7 @@ function collectFieldTypes(fields: any[]): string[] {
   return types;
 }
 
-// Valida que não há ciclo na hierarquia de subfields
+// Checks for cycles in the subfield hierarchy
 function hasCycle(
   fields: Array<{ id: string; parentFieldId: string | null }>,
   startId: string,
@@ -267,6 +267,56 @@ function hasCycle(
     cur = byId.get(cur) ?? null;
   }
   return false;
+}
+
+// Checks that field names are unique within each sibling scope (top level,
+// each subfield list and each layout field list).
+function findDuplicateFieldName(fields: any[]): string | null {
+  const seen = new Set<string>();
+  for (const field of fields) {
+    if (seen.has(field.fieldName)) return field.fieldName;
+    seen.add(field.fieldName);
+  }
+  for (const field of fields) {
+    if (Array.isArray(field.subfields)) {
+      const duplicate = findDuplicateFieldName(field.subfields);
+      if (duplicate) return duplicate;
+    }
+    if (Array.isArray(field.layouts)) {
+      for (const layout of field.layouts) {
+        if (Array.isArray(layout.fields)) {
+          const duplicate = findDuplicateFieldName(layout.fields);
+          if (duplicate) return duplicate;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// Returns a unique copy name within the field's sibling scope.
+async function getUniqueCopyFieldName(
+  tx: any,
+  source: { fieldGroupId: string; parentFieldId: string | null; layoutId: string | null; fieldName: string },
+): Promise<string> {
+  const siblings = await tx
+    .select({ fieldName: fieldGroupFields.fieldName })
+    .from(fieldGroupFields)
+    .where(
+      and(
+        eq(fieldGroupFields.fieldGroupId, source.fieldGroupId),
+        source.parentFieldId ? eq(fieldGroupFields.parentFieldId, source.parentFieldId) : sql`${fieldGroupFields.parentFieldId} IS NULL`,
+        source.layoutId ? eq(fieldGroupFields.layoutId, source.layoutId) : sql`${fieldGroupFields.layoutId} IS NULL`,
+      ),
+    );
+  const names = new Set<string>(siblings.map((s: { fieldName: string }) => s.fieldName));
+  let candidate = `${source.fieldName}_copy`;
+  let counter = 2;
+  while (names.has(candidate)) {
+    candidate = `${source.fieldName}_copy_${counter}`;
+    counter++;
+  }
+  return candidate;
 }
 
 // ---------------------------------------------------------------------------
@@ -394,6 +444,11 @@ export const fieldGroupsRoutes = new Hono()
       }
     }
 
+    const duplicateFieldName = findDuplicateFieldName(data.fields as any[]);
+    if (duplicateFieldName) {
+      return c.json({ error: `Field name "${duplicateFieldName}" already exists in this scope` }, 409);
+    }
+
     const newGroup = await db.transaction(async (tx) => {
       const [g] = await tx
         .insert(fieldTypeGroups)
@@ -463,6 +518,11 @@ export const fieldGroupsRoutes = new Hono()
         if (invalidTypes.length > 0) {
           return c.json({ error: `Invalid field types: ${invalidTypes.join(', ')}` }, 400);
         }
+      }
+
+      const duplicateFieldName = findDuplicateFieldName(data.fields as any[]);
+      if (duplicateFieldName) {
+        return c.json({ error: `Field name "${duplicateFieldName}" already exists in this scope` }, 409);
       }
     }
 
@@ -647,6 +707,7 @@ export const fieldGroupsRoutes = new Hono()
         for (let j = 0; j < data.choices.length; j++) {
           const ch = data.choices[j];
           await tx.insert(fieldGroupFieldChoices).values({
+            ...(ch.id ? { id: ch.id } : {}),
             fieldId: f.id,
             label: ch.label,
             value: ch.value,
@@ -660,6 +721,7 @@ export const fieldGroupsRoutes = new Hono()
         for (let j = 0; j < data.layouts.length; j++) {
           const lay = data.layouts[j];
           const [layoutInserted] = await tx.insert(fieldGroupFieldLayouts).values({
+            ...(lay.id ? { id: lay.id } : {}),
             fieldGroupId: id,
             parentFieldId: f.id,
             name: lay.name,
@@ -768,6 +830,7 @@ export const fieldGroupsRoutes = new Hono()
         for (let j = 0; j < data.choices.length; j++) {
           const ch = data.choices[j];
           await tx.insert(fieldGroupFieldChoices).values({
+            ...(ch.id ? { id: ch.id } : {}),
             fieldId,
             label: ch.label,
             value: ch.value,
@@ -818,6 +881,8 @@ export const fieldGroupsRoutes = new Hono()
     }
 
     const duplicated = await db.transaction(async (tx) => {
+      const copyFieldName = await getUniqueCopyFieldName(tx, source);
+
       // Reindex later siblings before inserting the copy at source.sortOrder + 1
       await tx
         .update(fieldGroupFields)
@@ -836,6 +901,7 @@ export const fieldGroupsRoutes = new Hono()
         layoutId: source.layoutId,
         sortOrder: (source.sortOrder ?? 0) + 1,
         suffix: '_copy',
+        fieldName: copyFieldName,
       });
     });
 
@@ -927,7 +993,7 @@ export const fieldGroupsRoutes = new Hono()
     return c.json({ success: true });
   })
 
-  // GET /api/v1/field-types - List field types
+  // GET /api/v1/field-groups/types/list - List field types
   .get('/types/list', requirePermission('content:read'), async (c) => {
     const types = await db.query.fieldTypeExtensions.findMany({
       orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.label)],
@@ -942,7 +1008,7 @@ export const fieldGroupsRoutes = new Hono()
     return c.json({ data: types, grouped });
   })
 
-  // GET /api/v1/field-types/:type - Get field type
+  // GET /api/v1/field-groups/types/:type - Get field type
   .get('/types/:type', requirePermission('field-types:read'), async (c) => {
     const type = c.req.param('type');
 
@@ -957,7 +1023,7 @@ export const fieldGroupsRoutes = new Hono()
     return c.json({ data: fieldType });
   })
 
-  // POST /api/v1/field-types - Register field type (plugin)
+  // POST /api/v1/field-groups/types - Register field type (plugin)
   .post('/types', requirePermission('field-types:write'), zValidator('json', fieldTypeCreateSchema), async (c) => {
     const data = c.req.valid('json');
     const requestId = c.get('requestId');
@@ -1023,7 +1089,7 @@ export const fieldGroupsRoutes = new Hono()
       }
 
       if (matches) {
-        // Monta a árvore de fields a partir das tabelas normalizadas (corte limpo do JSONB legado)
+        // Build the field tree from the normalized tables (clean cut from legacy JSONB)
         const resolvedFields = await resolveFieldGroupTree(group.id);
         resolvedGroups.push({
           id: group.id,
@@ -1044,17 +1110,17 @@ export const fieldGroupsRoutes = new Hono()
   });
 
 /**
- * Monta a árvore recursiva de fields de um Field Group a partir das tabelas normalizadas.
- * Corte limpo: não lê mais o JSONB legado `fields` de field_type_groups.
+ * Builds the recursive field tree of a Field Group from the normalized tables.
+ * Clean cut: no longer reads the legacy JSONB `fields` column of field_type_groups.
  *
- * Estrutura retornada:
+ * Returned structure:
  * {
  *   id, fieldGroupId, parentFieldId, layoutId, name, fieldName, type, category,
  *   config, validation, conditionalLogic, sortOrder, isRequired, instructions,
  *   placeholder, wrapperWidth, wrapperClass, fieldVisibility,
  *   choices: [{ id, label, value, isDefault, sortOrder }],
- *   subfields: [ mesma estrutura recursiva ],
- *   layouts: [{ id, name, label, display, min, max, sortOrder, fields: [mesma estrutura] }]
+ *   subfields: [ same recursive structure ],
+ *   layouts: [{ id, name, label, display, min, max, sortOrder, fields: [same structure] }]
  * }
  */
 
@@ -1099,7 +1165,7 @@ export async function resolveFieldGroupTree(
   parentFieldId: string | null = null,
   layoutId: string | null = null,
 ): Promise<Array<FieldGroupTreeNode>> {
-  // Busca fields principais (não-subfields, não-layout-children) ordenados por sort_order
+  // Fetch top-level fields (not subfields or layout children), ordered by sort_order
   const fields = await db.query.fieldGroupFields.findMany({
     where: and(
       eq(fieldGroupFields.fieldGroupId, fieldGroupId),
@@ -1112,16 +1178,16 @@ export async function resolveFieldGroupTree(
   const result: Array<FieldGroupTreeNode> = [];
 
   for (const field of fields) {
-    // Choices para campos de tipo choice
+    // Choices for choice fields
     const choices = await db.query.fieldGroupFieldChoices.findMany({
       where: eq(fieldGroupFieldChoices.fieldId, field.id),
       orderBy: [asc(fieldGroupFieldChoices.sortOrder), asc(fieldGroupFieldChoices.createdAt)],
     });
 
-    // Subfields para Group/Repeater
+    // Subfields for Group/Repeater
     const subfields = await resolveFieldGroupTree(fieldGroupId, field.id, null);
 
-    // Layouts para Flexible Content
+    // Layouts for Flexible Content
     const layouts = await db.query.fieldGroupFieldLayouts.findMany({
       where: and(
         eq(fieldGroupFieldLayouts.fieldGroupId, fieldGroupId),
@@ -1287,14 +1353,14 @@ async function deleteFieldSubtree(tx: any, fieldId: string, fieldGroupId: string
 async function cloneFieldRecursive(
   tx: any,
   source: any,
-  opts: { parentFieldId: string | null; layoutId: string | null; sortOrder: number; suffix: string },
+  opts: { parentFieldId: string | null; layoutId: string | null; sortOrder: number; suffix: string; fieldName?: string },
 ): Promise<any> {
   const [copy] = await tx.insert(fieldGroupFields).values({
     fieldGroupId: source.fieldGroupId,
     parentFieldId: opts.parentFieldId,
     layoutId: opts.layoutId,
     name: `${source.name} (copy)`,
-    fieldName: `${source.fieldName}${opts.suffix}`,
+    fieldName: opts.fieldName ?? `${source.fieldName}${opts.suffix}`,
     type: source.type,
     category: source.category,
     config: source.config,

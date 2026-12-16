@@ -1,15 +1,11 @@
 /**
- * FieldItem — painel expansível de um Field/Subfield no Field Builder.
+ * FieldItem — expandable Field/Subfield panel in the Field Builder.
  *
- * Cabeçalho: nome, tipo, field name, ordem, alça de arrasto, expandir/recolher,
- * duplicar, excluir. Corpo: configurações (FieldSettings).
+ * Header: name, type, field name, order, drag handle, expand/collapse,
+ * duplicate, delete. Body: settings (FieldSettings).
  *
- * Suporta subfields (Group/Repeater) e layouts (Flexible Content) renderizados
- * recursivamente dentro do próprio item quando o tipo permite filhos.
- *
- * Os callbacks de reordenação são apenas encaminhados aos itens filhos (uso
- * recursivo). Eles são referenciados no corpo para satisfazer a regra de lint
- * que impede parâmetros usados apenas em chamadas recursivas.
+ * Supports subfields (Group/Repeater) and layouts (Flexible Content) rendered
+ * recursively inside the item when the type allows children.
  */
 
 import { useState, type CSSProperties } from 'react';
@@ -44,13 +40,11 @@ interface FieldItemProps {
   onUpdate: (field: Partial<FieldNode> & { id: string }) => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
-  onReorder: (orderedIds: string[]) => void;
   onAddSubfield: (parentId: string, type?: string) => void;
   onAddLayout: (parentId: string) => void;
   onAddLayoutField?: (parentId: string, layoutId: string) => void;
   onReorderSubfields: (parentId: string, orderedIds: string[]) => void;
   onReorderLayouts: (parentId: string, orderedIds: string[]) => void;
-  onReorderChoices: (fieldId: string, orderedIds: string[]) => void;
   allowedChildTypes?: string[];
   availableFields?: Array<{ fieldName: string; name: string }>;
 }
@@ -62,24 +56,14 @@ export function FieldItem({
   onUpdate,
   onDuplicate,
   onRemove,
-  onReorder,
   onAddSubfield,
   onAddLayout,
   onAddLayoutField,
   onReorderSubfields,
   onReorderLayouts,
-  onReorderChoices,
   allowedChildTypes,
   availableFields = [],
 }: FieldItemProps) {
-  // Callbacks are intentionally forwarded to recursive child FieldItem
-  // instances. Referencing them here keeps the linter happy while the actual
-  // usage happens in the JSX below.
-  void onReorder;
-  void onReorderSubfields;
-  void onReorderLayouts;
-  void onReorderChoices;
-
   const fieldDef = getFieldType(field.type);
   const supportsChildren = fieldDef?.supportsChildren ?? false;
   const canNestMore =
@@ -317,13 +301,11 @@ export function FieldItem({
                       })}
                       onDuplicate={onDuplicate}
                       onRemove={onRemove}
-                      onReorder={onReorder}
                       onAddSubfield={onAddSubfield}
                       onAddLayout={onAddLayout}
                       onAddLayoutField={onAddLayoutField}
                       onReorderSubfields={onReorderSubfields}
                       onReorderLayouts={onReorderLayouts}
-                      onReorderChoices={onReorderChoices}
                       allowedChildTypes={allowedChildTypes}
                       availableFields={availableFields}
                     />
@@ -424,13 +406,11 @@ export function FieldItem({
                                 })}
                                 onDuplicate={onDuplicate}
                                 onRemove={onRemove}
-                                onReorder={onReorder}
                                 onAddSubfield={onAddSubfield}
                                 onAddLayout={onAddLayout}
                                 onAddLayoutField={onAddLayoutField}
                                 onReorderSubfields={onReorderSubfields}
                                 onReorderLayouts={onReorderLayouts}
-                                onReorderChoices={onReorderChoices}
                                 allowedChildTypes={allowedChildTypes}
                                 availableFields={availableFields}
                               />

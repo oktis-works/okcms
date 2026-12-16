@@ -1,12 +1,12 @@
 /**
- * FieldGroupEditor — página individual de edição de um Field Group.
+ * FieldGroupEditor — individual Field Group edit page.
  *
- * Abas: Fields | Settings | Location Rules.
- * - Fields: Field Builder com DnD, subfields, layouts, choices.
- * - Settings: configurações gerais e apresentação do grupo.
- * - Location Rules: regras de exibição (grupos AND / regras OR).
+ * Tabs: Fields | Settings | Location Rules.
+ * - Fields: Field Builder with DnD, subfields, layouts and choices.
+ * - Settings: group general settings and presentation.
+ * - Location Rules: display rules (AND groups / OR rules).
  *
- * Salvamento manual com PUT; dirty state; confirmação ao sair com alterações pendentes.
+ * Manual save with PUT; dirty state; confirmation when leaving with pending changes.
  */
 
 import { useState, useEffect, useCallback, type CSSProperties } from 'react';
@@ -167,7 +167,7 @@ function addFieldToTarget(
   target: FieldTarget,
   child: FieldNode,
 ): FieldNode[] {
-  if (!target) return [...fields, child];
+  if (!target) return [...fields, { ...child, sortOrder: fields.length }];
   return fields.map((f) => {
     if (target.layoutId) {
       if (f.layouts.some((l) => l.id === target.layoutId)) {
@@ -175,14 +175,14 @@ function addFieldToTarget(
           ...f,
           layouts: f.layouts.map((l) =>
             l.id === target.layoutId
-              ? { ...l, fields: [...l.fields, child] }
+              ? { ...l, fields: [...l.fields, { ...child, sortOrder: l.fields.length }] }
               : { ...l, fields: addFieldToTarget(l.fields, target, child) },
           ),
           subfields: addFieldToTarget(f.subfields, target, child),
         };
       }
     } else if (f.id === target.parentId) {
-      return { ...f, subfields: [...f.subfields, child] };
+      return { ...f, subfields: [...f.subfields, { ...child, sortOrder: f.subfields.length }] };
     }
     return {
       ...f,
@@ -378,16 +378,6 @@ export default function FieldGroupEditor() {
     onError: () => toast.error('Failed to save field group'),
   });
 
-  const reorderMutation = useMutation({
-    mutationFn: async (payload: { scope: { fieldGroupId: string }; orderedIds: string[] }) => {
-      const res = await api.post(`/api/v1/field-groups/${id}/reorder`, payload);
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['field-group', id] });
-    },
-  });
-
   const markDirty = () => setDirty(true);
   const handleSave = () => saveMutation.mutate();
 
@@ -431,10 +421,7 @@ export default function FieldGroupEditor() {
       layouts: [],
       choices: [],
     };
-    setFields((prev) => {
-      const updated = addFieldToTarget(prev, target, newField);
-      return target ? updated : [...prev, { ...newField, sortOrder: prev.length }];
-    });
+    setFields((prev) => addFieldToTarget(prev, target, newField));
     setPendingTarget(null);
     setShowTypeSelector(false);
     markDirty();
@@ -479,7 +466,14 @@ export default function FieldGroupEditor() {
   const handleDuplicate = useCallback((fieldId: string) => {
     const found = findFieldIndexPath(fields, fieldId);
     if (!found) return;
-    const copy = cloneFieldNode(found.field);
+    const existingNames = new Set(collectAvailableFields(fields).map((f) => f.fieldName));
+    let copyName = `${found.field.fieldName}_copy`;
+    let counter = 2;
+    while (existingNames.has(copyName)) {
+      copyName = `${found.field.fieldName}_copy_${counter}`;
+      counter++;
+    }
+    const copy = { ...cloneFieldNode(found.field), fieldName: copyName };
     setFields((prev) => insertAfterInTree(prev, fieldId, copy).fields);
     markDirty();
   }, [fields]);
@@ -615,7 +609,6 @@ export default function FieldGroupEditor() {
             getId={(i) => i.id}
             onReorder={(orderedIds) => {
               setFields((prev) => reorderList(prev, orderedIds).map((f, index) => ({ ...f, sortOrder: index })));
-              reorderMutation.mutate({ scope: { fieldGroupId: id! }, orderedIds });
               markDirty();
             }}
             className="space-y-1"
@@ -631,16 +624,11 @@ export default function FieldGroupEditor() {
                   }}
                   onDuplicate={handleDuplicate}
                   onRemove={handleRemove}
-                  onReorder={(orderedIds) => {
-                    reorderMutation.mutate({ scope: { fieldGroupId: id! }, orderedIds });
-                    markDirty();
-                  }}
                   onAddSubfield={handleAddSubfield}
                   onAddLayout={(parentId) => handleAddLayout(parentId)}
                   onAddLayoutField={(parentId, layoutId) => handleAddLayoutField(parentId, layoutId)}
                   onReorderSubfields={() => markDirty()}
                   onReorderLayouts={() => markDirty()}
-                  onReorderChoices={() => markDirty()}
                   availableFields={availableFields}
                 />
               </div>

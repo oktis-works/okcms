@@ -1,6 +1,6 @@
 /**
- * Tipos de dados do Field Group Editor.
- * Mantém a estrutura normalizada alinhada ao backend (field_group_fields,
+ * Field Group Editor data types.
+ * Keeps the normalized structure aligned with the backend (field_group_fields,
  * field_group_field_layouts, field_group_field_choices).
  */
 
@@ -44,7 +44,7 @@ export interface FieldNode {
   fieldVisibility: string;
   createdAt: string;
   updatedAt: string;
-  // Runtime children (não persistidos diretamente, montados pelo backend)
+  // Runtime children (not persisted directly; built by the backend)
   subfields: FieldNode[];
   layouts: FieldLayout[];
   choices: FieldChoice[];

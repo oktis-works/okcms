@@ -1,11 +1,11 @@
 /**
- * Field Registry — construtor central de tipos de Field (inspirado no ACF).
+ * Field Registry — central Field type builder (ACF-inspired).
  *
- * Cada tipo declara: identificador, label, categoria, descrição, ícone,
- * configurações padrão, schema de validação (zod), se suporta subfields,
- * condições, profundidade máxima de aninhamento e comportamento de retorno.
+ * Each type declares: identifier, label, category, description, icon,
+ * default settings, validation schema (zod), whether it supports subfields,
+ * conditions, max nesting depth and return behavior.
  *
- * Única fonte de verdade para tipos de campo.
+ * Single source of truth for field types.
  */
 
 import { z } from 'zod';

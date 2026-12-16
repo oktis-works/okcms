@@ -512,22 +512,52 @@ Reorder menu items.
 ## Field Types (Field Groups)
 
 ### GET /api/v1/field-groups
-List field type groups.
+List field groups.
 
 ### GET /api/v1/field-groups/:id
-Get field group details.
+Get field group details with the normalized field tree (choices, subfields, layouts).
 
 ### POST /api/v1/field-groups
-Create field type group.
+Create a field group.
 
 ### PUT /api/v1/field-groups/:id
-Update field type group.
+Update a field group and replace its field tree when `fields` is provided.
 
 ### DELETE /api/v1/field-groups/:id
-Delete field type group.
+Delete a field group.
+
+### POST /api/v1/field-groups/:id/reorder
+Reorder fields within a scope (`scope.fieldGroupId`, optional `parentFieldId` and `layoutId`).
+
+### POST /api/v1/field-groups/:id/fields
+Create a field, subfield or layout field.
+
+### PUT /api/v1/field-groups/fields/:fieldId
+Update a field.
+
+### DELETE /api/v1/field-groups/fields/:fieldId
+Delete a field and its subfields, layouts and choices.
+
+### POST /api/v1/field-groups/fields/:fieldId/duplicate
+Duplicate a field with its choices, layouts and subfields.
+
+### POST /api/v1/field-groups/:id/choices/reorder
+Reorder the choices of a field.
+
+### POST /api/v1/field-groups/:id/layouts/reorder
+Reorder the layouts of a Flexible Content field.
+
+### GET /api/v1/field-groups/resolve/:contentId
+Resolve active field groups for a content item using Location Rules.
 
 ### GET /api/v1/field-groups/types/list
-List available field types.
+List available field types (core and plugin types), grouped by category.
+
+### GET /api/v1/field-groups/types/:type
+Get a field type by type identifier.
+
+### POST /api/v1/field-groups/types
+Register a field type (plugin).
 
 ---
 

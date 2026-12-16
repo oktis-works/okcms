@@ -1,10 +1,10 @@
 /**
- * FieldTypeSelector — dialog para escolher o tipo de um novo Field/Subfield.
+ * FieldTypeSelector — dialog to choose the type of a new Field/Subfield.
  *
- * - Pesquisa de tipos.
- * - Categorias (Basic, Choice, Content, jQuery, Relational, Layout).
- * - Nome, descrição curta e ícone por tipo.
- * - Seleção rápida.
+ * - Type search.
+ * - Categories (Basic, Choice, Content, jQuery, Relational, Layout).
+ * - Name, short description and icon per type.
+ * - Quick selection.
  */
 
 import { useState } from 'react';
@@ -27,7 +27,7 @@ interface FieldTypeSelectorProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (type: string) => void;
-  allowedTypes?: string[]; // se definido, restringe os tipos disponíveis
+  allowedTypes?: string[]; // when set, restricts the available types
 }
 
 export function FieldTypeSelector({ open, onOpenChange, onSelect, allowedTypes }: FieldTypeSelectorProps) {

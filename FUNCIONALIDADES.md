@@ -641,16 +641,26 @@ CREATE TABLE content_meta (
 
 **Endpoints:**
 - `GET /api/v1/field-groups` — Lista grupos (com filtros de localização)
-- `GET /api/v1/field-groups/:id` — Detalhes do grupo + campos
+- `GET /api/v1/field-groups/:id` — Detalhes do grupo + árvore normalizada de campos
 - `POST /api/v1/field-groups` — Cria grupo
 - `PUT /api/v1/field-groups/:id` — Atualiza grupo
 - `DELETE /api/v1/field-groups/:id` — Exclui grupo
-- `GET /api/v1/field-types` — Lista tipos de campo disponíveis (core + plugins)
+- `POST /api/v1/field-groups/:id/reorder` — Reordena campos de um escopo
+- `POST /api/v1/field-groups/:id/fields` — Cria campo, subfield ou campo de layout
+- `PUT /api/v1/field-groups/fields/:fieldId` — Atualiza campo
+- `DELETE /api/v1/field-groups/fields/:fieldId` — Exclui campo e descendentes
+- `POST /api/v1/field-groups/fields/:fieldId/duplicate` — Duplica campo com subfields e layouts
+- `POST /api/v1/field-groups/:id/choices/reorder` — Reordena choices de um campo
+- `POST /api/v1/field-groups/:id/layouts/reorder` — Reordena layouts de um Flexible Content
+- `GET /api/v1/field-groups/resolve/:contentId` — Resolve grupos aplicáveis ao conteúdo
+- `GET /api/v1/field-groups/types/list` — Lista tipos de campo disponíveis (core + plugins)
+- `GET /api/v1/field-groups/types/:type` — Detalhes de um tipo de campo
+- `POST /api/v1/field-groups/types` — Registra tipo de campo (plugin)
 
 **Resolução no Editor (Server-side):**
 1. Editor carrega conteúdo
 2. Backend resolve field groups aplicáveis via `Location Rules`
-3. Retorna estrutura normalizada a partir das tabelas `field_group_fields`, `field_group_field_layouts` e `field_group_field_choices`: `{ field_type_groups: [{ fields: [{ subfields, layouts, choices }] }] }`
+3. Retorna a árvore normalizada a partir das tabelas `field_group_fields`, `field_group_field_layouts` e `field_group_field_choices`: `{ data: [{ ..., fields: [{ subfields, layouts, choices }] }] }`
 4. Frontend renderiza campos usando componentes React correspondentes
 5. Validação client-side + server-side via JSON Schema
 

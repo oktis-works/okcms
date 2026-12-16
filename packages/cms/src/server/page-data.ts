@@ -562,8 +562,8 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Arra
     }
 
     if (matches) {
-      // Corte limpo: monta a árvore de fields a partir das tabelas normalizadas,
-      // não lê mais o JSONB legado `group.fields`.
+      // Clean cut: build the field tree from the normalized tables;
+      // no longer reads the legacy JSONB `group.fields`.
       const resolvedFields = await resolveFieldGroupTree(group.id);
       resolved.push({
         id: group.id,
