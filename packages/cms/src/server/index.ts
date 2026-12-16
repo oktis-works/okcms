@@ -22,6 +22,7 @@ import { closePool } from './db';
 import { corsOrigins, isProduction, mailTransport } from './config';
 import { startThemeWatcher } from './theme-runtime';
 import { startAutoPersist, createCollaborationWebSocketHandler, authorizeCollaborationAccess } from './collaboration';
+import { recordRequest, renderMetrics } from './utils/metrics';
 
 const app = new Hono();
 
@@ -39,6 +40,32 @@ app.use('*', cors({
   allowHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Preview-Token', 'X-API-Key'],
   exposeHeaders: ['Set-Cookie'],
 }));
+
+// Apply baseline browser hardening to every response. CSP remains configurable
+// because installed themes and plugins may need additional trusted origins.
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  if (isProduction()) {
+    const contentSecurityPolicy = process.env.OKCMS_CSP || [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "img-src 'self' data: https:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "connect-src 'self' https: wss:",
+      "font-src 'self' data: https:",
+    ].join('; ');
+    c.header('Content-Security-Policy', contentSecurityPolicy);
+    c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+});
 
 // Resolve the client IP before anything that rate-limits or audits requests.
 app.use('*', clientIpMiddleware);
@@ -60,6 +87,7 @@ app.use('*', async (c, next) => {
       ip: c.get('clientIp'),
       userAgent: c.req.header('user-agent'),
     });
+    recordRequest(c.req.method, c.req.path, c.res.status, duration);
   }
 });
 
@@ -77,6 +105,7 @@ app.use('/api/v1/*', auditMiddleware);
 
 // Health check (before the SSR catch-all, otherwise it renders a page)
 app.get('/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));
+app.get('/metrics', (c) => c.body(renderMetrics(), 200, { 'Content-Type': 'text/plain; version=0.0.4' }));
 
 // Mount routes
 app.route('/api/v1', apiRoutes);

@@ -155,15 +155,18 @@ export default defineConfig({
   // Validate adminPages export if sidebar pages are defined
   if (manifest.admin?.sidebar?.pages?.length) {
     const bundlePath = join(outputDir, 'index.js');
-    if (existsSync(bundlePath)) {
-      const bundleContent = readFileSync(bundlePath, 'utf-8');
-      if (!bundleContent.includes('export const adminPages') && !bundleContent.includes('adminPages:')) {
-        console.warn(
-          `⚠️ Plugin "${manifest.slug}" defines admin.sidebar.pages but ` +
-          `does not export "adminPages" in its admin entry. ` +
-          `Plugin pages will not work. Add: export const adminPages = { ... };`
-        );
-      }
+    if (!existsSync(bundlePath)) {
+      throw new Error(
+        `Plugin "${manifest.slug}" defines admin.sidebar.pages but no admin bundle was produced`
+      );
+    }
+
+    const bundleContent = readFileSync(bundlePath, 'utf-8');
+    if (!bundleContent.includes('adminPages:')) {
+      throw new Error(
+        `Plugin "${manifest.slug}" defines admin.sidebar.pages but does not export ` +
+        `"adminPages" in its admin entry`
+      );
     }
   }
 }

@@ -172,6 +172,17 @@ export const content = pgTable('content', {
   publishedIdx: index('idx_content_published').on(table.publishedAt),
 }));
 
+export const contentLocks = pgTable('content_locks', {
+  contentId: uuid('content_id').primaryKey().references(() => content.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  acquiredAt: timestamp('acquired_at').defaultNow().notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index('idx_content_locks_user').on(table.userId),
+  expiryIdx: index('idx_content_locks_expiry').on(table.expiresAt),
+}));
+
 export const contentMeta = pgTable('content_meta', {
   id: uuid('id').primaryKey().defaultRandom(),
   contentId: uuid('content_id').notNull().references(() => content.id, { onDelete: 'cascade' }),
@@ -707,7 +718,13 @@ export const contentRelations = relations(content, ({ one, many }) => ({
   previewTokens: many(previewTokens),
   terms: many(contentTerms),
   comments: many(comments),
+  lock: one(contentLocks, { fields: [content.id], references: [contentLocks.contentId] }),
   featuredImage: one(media, { fields: [content.featuredImageId], references: [media.id] }),
+}));
+
+export const contentLocksRelations = relations(contentLocks, ({ one }) => ({
+  content: one(content, { fields: [contentLocks.contentId], references: [content.id] }),
+  user: one(users, { fields: [contentLocks.userId], references: [users.id] }),
 }));
 
 export const contentMetaRelations = relations(contentMeta, ({ one }) => ({

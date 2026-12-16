@@ -3,6 +3,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -34,6 +35,8 @@ export function CollaborationPage() {
   const [sessions, setSessions] = useState<CollaborationSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [collaborationEnabled, setCollaborationEnabled] = useState(true);
+  const [savingConfig, setSavingConfig] = useState(false);
 
   const fetchSessions = async () => {
     try {
@@ -72,7 +75,24 @@ export function CollaborationPage() {
 
   useEffect(() => {
     void fetchSessions();
+    void api.get('/api/v1/collaboration/config')
+      .then((response) => setCollaborationEnabled(response.data?.enabled !== false))
+      .catch(() => undefined);
   }, []);
+
+  const updateCollaborationConfig = async (enabled: boolean) => {
+    setSavingConfig(true);
+    try {
+      const response = await api.patch('/api/v1/collaboration/config', { enabled });
+      setCollaborationEnabled(response.data?.enabled === true);
+      toast.success(t('settings.saved'));
+    } catch (err) {
+      toast.error(t('common.error'));
+      console.error(err);
+    } finally {
+      setSavingConfig(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -91,6 +111,21 @@ export function CollaborationPage() {
           {error}
         </div>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('collab.realTime')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">{t('collab.manageSessions')}</p>
+          <Switch
+            checked={collaborationEnabled}
+            disabled={savingConfig}
+            onCheckedChange={updateCollaborationConfig}
+            aria-label={t('collab.realTime')}
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

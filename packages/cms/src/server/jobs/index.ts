@@ -6,6 +6,7 @@ import { storageService } from '../services/storage';
 import { db, pool } from '../db';
 import { content, media, contentSchedules, webhooks, sessions, auditLogs, webhookLogs } from '../db/schema';
 import { eq, sql } from 'drizzle-orm';
+import sharp from 'sharp';
 
 
 
@@ -239,8 +240,41 @@ export const jobs: Record<string, JobDefinition> = {
   'media.generate-thumbnails': {
     schedule: null,
     handler: async (payload: JobPayload) => {
-      // Generate thumbnails for uploaded images
-      logger.info('jobs.media.generate_thumbnails', 'Generating thumbnails', { mediaId: (payload.mediaId as string) || undefined });
+      const mediaId = payload.mediaId;
+      if (!mediaId) throw new Error('mediaId is required to generate thumbnails');
+
+      const item = await db.query.media.findFirst({ where: eq(media.id, mediaId) });
+      if (!item) throw new Error(`Media not found: ${mediaId}`);
+      if (!item.mimeType.startsWith('image/')) return { mediaId, thumbnails: {} };
+
+      const stream = await storageService.get(item.filename);
+      if (!stream) throw new Error(`Media file not found in storage: ${item.filename}`);
+      const input = Buffer.from(await new Response(stream as any).arrayBuffer());
+      const variants = {
+        thumbnail: { width: 320, height: 240 },
+        medium: { width: 1024, height: 768 },
+      };
+      const thumbnails: Record<string, string> = {};
+
+      for (const [name, size] of Object.entries(variants)) {
+        const output = await sharp(input)
+          .rotate()
+          .resize(size.width, size.height, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 82 })
+          .toBuffer();
+        const key = `${item.filename}.${name}.webp`;
+        const result = await storageService.put({ key, stream: output, contentType: 'image/webp' });
+        if (!result.success) throw new Error(result.error || `Failed to store thumbnail: ${name}`);
+        thumbnails[name] = result.url;
+      }
+
+      const metadata = {
+        ...(item.metadata as Record<string, unknown>),
+        thumbnails,
+      };
+      await db.update(media).set({ metadata, updatedAt: new Date() }).where(eq(media.id, mediaId));
+      logger.info('jobs.media.generate_thumbnails', 'Media thumbnails generated', { mediaId, thumbnails });
+      return { mediaId, thumbnails };
     },
   },
 

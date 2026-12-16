@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.3] - 2026-12-16
+
+### Added
+
+- Database-backed content edit locks with automatic expiry and conflict protection.
+- Administrator toggle for real-time collaboration.
+- Prometheus-compatible HTTP metrics endpoint.
+- Baseline production browser security headers with configurable CSP.
+- ADRs and a migration guide for plugin pages, SSR preview, collaboration and content locks.
+
+### Changed
+
+- TipTap collaborative editing now binds to the shared Yjs document.
+- Plugin manifests are fully validated during installation.
+- Plugin builds fail when declared admin pages are missing from the generated bundle.
+- Media thumbnail jobs generate stored WebP variants with Sharp.
+
 ## [2.4.2] - 2026-12-16
 
 ### Fixed
