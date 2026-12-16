@@ -5,6 +5,10 @@
 -- IDs são UUID estáveis (não mudam em move/duplicate/reorder).
 -- sort_order é escopo por grupo de irmãos (fieldGroupId, parentFieldId, layoutId).
 -- Preserva os Field Groups e fields já cadastrados (backfill).
+--
+-- Chaves estrangeiras hierárquicas (parent_field_id, layout_id) são
+-- gerenciadas em nível de aplicação para evitar dependências circulares
+-- entre as tabelas.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -12,8 +16,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS "field_group_fields" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "field_group_id" uuid NOT NULL REFERENCES "field_type_groups"("id") ON DELETE CASCADE,
-  "parent_field_id" uuid REFERENCES "field_group_fields"("id") ON DELETE CASCADE,
-  "layout_id" uuid REFERENCES "field_group_field_layouts"("id") ON DELETE SET NULL,
+  "parent_field_id" uuid,
+  "layout_id" uuid,
   "name" varchar(255) NOT NULL,
   "field_name" varchar(255) NOT NULL,
   "type" varchar(100) NOT NULL,
@@ -36,7 +40,7 @@ CREATE TABLE IF NOT EXISTS "field_group_fields" (
 CREATE TABLE IF NOT EXISTS "field_group_field_layouts" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "field_group_id" uuid NOT NULL REFERENCES "field_type_groups"("id") ON DELETE CASCADE,
-  "parent_field_id" uuid NOT NULL REFERENCES "field_group_fields"("id") ON DELETE CASCADE,
+  "parent_field_id" uuid NOT NULL,
   "name" varchar(255) NOT NULL,
   "label" varchar(255) NOT NULL,
   "display" varchar(50) NOT NULL DEFAULT 'default',
@@ -103,16 +107,16 @@ SELECT
   g."id" AS field_group_id,
   NULL AS parent_field_id,
   NULL AS layout_id,
-  COALESCE(NULLIF(f."label", ''), f."field_name") AS name,
-  COALESCE(NULLIF(f."field_key", ''), f."field_name") AS field_name,
-  f."field_type" AS type,
+  COALESCE(NULLIF(f.field->>'label', ''), f.field->>'fieldName') AS name,
+  COALESCE(NULLIF(f.field->>'fieldKey', ''), f.field->>'fieldName') AS field_name,
+  f.field->>'fieldType' AS type,
   NULL AS category,
-  COALESCE(f."config", '{}'::jsonb) AS config,
-  COALESCE(f."validation", '{}'::jsonb) AS validation,
-  COALESCE(f."conditional_logic", '[]'::jsonb) AS conditional_logic,
-  COALESCE(f."sort_order", 0) AS sort_order,
-  COALESCE(f."required", false) AS is_required,
-  f."instructions" AS instructions,
+  COALESCE(f.field->'config', '{}'::jsonb) AS config,
+  COALESCE(f.field->'validation', '{}'::jsonb) AS validation,
+  COALESCE(f.field->'conditional_logic', '[]'::jsonb) AS conditional_logic,
+  COALESCE((f.field->>'sortOrder')::int, 0) AS sort_order,
+  COALESCE((f.field->>'required')::boolean, false) AS is_required,
+  f.field->>'instructions' AS instructions,
   NULL AS placeholder,
   NULL AS wrapper_width,
   NULL AS wrapper_class,
