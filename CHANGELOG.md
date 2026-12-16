@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **i18n**: novas chaves de tradução em `en.json` e `pt-BR.json`.
 
 ### Fixed
+- **Field Builder stability and persistence**: refactored `SortableList`/`DragHandle` to avoid hooks inside loops, use `SortableContext` with keyboard sorting, and expose drag listeners only through the handle; top-level field properties now persist to their columns and validation limits sync with `validation`; choices use UUIDs; conditional logic lists available fields and persists canonical operators compatible with the content editor.
+- **Field tree runtime sync**: duplicate now clones nested subfields/layouts recursively in the same scope, `GET /field-groups/:id` only loads choices for fields in the group, saves validate nested field types against `field_type_extensions`, and `FieldSettings` strings are in English.
+- **Plugin field types**: `registerFieldType` from plugin `onLoad` now persists the extension in `field_type_extensions`, and renderer/field config keys for min/max rows and layouts are aligned between admin and server.
 - **Layout fields no SSR e no editor**: `resolveFieldGroupTree()` fetches layout children with the parent flexible field id and `buildFieldTree()` no longer duplicates layout fields as subfields.
 - **Schema drift**: removed the dropped `fields` column from the Drizzle `fieldTypeGroups` table and added the missing cascade FK for layout parent fields in migration 0004.
 - **Stable UUIDs on save**: saving a field group now preserves field, choice and layout ids; field deletion and duplication handle layouts and nested subfields recursively.

@@ -370,6 +370,23 @@ export const jobs = {
 
 ## 9. Custom Field Types
 
+### Registering a Field Type (Server)
+
+Persist a plugin field type with `api.registerFieldType` inside `onLoad` (upserts `field_type_extensions`):
+
+```ts
+async onLoad(api) {
+  await api.registerFieldType({
+    type: 'meu-plugin:meu-campo',
+    label: 'Meu Campo',
+    category: 'plugin',
+    adminComponentPath: 'meu-plugin:meu-campo',
+    configSchema: {},
+    supportsConditions: true,
+  });
+}
+```
+
 ### Admin Field (Configuration)
 ```tsx
 // src/admin/components/MeuCampo.tsx

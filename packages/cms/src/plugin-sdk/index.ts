@@ -116,8 +116,8 @@ export interface PluginAPI {
   // Database access
   db: typeof db;
   
-  // Register field type
-  registerFieldType: (definition: FieldTypeDefinition) => void;
+  // Register field type (persists the field type extension in the database)
+  registerFieldType: (definition: FieldTypeDefinition) => void | Promise<void>;
   
   // Register admin component
   registerAdminComponent: (componentId: string, component: React.ComponentType<any>) => void;

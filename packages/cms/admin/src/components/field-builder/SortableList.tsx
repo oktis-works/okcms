@@ -1,25 +1,80 @@
 /**
- * SortableList — lista ordenável com drag and drop (@dnd-kit).
+ * SortableList — sortable list with drag and drop (@dnd-kit).
  *
- * Reutilizável para: fields principais, subfields, layouts e choices.
- * - Reordena dentro do mesmo escopo.
- * - Mantém IDs estáveis (nunca usa índice como ID).
- * - Chama onReorder com a sequência ordenada de IDs.
- * - Alça de arrasto específica (não trava inputs/áreas expansíveis).
- * - Acessível por teclado.
+ * Reusable for: main fields, subfields, layouts and choices.
+ * - Reorders within the same scope.
+ * - Keeps stable IDs (never uses the index as ID).
+ * - Calls onReorder with the ordered ID sequence.
+ * - Exposes drag handle listeners through context (DragHandle only).
+ * - Supports keyboard reordering.
  */
 
-import { useSortable } from '@dnd-kit/sortable';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable';
 import {
   DndContext,
+  KeyboardSensor,
   PointerSensor,
+  closestCenter,
   useSensor,
   useSensors,
   DragEndEvent,
-  closestCenter,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { useState } from 'react';
+import { createContext } from 'react';
+
+export interface SortableHandleContextValue {
+  attributes: Record<string, unknown>;
+  listeners: Record<string, unknown> | undefined;
+  isDragging: boolean;
+}
+
+export const SortableItemContext = createContext<SortableHandleContextValue | null>(null);
+
+interface SortableRowProps {
+  id: string;
+  disabled: boolean;
+  children: (state: {
+    isDragging: boolean;
+    style: { transform: string; transition: string };
+  }) => React.ReactNode;
+}
+
+function SortableRow({ id, disabled, children }: SortableRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform ?? null) ?? '',
+    transition: transition ?? '',
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      role="listitem"
+      data-sortable-id={id}
+      data-dragging={isDragging ? 'true' : 'false'}
+      className="relative"
+    >
+      <SortableItemContext.Provider
+        value={{
+          attributes: attributes as unknown as Record<string, unknown>,
+          listeners: listeners as unknown as Record<string, unknown> | undefined,
+          isDragging,
+        }}
+      >
+        {children({ isDragging, style })}
+      </SortableItemContext.Provider>
+    </div>
+  );
+}
 
 interface SortableListProps<Item> {
   items: Item[];
@@ -43,15 +98,17 @@ export function SortableList<Item>({
   disabled = false,
   className = '',
 }: SortableListProps<Item>) {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor));
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const activeIndex = items.findIndex((i) => getId(i) === active.id);
-    const overIndex = items.findIndex((i) => getId(i) === over.id);
+    const activeIndex = items.findIndex((item) => getId(item) === active.id);
+    const overIndex = items.findIndex((item) => getId(item) === over.id);
 
     if (activeIndex === -1 || overIndex === -1) return;
 
@@ -60,7 +117,6 @@ export function SortableList<Item>({
     reordered.splice(Math.max(0, Math.min(overIndex, reordered.length)), 0, moved);
 
     onReorder(reordered.map(getId));
-    setActiveId(null);
   };
 
   return (
@@ -69,45 +125,25 @@ export function SortableList<Item>({
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
     >
-      <div className={className} role="list">
-        {items.map((item, index) => {
-          const id = getId(item);
-          const isDragging = activeId === id;
-          const {
-            attributes,
-            listeners,
-            setNodeRef,
-            transform,
-            transition,
-          } = useSortable({ id, disabled });
-
-          const style = {
-            transform: CSS.Transform.toString(transform ?? null) ?? '',
-            transition: transition ?? '',
-          };
-
-          return (
-            <div
-              key={id}
-              ref={setNodeRef}
-              {...attributes}
-              {...listeners}
-              role="listitem"
-              data-sortable-id={id}
-              data-index={index}
-              data-dragging={isDragging ? 'true' : 'false'}
-              className="relative"
-            >
-              {children({
-                item,
-                index,
-                isDragging,
-                style,
-              })}
-            </div>
-          );
-        })}
-      </div>
+      <SortableContext items={items.map(getId)} strategy={verticalListSortingStrategy}>
+        <div className={className} role="list">
+          {items.map((item, index) => {
+            const id = getId(item);
+            return (
+              <SortableRow key={id} id={id} disabled={disabled}>
+                {({ isDragging, style }) =>
+                  children({
+                    item,
+                    index,
+                    isDragging,
+                    style,
+                  })
+                }
+              </SortableRow>
+            );
+          })}
+        </div>
+      </SortableContext>
     </DndContext>
   );
 }

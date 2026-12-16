@@ -71,6 +71,37 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
     await plugin.onLoad?.({
       registerHook: (hook: string, handler: HookHandler) => registerHook(hook, slug, handler),
       registerPublicRoute,
+      registerFieldType: async (definition: Record<string, unknown>) => {
+        const [{ db }, { fieldTypeExtensions }] = await Promise.all([
+          import('../db'),
+          import('../db/schema'),
+        ]);
+        const type = String(definition.type ?? '').trim();
+        if (!type) throw new Error('Field type definition requires a type');
+        const values = {
+          type,
+          label: String(definition.label ?? type),
+          category: String(definition.category ?? 'plugin'),
+          icon: definition.icon ? String(definition.icon) : null,
+          adminComponentPath: definition.adminComponentPath ? String(definition.adminComponentPath) : null,
+          adminRendererPath: definition.adminRendererPath ? String(definition.adminRendererPath) : null,
+          configSchema: (definition.configSchema as Record<string, unknown>) ?? {},
+          supportsConditions: Boolean(definition.supportsConditions),
+          isPluginType: true,
+          pluginName: slug,
+        };
+        await db
+          .insert(fieldTypeExtensions)
+          .values(values)
+          .onConflictDoUpdate({
+            target: fieldTypeExtensions.type,
+            set: { ...values, updatedAt: new Date() },
+          });
+        logger.info('plugin.field_type.registered', `Plugin ${slug} registered field type ${type}`, {
+          plugin: slug,
+          type,
+        });
+      },
     });
     loadedPlugins.set(slug, plugin);
     logger.info('plugin.loaded', `Plugin ${slug} loaded`, { hooks: Object.keys(plugin.hooks ?? {}).length });

@@ -212,9 +212,17 @@ function buildFieldTree(
     }
   }
 
-  // Sort recursive
+  // Sort recursively by sortOrder, then createdAt (timestamp values, not strings)
+  const createdAtMs = (value: unknown) => {
+    if (value instanceof Date) return value.getTime();
+    if (typeof value === 'string') return new Date(value).getTime() || 0;
+    return 0;
+  };
   const sortRecursive = (arr: any[]) => {
-    arr.sort((a: any, b: any) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt));
+    arr.sort(
+      (a: any, b: any) =>
+        a.sortOrder - b.sortOrder || createdAtMs(a.createdAt) - createdAtMs(b.createdAt),
+    );
     for (const item of arr) {
       if (item.subfields?.length) sortRecursive(item.subfields);
       if (item.layouts?.length) {
@@ -228,6 +236,20 @@ function buildFieldTree(
   sortRecursive(roots);
 
   return roots;
+}
+
+function collectFieldTypes(fields: any[]): string[] {
+  const types: string[] = [];
+  for (const field of fields) {
+    if (field?.type) types.push(field.type);
+    if (Array.isArray(field?.subfields)) types.push(...collectFieldTypes(field.subfields));
+    if (Array.isArray(field?.layouts)) {
+      for (const layout of field.layouts) {
+        if (Array.isArray(layout?.fields)) types.push(...collectFieldTypes(layout.fields));
+      }
+    }
+  }
+  return types;
 }
 
 // Valida que não há ciclo na hierarquia de subfields
@@ -331,9 +353,13 @@ export const fieldGroupsRoutes = new Hono()
       orderBy: [asc(fieldGroupFieldLayouts.sortOrder), asc(fieldGroupFieldLayouts.createdAt)],
     });
 
-    const choices = await db.query.fieldGroupFieldChoices.findMany({
-      orderBy: [asc(fieldGroupFieldChoices.fieldId), asc(fieldGroupFieldChoices.sortOrder)],
-    });
+    const fieldIds = fields.map((field) => field.id);
+    const choices = fieldIds.length
+      ? await db.query.fieldGroupFieldChoices.findMany({
+          where: inArray(fieldGroupFieldChoices.fieldId, fieldIds),
+          orderBy: [asc(fieldGroupFieldChoices.fieldId), asc(fieldGroupFieldChoices.sortOrder)],
+        })
+      : [];
 
     const fieldTree = buildFieldTree(fields, layouts, choices);
 
@@ -355,8 +381,8 @@ export const fieldGroupsRoutes = new Hono()
       return c.json({ error: 'Field group with this slug or key already exists' }, 409);
     }
 
-    // Validate field types exist (non-block)
-    const fieldTypes = (data.fields as any[]).map((f) => f.type);
+    // Validate field types exist (non-block, including nested fields)
+    const fieldTypes = collectFieldTypes(data.fields as any[]);
     if (fieldTypes.length > 0) {
       const validTypes = await db.query.fieldTypeExtensions.findMany({
         where: and(inArray(fieldTypeExtensions.type, fieldTypes), ne(fieldTypeExtensions.category, 'block')),
@@ -425,9 +451,9 @@ export const fieldGroupsRoutes = new Hono()
       }
     }
 
-    // Validate field types if provided
+    // Validate field types if provided (including nested fields)
     if (data.fields) {
-      const fieldTypes = (data.fields as any[]).map((f) => f.type);
+      const fieldTypes = collectFieldTypes(data.fields as any[]);
       if (fieldTypes.length > 0) {
         const validTypes = await db.query.fieldTypeExtensions.findMany({
           where: and(inArray(fieldTypeExtensions.type, fieldTypes), ne(fieldTypeExtensions.category, 'block')),
@@ -673,6 +699,16 @@ export const fieldGroupsRoutes = new Hono()
     });
     if (!existing) {
       return c.json({ error: 'Field not found' }, 404);
+    }
+
+    // Validate field type when changed
+    if (data.type !== undefined && data.type !== existing.type) {
+      const fieldType = await db.query.fieldTypeExtensions.findFirst({
+        where: eq(fieldTypeExtensions.type, data.type),
+      });
+      if (!fieldType || fieldType.category === 'block') {
+        return c.json({ error: `Invalid field type: ${data.type}` }, 400);
+      }
     }
 
     // Validate unique fieldName within scope if changed

@@ -80,6 +80,7 @@ interface DynamicFieldsProps {
 
 type Operator =
   | '==' | '!=' | '>' | '<' | '>=' | '<='
+  | 'eq' | 'neq' | 'gt' | 'lt'
   | 'contains' | 'not_contains' | 'in' | 'not_in'
   | 'empty' | 'not_empty';
 
@@ -112,12 +113,16 @@ function evaluateCondition(fieldValue: unknown, operator: Operator, conditionVal
 
   switch (operator) {
     case '==':
+    case 'eq':
       return fieldValue == conditionValue;
     case '!=':
+    case 'neq':
       return fieldValue != conditionValue;
     case '>':
+    case 'gt':
       return numField !== null && numCond !== null && numField > numCond;
     case '<':
+    case 'lt':
       return numField !== null && numCond !== null && numField < numCond;
     case '>=':
       return numField !== null && numCond !== null && numField >= numCond;
@@ -218,8 +223,8 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
 
     if (field.type === 'repeater') {
       const rows = Array.isArray(current) ? (current as Record<string, unknown>[]) : [];
-      const minRows = (field.config?.minRows as number) || 0;
-      const maxRows = (field.config?.maxRows as number) || 100;
+      const minRows = Number(field.config?.minimumRows ?? field.config?.minRows ?? 0) || 0;
+      const maxRows = Number(field.config?.maximumRows ?? field.config?.maxRows ?? 100) || 100;
       const buttonLabel = (field.config?.buttonLabel as string) ?? 'Add row';
 
       const addRow = () => {
@@ -295,8 +300,8 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       const items = Array.isArray(current)
         ? (current as Array<{ layout: string; [key: string]: unknown }>)
         : [];
-      const minLayouts = (field.config?.minLayouts as number) || 0;
-      const maxLayouts = (field.config?.maxLayouts as number) || 100;
+      const minLayouts = Number(field.config?.minimumLayouts ?? field.config?.minLayouts ?? 0) || 0;
+      const maxLayouts = Number(field.config?.maximumLayouts ?? field.config?.maxLayouts ?? 100) || 100;
       const addLayout = (layoutName: string) => {
         const layout = field.layouts.find((l) => l.name === layoutName);
         if (!layout) return;

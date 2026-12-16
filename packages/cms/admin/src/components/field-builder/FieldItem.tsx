@@ -45,13 +45,14 @@ interface FieldItemProps {
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
   onReorder: (orderedIds: string[]) => void;
-  onAddSubfield: (parentId: string) => void;
+  onAddSubfield: (parentId: string, type?: string) => void;
   onAddLayout: (parentId: string) => void;
   onAddLayoutField?: (parentId: string, layoutId: string) => void;
   onReorderSubfields: (parentId: string, orderedIds: string[]) => void;
   onReorderLayouts: (parentId: string, orderedIds: string[]) => void;
   onReorderChoices: (fieldId: string, orderedIds: string[]) => void;
   allowedChildTypes?: string[];
+  availableFields?: Array<{ fieldName: string; name: string }>;
 }
 
 export function FieldItem({
@@ -69,6 +70,7 @@ export function FieldItem({
   onReorderLayouts,
   onReorderChoices,
   allowedChildTypes,
+  availableFields = [],
 }: FieldItemProps) {
   // Callbacks are intentionally forwarded to recursive child FieldItem
   // instances. Referencing them here keeps the linter happy while the actual
@@ -89,6 +91,90 @@ export function FieldItem({
 
   const handleUpdate = (updates: Partial<FieldNode>) => {
     onUpdate({ id: field.id, ...updates });
+  };
+
+  // Top-level field columns live outside `config`; merge them for FieldSettings
+  // and split them back on change.
+  const mergedSettings: Record<string, unknown> = {
+    ...fieldDef?.defaultSettings,
+    ...field.config,
+    name: field.name,
+    fieldName: field.fieldName,
+    isRequired: field.isRequired,
+    instructions: field.instructions ?? '',
+    placeholder: field.placeholder ?? '',
+    wrapperWidth: field.wrapperWidth ?? '',
+    wrapperClass: field.wrapperClass ?? '',
+    fieldVisibility: field.fieldVisibility,
+  };
+
+  const handleSettingsChange = (nextSettings: Record<string, unknown>) => {
+    const nextConfig: Record<string, unknown> = { ...nextSettings };
+    const updates: Partial<FieldNode> = {};
+
+    if ('name' in nextSettings) {
+      updates.name = String(nextSettings.name ?? '');
+      delete nextConfig.name;
+    }
+    if ('fieldName' in nextSettings) {
+      updates.fieldName = String(nextSettings.fieldName ?? '');
+      delete nextConfig.fieldName;
+    }
+    if ('isRequired' in nextSettings) {
+      updates.isRequired = nextSettings.isRequired === true;
+      delete nextConfig.isRequired;
+    }
+    if ('instructions' in nextSettings) {
+      updates.instructions = String(nextSettings.instructions ?? '') || null;
+      delete nextConfig.instructions;
+    }
+    if ('placeholder' in nextSettings) {
+      updates.placeholder = String(nextSettings.placeholder ?? '') || null;
+      delete nextConfig.placeholder;
+    }
+    if ('wrapperWidth' in nextSettings) {
+      updates.wrapperWidth = nextSettings.wrapperWidth ? String(nextSettings.wrapperWidth) : null;
+      delete nextConfig.wrapperWidth;
+    }
+    if ('wrapperClass' in nextSettings) {
+      updates.wrapperClass = nextSettings.wrapperClass ? String(nextSettings.wrapperClass) : null;
+      delete nextConfig.wrapperClass;
+    }
+    if ('fieldVisibility' in nextSettings) {
+      updates.fieldVisibility = String(nextSettings.fieldVisibility ?? 'visible');
+      delete nextConfig.fieldVisibility;
+    }
+
+    // Mirror validation config keys into the normalized validation JSON.
+    const validation: Record<string, unknown> = { ...field.validation };
+    const validationMap: Array<[string, string]> = [
+      ['minimumLength', 'minLength'],
+      ['maximumLength', 'maxLength'],
+      ['minimumValue', 'min'],
+      ['maximumValue', 'max'],
+      ['minimumRows', 'minItems'],
+      ['maximumRows', 'maxItems'],
+      ['minimumLayouts', 'minItems'],
+      ['maximumLayouts', 'maxItems'],
+    ];
+    let validationChanged = false;
+    for (const [configKey, validationKey] of validationMap) {
+      if (configKey in nextSettings) {
+        const value = nextSettings[configKey];
+        if (value === undefined || value === null || value === '') {
+          delete validation[validationKey];
+        } else {
+          validation[validationKey] = Number(value);
+        }
+        validationChanged = true;
+      }
+    }
+
+    handleUpdate({
+      ...updates,
+      config: nextConfig,
+      ...(validationChanged ? { validation } : {}),
+    });
   };
 
   return (
@@ -192,13 +278,14 @@ export function FieldItem({
           {/* Settings */}
           <FieldSettings
             type={field.type}
-            settings={field.config as Record<string, unknown>}
-            onChange={(v) => handleUpdate({ config: v })}
+            settings={mergedSettings}
+            onChange={handleSettingsChange}
             choices={field.choices}
             onChoicesChange={(v) => handleUpdate({ choices: v })}
             supportsConditions={fieldDef?.supportsConditions ?? false}
             conditionalLogic={field.conditionalLogic}
             onConditionalLogicChange={(v) => handleUpdate({ conditionalLogic: v })}
+            availableFields={availableFields}
             disabled={!editing}
           />
 
@@ -238,6 +325,7 @@ export function FieldItem({
                       onReorderLayouts={onReorderLayouts}
                       onReorderChoices={onReorderChoices}
                       allowedChildTypes={allowedChildTypes}
+                      availableFields={availableFields}
                     />
                   </div>
                 )}
@@ -344,6 +432,7 @@ export function FieldItem({
                                 onReorderLayouts={onReorderLayouts}
                                 onReorderChoices={onReorderChoices}
                                 allowedChildTypes={allowedChildTypes}
+                                availableFields={availableFields}
                               />
                             </div>
                           )}
@@ -371,8 +460,8 @@ export function FieldItem({
           <FieldTypeSelector
             open={showSubfieldSelector}
             onOpenChange={setShowSubfieldSelector}
-            onSelect={(_type) => {
-              onAddSubfield(field.id);
+            onSelect={(type) => {
+              onAddSubfield(field.id, type);
             }}
             allowedTypes={allowedChildTypes}
           />

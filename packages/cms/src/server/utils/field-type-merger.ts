@@ -119,8 +119,8 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
 
   if (fieldType === 'repeater') {
     const repeaterValue = Array.isArray(value) ? value : [];
-    const minRows = (config.minRows as number) || 0;
-    const maxRows = (config.maxRows as number) || 100;
+    const minRows = Number(config.minimumRows ?? config.minRows ?? 0) || 0;
+    const maxRows = Number(config.maximumRows ?? config.maxRows ?? 100) || 100;
 
     const rows = repeaterValue.map((item) => {
       const rowValue = (item as Record<string, unknown>) || {};

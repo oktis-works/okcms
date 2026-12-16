@@ -195,6 +195,92 @@ function addFieldToTarget(
   });
 }
 
+function cloneFieldNode(field: FieldNode): FieldNode {
+  const id = crypto.randomUUID();
+  const clonedLayouts = field.layouts.map((layout) => {
+    const layoutId = crypto.randomUUID();
+    const layoutFields = layout.fields.map((child) => ({
+      ...cloneFieldNode(child),
+      parentFieldId: id,
+      layoutId,
+    }));
+    return { ...layout, id: layoutId, fields: layoutFields };
+  });
+  return {
+    ...field,
+    id,
+    name: `${field.name} (copy)`,
+    fieldName: `${field.fieldName}_copy`,
+    subfields: field.subfields.map((subfield) => ({
+      ...cloneFieldNode(subfield),
+      parentFieldId: id,
+    })),
+    layouts: clonedLayouts,
+    choices: field.choices.map((choice) => ({
+      ...choice,
+      id: crypto.randomUUID(),
+    })),
+  };
+}
+
+function reindexScope(fields: FieldNode[]): FieldNode[] {
+  return fields.map((field, index) => ({ ...field, sortOrder: index }));
+}
+
+function insertAfterInTree(
+  fields: FieldNode[],
+  targetId: string,
+  copy: FieldNode,
+): { fields: FieldNode[]; done: boolean } {
+  const directIndex = fields.findIndex((field) => field.id === targetId);
+  if (directIndex >= 0) {
+    const next = [...fields];
+    next.splice(directIndex + 1, 0, copy);
+    return { fields: reindexScope(next), done: true };
+  }
+
+  let done = false;
+  const nextFields = fields.map((field) => {
+    if (done) return field;
+
+    const subResult = insertAfterInTree(field.subfields, targetId, copy);
+    if (subResult.done) {
+      done = true;
+      return { ...field, subfields: subResult.fields };
+    }
+
+    const layoutFields = field.layouts.map((layout) => {
+      if (done) return layout;
+      const result = insertAfterInTree(layout.fields, targetId, copy);
+      if (result.done) {
+        done = true;
+        return { ...layout, fields: result.fields };
+      }
+      return layout;
+    });
+
+    if (done) return { ...field, layouts: layoutFields };
+    return field;
+  });
+
+  return { fields: done ? nextFields : fields, done };
+}
+
+function collectAvailableFields(fields: FieldNode[]): Array<{ fieldName: string; name: string }> {
+  const result: Array<{ fieldName: string; name: string }> = [];
+  const visit = (list: FieldNode[]) => {
+    for (const field of list) {
+      if (field.fieldName) {
+        result.push({ fieldName: field.fieldName, name: field.name || field.fieldName });
+      }
+      visit(field.subfields);
+      for (const layout of field.layouts) visit(layout.fields);
+    }
+  };
+  visit(fields);
+  return result;
+}
+
 function addLayoutToField(fields: FieldNode[], fieldId: string, layout: FieldLayout): FieldNode[] {
   return fields.map((f) => {
     if (f.id === fieldId) {
@@ -232,6 +318,7 @@ export default function FieldGroupEditor() {
 
   const group = groupData?.data;
   const [fields, setFields] = useState<FieldNode[]>(group?.fields ?? []);
+  const availableFields = collectAvailableFields(fields);
   const [draft, setDraft] = useState({
     name: '',
     slug: '',
@@ -353,10 +440,17 @@ export default function FieldGroupEditor() {
     markDirty();
   }, [id]);
 
-  const handleAddSubfield = useCallback((parentId: string) => {
-    setPendingTarget({ parentId, layoutId: null });
-    setShowTypeSelector(true);
-  }, []);
+  const handleAddSubfield = useCallback(
+    (parentId: string, type?: string) => {
+      if (type) {
+        handleAddField(type, { parentId, layoutId: null });
+        return;
+      }
+      setPendingTarget({ parentId, layoutId: null });
+      setShowTypeSelector(true);
+    },
+    [handleAddField],
+  );
 
   const handleAddLayoutField = useCallback((parentId: string, layoutId: string) => {
     setPendingTarget({ parentId, layoutId });
@@ -385,34 +479,8 @@ export default function FieldGroupEditor() {
   const handleDuplicate = useCallback((fieldId: string) => {
     const found = findFieldIndexPath(fields, fieldId);
     if (!found) return;
-    const copy: FieldNode = {
-      ...found.field,
-      id: crypto.randomUUID(),
-      name: `${found.field.name} (copy)`,
-      fieldName: `${found.field.fieldName}_copy`,
-      sortOrder: (found.field.sortOrder ?? 0) + 1,
-      subfields: found.field.subfields.map((s) => ({ ...s, id: crypto.randomUUID(), fieldName: `${s.fieldName}_copy` })),
-      layouts: found.field.layouts.map((l) => ({
-        ...l,
-        id: crypto.randomUUID(),
-        fields: l.fields.map((sf) => ({ ...sf, id: crypto.randomUUID(), fieldName: `${sf.fieldName}_copy` })),
-      })),
-      choices: found.field.choices.map((c) => ({ ...c, id: crypto.randomUUID() })),
-    };
-    // Insert right after the source in its immediate scope (top-level fallback).
-    setFields((prev) => {
-      // Find top-level index of source
-      let topIdx = -1;
-      for (let i = 0; i < prev.length; i++) {
-        if (prev[i].id === fieldId) { topIdx = i; break; }
-        if (prev[i].subfields.some((s) => s.id === fieldId)) { topIdx = i; break; }
-        if (prev[i].layouts.some((l) => l.fields.some((sf: any) => sf.id === fieldId))) { topIdx = i; break; }
-      }
-      const next = [...prev];
-      if (topIdx === -1) next.push(copy);
-      else next.splice(topIdx + 1, 0, copy);
-      return next;
-    });
+    const copy = cloneFieldNode(found.field);
+    setFields((prev) => insertAfterInTree(prev, fieldId, copy).fields);
     markDirty();
   }, [fields]);
 
@@ -567,12 +635,13 @@ export default function FieldGroupEditor() {
                     reorderMutation.mutate({ scope: { fieldGroupId: id! }, orderedIds });
                     markDirty();
                   }}
-                  onAddSubfield={(parentId) => handleAddSubfield(parentId)}
+                  onAddSubfield={handleAddSubfield}
                   onAddLayout={(parentId) => handleAddLayout(parentId)}
                   onAddLayoutField={(parentId, layoutId) => handleAddLayoutField(parentId, layoutId)}
                   onReorderSubfields={() => markDirty()}
                   onReorderLayouts={() => markDirty()}
                   onReorderChoices={() => markDirty()}
+                  availableFields={availableFields}
                 />
               </div>
             )}
