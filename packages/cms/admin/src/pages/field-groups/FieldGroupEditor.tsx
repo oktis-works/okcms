@@ -1,0 +1,715 @@
+/**
+ * FieldGroupEditor — página individual de edição de um Field Group.
+ *
+ * Abas: Fields | Settings | Location Rules.
+ * - Fields: Field Builder com DnD, subfields, layouts, choices.
+ * - Settings: configurações gerais e apresentação do grupo.
+ * - Location Rules: regras de exibição (grupos AND / regras OR).
+ *
+ * Salvamento manual com PUT; dirty state; confirmação ao sair com alterações pendentes.
+ */
+
+import { useState, useEffect, useCallback, type CSSProperties } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Plus, Save, AlertCircle, Loader2, Trash2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/useTranslation';
+import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { SortableList } from '@/components/field-builder/SortableList';
+import { FieldItem } from '@/components/field-builder/FieldItem';
+import { FieldTypeSelector } from '@/components/field-builder/FieldTypeSelector';
+import { FieldSettings } from '@/components/field-builder/FieldSettings';
+import {
+  getAllFieldTypes,
+  fieldSupportsChildren,
+  getMaxNestingDepth,
+  getFieldType,
+} from '@/lib/field-registry';
+import type { FieldNode, FieldGroupEditorData } from '@/lib/field-types';
+
+// ---------------------------------------------------------------------------
+// Tree helpers (local state)
+// ---------------------------------------------------------------------------
+
+function findFieldIndexPath(
+  fields: FieldNode[],
+  id: string,
+): { field: FieldNode; parent: FieldNode | null; index: number } | null {
+  for (let i = 0; i < fields.length; i++) {
+    if (fields[i].id === id) return { field: fields[i], parent: null, index: i };
+    const sub = findInSubfields(fields[i].subfields, id, fields[i]);
+    if (sub) return sub;
+    const lay = findInLayouts(fields[i].layouts, id, fields[i]);
+    if (lay) return lay;
+  }
+  return null;
+}
+
+function findInSubfields(
+  subfields: FieldNode[],
+  id: string,
+  parent: FieldNode,
+): { field: FieldNode; parent: FieldNode | null; index: number } | null {
+  for (let i = 0; i < subfields.length; i++) {
+    if (subfields[i].id === id) return { field: subfields[i], parent, index: i };
+    const deeper = findInSubfields(subfields[i].subfields, id, subfields[i]);
+    if (deeper) return deeper;
+    const lay = findInLayouts(subfields[i].layouts, id, subfields[i]);
+    if (lay) return lay;
+  }
+  return null;
+}
+
+function findInLayouts(
+  layouts: any[],
+  id: string,
+  parent: FieldNode,
+): { field: FieldNode; parent: FieldNode | null; index: number } | null {
+  for (let i = 0; i < layouts.length; i++) {
+    const found = findFieldIndexPath(layouts[i].fields, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function updateFieldInTree(
+  fields: FieldNode[],
+  id: string,
+  updater: (f: FieldNode) => FieldNode,
+): FieldNode[] {
+  return fields.map((f) => {
+    if (f.id === id) return updater(f);
+    return {
+      ...f,
+      subfields: updateFieldInTree(f.subfields, id, updater),
+      layouts: f.layouts.map((l) => ({
+        ...l,
+        fields: updateFieldInTree(l.fields, id, updater),
+      })),
+    };
+  });
+}
+
+function removeFieldFromTree(fields: FieldNode[], id: string): FieldNode[] {
+  const result: FieldNode[] = [];
+  for (const f of fields) {
+    if (f.id === id) continue;
+    result.push({
+      ...f,
+      subfields: removeFieldFromTree(f.subfields, id),
+      layouts: f.layouts.map((l) => ({
+        ...l,
+        fields: removeFieldFromTree(l.fields, id),
+      })),
+    });
+  }
+  return result;
+}
+
+function reorderList<T extends { id: string }>(list: T[], orderedIds: string[]): T[] {
+  const map = new Map(list.map((x) => [x.id, x]));
+  return orderedIds.map((id) => map.get(id)!).filter(Boolean);
+}
+
+function fieldsToSave(list: FieldNode[]): any[] {
+  return list.map((f) => ({
+    id: f.id,
+    parentFieldId: f.parentFieldId,
+    layoutId: f.layoutId,
+    name: f.name,
+    fieldName: f.fieldName,
+    type: f.type,
+    category: f.category ?? null,
+    config: f.config,
+    validation: f.validation,
+    conditionalLogic: f.conditionalLogic,
+    sortOrder: f.sortOrder,
+    isRequired: f.isRequired,
+    instructions: f.instructions,
+    placeholder: f.placeholder,
+    wrapperWidth: f.wrapperWidth,
+    wrapperClass: f.wrapperClass,
+    fieldVisibility: f.fieldVisibility,
+    choices: f.choices.map((c) => ({
+      id: c.id,
+      label: c.label,
+      value: c.value,
+      isDefault: c.isDefault,
+      sortOrder: c.sortOrder,
+    })),
+    layouts: f.layouts.map((l) => ({
+      id: l.id,
+      name: l.name,
+      label: l.label,
+      display: l.display,
+      min: l.min,
+      max: l.max,
+      sortOrder: l.sortOrder,
+      fields: fieldsToSave(l.fields),
+    })),
+    subfields: fieldsToSave(f.subfields),
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
+
+export default function FieldGroupEditor() {
+  const { t } = useTranslation();
+  const { uuid: id } = useParams<{ uuid: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { data: groupData, isLoading } = useQuery<{ data: FieldGroupEditorData }>({
+    queryKey: ['field-group', id],
+    queryFn: async () => {
+      const res = await api.get(`/api/v1/field-groups/${id}`);
+      return res.data as { data: FieldGroupEditorData };
+    },
+    enabled: !!id,
+  });
+
+  const group = groupData?.data;
+  const [fields, setFields] = useState<FieldNode[]>(group?.fields ?? []);
+  const [dirty, setDirty] = useState(false);
+  const [showTypeSelector, setShowTypeSelector] = useState(false);
+  const [activeTab, setActiveTab] = useState('fields');
+
+  // Keep local fields in sync when query data changes
+  useEffect(() => {
+    if (group) setFields(group.fields);
+  }, [group]);
+
+  // Save mutation
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!group) throw new Error('No group');
+      const payload = {
+        name: group.name,
+        slug: group.slug,
+        key: group.key,
+        position: group.position,
+        style: group.style,
+        active: group.active,
+        locationRules: group.locationRules,
+        fields: fieldsToSave(fields),
+        meta: group.meta,
+      };
+      const res = await api.put(`/api/v1/field-groups/${group.id}`, payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      setDirty(false);
+      queryClient.invalidateQueries({ queryKey: ['field-group', id] });
+      queryClient.invalidateQueries({ queryKey: ['field-groups'] });
+      toast.success('Field group saved');
+    },
+    onError: () => toast.error('Failed to save field group'),
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (payload: { scope: { fieldGroupId: string }; orderedIds: string[] }) => {
+      const res = await api.post(`/api/v1/field-groups/${id}/reorder`, payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['field-group', id] });
+    },
+  });
+
+  const markDirty = () => setDirty(true);
+  const handleSave = () => saveMutation.mutate();
+
+  const handleUpdate = useCallback(
+    (id: string, updater: (f: FieldNode) => FieldNode) => {
+      setFields((prev) => updateFieldInTree(prev, id, updater));
+      markDirty();
+    },
+    [],
+  );
+
+  const handleRemove = useCallback((fieldId: string) => {
+    setFields((prev) => removeFieldFromTree(prev, fieldId));
+    markDirty();
+  }, []);
+
+  const handleAddField = useCallback((type: string) => {
+    const def = getFieldType(type);
+    const newField: FieldNode = {
+      id: crypto.randomUUID(),
+      fieldGroupId: id!,
+      parentFieldId: null,
+      layoutId: null,
+      name: def?.label ?? type,
+      fieldName: type,
+      type,
+      category: def?.category ?? null,
+      config: def?.defaultSettings ?? {},
+      validation: {},
+      conditionalLogic: [],
+      sortOrder: fields.length,
+      isRequired: false,
+      instructions: null,
+      placeholder: null,
+      wrapperWidth: null,
+      wrapperClass: null,
+      fieldVisibility: 'visible',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      subfields: [],
+      layouts: [],
+      choices: [],
+    };
+    setFields((prev) => [...prev, newField]);
+    setShowTypeSelector(false);
+    markDirty();
+  }, [fields.length, id]);
+
+  const handleAddSubfield = useCallback((parentId: string) => {
+    // The type selector will add a subfield; we track pending parent via a ref-like state
+    setShowTypeSelector(true);
+    markDirty();
+  }, []);
+
+  const handleDuplicate = useCallback((fieldId: string) => {
+    const found = findFieldIndexPath(fields, fieldId);
+    if (!found) return;
+    const copy: FieldNode = {
+      ...found.field,
+      id: crypto.randomUUID(),
+      name: `${found.field.name} (copy)`,
+      fieldName: `${found.field.fieldName}_copy`,
+      sortOrder: (found.field.sortOrder ?? 0) + 1,
+      subfields: found.field.subfields.map((s) => ({ ...s, id: crypto.randomUUID(), fieldName: `${s.fieldName}_copy` })),
+      layouts: found.field.layouts.map((l) => ({
+        ...l,
+        id: crypto.randomUUID(),
+        fields: l.fields.map((sf) => ({ ...sf, id: crypto.randomUUID(), fieldName: `${sf.fieldName}_copy` })),
+      })),
+      choices: found.field.choices.map((c) => ({ ...c, id: crypto.randomUUID() })),
+    };
+    // Insert right after the source in its immediate scope (top-level fallback).
+    setFields((prev) => {
+      const mapped = updateFieldInTree(prev, found.field.id, (f) => {
+        if (f.id !== found.field.id) return f;
+        return f;
+      });
+      // Find top-level index of source
+      let topIdx = -1;
+      for (let i = 0; i < prev.length; i++) {
+        if (prev[i].id === fieldId) { topIdx = i; break; }
+        if (prev[i].subfields.some((s) => s.id === fieldId)) { topIdx = i; break; }
+        if (prev[i].layouts.some((l) => l.fields.some((sf: any) => sf.id === fieldId))) { topIdx = i; break; }
+      }
+      const next = [...prev];
+      if (topIdx === -1) next.push(copy);
+      else next.splice(topIdx + 1, 0, copy);
+      return next;
+    });
+    markDirty();
+  }, [fields]);
+
+  // --- Location rules handlers ---
+  const [locationRules, setLocationRules] = useState(group?.locationRules ?? []);
+
+  const addRuleGroup = () => {
+    setLocationRules((prev) => [...prev, [{ param: 'content_type', operator: 'eq', value: '' }]]);
+    markDirty();
+  };
+  const removeRuleGroup = (gi: number) => {
+    setLocationRules((prev) => prev.filter((_, i) => i !== gi));
+    markDirty();
+  };
+  const addRule = (gi: number) => {
+    setLocationRules((prev) =>
+      prev.map((g, i) =>
+        i === gi ? [...g, { param: 'content_type', operator: 'eq', value: '' }] : g,
+      ),
+    );
+    markDirty();
+  };
+  const removeRule = (gi: number, ri: number) => {
+    setLocationRules((prev) =>
+      prev.map((g, i) =>
+        i === gi ? g.filter((_, j) => j !== ri) : g,
+      ),
+    );
+    markDirty();
+  };
+  const updateRule = (gi: number, ri: number, key: 'param' | 'operator' | 'value', value: string) => {
+    setLocationRules((prev) =>
+      prev.map((g, i) =>
+        i === gi
+          ? g.map((r, j) => (j === ri ? { ...r, [key]: value } : r))
+          : g,
+      ),
+    );
+    markDirty();
+  };
+
+  // --- beforeunload warning ---
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-6 flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <span className="ml-2">Loading...</span>
+      </div>
+    );
+  }
+  if (!group) {
+    navigate('/admin/field-groups');
+    return null;
+  }
+
+  const handleAddTopLevelField = (type: string) => handleAddField(type);
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">{group.name}</h1>
+          <p className="text-muted-foreground">{group.slug} · {group.key}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            disabled={saveMutation.isPending || !dirty}
+            onClick={handleSave}
+            className="btn-primary"
+          >
+            <Save className="h-4 w-4 mr-2" />
+            {dirty ? t('fieldGroups.save') : t('fieldGroups.saved')}
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/admin/field-groups')}>
+            {t('fieldGroups.backToList')}
+          </Button>
+        </div>
+      </div>
+
+      {dirty && (
+        <Card className="mb-6 border-warning/50 bg-warning/10">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-warning" />
+              <span className="text-sm">{t('fieldGroups.unsavedChanges')}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="w-full border-b">
+          <TabsTrigger value="fields" className="flex-1 px-3 py-2 text-sm font-medium">
+            {t('fieldGroups.fields')}
+          </TabsTrigger>
+          <TabsTrigger value="settings" className="flex-1 px-3 py-2 text-sm font-medium">
+            {t('fieldGroups.settings')}
+          </TabsTrigger>
+          <TabsTrigger value="location" className="flex-1 px-3 py-2 text-sm font-medium">
+            {t('fieldGroups.locationRules')}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Fields */}
+        <TabsContent value="fields" className="p-0 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">{t('fieldGroups.fieldBuilder')}</h2>
+            <Button type="button" onClick={() => setShowTypeSelector(true)}>
+              <Plus className="h-4 w-4 mr-2" /> {t('fieldGroups.addField')}
+            </Button>
+          </div>
+
+          {fields.length === 0 && (
+            <Card className="border-dashed">
+              <CardContent className="p-8 text-center">
+                <p className="text-muted-foreground">{t('fieldGroups.noFieldsYet')}</p>
+              </CardContent>
+            </Card>
+          )}
+
+          <SortableList
+            items={fields}
+            getId={(i) => i.id}
+            onReorder={(orderedIds) => {
+              reorderMutation.mutate({ scope: { fieldGroupId: id! }, orderedIds });
+              markDirty();
+            }}
+            className="space-y-1"
+          >
+            {({ item, isDragging, style }) => (
+              <div style={style as CSSProperties} className={`border rounded ${isDragging ? 'opacity-50' : ''}`}>
+                <FieldItem
+                  field={item}
+                  depth={0}
+                  maxDepth={getMaxNestingDepth(item.type) ?? 3}
+                  onUpdate={(updates) => {
+                    handleUpdate(item.id, () => ({ ...item, ...updates }));
+                  }}
+                  onDuplicate={handleDuplicate}
+                  onRemove={handleRemove}
+                  onReorder={(orderedIds) => {
+                    reorderMutation.mutate({ scope: { fieldGroupId: id! }, orderedIds });
+                    markDirty();
+                  }}
+                  onAddSubfield={(parentId) => handleAddSubfield(parentId)}
+                  onAddLayout={() => markDirty()}
+                  onReorderSubfields={() => markDirty()}
+                  onReorderLayouts={() => markDirty()}
+                  onReorderChoices={() => markDirty()}
+                />
+              </div>
+            )}
+          </SortableList>
+        </TabsContent>
+
+        {/* Settings */}
+        <TabsContent value="settings" className="p-6 space-y-4">
+          <Card>
+            <CardHeader><CardTitle>{t('fieldGroups.general')}</CardTitle></CardHeader>
+            <CardContent className="space-y-3 grid sm:grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <Label>{t('fieldGroups.groupName')}</Label>
+                <Input
+                  value={group.name}
+                  onChange={(e) => {
+                    group.name = e.target.value;
+                    markDirty();
+                  }}
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>{t('common.slug')}</Label>
+                <Input
+                  value={group.slug}
+                  onChange={(e) => {
+                    group.slug = e.target.value;
+                    markDirty();
+                  }}
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>{t('fieldGroups.groupKey')}</Label>
+                <Input
+                  value={group.key}
+                  onChange={(e) => {
+                    group.key = e.target.value;
+                    markDirty();
+                  }}
+                />
+              </div>
+              <div>
+                <Label>{t('fieldGroups.position')}</Label>
+                <Select
+                  value={group.position}
+                  onValueChange={(v) => {
+                    group.position = v as any;
+                    markDirty();
+                  }}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">{t('fieldGroups.position.normal')}</SelectItem>
+                    <SelectItem value="side">{t('fieldGroups.position.side')}</SelectItem>
+                    <SelectItem value="after_title">{t('fieldGroups.position.after_title')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>{t('fieldGroups.style')}</Label>
+                <Select
+                  value={group.style}
+                  onValueChange={(v) => {
+                    group.style = v as any;
+                    markDirty();
+                  }}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="standard">{t('fieldGroups.style.standard')}</SelectItem>
+                    <SelectItem value="seamless">{t('fieldGroups.style.seamless')}</SelectItem>
+                    <SelectItem value="grouped">{t('fieldGroups.style.grouped')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <label className="flex items-center gap-2">
+                <Checkbox
+                  checked={group.active}
+                  onCheckedChange={(v) => {
+                    group.active = v === true;
+                    markDirty();
+                  }}
+                />
+                {t('common.active')}
+              </label>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>{t('fieldGroups.presentation')}</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <Label>{t('common.description')}</Label>
+              <Textarea
+                value={group.description ?? ''}
+                onChange={(e) => {
+                  group.description = e.target.value;
+                  markDirty();
+                }}
+                className="h-24"
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Location Rules */}
+        <TabsContent value="location" className="p-6 space-y-4">
+          <h2 className="text-lg font-semibold">{t('fieldGroups.locationRules')}</h2>
+          <p className="text-sm text-muted-foreground">
+            {t('fieldGroups.ruleGroupsAreAnd')}
+          </p>
+          <div className="space-y-3">
+            {locationRules.map((ruleGroup, gi) => (
+              <div key={gi} className="border rounded-lg p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">
+                    {t('fieldGroups.ruleGroup', { number: gi + 1 })}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => removeRuleGroup(gi)}
+                  >
+                    <Trash2 className="h-4 w-4" /> {t('fieldGroups.removeGroup')}
+                  </Button>
+                </div>
+                {ruleGroup.map((rule, ri) => (
+                  <div key={ri} className="flex items-center gap-2">
+                    <Select
+                      value={rule.param}
+                      onValueChange={(v) => updateRule(gi, ri, 'param', v)}
+                    >
+                      <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="content_type">Content Type</SelectItem>
+                        <SelectItem value="content_slug">Content Slug</SelectItem>
+                        <SelectItem value="taxonomy">Taxonomy</SelectItem>
+                        <SelectItem value="term">Term</SelectItem>
+                        <SelectItem value="user_role">User Role</SelectItem>
+                        <SelectItem value="post_status">Post Status</SelectItem>
+                        <SelectItem value="template">Template</SelectItem>
+                        <SelectItem value="block">Block</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={rule.operator}
+                      onValueChange={(v) => updateRule(gi, ri, 'operator', v)}
+                    >
+                      <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="eq">=</SelectItem>
+                        <SelectItem value="neq">≠</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      value={rule.value}
+                      onChange={(e) => updateRule(gi, ri, 'value', e.target.value)}
+                      placeholder={t('fieldGroups.value')}
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => removeRule(gi, ri)}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => addRule(gi)}
+                >
+                  <Plus className="h-3 w-3 mr-1" /> {t('fieldGroups.addRule')}
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addRuleGroup}
+            >
+              <Plus className="h-3 w-3 mr-1" /> {t('fieldGroups.addGroup')}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('fieldGroups.locationRulesSaved')}
+          </p>
+        </TabsContent>
+      </Tabs>
+
+      {/* Add Field Type Selector */}
+      <Dialog open={showTypeSelector} onOpenChange={setShowTypeSelector}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add Field</DialogTitle>
+            <DialogDescription>Select the field type to add.</DialogDescription>
+          </DialogHeader>
+          <div className="p-4 space-y-2 max-h-[60vh] overflow-y-auto">
+            {getAllFieldTypes().map((def) => (
+              <button
+                key={def.type}
+                onClick={() => handleAddTopLevelField(def.type)}
+                className="flex w-full items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:bg-accent text-left text-sm"
+              >
+                <span className="w-8 text-muted-foreground">{def.type.charAt(0).toUpperCase()}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-foreground truncate">{def.label}</div>
+                  <div className="text-xs text-muted-foreground truncate">{def.description}</div>
+                </div>
+                <Badge variant="secondary" className="text-[10px]">{def.category}</Badge>
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowTypeSelector(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

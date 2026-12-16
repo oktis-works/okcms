@@ -17,7 +17,7 @@
     },
     "packages/cms": {
       "name": "@oktis-works/okcms",
-      "version": "2.3.1",
+      "version": "2.4.0",
       "bin": {
         "okcms": "dist/cli/index.js",
       },
@@ -124,7 +124,7 @@
     },
     "packages/create-okcms": {
       "name": "create-okcms",
-      "version": "2.3.1",
+      "version": "2.4.0",
       "bin": {
         "create-okcms": "bin/create-okcms.js",
       },

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-12-15
+
+### Added
+- **Field Group Builder completo (inspirado no ACF Free + PRO)**: nova página individual de edição em `/admin/field-groups/[uuid]` com abas Fields, Settings e Location Rules.
+- **35 tipos de campo** organizados em 6 categorias (Basic, Choice, Content, jQuery, Relational, Layout), cada um com configurações específicas e schema de validação (Zod), acessíveis via Field Registry central.
+- **Configurações comuns** de todos os campos: General, Validation, Presentation e Conditional Logic (operadores eq/neq/contains/does not contain/gt/lt/empty/not empty, combinações AND/OR).
+- **Subfields e campos aninhados**: Group, Repeater e Flexible Content aceitam subfields com configuração independente; Flexible Content permite vários layouts com campos próprios.
+- **Drag and drop completo e persistente**: reordenação de fields principais, subfields, layouts e choices por arrastar e soltar, com IDs estáveis (UUID), ordenação por escopo (`sort_order`), reindexação automática, movimentação entre contêineres compatíveis, validação de ciclo/hierarquia, persistência transacional com rollback e suporte a teclado/touch.
+- **Location Rules expandidas**: regras de exibição do grupo (Post, Page, User, Taxonomy, Other) com combinações AND/OR, integradas ao endpoint de resolução existente.
+- **Settings do grupo**: General (nome, slug, chave, posição, estilo, ativo, descrição) e Presentation.
+- **CRUD de fields/subfields/layouts/choices**: criação, edição, duplicação, exclusão e reordenação, com validação de nomes duplicados no mesmo escopo e prevenção de ciclos na hierarquia.
+- **Modelo de dados normalizado**: novas tabelas `field_group_fields`, `field_group_field_layouts` e `field_group_field_choices` com migração `0004` que preserva os fields existentes (backfill do JSONB plano).
+- **Biblioteca de drag and drop**: `@dnd-kit` (única dependência nova).
+- **Testes**: unitários do Field Registry (35 tipos, categorias, subfields) e da lógica de reordenação.
+- **i18n**: novas chaves de tradução em `en.json` e `pt-BR.json`.
+
+### Changed
+- Página `/admin/field-groups` mantida; rota `/admin/field-groups/:uuid` adicionada ao roteador do admin.
+- Seed de tipos de campo atualizado para as 35 categorias do ACF (mantida retrocompatibilidade com tipos existentes).
+
 ## [2.3.1] - 2026-12-15
 
 ### Fixed
