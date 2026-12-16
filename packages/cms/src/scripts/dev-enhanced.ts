@@ -5,7 +5,7 @@
  */
 
 import { spawn } from 'child_process';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { resolve } from 'path';
 
@@ -25,6 +25,46 @@ function resolveServerEntry(): string {
     if (existsSync(candidate)) return candidate;
   }
   throw new Error(`Server entry not found. Checked: ${candidates.join(', ')}`);
+}
+
+// Always run this package's own CLI entry, never a remote `bunx okcms` lookup.
+function resolveCliEntry(): string {
+  const candidates = [
+    resolve(__dirname, '../cli/index.js'),
+    resolve(__dirname, '../cli/index.ts'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  throw new Error(`CLI entry not found. Checked: ${candidates.join(', ')}`);
+}
+
+// Read .env explicitly so child processes do not depend on Bun auto-loading it.
+function readEnvFile(path: string): Record<string, string> {
+  if (!existsSync(path)) return {};
+  const env: Record<string, string> = {};
+  for (const rawLine of readFileSync(path, 'utf-8').split('\n')) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIndex = line.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    env[key] = value;
+  }
+  return env;
+}
+
+function buildChildEnv(): NodeJS.ProcessEnv {
+  const fileEnv = readEnvFile(resolve(ROOT, '.env'));
+  // Explicit shell variables win over the file, like dotenv.
+  return { ...fileEnv, ...process.env };
 }
 
 interface DevEnhancedOptions {
@@ -52,28 +92,32 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   console.log(`   Port: ${port}`);
   console.log(`   Theme: ${theme}`);
 
+  const cliEntry = resolveCliEntry();
+  const childEnv = buildChildEnv();
+
   // 1. Migrations (idempotent)
   if (!skipMigrate) {
     console.log('\n🔄 Running migrations...');
-    await runCommand('bunx', ['okcms', 'migrate']);
+    await runCommand('bun', [cliEntry, 'migrate'], childEnv);
     console.log('✅ Migrations applied');
   }
 
-  // 2. Seed apenas se vazio (seedIfEmpty)
+  // 2. Seed (idempotent): always runs so missing defaults are restored.
   if (!skipSeed) {
-    console.log('\n🌱 Verificando seed...');
-    await runCommand('bunx', ['okcms', 'db:seed', '--if-empty']);
-    console.log('✅ Seed verificado');
+    console.log('\n🌱 Running seed...');
+    await runCommand('bun', [cliEntry, 'db:seed'], childEnv);
+    console.log('✅ Seed completed');
   }
 
   // 3. Theme build em watch mode
   let themeProcess: ReturnType<typeof spawn> | null = null;
   if (!skipThemeBuild) {
     console.log('\n🎨 Starting theme:build (watch mode)...');
-    themeProcess = spawn('bunx', ['okcms', 'theme:dev', theme, '--port', String(port + 2)], {
+    themeProcess = spawn('bun', [cliEntry, 'theme:dev', theme, '--port', String(port + 2)], {
       cwd: ROOT,
       stdio: 'inherit',
       shell: true,
+      env: childEnv,
     });
     // Aguardar theme server subir
     await sleep(3000);
@@ -90,7 +134,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     stdio: 'inherit',
     shell: true,
     env: {
-      ...process.env,
+      ...childEnv,
       PORT: String(port),
       NODE_ENV: 'development',
       OKCMS_SKIP_JOBS: skipJobs ? '1' : '0',
@@ -117,12 +161,13 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   });
 }
 
-function runCommand(cmd: string, args: string[]): Promise<void> {
+function runCommand(cmd: string, args: string[], env?: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
     const proc = spawn(cmd, args, {
       cwd: ROOT,
       stdio: 'inherit',
       shell: true,
+      env,
     });
     proc.on('exit', (code) => {
       if (code === 0) resolve();

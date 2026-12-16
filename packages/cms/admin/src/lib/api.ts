@@ -35,25 +35,50 @@ function isAuthPage(pathname: string): boolean {
   return /\/(login|register|forgot-password|reset-password)\/?$/.test(pathname);
 }
 
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+
+// Concurrent 401s share a single refresh request. Without this, the first
+// refresh rotates the token and the others fail with the old cookie, clearing
+// the session.
+let refreshPromise: Promise<void> | null = null;
+let redirectingToLogin = false;
+
+function refreshSession(): Promise<void> {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post('/api/v1/auth/refresh', {}, { withCredentials: true })
+      .then(() => undefined)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
 // Response interceptor for error handling
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const url = error.config?.url || '';
+    const originalConfig = error.config as RetriableConfig | undefined;
+    const onAuthPage = typeof window !== 'undefined' && isAuthPage(window.location.pathname);
     const shouldRefresh =
       error.response?.status === 401 &&
-      error.config &&
+      originalConfig &&
+      !originalConfig._retried &&
+      !onAuthPage &&
       !NO_REFRESH_ENDPOINTS.some((endpoint) => url.includes(endpoint));
 
-    if (shouldRefresh) {
-      // Try to refresh token
+    if (shouldRefresh && originalConfig) {
+      originalConfig._retried = true;
       try {
-        await axios.post('/api/v1/auth/refresh', {}, { withCredentials: true });
-        // Retry original request
-        return api(error.config!);
+        await refreshSession();
+        // Retry original request once with the new cookies.
+        return api(originalConfig);
       } catch {
         // Refresh failed, redirect to login (unless we are already there).
-        if (!isAuthPage(window.location.pathname)) {
+        if (!onAuthPage && !redirectingToLogin) {
+          redirectingToLogin = true;
           window.location.href = `${ADMIN_BASE_PATH}/login`;
         }
       }

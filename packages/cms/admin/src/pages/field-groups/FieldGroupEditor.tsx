@@ -304,6 +304,7 @@ function addLayoutToField(fields: FieldNode[], fieldId: string, layout: FieldLay
 export default function FieldGroupEditor() {
   const { t } = useTranslation();
   const { uuid: id } = useParams<{ uuid: string }>();
+  const isNew = id === 'new';
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -313,7 +314,7 @@ export default function FieldGroupEditor() {
       const res = await api.get(`/api/v1/field-groups/${id}`);
       return res.data as { data: FieldGroupEditorData };
     },
-    enabled: !!id,
+    enabled: !!id && !isNew,
   });
 
   const group = groupData?.data;
@@ -332,7 +333,7 @@ export default function FieldGroupEditor() {
   const [dirty, setDirty] = useState(false);
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<FieldTarget>(null);
-  const [activeTab, setActiveTab] = useState('fields');
+  const [activeTab, setActiveTab] = useState(isNew ? 'settings' : 'fields');
 
   // Keep local state in sync when query data changes
   useEffect(() => {
@@ -351,35 +352,57 @@ export default function FieldGroupEditor() {
     }
   }, [group]);
 
-  // Save mutation
+  const canCreate = draft.name.trim() !== '' && draft.slug.trim() !== '' && draft.key.trim() !== '';
+
+  // Save mutation: POST creates a new group, PUT updates an existing one.
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!group) throw new Error('No group');
       const payload = {
-        name: draft.name,
-        slug: draft.slug,
-        key: draft.key,
+        name: draft.name.trim(),
+        slug: draft.slug.trim(),
+        key: draft.key.trim(),
         position: draft.position,
         style: draft.style,
         active: draft.active,
         locationRules,
         fields: fieldsToSave(fields),
-        meta: { ...group.meta, description: draft.description },
+        meta: { ...group?.meta, description: draft.description },
       };
+      if (isNew) {
+        const res = await api.post<{ data: { id: string } }>('/api/v1/field-groups', payload);
+        return res.data;
+      }
+      if (!group) throw new Error('No group');
       const res = await api.put(`/api/v1/field-groups/${group.id}`, payload);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       setDirty(false);
-      queryClient.invalidateQueries({ queryKey: ['field-group', id] });
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
-      toast.success('Field group saved');
+      if (isNew) {
+        toast.success(t('fieldGroups.created'));
+        const createdId = (result as { data?: { id?: string } } | undefined)?.data?.id;
+        if (createdId) {
+          queryClient.invalidateQueries({ queryKey: ['field-group', createdId] });
+          navigate(`/field-groups/${createdId}`, { replace: true });
+        } else {
+          navigate('/field-groups');
+        }
+        return;
+      }
+      queryClient.invalidateQueries({ queryKey: ['field-group', id] });
+      toast.success(t('fieldGroups.updated'));
     },
-    onError: () => toast.error('Failed to save field group'),
+    onError: () => toast.error(isNew ? t('common.failedToCreate') : t('common.failedToUpdate')),
   });
 
+
   const markDirty = () => setDirty(true);
-  const handleSave = () => saveMutation.mutate();
+  const handleSave = () => {
+    if (!isNew && !dirty) return;
+    if (isNew && !canCreate) return;
+    saveMutation.mutate();
+  };
 
   const handleUpdate = useCallback(
     (id: string, updater: (f: FieldNode) => FieldNode) => {
@@ -398,7 +421,7 @@ export default function FieldGroupEditor() {
     const def = getFieldType(type);
     const newField: FieldNode = {
       id: crypto.randomUUID(),
-      fieldGroupId: id!,
+      fieldGroupId: group?.id ?? '',
       parentFieldId: target ? target.parentId : null,
       layoutId: target?.layoutId ?? null,
       name: def?.label ?? type,
@@ -425,7 +448,7 @@ export default function FieldGroupEditor() {
     setPendingTarget(null);
     setShowTypeSelector(false);
     markDirty();
-  }, [id]);
+  }, [group?.id]);
 
   const handleAddSubfield = useCallback(
     (parentId: string, type?: string) => {
@@ -526,7 +549,7 @@ export default function FieldGroupEditor() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
-  if (isLoading) {
+  if (!isNew && isLoading) {
     return (
       <div className="container mx-auto px-4 py-6 flex items-center justify-center min-h-[400px]">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -534,9 +557,15 @@ export default function FieldGroupEditor() {
       </div>
     );
   }
-  if (!group) {
-    navigate('/admin/field-groups');
-    return null;
+  if (!isNew && !group) {
+    return (
+      <div className="container mx-auto px-4 py-6 text-center">
+        <p className="text-muted-foreground">{t('fieldGroups.noResults')}</p>
+        <Button variant="outline" className="mt-4" onClick={() => navigate('/field-groups')}>
+          {t('fieldGroups.backToList')}
+        </Button>
+      </div>
+    );
   }
 
   const handleAddTopLevelField = (type: string) => handleAddField(type, null);
@@ -545,19 +574,19 @@ export default function FieldGroupEditor() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{group.name}</h1>
-          <p className="text-muted-foreground">{group.slug} · {group.key}</p>
+          <h1 className="text-3xl font-bold">{isNew ? t('fieldGroups.addNew') : group?.name}</h1>
+          <p className="text-muted-foreground">{isNew ? t('fieldGroups.description') : `${group?.slug} · ${group?.key}`}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
-            disabled={saveMutation.isPending || !dirty}
+            disabled={saveMutation.isPending || (isNew ? !canCreate : !dirty)}
             onClick={handleSave}
             className="btn-primary"
           >
             <Save className="h-4 w-4 mr-2" />
-            {dirty ? t('fieldGroups.save') : t('fieldGroups.saved')}
+            {saveMutation.isPending ? t('common.saving') : isNew ? t('common.save') : dirty ? t('fieldGroups.save') : t('fieldGroups.saved')}
           </Button>
-          <Button variant="outline" onClick={() => navigate('/admin/field-groups')}>
+          <Button variant="outline" onClick={() => navigate('/field-groups')}>
             {t('fieldGroups.backToList')}
           </Button>
         </div>
@@ -665,6 +694,7 @@ export default function FieldGroupEditor() {
                 <Label>{t('fieldGroups.groupKey')}</Label>
                 <Input
                   value={draft.key}
+                  placeholder={t('fieldGroups.keyExample')}
                   onChange={(e) => {
                     setDraft((prev) => ({ ...prev, key: e.target.value }));
                     markDirty();

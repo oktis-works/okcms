@@ -8,6 +8,7 @@
 import { spawn, execSync } from 'child_process';
 import { resolve } from 'path';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { createConnection } from 'net';
 
 // Use process.cwd() so it works from the project directory
 const ROOT = process.cwd();
@@ -58,26 +59,54 @@ async function devAll(options: DevAllOptions = {}) {
       throw new Error(`❌ ${composeFile} not found`);
     }
 
-    // Only start infrastructure. The `cms` service runs the app itself, so
-    // starting it here would run a second server (and recurse into dev:all).
-    composeProcess = spawn('docker', ['compose', '-f', composeFile, 'up', '-d', 'postgres', 'redis'], {
-      cwd: ROOT,
-      stdio: 'inherit',
-      shell: true,
-    });
+    // Fail early when another process owns the published ports, unless this
+    // compose project already has healthy containers to reuse.
+    const composeContent = readFileSync(composePath, 'utf-8');
+    const servicePorts = parseServiceHostPorts(composeContent, ['postgres', 'redis']);
+    const busyPorts: number[] = [];
+    for (const ports of Object.values(servicePorts)) {
+      for (const port of ports) {
+        if (!busyPorts.includes(port) && await isPortInUse(port)) {
+          busyPorts.push(port);
+        }
+      }
+    }
 
-    await new Promise<void>((resolve, reject) => {
-      composeProcess!.on('exit', (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(`docker compose up exited with code ${code}`));
+    let reused = false;
+    if (busyPorts.length > 0) {
+      if (areProjectServicesHealthy(composeFile)) {
+        reused = true;
+        console.log(`♻️  PostgreSQL and Redis are already running for this compose project; reusing them`);
+      } else {
+        throw new Error(
+          `Port(s) ${busyPorts.join(', ')} already in use by another process. ` +
+          `Stop that process/container, or run dev:all with --skip-docker and point DATABASE_URL to an existing database.`
+        );
+      }
+    }
+
+    if (!reused) {
+      // Only start infrastructure. The `cms` service runs the app itself, so
+      // starting it here would run a second server (and recurse into dev:all).
+      composeProcess = spawn('docker', ['compose', '-f', composeFile, 'up', '-d', 'postgres', 'redis'], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        shell: true,
       });
-    });
-    console.log('✅ Containers subidos');
 
-    // 2. Aguardar healthchecks
-    console.log('\n🏥 Aguardando healthchecks (postgres + redis)...');
-    await waitForHealthChecks(composeFile, waitTimeout);
-    console.log('✅ Services healthy');
+      await new Promise<void>((resolve, reject) => {
+        composeProcess!.on('exit', (code) => {
+          if (code === 0) resolve();
+          else reject(new Error(`docker compose up exited with code ${code}`));
+        });
+      });
+      console.log('✅ Containers subidos');
+
+      // 2. Aguardar healthchecks
+      console.log('\n🏥 Aguardando healthchecks (postgres + redis)...');
+      await waitForHealthChecks(composeFile, waitTimeout);
+      console.log('✅ Services healthy');
+    }
   }
 
   // 3. Rodar okcms dev (enhanced)
@@ -168,6 +197,89 @@ async function setupEnvForDockerCompose(composeFile: string): Promise<void> {
 
   writeFileSync(envPath, envContent);
   console.log(`✅ .env created with DATABASE_URL="${databaseUrl}"`);
+}
+
+// Extract host ports published by the given services in a docker-compose file.
+function parseServiceHostPorts(composeContent: string, serviceNames: string[]): Record<string, number[]> {
+  const result: Record<string, number[]> = {};
+  const lines = composeContent.split(/\r?\n/);
+  let inServices = false;
+  let current: string | null = null;
+  let inPorts = false;
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/\t/g, '  ');
+    if (/^services:\s*$/.test(line)) {
+      inServices = true;
+      current = null;
+      inPorts = false;
+      continue;
+    }
+    if (inServices && /^\S/.test(line)) {
+      inServices = false;
+      current = null;
+      inPorts = false;
+      continue;
+    }
+    if (!inServices) continue;
+
+    const serviceMatch = line.match(/^  ([A-Za-z0-9_.-]+):\s*$/);
+    if (serviceMatch) {
+      current = serviceMatch[1];
+      inPorts = false;
+      if (serviceNames.includes(current)) result[current] = [];
+      continue;
+    }
+    if (!current || !serviceNames.includes(current)) continue;
+
+    if (/^    ports:\s*$/.test(line)) {
+      inPorts = true;
+      continue;
+    }
+    if (/^    \S/.test(line)) inPorts = false;
+    if (!inPorts) continue;
+
+    const mapping = line.match(/^\s*-\s*["']?([0-9.]+:)?(\d+):\d+(?:\/[a-z]+)?["']?\s*$/i);
+    if (mapping) {
+      result[current].push(parseInt(mapping[2], 10));
+      continue;
+    }
+    const single = line.match(/^\s*-\s*["']?(\d+)["']?\s*$/);
+    if (single) result[current].push(parseInt(single[1], 10));
+  }
+
+  return result;
+}
+
+function isPortInUse(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host: '127.0.0.1', port });
+    const done = (inUse: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(inUse);
+    };
+    socket.setTimeout(500);
+    socket.once('connect', () => done(true));
+    socket.once('timeout', () => done(false));
+    socket.once('error', () => done(false));
+  });
+}
+
+function areProjectServicesHealthy(composeFile: string): boolean {
+  try {
+    const output = execSync(`docker compose -f "${composeFile}" ps --format json`, {
+      cwd: ROOT,
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const statuses = output.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
+    return ['postgres', 'redis'].every((svc) =>
+      statuses.some((s) => s.Service === svc && s.Health === 'healthy')
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function waitForHealthChecks(composeFile: string, timeout: number): Promise<void> {

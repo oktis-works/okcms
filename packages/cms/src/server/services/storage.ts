@@ -592,11 +592,54 @@ export class StorageService {
   }
 
   configureFromSettings(settings: { driver?: string; fallback?: string[]; drivers?: Record<string, Record<string, unknown>> }): void {
+    const driverConfigs = settings.drivers ?? {};
+
+    // Local storage is always available; its path/url can come from settings
+    // or from the MEDIA_UPLOAD_DIR / MEDIA_PUBLIC_URL environment variables.
+    const localConfig = (driverConfigs.local ?? {}) as { path?: string; url?: string };
+    this.registerDriver('local', new LocalStorageDriver({
+      path: localConfig.path || process.env.MEDIA_UPLOAD_DIR || './storage/media',
+      url: localConfig.url || process.env.MEDIA_PUBLIC_URL || '/storage/media',
+    }));
+
+    // Register cloud drivers that have a complete configuration.
+    for (const [name, rawConfig] of Object.entries(driverConfigs)) {
+      if (name === 'local' || !rawConfig) continue;
+      const config = rawConfig as Record<string, any>;
+      if (config.bucket && config.projectId && config.credentialsJson !== undefined) {
+        this.registerDriver(name, new GCSStorageDriver({
+          projectId: String(config.projectId),
+          bucket: String(config.bucket),
+          credentialsJson: String(config.credentialsJson),
+          url: String(config.url ?? ''),
+        }));
+      } else if (config.bucket && config.accessKeyId && config.secretAccessKey) {
+        this.registerDriver(name, new S3StorageDriver({
+          endpoint: String(config.endpoint ?? ''),
+          region: String(config.region ?? 'auto'),
+          bucket: String(config.bucket),
+          accessKeyId: String(config.accessKeyId),
+          secretAccessKey: String(config.secretAccessKey),
+          url: String(config.url ?? ''),
+          forcePathStyle: config.forcePathStyle !== false,
+        }, name));
+      } else if (config.container && config.accountName && config.accountKey) {
+        this.registerDriver(name, new AzureStorageDriver({
+          accountName: String(config.accountName),
+          accountKey: String(config.accountKey),
+          container: String(config.container),
+          url: String(config.url ?? ''),
+        }));
+      }
+    }
+
     if (settings.driver && this.drivers.has(settings.driver)) {
       this.defaultDriver = settings.driver;
     }
     if (settings.fallback) {
       this.setFallbackOrder(settings.fallback);
+    } else {
+      this.setFallbackOrder(['local']);
     }
   }
 
@@ -638,3 +681,6 @@ export class StorageService {
 }
 
 export const storageService = new StorageService();
+// Register the built-in local driver at boot; applyRuntimeSettings() later
+// applies persisted media.storage settings on top of this.
+storageService.configureFromSettings({});

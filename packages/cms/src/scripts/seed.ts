@@ -1,27 +1,41 @@
-import { db } from '../server/db';
+import { db, closePool } from '../server/db';
 import { 
   users, roles, permissions, userRoles, rolePermissions,
   contentTypes, taxonomies, options, locales, themes,
   fieldTypeExtensions, contentTypeTaxonomy
 } from '../server/db/schema';
 import { hashPassword } from '../server/utils/password';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
+import { readFileSync } from 'fs';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+// The marker follows the package version: every release runs the idempotent
+// seed once and refreshes it.
+const SEED_VERSION = JSON.parse(
+  readFileSync(resolve(__dirname, '../../package.json'), 'utf-8')
+).version as string;
+const SEED_VERSION_KEY = 'seed.version';
 
 async function seed(ifEmpty?: boolean) {
   console.log('🌱 Seeding database...');
 
-  // Check if database already has data (for --if-empty)
-  if (ifEmpty) {
-    const { users: _usersTable } = await import('../server/db/schema');
-    const { db } = await import('../server/db');
-    const existingUser = await db.query.users.findFirst();
-    if (existingUser) {
-      console.log('✅ Database already seeded, skipping (--if-empty)');
-      return;
-    }
-  }
-
   try {
+    // --if-empty skips only when the seed marker matches this package version.
+    if (ifEmpty) {
+      const marker = await db.query.options.findFirst({
+        where: eq(options.optionKey, SEED_VERSION_KEY),
+      });
+      if (marker && marker.optionValue === SEED_VERSION) {
+        console.log(`✅ Database already seeded (seed ${SEED_VERSION}), skipping (--if-empty)`);
+        return;
+      }
+    }
+
+    // One transaction: a failure or interruption rolls back the whole seed,
+    // so the database never keeps a partial seed.
+    await db.transaction(async (tx) => {
     // 1. Create permissions
     console.log('  Creating permissions...');
     const permissionList = [
@@ -81,131 +95,86 @@ async function seed(ifEmpty?: boolean) {
     ];
 
     for (const perm of permissionList) {
-      const existing = await db.query.permissions.findFirst({
-        where: eq(permissions.slug, perm.slug),
-      });
-      if (!existing) {
-        await db.insert(permissions).values(perm);
-      }
+      await tx.insert(permissions).values(perm).onConflictDoNothing();
     }
 
     // 2. Create roles
     console.log('  Creating roles...');
-    
-    // Admin role
-    let adminRole = await db.query.roles.findFirst({
-      where: eq(roles.slug, 'admin'),
-    });
-    if (!adminRole) {
-      [adminRole] = await db.insert(roles).values({
-        name: 'Administrator',
-        slug: 'admin',
-        description: 'Full access to all features',
-        isSystem: true,
-      }).returning();
+    const roleList = [
+      { name: 'Administrator', slug: 'admin', description: 'Full access to all features', isSystem: true },
+      { name: 'Editor', slug: 'editor', description: 'Can manage content and media', isSystem: true },
+      { name: 'Author', slug: 'author', description: 'Can create and edit own content', isSystem: true },
+    ];
+    for (const role of roleList) {
+      await tx.insert(roles).values(role).onConflictDoNothing();
     }
 
-    // Editor role
-    let editorRole = await db.query.roles.findFirst({
-      where: eq(roles.slug, 'editor'),
-    });
-    if (!editorRole) {
-      [editorRole] = await db.insert(roles).values({
-        name: 'Editor',
-        slug: 'editor',
-        description: 'Can manage content and media',
-        isSystem: true,
-      }).returning();
-    }
-
-    // Author role
-    let authorRole = await db.query.roles.findFirst({
-      where: eq(roles.slug, 'author'),
-    });
-    if (!authorRole) {
-      [authorRole] = await db.insert(roles).values({
-        name: 'Author',
-        slug: 'author',
-        description: 'Can create and edit own content',
-        isSystem: true,
-      }).returning();
+    const adminRole = await tx.query.roles.findFirst({ where: eq(roles.slug, 'admin') });
+    const editorRole = await tx.query.roles.findFirst({ where: eq(roles.slug, 'editor') });
+    const authorRole = await tx.query.roles.findFirst({ where: eq(roles.slug, 'author') });
+    if (!adminRole || !editorRole || !authorRole) {
+      throw new Error('Default roles could not be created');
     }
 
     // 3. Assign permissions to roles
     console.log('  Assigning permissions to roles...');
-    const allPermissions = await db.query.permissions.findMany();
-    const allPermissionIds = allPermissions.map(p => p.id);
+    const allPermissions = await tx.query.permissions.findMany();
+    const assignPermissions = async (roleId: string, permissionIds: string[]) => {
+      for (const permissionId of permissionIds) {
+        await tx.insert(rolePermissions).values({ roleId, permissionId }).onConflictDoNothing();
+      }
+    };
 
     // Admin gets all permissions
-    for (const permId of allPermissionIds) {
-      const existing = await db.query.rolePermissions.findFirst({
-        where: and(eq(rolePermissions.roleId, adminRole.id), eq(rolePermissions.permissionId, permId)),
-      });
-      if (!existing) {
-        await db.insert(rolePermissions).values({ roleId: adminRole.id, permissionId: permId });
-      }
-    }
+    await assignPermissions(adminRole.id, allPermissions.map(p => p.id));
 
     // Editor gets content, media, comments, taxonomies, menus
     const editorPerms = allPermissions
       .filter(p => ['content', 'media', 'comments', 'taxonomies', 'menus', 'settings'].includes(p.resource))
       .map(p => p.id);
-    for (const permId of editorPerms) {
-      const existing = await db.query.rolePermissions.findFirst({
-        where: and(eq(rolePermissions.roleId, editorRole.id), eq(rolePermissions.permissionId, permId)),
-      });
-      if (!existing) {
-        await db.insert(rolePermissions).values({ roleId: editorRole.id, permissionId: permId });
-      }
-    }
+    await assignPermissions(editorRole.id, editorPerms);
 
     // Author gets content:read, content:write (own), media:read, media:write (own)
     const authorPerms = allPermissions
       .filter(p => ['content:read', 'content:write', 'media:read', 'media:write', 'comments:read'].includes(p.slug))
       .map(p => p.id);
-    for (const permId of authorPerms) {
-      const existing = await db.query.rolePermissions.findFirst({
-        where: and(eq(rolePermissions.roleId, authorRole.id), eq(rolePermissions.permissionId, permId)),
-      });
-      if (!existing) {
-        await db.insert(rolePermissions).values({ roleId: authorRole.id, permissionId: permId });
-      }
-    }
+    await assignPermissions(authorRole.id, authorPerms);
 
     // 4. Create admin user
     console.log('  Creating admin user...');
-    let adminUser = await db.query.users.findFirst({
+    let adminUser = await tx.query.users.findFirst({
       where: eq(users.email, 'admin@okcms.local'),
     });
     if (!adminUser) {
       const passwordHash = await hashPassword('admin123');
-      [adminUser] = await db.insert(users).values({
+      await tx.insert(users).values({
         email: 'admin@okcms.local',
         passwordHash,
         name: 'Admin User',
         status: 'ACTIVE',
         locale: 'pt-BR',
         timezone: 'UTC',
-      }).returning();
+      }).onConflictDoNothing();
+      adminUser = await tx.query.users.findFirst({
+        where: eq(users.email, 'admin@okcms.local'),
+      });
+    }
+    if (!adminUser) {
+      throw new Error('Admin user could not be created');
     }
 
     // Assign admin role to admin user
-    const existingUserRole = await db.query.userRoles.findFirst({
-      where: and(eq(userRoles.userId, adminUser.id), eq(userRoles.roleId, adminRole.id)),
-    });
-    if (!existingUserRole) {
-      await db.insert(userRoles).values({ userId: adminUser.id, roleId: adminRole.id });
-    }
+    await tx.insert(userRoles).values({ userId: adminUser.id, roleId: adminRole.id }).onConflictDoNothing();
 
     // 5. Create default content types
     console.log('  Creating content types...');
     
     // Post type
-    let postType = await db.query.contentTypes.findFirst({
+    let postType = await tx.query.contentTypes.findFirst({
       where: eq(contentTypes.slug, 'post'),
     });
     if (!postType) {
-      [postType] = await db.insert(contentTypes).values({
+      await tx.insert(contentTypes).values({
         name: 'Post',
         slug: 'post',
         pluralLabel: 'Posts',
@@ -215,15 +184,21 @@ async function seed(ifEmpty?: boolean) {
         supports: { title: true, editor: true, excerpt: true, featuredImage: true, seo: true, revisions: true, customFields: true },
         defaultFields: {},
         meta: {},
-      }).returning();
+      }).onConflictDoNothing();
+      postType = await tx.query.contentTypes.findFirst({
+        where: eq(contentTypes.slug, 'post'),
+      });
+    }
+    if (!postType) {
+      throw new Error('Content type post could not be created');
     }
 
     // Page type
-    let pageType = await db.query.contentTypes.findFirst({
+    let pageType = await tx.query.contentTypes.findFirst({
       where: eq(contentTypes.slug, 'page'),
     });
     if (!pageType) {
-      [pageType] = await db.insert(contentTypes).values({
+      await tx.insert(contentTypes).values({
         name: 'Page',
         slug: 'page',
         pluralLabel: 'Pages',
@@ -233,49 +208,61 @@ async function seed(ifEmpty?: boolean) {
         supports: { title: true, editor: true, featuredImage: true, seo: true, revisions: true, customFields: true },
         defaultFields: {},
         meta: {},
-      }).returning();
+      }).onConflictDoNothing();
+      pageType = await tx.query.contentTypes.findFirst({
+        where: eq(contentTypes.slug, 'page'),
+      });
+    }
+    if (!pageType) {
+      throw new Error('Content type page could not be created');
     }
 
     // 6. Create default taxonomies
     console.log('  Creating taxonomies...');
-    
-    let categoryTax = await db.query.taxonomies.findFirst({
+    let categoryTax = await tx.query.taxonomies.findFirst({
       where: eq(taxonomies.slug, 'category'),
     });
     if (!categoryTax) {
-      [categoryTax] = await db.insert(taxonomies).values({
+      await tx.insert(taxonomies).values({
         name: 'Category',
         slug: 'category',
         hierarchical: true,
         labels: { singular: 'Category', plural: 'Categories' },
         meta: {},
-      }).returning();
+      }).onConflictDoNothing();
+      categoryTax = await tx.query.taxonomies.findFirst({
+        where: eq(taxonomies.slug, 'category'),
+      });
+    }
+    if (!categoryTax) {
+      throw new Error('Taxonomy category could not be created');
     }
 
-    let tagTax = await db.query.taxonomies.findFirst({
+    let tagTax = await tx.query.taxonomies.findFirst({
       where: eq(taxonomies.slug, 'tag'),
     });
     if (!tagTax) {
-      [tagTax] = await db.insert(taxonomies).values({
+      await tx.insert(taxonomies).values({
         name: 'Tag',
         slug: 'tag',
         hierarchical: false,
         labels: { singular: 'Tag', plural: 'Tags' },
         meta: {},
-      }).returning();
+      }).onConflictDoNothing();
+      tagTax = await tx.query.taxonomies.findFirst({
+        where: eq(taxonomies.slug, 'tag'),
+      });
+    }
+    if (!tagTax) {
+      throw new Error('Taxonomy tag could not be created');
     }
 
     // Attach taxonomies to post type
     for (const tax of [categoryTax, tagTax]) {
-      const existing = await db.query.contentTypeTaxonomy.findFirst({
-        where: and(eq(contentTypeTaxonomy.contentTypeId, postType.id), eq(contentTypeTaxonomy.taxonomyId, tax.id)),
-      });
-      if (!existing) {
-        await db.insert(contentTypeTaxonomy).values({
-          contentTypeId: postType.id,
-          taxonomyId: tax.id,
-        });
-      }
+      await tx.insert(contentTypeTaxonomy).values({
+        contentTypeId: postType.id,
+        taxonomyId: tax.id,
+      }).onConflictDoNothing();
     }
 
     // 7. Create default options
@@ -311,12 +298,7 @@ async function seed(ifEmpty?: boolean) {
       // column is NOT NULL, so it is simply not persisted.
       if (opt.optionValue === null) continue;
 
-      const existing = await db.query.options.findFirst({
-        where: eq(options.optionKey, opt.optionKey),
-      });
-      if (!existing) {
-        await db.insert(options).values(opt);
-      }
+      await tx.insert(options).values(opt).onConflictDoNothing();
     }
 
     // 8. Initialize locales
@@ -351,21 +333,16 @@ async function seed(ifEmpty?: boolean) {
     ];
 
     for (const locale of defaultLocales) {
-      const existing = await db.query.locales.findFirst({
-        where: eq(locales.code, locale.code),
-      });
-      if (!existing) {
-        await db.insert(locales).values(locale);
-      }
+      await tx.insert(locales).values(locale).onConflictDoNothing();
     }
 
     // 9. Create default theme entry
     console.log('  Creating default theme entry...');
-    let defaultTheme = await db.query.themes.findFirst({
+    let defaultTheme = await tx.query.themes.findFirst({
       where: eq(themes.slug, 'default'),
     });
     if (!defaultTheme) {
-      [defaultTheme] = await db.insert(themes).values({
+      await tx.insert(themes).values({
         name: 'Default Theme',
         slug: 'default',
         status: 'ACTIVE',
@@ -374,7 +351,10 @@ async function seed(ifEmpty?: boolean) {
         manifest: {},
         build: {},
         activatedAt: new Date(),
-      }).returning();
+      }).onConflictDoNothing();
+      defaultTheme = await tx.query.themes.findFirst({
+        where: eq(themes.slug, 'default'),
+      });
     }
 
     // 10. Register core field types (ACF-inspired: 35 types across 6 categories)
@@ -441,16 +421,23 @@ async function seed(ifEmpty?: boolean) {
     ];
 
     for (const ft of coreFieldTypes) {
-      const existing = await db.query.fieldTypeExtensions.findFirst({
-        where: eq(fieldTypeExtensions.type, ft.type),
-      });
-      if (!existing) {
-        await db.insert(fieldTypeExtensions).values({
-          ...ft,
-          isPluginType: false,
-        });
-      }
+      await tx.insert(fieldTypeExtensions).values({
+        ...ft,
+        isPluginType: false,
+      }).onConflictDoNothing();
     }
+
+    // 11. Record the seed marker last: a rolled-back seed never looks complete.
+    await tx.insert(options).values({
+      optionKey: SEED_VERSION_KEY,
+      optionValue: SEED_VERSION,
+      group: 'system',
+      type: 'string',
+      visibility: 'internal',
+    }).onConflictDoUpdate({
+      target: options.optionKey,
+      set: { optionValue: SEED_VERSION, updatedAt: new Date() },
+    });
 
     console.log('✅ Database seeded successfully!');
     console.log('');
@@ -459,10 +446,14 @@ async function seed(ifEmpty?: boolean) {
     console.log('  Password: admin123');
     console.log('');
     console.log('⚠️  Please change the default password after first login!');
-
+    });
   } catch (error) {
     console.error('❌ Seeding failed:', error);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    // Close the pool so the CLI exits right away instead of waiting for the
+    // idle timeout of the database connections.
+    await closePool().catch(() => {});
   }
 }
 
