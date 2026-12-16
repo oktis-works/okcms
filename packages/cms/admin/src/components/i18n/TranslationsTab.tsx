@@ -1,15 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle, Circle, Copy, Edit, Globe, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import { cn } from '@/lib/utils';
 import { useTranslations, SUPPORTED_LOCALES } from '@/hooks/useTranslations';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useToast } from '@/hooks/useToast';
+import { api } from '@/lib/api';
 
 interface TranslationsTabProps {
   contentId: string;
@@ -23,9 +28,14 @@ export function TranslationsTab({
   onNavigateToTranslation,
 }: TranslationsTabProps) {
   const { t } = useTranslation();
+  const { toast } = useToast();
   const { translations, createTranslation, isCreating } = useTranslations(contentId);
   const [copyContent, setCopyContent] = useState(true);
   const [syncNonTranslatable, setSyncNonTranslatable] = useState(true);
+  const [fieldLocale, setFieldLocale] = useState('');
+  const [fieldValues, setFieldValues] = useState({ title: '', excerpt: '' });
+  const [isLoadingFields, setIsLoadingFields] = useState(false);
+  const [isSavingField, setIsSavingField] = useState(false);
 
   const handleCreateTranslation = (locale: string) => {
     createTranslation({ contentId, locale, copyContent, syncNonTranslatable }, {
@@ -65,6 +75,39 @@ export function TranslationsTab({
   };
 
   const activeLocales = SUPPORTED_LOCALES.filter(l => translations.some(t => t.locale === l.code) || l.code === currentLocale);
+  const translationLocales = translations.filter(item => item.locale !== currentLocale && item.exists);
+
+  useEffect(() => {
+    if (!fieldLocale) return;
+    let mounted = true;
+    setIsLoadingFields(true);
+    void api.get(`/api/v1/i18n/content/${contentId}/translations/${fieldLocale}/fields`)
+      .then((response) => {
+        if (!mounted) return;
+        const fields = response.data?.data?.fields ?? {};
+        setFieldValues({ title: fields.title || '', excerpt: fields.excerpt || '' });
+      })
+      .catch(() => {
+        if (mounted) toast.error(t('common.error'));
+      })
+      .finally(() => {
+        if (mounted) setIsLoadingFields(false);
+      });
+    return () => { mounted = false; };
+  }, [contentId, fieldLocale, t, toast]);
+
+  const saveField = async (field: 'title' | 'excerpt', value: string) => {
+    if (!fieldLocale) return;
+    setIsSavingField(true);
+    try {
+      await api.put(`/api/v1/i18n/content/${contentId}/translations/${fieldLocale}/fields`, { field, value });
+      toast.success(t('settings.saved'));
+    } catch {
+      toast.error(t('common.error'));
+    } finally {
+      setIsSavingField(false);
+    }
+  };
 
   return (
     <Card className="w-full">
@@ -103,6 +146,51 @@ export function TranslationsTab({
               <span>Sync non-translatable fields (image, technical SEO)</span>
             </label>
           </div>
+
+          {translationLocales.length > 0 && (
+            <div className="space-y-4 rounded-lg border p-4">
+              <div>
+                <h3 className="font-medium">{t('content.translations')}</h3>
+                <p className="text-sm text-muted-foreground">{t('translations.edit')}</p>
+              </div>
+              <Select value={fieldLocale} onValueChange={setFieldLocale}>
+                <SelectTrigger>
+                  <SelectValue placeholder={t('translations.language')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {translationLocales.map((translation) => (
+                    <SelectItem key={translation.locale} value={translation.locale}>
+                      {translation.locale}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {fieldLocale && !isLoadingFields && (
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <label htmlFor="translation-field-title" className="text-sm font-medium">{t('common.title')}</label>
+                    <Input
+                      id="translation-field-title"
+                      value={fieldValues.title}
+                      onChange={(event) => setFieldValues((current) => ({ ...current, title: event.target.value }))}
+                      onBlur={() => void saveField('title', fieldValues.title)}
+                      disabled={isSavingField}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="translation-field-excerpt" className="text-sm font-medium">{t('content.excerpt')}</label>
+                    <Textarea
+                      id="translation-field-excerpt"
+                      value={fieldValues.excerpt}
+                      onChange={(event) => setFieldValues((current) => ({ ...current, excerpt: event.target.value }))}
+                      onBlur={() => void saveField('excerpt', fieldValues.excerpt)}
+                      disabled={isSavingField}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Translations list */}
           <div className="space-y-2">

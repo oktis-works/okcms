@@ -200,6 +200,62 @@ export const i18nRoutes = new Hono()
     return c.json({ data, baseLocale: original.locale });
   })
 
+  // GET /api/v1/i18n/content/:id/translations/:locale/fields - Read editable fields
+  .get('/content/:id/translations/:locale/fields', requirePermission('content:read'), async (c) => {
+    const id = c.req.param('id');
+    const locale = c.req.param('locale');
+    const original = await db.query.content.findFirst({ where: eq(content.id, id) });
+    if (!original) return c.json({ error: 'Content not found' }, 404);
+
+    const baseId = original.translationOf || original.id;
+    const translated = locale === original.locale
+      ? original
+      : await db.query.content.findFirst({
+        where: and(eq(content.translationOf, baseId), eq(content.locale, locale)),
+      });
+    if (!translated) return c.json({ error: 'Translation not found' }, 404);
+
+    return c.json({
+      data: {
+        locale: translated.locale,
+        fields: {
+          title: translated.title,
+          excerpt: translated.excerpt,
+          body: translated.body,
+          seo: translated.seo,
+          meta: translated.meta,
+        },
+      },
+    });
+  })
+
+  // PUT /api/v1/i18n/content/:id/translations/:locale/fields - Update one field
+  .put('/content/:id/translations/:locale/fields', requirePermission('content:write'), zValidator('json', z.object({
+    field: z.enum(['title', 'excerpt', 'body', 'seo', 'meta']),
+    value: z.unknown(),
+  })), async (c) => {
+    const id = c.req.param('id');
+    const locale = c.req.param('locale');
+    const { field, value } = c.req.valid('json');
+    const original = await db.query.content.findFirst({ where: eq(content.id, id) });
+    if (!original) return c.json({ error: 'Content not found' }, 404);
+
+    const baseId = original.translationOf || original.id;
+    const translated = locale === original.locale
+      ? original
+      : await db.query.content.findFirst({
+        where: and(eq(content.translationOf, baseId), eq(content.locale, locale)),
+      });
+    if (!translated) return c.json({ error: 'Translation not found' }, 404);
+
+    const [updated] = await db.update(content)
+      .set({ [field]: value, updatedAt: new Date() } as Record<string, unknown>)
+      .where(eq(content.id, translated.id))
+      .returning({ id: content.id, locale: content.locale });
+
+    return c.json({ data: updated });
+  })
+
   // POST /api/v1/i18n/content/:id/translate - Create translation
   .post('/content/:id/translate', requirePermission('content:write'), zValidator('json', z.object({
     locale: z.string(),
