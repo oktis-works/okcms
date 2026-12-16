@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.2] - 2026-12-16
+
+### Fixed
+- **Field Groups portability gap**: Added `GET /api/v1/field-groups/:id/fields` endpoint to retrieve the full field tree (subfields, layouts, choices) from normalized tables for a field group.
+- Exported `buildFieldTree()` from `field-groups.ts` for reuse across routes and tests.
+- Added `field-groups.test.ts` covering `buildFieldTree()` with top-level fields, choices, subfields (group/repeater), and flexible_content layouts.
+
 ## [2.4.1] - 2026-12-16
 
 ### Fixed
