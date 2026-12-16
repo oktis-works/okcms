@@ -116,6 +116,18 @@ fi
 
 echo "✅ Dev server started"
 
+READY_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/health/ready")"
+if [ "$READY_STATUS" != "200" ]; then
+    echo "❌ FAIL: /health/ready returned $READY_STATUS (expected 200)"
+    exit 1
+fi
+OPENAPI_STATUS="$(curl -s -o "$TEST_ROOT/openapi.json" -w '%{http_code}' "$BASE_URL/api/openapi.json")"
+if [ "$OPENAPI_STATUS" != "200" ] || ! grep -q '"/api/v1/content"' "$TEST_ROOT/openapi.json"; then
+    echo "❌ FAIL: OpenAPI contract is unavailable or missing the content resource"
+    exit 1
+fi
+echo "✅ Readiness and OpenAPI contract respond"
+
 TABLES="$(docker compose exec -T postgres psql -U postgres -d "$PROJECT_NAME" -tAc "select count(*) from information_schema.tables where table_schema = 'public'")"
 if [ "${TABLES:-0}" -lt 10 ]; then
     echo "❌ FAIL: expected migrated tables, found ${TABLES:-0}"

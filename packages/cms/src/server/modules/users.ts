@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { users, roles, userRoles, permissions, rolePermissions } from '../db/schema';
-import { eq, desc, asc, like, or, and, count, inArray, sql } from 'drizzle-orm';
+import { eq, desc, asc, like, or, and, count, inArray, sql, gte, lte } from 'drizzle-orm';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { logger } from '../utils/logger';
 import { fireWebhookEvent } from '../utils/webhook-events';
@@ -15,6 +15,8 @@ const userQuerySchema = z.object({
   search: z.string().optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
   role: z.string().optional(),
+  createdFrom: z.string().datetime().optional(),
+  createdTo: z.string().datetime().optional(),
   sortBy: z.enum(['createdAt', 'email', 'name', 'lastLoginAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -43,11 +45,16 @@ const passwordChangeSchema = z.object({
   newPassword: z.string().min(8),
 });
 
+const userBulkSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(100),
+  action: z.enum(['activate', 'deactivate', 'delete']),
+});
+
 export const usersRoutes = new Hono()
 
   // GET /api/v1/users - List users
   .get('/', requirePermission('users:read'), zValidator('query', userQuerySchema), async (c) => {
-    const { page, limit, search, status, role, sortBy, sortOrder } = c.req.valid('query');
+    const { page, limit, search, status, role, createdFrom, createdTo, sortBy, sortOrder } = c.req.valid('query');
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -62,6 +69,9 @@ export const usersRoutes = new Hono()
     if (status) {
       conditions.push(eq(users.status, status));
     }
+
+    if (createdFrom) conditions.push(gte(users.createdAt, new Date(createdFrom)));
+    if (createdTo) conditions.push(lte(users.createdAt, new Date(createdTo)));
 
     let whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -182,6 +192,27 @@ export const usersRoutes = new Hono()
         permissions: Array.from(permissionSet),
       },
     });
+  })
+
+  // PATCH /api/v1/users/bulk - Activate, deactivate, or delete users in one request
+  .patch('/bulk', requirePermission('users:write'), zValidator('json', userBulkSchema), async (c) => {
+    const { ids, action } = c.req.valid('json');
+    const currentUser = c.get('user');
+    const safeIds = ids.filter((id) => id !== currentUser.id);
+    if (safeIds.length === 0) return c.json({ error: 'No eligible users selected' }, 400);
+
+    if (action === 'delete') {
+      const deleted = await db.delete(users).where(inArray(users.id, safeIds)).returning({ id: users.id });
+      for (const user of deleted) await fireWebhookEvent('user.deleted', { userId: user.id });
+      return c.json({ success: true, updated: deleted.length });
+    }
+
+    const status = action === 'activate' ? 'ACTIVE' : 'INACTIVE';
+    const updated = await db.update(users)
+      .set({ status, updatedAt: new Date() })
+      .where(inArray(users.id, safeIds))
+      .returning({ id: users.id });
+    return c.json({ success: true, updated: updated.length });
   })
 
   // POST /api/v1/users - Create user

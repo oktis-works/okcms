@@ -5,6 +5,7 @@ import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode } from './utils/field
 import { resolveFieldGroupTree } from './modules/field-groups';
 import { loadTranslationCatalog } from './modules/i18n';
 import { CustomerUser } from './modules/public-routes';
+import { createDataLoader } from './utils/data-loader';
 
 export interface PageData {
   locale: string;
@@ -457,63 +458,39 @@ async function getArchivePage(contentTypeId: string, locale: string): Promise<Co
  * authenticated user here, so `user_role` and `template` cannot match and return
  * `null`. Every other rule type is resolved against the current `page`.
  */
-async function resolveRuleValueSSR(
-  rule: { param: string; operator: string; value: string },
-  page: ContentPage,
-): Promise<string | null> {
-  switch (rule.param) {
-    case 'content_type':
-      return page.contentTypeSlug;
-    case 'content_slug':
-      return page.slug;
-    case 'post_status':
-      return page.status.toLowerCase();
-    case 'taxonomy': {
-      const [match] = await db
-        .select({ slug: taxonomies.slug })
-        .from(contentTerms)
-        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
-        .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
-        .where(
-          and(
-            eq(contentTerms.contentId, page.id),
-            eq(taxonomies.slug, rule.value),
-          ),
-        )
-        .limit(1);
-      return match?.slug ?? null;
-    }
-    case 'term': {
-      const [match] = await db
-        .select({ slug: taxonomyTerms.slug })
-        .from(contentTerms)
-        .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
-        .where(
-          and(
-            eq(contentTerms.contentId, page.id),
-            eq(taxonomyTerms.slug, rule.value),
-          ),
-        )
-        .limit(1);
-      return match?.slug ?? null;
-    }
-    case 'user_role':
-      // No authenticated user in the public SSR context.
-      return null;
-    case 'template':
-      // Templates belong to the active theme, not to the content record.
-      return null;
-    case 'block': {
-      const [match] = await db
-        .select({ name: blocks.name })
-        .from(blocks)
-        .where(and(eq(blocks.contentId, page.id), eq(blocks.name, rule.value)))
-        .limit(1);
-      return match?.name ?? null;
-    }
-    default:
-      return null;
-  }
+async function resolveRuleValuesSSR(keys: readonly string[], page: ContentPage): Promise<Array<string | null>> {
+  const parsed = keys.map((key) => JSON.parse(key) as [string, string]);
+  const values = new Map<string, string>();
+  const taxonomySlugs = parsed.filter(([param]) => param === 'taxonomy').map(([, value]) => value);
+  const termSlugs = parsed.filter(([param]) => param === 'term').map(([, value]) => value);
+  const blockNames = parsed.filter(([param]) => param === 'block').map(([, value]) => value);
+
+  const [taxonomyRows, termRows, blockRows] = await Promise.all([
+    taxonomySlugs.length === 0 ? [] : db.select({ slug: taxonomies.slug })
+      .from(contentTerms)
+      .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+      .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
+      .where(and(eq(contentTerms.contentId, page.id), inArray(taxonomies.slug, taxonomySlugs))),
+    termSlugs.length === 0 ? [] : db.select({ slug: taxonomyTerms.slug })
+      .from(contentTerms)
+      .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+      .where(and(eq(contentTerms.contentId, page.id), inArray(taxonomyTerms.slug, termSlugs))),
+    blockNames.length === 0 ? [] : db.select({ name: blocks.name })
+      .from(blocks)
+      .where(and(eq(blocks.contentId, page.id), inArray(blocks.name, blockNames))),
+  ]);
+
+  for (const row of taxonomyRows) values.set(`taxonomy:${row.slug}`, row.slug);
+  for (const row of termRows) values.set(`term:${row.slug}`, row.slug);
+  for (const row of blockRows) values.set(`block:${row.name}`, row.name);
+
+  return parsed.map(([param, value]) => {
+    if (param === 'content_type') return page.contentTypeSlug;
+    if (param === 'content_slug') return page.slug;
+    if (param === 'post_status') return page.status.toLowerCase();
+    if (param === 'user_role' || param === 'template') return null;
+    return values.get(`${param}:${value}`) ?? null;
+  });
 }
 
 // Type alias for the resolved field type group structure using ResolvedFieldNode from field-type-merger
@@ -534,6 +511,9 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Arra
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
   });
+  const ruleValueLoader = createDataLoader<string, string | null>(async (keys) => {
+    return resolveRuleValuesSSR(keys, page);
+  });
 
   const resolved: ResolvedFieldTypeGroup[] = [];
 
@@ -544,8 +524,9 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Arra
     for (const ruleGroup of rules) {
       let groupMatches = false;
 
-      for (const rule of ruleGroup) {
-        const value = await resolveRuleValueSSR(rule, page);
+      const values = await Promise.all(ruleGroup.map((rule) => ruleValueLoader.load(JSON.stringify([rule.param, rule.value]))));
+      for (const [index, rule] of ruleGroup.entries()) {
+        const value = values[index];
         if (value !== null) {
           const ruleMatches = rule.operator === 'eq' ? value === rule.value : value !== rule.value;
           if (ruleMatches) {

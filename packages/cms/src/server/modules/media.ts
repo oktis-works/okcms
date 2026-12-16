@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
 import { media, users } from '../db/schema';
-import { eq, desc, asc, like, or, and, count } from 'drizzle-orm';
+import { eq, desc, asc, like, or, and, count, inArray, gte, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
@@ -19,6 +19,8 @@ const mediaQuerySchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(20),
   search: z.string().optional(),
   mimeType: z.string().optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
   sortBy: z.enum(['createdAt', 'filename', 'sizeBytes']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -38,13 +40,17 @@ const mediaMigrateSchema = z.object({
   dryRun: z.boolean().default(false),
 });
 
+const mediaBulkDeleteSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(100),
+});
+
 const MAX_FILE_SIZE = parseInt(process.env.MEDIA_MAX_FILE_SIZE || '52428800', 10); // 50MB
 
 export const mediaRoutes = new Hono()
 
   // GET /api/v1/media - List media
   .get('/', requirePermission('media:read'), zValidator('query', mediaQuerySchema), async (c) => {
-    const { page, limit, search, mimeType, sortBy, sortOrder } = c.req.valid('query');
+    const { page, limit, search, mimeType, dateFrom, dateTo, sortBy, sortOrder } = c.req.valid('query');
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -60,6 +66,9 @@ export const mediaRoutes = new Hono()
     if (mimeType) {
       conditions.push(eq(media.mimeType, mimeType));
     }
+
+    if (dateFrom) conditions.push(gte(media.createdAt, new Date(dateFrom)));
+    if (dateTo) conditions.push(lte(media.createdAt, new Date(dateTo)));
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -356,6 +365,18 @@ export const mediaRoutes = new Hono()
     logger.info('media.deleted', 'Media deleted', { mediaId: id, requestId });
 
     return c.json({ success: true });
+  })
+
+  // POST /api/v1/media/bulk-delete - Delete several media files safely
+  .post('/bulk-delete', requirePermission('media:delete'), zValidator('json', mediaBulkDeleteSchema), async (c) => {
+    const { ids } = c.req.valid('json');
+    const items = await db.select({ id: media.id, filename: media.filename }).from(media).where(inArray(media.id, ids));
+    for (const item of items) {
+      try { await storageService.delete(item.filename); } catch { /* The database record is still removed. */ }
+    }
+    if (items.length > 0) await db.delete(media).where(inArray(media.id, items.map((item) => item.id)));
+    for (const item of items) await fireWebhookEvent('media.deleted', { mediaId: item.id });
+    return c.json({ success: true, deleted: items.length });
   })
 
   // POST /api/v1/media/migrate - Trigger media migration between storage drivers

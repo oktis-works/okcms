@@ -33,7 +33,7 @@ export function TranslationsTab({
   const [copyContent, setCopyContent] = useState(true);
   const [syncNonTranslatable, setSyncNonTranslatable] = useState(true);
   const [fieldLocale, setFieldLocale] = useState('');
-  const [fieldValues, setFieldValues] = useState({ title: '', excerpt: '' });
+  const [fieldValues, setFieldValues] = useState({ title: '', excerpt: '', body: '{}', seo: '{}', meta: '{}' });
   const [isLoadingFields, setIsLoadingFields] = useState(false);
   const [isSavingField, setIsSavingField] = useState(false);
 
@@ -85,7 +85,13 @@ export function TranslationsTab({
       .then((response) => {
         if (!mounted) return;
         const fields = response.data?.data?.fields ?? {};
-        setFieldValues({ title: fields.title || '', excerpt: fields.excerpt || '' });
+        setFieldValues({
+          title: fields.title || '',
+          excerpt: fields.excerpt || '',
+          body: JSON.stringify(fields.body || {}, null, 2),
+          seo: JSON.stringify(fields.seo || {}, null, 2),
+          meta: JSON.stringify(fields.meta || {}, null, 2),
+        });
       })
       .catch(() => {
         if (mounted) toast.error(t('common.error'));
@@ -96,7 +102,7 @@ export function TranslationsTab({
     return () => { mounted = false; };
   }, [contentId, fieldLocale, t, toast]);
 
-  const saveField = async (field: 'title' | 'excerpt', value: string) => {
+  const saveField = async (field: 'title' | 'excerpt' | 'body' | 'seo' | 'meta', value: unknown) => {
     if (!fieldLocale) return;
     setIsSavingField(true);
     try {
@@ -106,6 +112,14 @@ export function TranslationsTab({
       toast.error(t('common.error'));
     } finally {
       setIsSavingField(false);
+    }
+  };
+
+  const saveJsonField = (field: 'body' | 'seo' | 'meta', value: string) => {
+    try {
+      void saveField(field, JSON.parse(value));
+    } catch {
+      toast.error(t('common.invalidJson'));
     }
   };
 
@@ -187,6 +201,20 @@ export function TranslationsTab({
                       disabled={isSavingField}
                     />
                   </div>
+                  {(['body', 'seo', 'meta'] as const).map((field) => (
+                    <div key={field} className="space-y-2">
+                      <label htmlFor={`translation-field-${field}`} className="text-sm font-medium">{t(`content.${field}`)}</label>
+                      <Textarea
+                        id={`translation-field-${field}`}
+                        value={fieldValues[field]}
+                        onChange={(event) => setFieldValues((current) => ({ ...current, [field]: event.target.value }))}
+                        onBlur={() => saveJsonField(field, fieldValues[field])}
+                        disabled={isSavingField}
+                        className="font-mono text-xs"
+                        rows={field === 'body' ? 8 : 4}
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

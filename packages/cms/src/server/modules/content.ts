@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
 import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, previewTokens, themes, contentLocks } from '../db/schema';
-import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
+import { eq, desc, asc, like, or, and, count, sql, inArray, gte, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -58,6 +58,8 @@ const contentQuerySchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED', 'TRASHED', 'PENDING']).optional(),
   contentType: z.string().optional(),
   author: z.string().optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
   sortBy: z.enum(['createdAt', 'updatedAt', 'title', 'publishedAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -79,6 +81,11 @@ const contentCreateSchema = z.object({
 
 const contentUpdateSchema = contentCreateSchema.partial();
 
+const contentBulkSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(100),
+  action: z.enum(['publish', 'draft', 'trash']),
+});
+
 /** Replace the taxonomy terms linked to a content item. */
 async function syncContentTerms(contentId: string, termIds: string[] | undefined): Promise<void> {
   if (termIds === undefined) return;
@@ -95,7 +102,7 @@ export const contentRoutes = new Hono()
 
   // GET /api/v1/content - List content
   .get('/', requirePermission('content:read'), zValidator('query', contentQuerySchema), async (c) => {
-    const { page, limit, search, status, contentType, author, sortBy, sortOrder } = c.req.valid('query');
+    const { page, limit, search, status, contentType, author, dateFrom, dateTo, sortBy, sortOrder } = c.req.valid('query');
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -131,6 +138,9 @@ export const contentRoutes = new Hono()
     if (author) {
       conditions.push(eq(content.authorId, author));
     }
+
+    if (dateFrom) conditions.push(gte(content.createdAt, new Date(dateFrom)));
+    if (dateTo) conditions.push(lte(content.createdAt, new Date(dateTo)));
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -219,6 +229,23 @@ export const contentRoutes = new Hono()
         fields: Object.fromEntries((item.meta ?? []).map((row) => [row.metaKey, row.metaValue])),
       },
     });
+  })
+
+  // PATCH /api/v1/content/bulk - Apply one safe state transition to many items
+  .patch('/bulk', requirePermission('content:write'), zValidator('json', contentBulkSchema), async (c) => {
+    const { ids, action } = c.req.valid('json');
+    const now = new Date();
+    const update = action === 'publish'
+      ? { status: 'PUBLISHED' as const, publishedAt: now, updatedAt: now }
+      : action === 'draft'
+        ? { status: 'DRAFT' as const, publishedAt: null, updatedAt: now }
+        : { status: 'TRASHED' as const, updatedAt: now };
+
+    const updated = await db.update(content)
+      .set(update)
+      .where(inArray(content.id, ids))
+      .returning({ id: content.id });
+    return c.json({ success: true, updated: updated.length });
   })
 
   // POST /api/v1/content - Create content

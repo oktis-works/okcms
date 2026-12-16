@@ -316,7 +316,12 @@ export const jobs: Record<string, JobDefinition> = {
   'webhook.send': {
     schedule: null,
     handler: async (payload: JobPayload) => {
-      const { webhookId, event, webhookPayload } = payload as { webhookId: string; event: string; webhookPayload: unknown };
+      const { webhookId, event, webhookPayload = payload.payload } = payload as {
+        webhookId: string;
+        event: string;
+        webhookPayload?: unknown;
+        payload?: unknown;
+      };
       
       const webhook = await db.query.webhooks.findFirst({
         where: eq(webhooks.id, webhookId),
@@ -444,9 +449,12 @@ async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string,
       await db.insert(webhookLogs).values({
         webhookId: webhook.id,
         event,
+        status: response.ok ? 'delivered' : attempt === maxRetries ? 'dead_letter' : 'failed',
+        attempts: attempt,
         statusCode: response.status,
         responseBody: await response.text().catch(() => ''),
         errorMessage: response.ok ? null : `HTTP ${response.status}`,
+        payload: payload && typeof payload === 'object' ? payload as Record<string, unknown> : { value: payload },
       });
 
       if (response.ok) {
@@ -471,9 +479,12 @@ async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string,
         await db.insert(webhookLogs).values({
           webhookId: webhook.id,
           event,
+          status: 'dead_letter',
+          attempts: attempt,
           statusCode: 0,
           responseBody: '',
           errorMessage: (error as Error).message,
+          payload: payload && typeof payload === 'object' ? payload as Record<string, unknown> : { value: payload },
         });
       }
     }

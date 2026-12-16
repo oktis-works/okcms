@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Database-backed content edit locks with automatic expiry and conflict protection.
 - Administrator toggle for real-time collaboration.
 - Prometheus-compatible HTTP metrics endpoint.
+- Dead-letter persistence and manual retry for exhausted webhook deliveries.
+- Bulk content, media, and user actions with advanced list filters.
+- OpenAPI contract endpoint, database readiness health check, request tracing headers, and configurable API cache headers.
+- DataLoader utility for request-scoped relation batching and global admin navigation shortcuts.
+- Plugin and theme development tutorials plus bundle-size and accessibility CI checks.
 - Baseline production browser security headers with configurable CSP.
 - ADRs and a migration guide for plugin pages, SSR preview, collaboration and content locks.
 
@@ -21,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin manifests are fully validated during installation.
 - Plugin builds fail when declared admin pages are missing from the generated bundle.
 - Media thumbnail jobs generate stored WebP variants with Sharp.
+- Webhook test jobs accept both legacy and canonical payload keys and preserve delivery payloads for retries.
+- API and scaffold documentation now describe bulk endpoints, dead-letter operations, and versioning.
 
 ## [2.4.2] - 2026-12-16
 

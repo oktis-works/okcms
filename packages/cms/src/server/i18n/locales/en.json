@@ -198,8 +198,10 @@
     "export": "Export",
     "filter": "Filter",
     "finish": "Finish",
+    "fromDate": "From date",
     "import": "Import",
     "inactive": "Inactive",
+    "invalidJson": "Invalid JSON",
     "loading": "Loading…",
     "move": "Move",
     "name": "Name",
@@ -233,6 +235,7 @@
     "title": "Title",
     "total": "Total",
     "type": "Type",
+    "toDate": "To date",
     "saving": "Saving...",
     "trashed": "Trashed",
     "unknown": "Unknown",
@@ -1142,7 +1145,13 @@
     "deleteConfirm": "Are you sure you want to delete this webhook?",
     "noResults": "No webhooks configured",
     "testError": "Test delivery failed",
-    "testSuccess": "Test delivery successful"
+    "testSuccess": "Test delivery successful",
+    "deadLetters": "Failed deliveries",
+    "deadLettersDescription": "Deliveries that exhausted automatic retries are kept here for manual reprocessing.",
+    "attempts": "Attempts",
+    "retry": "Retry",
+    "retryQueued": "Retry queued",
+    "retryFailed": "Could not queue retry"
   },
   "migration": {
     "completed": "Migration completed",

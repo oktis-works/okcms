@@ -3,6 +3,7 @@ import { Upload, Search, MoreHorizontal, Download, Trash2, Image, FileText, Vide
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -50,16 +51,19 @@ export function MediaLibraryPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [mimeType, setMimeType] = useState('');
+  const [sortBy, setSortBy] = useState('createdAt');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['media', page, search, mimeType],
+    queryKey: ['media', page, search, mimeType, sortBy],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: viewMode === 'grid' ? '40' : '20' });
       if (search) params.append('search', search);
       if (mimeType) params.append('mimeType', mimeType);
+      params.append('sortBy', sortBy);
       const response = await api.get(`/api/v1/media?${params}`);
       return response.data as MediaListResponse;
     },
@@ -88,6 +92,20 @@ export function MediaLibraryPage() {
     },
     onError: () => toast.error(t('common.failedToDelete')),
   });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) => api.post('/api/v1/media/bulk-delete', { ids }),
+    onSuccess: () => {
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['media'] });
+      toast.success(t('media.bulkDelete'));
+    },
+    onError: () => toast.error(t('common.failedToDelete')),
+  });
+
+  const toggleSelected = (id: string, checked: boolean) => {
+    setSelectedIds((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  };
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -176,6 +194,14 @@ export function MediaLibraryPage() {
                 <SelectItem value="application/pdf">PDFs</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={sortBy} onValueChange={(value) => { setSortBy(value); setPage(1); }}>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('common.sort')} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="createdAt">{t('common.date')}</SelectItem>
+                <SelectItem value="filename">{t('common.name')}</SelectItem>
+                <SelectItem value="sizeBytes">{t('common.size')}</SelectItem>
+              </SelectContent>
+            </Select>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="icon" onClick={() => setViewMode('grid')} className={viewMode === 'grid' ? 'bg-primary text-primary-foreground' : ''}>
                 <Image className="h-4 w-4" />
@@ -187,6 +213,18 @@ export function MediaLibraryPage() {
           </div>
         </CardContent>
       </Card>
+
+      {selectedIds.length > 0 && (
+        <Card className="mb-6">
+          <CardContent className="py-3 flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">{selectedIds.length}</span>
+            <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selectedIds)} disabled={bulkDeleteMutation.isPending}>
+              <Trash2 className="h-4 w-4 mr-2" />{t('media.bulkDelete')}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>{t('common.clear')}</Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Media Grid/List */}
       <Card>
@@ -211,7 +249,7 @@ export function MediaLibraryPage() {
               {viewMode === 'grid' ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 p-4">
                   {data!.data.map(item => (
-                    <MediaGridItem key={item.id} item={item} onDelete={deleteMutation.mutate} />
+                    <MediaGridItem key={item.id} item={item} selected={selectedIds.includes(item.id)} onToggle={toggleSelected} onDelete={deleteMutation.mutate} />
                   ))}
                 </div>
               ) : (
@@ -219,6 +257,7 @@ export function MediaLibraryPage() {
                   <Table className="w-full">
                     <TableHeader>
                       <TableRow className="border-b border-border">
+                        <TableHead className="w-[50px]"><Checkbox checked={data!.data.length > 0 && data!.data.every((item) => selectedIds.includes(item.id))} onCheckedChange={(checked) => data?.data.forEach((item) => toggleSelected(item.id, checked === true))} aria-label={t('common.selectAll')} /></TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground">File</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.size')}</TableHead>
@@ -229,6 +268,7 @@ export function MediaLibraryPage() {
                     <TableBody>
                       {data!.data.map(item => (
                         <TableRow key={item.id} className="border-b border-border/50 hover:bg-accent/50 transition-colors">
+                          <TableCell className="p-4"><Checkbox checked={selectedIds.includes(item.id)} onCheckedChange={(checked) => toggleSelected(item.id, checked === true)} aria-label={item.originalFilename} /></TableCell>
                           <TableCell className="p-4">
                             <div className="flex items-center gap-3">
                               <MimeIcon mimeType={item.mimeType} className="h-10 w-10 text-muted-foreground" />
@@ -285,7 +325,7 @@ export function MediaLibraryPage() {
   );
 }
 
-function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: string) => void }) {
+function MediaGridItem({ item, selected, onToggle, onDelete }: { item: MediaItem; selected: boolean; onToggle: (id: string, checked: boolean) => void; onDelete: (id: string) => void }) {
   const { t } = useTranslation();
   const { confirm } = useConfirm();
   const MimeIcon = getMimeIcon(item.mimeType);
@@ -293,6 +333,7 @@ function MediaGridItem({ item, onDelete }: { item: MediaItem; onDelete: (id: str
 
   return (
     <div className="group relative border border-border rounded-xl overflow-hidden bg-background hover:shadow-lg transition-shadow">
+      <Checkbox checked={selected} onCheckedChange={(checked) => onToggle(item.id, checked === true)} aria-label={item.originalFilename} className="absolute left-2 top-2 z-10 bg-background" />
       <div className="aspect-square relative overflow-hidden bg-muted">
         {isImage ? (
           <img src={item.url} alt={item.altText || item.originalFilename} className="w-full h-full object-cover" loading="lazy" />

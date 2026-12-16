@@ -584,12 +584,16 @@ export const webhookLogs = pgTable('webhook_logs', {
   id: uuid('id').primaryKey().defaultRandom(),
   webhookId: uuid('webhook_id').notNull().references(() => webhooks.id, { onDelete: 'cascade' }),
   event: varchar('event', { length: 100 }).notNull(),
+  status: varchar('status', { length: 20 }).default('delivered').notNull(),
+  attempts: integer('attempts').default(1).notNull(),
   statusCode: integer('status_code'),
   responseBody: text('response_body'),
   errorMessage: text('error_message'),
+  payload: jsonb('payload').default({}).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => ({
   webhookIdx: index('idx_webhook_logs_webhook').on(table.webhookId),
+  statusIdx: index('idx_webhook_logs_status').on(table.status),
 }));
 
 // Preview Tokens

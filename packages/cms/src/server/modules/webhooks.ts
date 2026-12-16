@@ -43,6 +43,43 @@ export const webhooksRoutes = new Hono()
     });
   })
 
+  // GET /api/v1/webhooks/dead-letter - List deliveries that exhausted retries
+  .get('/dead-letter', requirePermission('webhooks:read'), zValidator('query', webhookQuerySchema), async (c) => {
+    const { page, limit } = c.req.valid('query');
+    const offset = (page - 1) * limit;
+    const [items, totalResult] = await Promise.all([
+      db.select().from(webhookLogs)
+        .where(eq(webhookLogs.status, 'dead_letter'))
+        .orderBy(desc(webhookLogs.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db.select({ count: count() }).from(webhookLogs).where(eq(webhookLogs.status, 'dead_letter')),
+    ]);
+    const total = totalResult[0]?.count || 0;
+    return c.json({ data: items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+  })
+
+  // POST /api/v1/webhooks/dead-letter/:id/retry - Requeue a failed delivery
+  .post('/dead-letter/:id/retry', requirePermission('webhooks:write'), async (c) => {
+    const id = c.req.param('id');
+    const log = await db.query.webhookLogs.findFirst({ where: eq(webhookLogs.id, id) });
+    if (!log || log.status !== 'dead_letter') return c.json({ error: 'Dead-letter delivery not found' }, 404);
+
+    const payload = log.payload && typeof log.payload === 'object' ? log.payload as Record<string, unknown> : {};
+    try {
+      await queueJob('webhook.send', {
+        webhookId: log.webhookId,
+        event: log.event,
+        webhookPayload: payload,
+      });
+      await db.update(webhookLogs).set({ status: 'retrying' }).where(eq(webhookLogs.id, id));
+      return c.json({ success: true });
+    } catch (error) {
+      logger.error('webhook.retry_queue', 'Could not requeue dead-letter delivery', error as Error, { logId: id });
+      return c.json({ error: 'Could not queue retry' }, 500);
+    }
+  })
+
   // GET /api/v1/webhooks/:id - Get webhook
   .get('/:id', requirePermission('webhooks:read'), async (c) => {
     const id = c.req.param('id');

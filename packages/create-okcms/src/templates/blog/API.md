@@ -2,9 +2,11 @@
 
 All API endpoints follow REST conventions under `/api/v1`.
 
-Authentication uses **JWT + HttpOnly cookies** with **CSRF protection** on mutating endpoints (POST/PUT/DELETE).
+Authentication uses **JWT + HttpOnly cookies** with **CSRF protection** on mutating endpoints (POST/PUT/PATCH/DELETE).
 
 Base URL: `http://localhost:3000/api/v1`
+
+The machine-readable OpenAPI document is available at `GET /api/openapi.json`. The current version is `v1`; breaking changes receive a new `/api/vN` prefix and the existing version remains supported through the 2.x release line. Read-only API responses are `no-store` by default; operators may set `OKCMS_API_CACHE_SECONDS` to enable private response caching.
 
 ---
 
@@ -94,7 +96,7 @@ Reset password using a valid reset token.
 ### GET /api/v1/content
 List content with pagination and filters.
 
-**Query params:** `page`, `limit`, `search`, `status` (DRAFT/PUBLISHED/TRASHED/PENDING), `contentType` (id or slug), `author`, `sortBy`, `sortOrder`
+**Query params:** `page`, `limit`, `search`, `status` (DRAFT/PUBLISHED/TRASHED/PENDING), `contentType` (id or slug), `author`, `dateFrom`, `dateTo` (ISO timestamps), `sortBy`, `sortOrder`
 
 **Response:**
 ```json
@@ -140,6 +142,9 @@ Unpublish content (status → DRAFT).
 ### DELETE /api/v1/content/:id
 Move content to trash (soft delete). If already TRASHED, permanent delete.
 
+### PATCH /api/v1/content/bulk
+Apply `publish`, `draft`, or `trash` to up to 100 content IDs.
+
 ### GET /api/v1/revisions/content/:id/revisions
 List content revisions.
 
@@ -183,7 +188,7 @@ Delete a content type.
 ### GET /api/v1/media
 List media with pagination and filters.
 
-**Query params:** `page`, `limit`, `search`, `mimeType`, `sortBy`, `sortOrder`
+**Query params:** `page`, `limit`, `search`, `mimeType`, `dateFrom`, `dateTo` (ISO timestamps), `sortBy`, `sortOrder`
 
 ### GET /api/v1/media/:id
 Get media details.
@@ -199,6 +204,9 @@ Replace media file.
 
 ### DELETE /api/v1/media/:id
 Delete media (file removed from storage).
+
+### POST /api/v1/media/bulk-delete
+Delete up to 100 media IDs and their stored files.
 
 ### POST /api/v1/media/migrate
 Trigger media migration between storage drivers.
@@ -243,6 +251,9 @@ Update user.
 
 ### DELETE /api/v1/users/:id
 Delete user.
+
+### PATCH /api/v1/users/bulk
+Activate, deactivate, or delete up to 100 users. The authenticated user is never deleted by a bulk request.
 
 ### GET /api/v1/users/roles
 List roles.
@@ -390,6 +401,12 @@ Send test webhook.
 
 ### GET /api/v1/webhooks/:id/logs
 Get webhook execution logs.
+
+### GET /api/v1/webhooks/dead-letter
+List webhook deliveries that exhausted automatic retries.
+
+### POST /api/v1/webhooks/dead-letter/:id/retry
+Requeue one dead-letter delivery for manual retry.
 
 ### GET /api/v1/webhooks/events/list
 List available webhook events.
