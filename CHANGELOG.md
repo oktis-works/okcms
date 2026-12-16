@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OpenAPI contract endpoint, database readiness health check, request tracing headers, and configurable API cache headers.
 - DataLoader utility for request-scoped relation batching and global admin navigation shortcuts.
 - Plugin and theme development tutorials plus bundle-size and accessibility CI checks.
+- Future distributed tracing implementation plan with OpenTelemetry architecture and rollout criteria.
 - Baseline production browser security headers with configurable CSP.
 - ADRs and a migration guide for plugin pages, SSR preview, collaboration and content locks.
 
