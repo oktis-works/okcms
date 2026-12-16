@@ -1,7 +1,7 @@
 import { db } from './db';
 import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
-import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode, ResolvedFieldLayout } from './utils/field-type-merger';
+import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode } from './utils/field-type-merger';
 import { resolveFieldGroupTree } from './modules/field-groups';
 import { loadTranslationCatalog } from './modules/i18n';
 import { CustomerUser } from './modules/public-routes';

@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Testes**: unitários do Field Registry (35 tipos, categorias, subfields) e da lógica de reordenação.
 - **i18n**: novas chaves de tradução em `en.json` e `pt-BR.json`.
 
+### Fixed
+- **Layout fields no SSR e no editor**: `resolveFieldGroupTree()` fetches layout children with the parent flexible field id and `buildFieldTree()` no longer duplicates layout fields as subfields.
+- **Schema drift**: removed the dropped `fields` column from the Drizzle `fieldTypeGroups` table and added the missing cascade FK for layout parent fields in migration 0004.
+- **Stable UUIDs on save**: saving a field group now preserves field, choice and layout ids; field deletion and duplication handle layouts and nested subfields recursively.
+- **Admin Field Groups page**: edit, duplicate and preview now load the full normalized field tree, preventing saves that wiped fields.
+- **Content editor meta contract**: `DynamicFields` now writes meta under the group key (`{ [group.key]: { [fieldName]: value } }`) matching SSR `page.fields[groupKey][fieldName]`, and renders choices, group, repeater and flexible content recursively.
+- **Theme SDK field renderers**: added `registerFieldRenderer`/`getFieldRenderer` for client-side renderers of plugin field types.
+- **CI typecheck**: added `@testing-library/jest-dom/vitest` types to the admin test setup.
+
 ### Changed
 - Página `/admin/field-groups` mantida; rota `/admin/field-groups/:uuid` adicionada ao roteador do admin.
 - Seed de tipos de campo atualizado para as 35 categorias do ACF (mantida retrocompatibilidade com tipos existentes).

@@ -180,17 +180,21 @@ export function FieldGroupsPage() {
   });
 
   const duplicateMutation = useMutation({
-    mutationFn: (group: FieldGroup) =>
-      api.post('/api/v1/field-groups', {
-        name: `${group.name} (copy)`,
-        slug: `${group.slug}-copia`,
-        key: `${group.key}_copy`,
-        position: group.position,
-        style: group.style,
+    mutationFn: async (group: FieldGroup) => {
+      // The list endpoint does not include fields, so load the full group first.
+      const detail = await api.get(`/api/v1/field-groups/${group.id}`);
+      const full = detail.data.data as FieldGroup;
+      return api.post('/api/v1/field-groups', {
+        name: `${full.name} (copy)`,
+        slug: `${full.slug}-copia`,
+        key: `${full.key}_copy`,
+        position: full.position,
+        style: full.style,
         active: false,
-        locationRules: group.locationRules,
-        fields: group.fields,
-      }),
+        locationRules: full.locationRules,
+        fields: full.fields ?? [],
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
       toast.success(t('fieldGroups.duplicated'));
@@ -204,19 +208,27 @@ export function FieldGroupsPage() {
     setShowCreate(true);
   }
 
-  function startEdit(group: FieldGroup) {
-    setEditingGroup(group);
+  async function startEdit(group: FieldGroup) {
+    // Load the normalized field tree before editing so saving never wipes fields.
+    const detail = await api.get(`/api/v1/field-groups/${group.id}`);
+    const full = detail.data.data as FieldGroup;
+    setEditingGroup(full);
     setFormData({
-      name: group.name,
-      slug: group.slug,
-      key: group.key,
-      position: group.position,
-      style: group.style,
-      active: group.active,
-      locationRules: group.locationRules ?? [],
-      fields: group.fields ?? [],
+      name: full.name,
+      slug: full.slug,
+      key: full.key,
+      position: full.position,
+      style: full.style,
+      active: full.active,
+      locationRules: full.locationRules ?? [],
+      fields: full.fields ?? [],
     });
     setShowCreate(true);
+  }
+
+  async function openPreview(group: FieldGroup) {
+    const detail = await api.get(`/api/v1/field-groups/${group.id}`);
+    setPreviewGroup(detail.data.data as FieldGroup);
   }
 
   function closeForm() {
@@ -392,7 +404,7 @@ export function FieldGroupsPage() {
                                 <Edit className="h-4 w-4 mr-2" />
                                 {t('common.edit')}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setPreviewGroup(group)}>
+                              <DropdownMenuItem onClick={() => openPreview(group)}>
                                 <Eye className="h-4 w-4 mr-2" />
                                 {t('common.preview')} {t('fieldGroups.fields')}
                               </DropdownMenuItem>

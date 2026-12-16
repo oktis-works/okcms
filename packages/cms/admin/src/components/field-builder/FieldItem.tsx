@@ -47,6 +47,7 @@ interface FieldItemProps {
   onReorder: (orderedIds: string[]) => void;
   onAddSubfield: (parentId: string) => void;
   onAddLayout: (parentId: string) => void;
+  onAddLayoutField?: (parentId: string, layoutId: string) => void;
   onReorderSubfields: (parentId: string, orderedIds: string[]) => void;
   onReorderLayouts: (parentId: string, orderedIds: string[]) => void;
   onReorderChoices: (fieldId: string, orderedIds: string[]) => void;
@@ -63,6 +64,7 @@ export function FieldItem({
   onReorder,
   onAddSubfield,
   onAddLayout,
+  onAddLayoutField,
   onReorderSubfields,
   onReorderLayouts,
   onReorderChoices,
@@ -72,7 +74,6 @@ export function FieldItem({
   // instances. Referencing them here keeps the linter happy while the actual
   // usage happens in the JSX below.
   void onReorder;
-  void onAddLayout;
   void onReorderSubfields;
   void onReorderLayouts;
   void onReorderChoices;
@@ -132,6 +133,11 @@ export function FieldItem({
           {supportsChildren && canNestMore && (
             <Button type="button" size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setShowSubfieldSelector(true); }} disabled={!canNestMore}>
               <Plus className="h-3 w-3" /> Subfield
+            </Button>
+          )}
+          {field.type === 'flexible_content' && (
+            <Button type="button" size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); onAddLayout(field.id); }}>
+              <Plus className="h-3 w-3" /> Layout
             </Button>
           )}
           <Button type="button" size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}>
@@ -203,9 +209,12 @@ export function FieldItem({
               <SortableList
                 items={field.subfields}
                 getId={(i) => i.id}
-                onReorder={(orderedIds) =>
-                  onReorderSubfields(field.id, orderedIds)
-                }
+                onReorder={(orderedIds) => {
+                  handleUpdate({
+                    subfields: reorderList(field.subfields, orderedIds).map((s, index) => ({ ...s, sortOrder: index })),
+                  });
+                  onReorderSubfields(field.id, orderedIds);
+                }}
                 className="space-y-1"
               >
                 {({ item, isDragging, style }) => (
@@ -224,6 +233,7 @@ export function FieldItem({
                       onReorder={onReorder}
                       onAddSubfield={onAddSubfield}
                       onAddLayout={onAddLayout}
+                      onAddLayoutField={onAddLayoutField}
                       onReorderSubfields={onReorderSubfields}
                       onReorderLayouts={onReorderLayouts}
                       onReorderChoices={onReorderChoices}
@@ -242,16 +252,31 @@ export function FieldItem({
               <SortableList
                 items={field.layouts}
                 getId={(i) => i.id}
-                onReorder={(orderedIds) =>
-                  onReorderLayouts(field.id, orderedIds)
-                }
+                onReorder={(orderedIds) => {
+                  handleUpdate({
+                    layouts: reorderList(field.layouts, orderedIds).map((l, index) => ({ ...l, sortOrder: index })),
+                  });
+                  onReorderLayouts(field.id, orderedIds);
+                }}
                 className="space-y-1"
               >
                 {({ item, isDragging, style }) => (
                   <div style={style as CSSProperties} className={`border rounded p-2 ${isDragging ? 'opacity-50' : ''}`}>
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-medium">{item.label || item.name}</span>
-                      <Badge variant="secondary" className="text-[10px]">#{item.sortOrder + 1}</Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="text-[10px]">#{item.sortOrder + 1}</Badge>
+                        {onAddLayoutField && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={(e) => { e.stopPropagation(); onAddLayoutField(field.id, item.id); }}
+                          >
+                            <Plus className="h-3 w-3" /> Field
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     <Separator className="my-1" />
                     <div className="space-y-1">
@@ -284,7 +309,7 @@ export function FieldItem({
                             handleUpdate({
                               layouts: field.layouts.map((l) =>
                                 l.id === item.id
-                                  ? { ...l, fields: reorderList(l.fields, orderedIds) }
+                                  ? { ...l, fields: reorderList(l.fields, orderedIds).map((f, index) => ({ ...f, sortOrder: index })) }
                                   : l,
                               ),
                             });
@@ -314,6 +339,7 @@ export function FieldItem({
                                 onReorder={onReorder}
                                 onAddSubfield={onAddSubfield}
                                 onAddLayout={onAddLayout}
+                                onAddLayoutField={onAddLayoutField}
                                 onReorderSubfields={onReorderSubfields}
                                 onReorderLayouts={onReorderLayouts}
                                 onReorderChoices={onReorderChoices}

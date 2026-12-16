@@ -39,7 +39,7 @@ import {
   getMaxNestingDepth,
   getFieldType,
 } from '@/lib/field-registry';
-import type { FieldNode, FieldGroupEditorData } from '@/lib/field-types';
+import { reorderList, type FieldNode, type FieldLayout, type FieldGroupEditorData } from '@/lib/field-types';
 
 // ---------------------------------------------------------------------------
 // Tree helpers (local state)
@@ -160,6 +160,57 @@ function fieldsToSave(list: FieldNode[]): any[] {
   }));
 }
 
+type FieldTarget = { parentId: string; layoutId: string | null } | null;
+
+function addFieldToTarget(
+  fields: FieldNode[],
+  target: FieldTarget,
+  child: FieldNode,
+): FieldNode[] {
+  if (!target) return [...fields, child];
+  return fields.map((f) => {
+    if (target.layoutId) {
+      if (f.layouts.some((l) => l.id === target.layoutId)) {
+        return {
+          ...f,
+          layouts: f.layouts.map((l) =>
+            l.id === target.layoutId
+              ? { ...l, fields: [...l.fields, child] }
+              : { ...l, fields: addFieldToTarget(l.fields, target, child) },
+          ),
+          subfields: addFieldToTarget(f.subfields, target, child),
+        };
+      }
+    } else if (f.id === target.parentId) {
+      return { ...f, subfields: [...f.subfields, child] };
+    }
+    return {
+      ...f,
+      subfields: addFieldToTarget(f.subfields, target, child),
+      layouts: f.layouts.map((l) => ({
+        ...l,
+        fields: addFieldToTarget(l.fields, target, child),
+      })),
+    };
+  });
+}
+
+function addLayoutToField(fields: FieldNode[], fieldId: string, layout: FieldLayout): FieldNode[] {
+  return fields.map((f) => {
+    if (f.id === fieldId) {
+      return { ...f, layouts: [...f.layouts, layout] };
+    }
+    return {
+      ...f,
+      subfields: addLayoutToField(f.subfields, fieldId, layout),
+      layouts: f.layouts.map((l) => ({
+        ...l,
+        fields: addLayoutToField(l.fields, fieldId, layout),
+      })),
+    };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -181,13 +232,36 @@ export default function FieldGroupEditor() {
 
   const group = groupData?.data;
   const [fields, setFields] = useState<FieldNode[]>(group?.fields ?? []);
+  const [draft, setDraft] = useState({
+    name: '',
+    slug: '',
+    key: '',
+    position: 'normal' as 'normal' | 'side' | 'after_title',
+    style: 'standard' as 'standard' | 'seamless' | 'grouped',
+    active: true,
+    description: '',
+  });
+  const [locationRules, setLocationRules] = useState<Array<Array<{ param: string; operator: string; value: string }>>>([]);
   const [dirty, setDirty] = useState(false);
   const [showTypeSelector, setShowTypeSelector] = useState(false);
+  const [pendingTarget, setPendingTarget] = useState<FieldTarget>(null);
   const [activeTab, setActiveTab] = useState('fields');
 
-  // Keep local fields in sync when query data changes
+  // Keep local state in sync when query data changes
   useEffect(() => {
-    if (group) setFields(group.fields);
+    if (group) {
+      setFields(group.fields);
+      setDraft({
+        name: group.name,
+        slug: group.slug,
+        key: group.key,
+        position: group.position,
+        style: group.style,
+        active: group.active,
+        description: (group.meta?.description as string) ?? group.description ?? '',
+      });
+      setLocationRules(group.locationRules ?? []);
+    }
   }, [group]);
 
   // Save mutation
@@ -195,15 +269,15 @@ export default function FieldGroupEditor() {
     mutationFn: async () => {
       if (!group) throw new Error('No group');
       const payload = {
-        name: group.name,
-        slug: group.slug,
-        key: group.key,
-        position: group.position,
-        style: group.style,
-        active: group.active,
-        locationRules: group.locationRules,
+        name: draft.name,
+        slug: draft.slug,
+        key: draft.key,
+        position: draft.position,
+        style: draft.style,
+        active: draft.active,
+        locationRules,
         fields: fieldsToSave(fields),
-        meta: group.meta,
+        meta: { ...group.meta, description: draft.description },
       };
       const res = await api.put(`/api/v1/field-groups/${group.id}`, payload);
       return res.data;
@@ -243,21 +317,21 @@ export default function FieldGroupEditor() {
     markDirty();
   }, []);
 
-  const handleAddField = useCallback((type: string) => {
+  const handleAddField = useCallback((type: string, target: FieldTarget) => {
     const def = getFieldType(type);
     const newField: FieldNode = {
       id: crypto.randomUUID(),
       fieldGroupId: id!,
-      parentFieldId: null,
-      layoutId: null,
+      parentFieldId: target ? target.parentId : null,
+      layoutId: target?.layoutId ?? null,
       name: def?.label ?? type,
-      fieldName: type,
+      fieldName: `${type}_${crypto.randomUUID().slice(0, 8)}`,
       type,
       category: def?.category ?? null,
       config: def?.defaultSettings ?? {},
       validation: {},
       conditionalLogic: [],
-      sortOrder: fields.length,
+      sortOrder: 0,
       isRequired: false,
       instructions: null,
       placeholder: null,
@@ -270,14 +344,41 @@ export default function FieldGroupEditor() {
       layouts: [],
       choices: [],
     };
-    setFields((prev) => [...prev, newField]);
+    setFields((prev) => {
+      const updated = addFieldToTarget(prev, target, newField);
+      return target ? updated : [...prev, { ...newField, sortOrder: prev.length }];
+    });
+    setPendingTarget(null);
     setShowTypeSelector(false);
     markDirty();
-  }, [fields.length, id]);
+  }, [id]);
 
-  const handleAddSubfield = useCallback((_parentId: string) => {
-    // The type selector will add a subfield; we track pending parent via a ref-like state
+  const handleAddSubfield = useCallback((parentId: string) => {
+    setPendingTarget({ parentId, layoutId: null });
     setShowTypeSelector(true);
+  }, []);
+
+  const handleAddLayoutField = useCallback((parentId: string, layoutId: string) => {
+    setPendingTarget({ parentId, layoutId });
+    setShowTypeSelector(true);
+  }, []);
+
+  const handleAddLayout = useCallback((parentId: string) => {
+    setFields((prev) => {
+      const target = findFieldIndexPath(prev, parentId)?.field;
+      const count = target?.layouts.length ?? 0;
+      const layout: FieldLayout = {
+        id: crypto.randomUUID(),
+        name: `layout_${count + 1}`,
+        label: `Layout ${count + 1}`,
+        display: 'default',
+        min: null,
+        max: null,
+        sortOrder: count,
+        fields: [],
+      };
+      return addLayoutToField(prev, parentId, layout);
+    });
     markDirty();
   }, []);
 
@@ -316,8 +417,6 @@ export default function FieldGroupEditor() {
   }, [fields]);
 
   // --- Location rules handlers ---
-  const [locationRules, setLocationRules] = useState(group?.locationRules ?? []);
-
   const addRuleGroup = () => {
     setLocationRules((prev) => [...prev, [{ param: 'content_type', operator: 'eq', value: '' }]]);
     markDirty();
@@ -378,7 +477,7 @@ export default function FieldGroupEditor() {
     return null;
   }
 
-  const handleAddTopLevelField = (type: string) => handleAddField(type);
+  const handleAddTopLevelField = (type: string) => handleAddField(type, null);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -430,7 +529,7 @@ export default function FieldGroupEditor() {
         <TabsContent value="fields" className="p-0 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">{t('fieldGroups.fieldBuilder')}</h2>
-            <Button type="button" onClick={() => setShowTypeSelector(true)}>
+            <Button type="button" onClick={() => { setPendingTarget(null); setShowTypeSelector(true); }}>
               <Plus className="h-4 w-4 mr-2" /> {t('fieldGroups.addField')}
             </Button>
           </div>
@@ -447,6 +546,7 @@ export default function FieldGroupEditor() {
             items={fields}
             getId={(i) => i.id}
             onReorder={(orderedIds) => {
+              setFields((prev) => reorderList(prev, orderedIds).map((f, index) => ({ ...f, sortOrder: index })));
               reorderMutation.mutate({ scope: { fieldGroupId: id! }, orderedIds });
               markDirty();
             }}
@@ -468,7 +568,8 @@ export default function FieldGroupEditor() {
                     markDirty();
                   }}
                   onAddSubfield={(parentId) => handleAddSubfield(parentId)}
-                  onAddLayout={() => markDirty()}
+                  onAddLayout={(parentId) => handleAddLayout(parentId)}
+                  onAddLayoutField={(parentId, layoutId) => handleAddLayoutField(parentId, layoutId)}
                   onReorderSubfields={() => markDirty()}
                   onReorderLayouts={() => markDirty()}
                   onReorderChoices={() => markDirty()}
@@ -486,9 +587,9 @@ export default function FieldGroupEditor() {
               <div className="col-span-2">
                 <Label>{t('fieldGroups.groupName')}</Label>
                 <Input
-                  value={group.name}
+                  value={draft.name}
                   onChange={(e) => {
-                    group.name = e.target.value;
+                    setDraft((prev) => ({ ...prev, name: e.target.value }));
                     markDirty();
                   }}
                 />
@@ -496,9 +597,9 @@ export default function FieldGroupEditor() {
               <div className="col-span-2">
                 <Label>{t('common.slug')}</Label>
                 <Input
-                  value={group.slug}
+                  value={draft.slug}
                   onChange={(e) => {
-                    group.slug = e.target.value;
+                    setDraft((prev) => ({ ...prev, slug: e.target.value }));
                     markDirty();
                   }}
                 />
@@ -506,9 +607,9 @@ export default function FieldGroupEditor() {
               <div className="col-span-2">
                 <Label>{t('fieldGroups.groupKey')}</Label>
                 <Input
-                  value={group.key}
+                  value={draft.key}
                   onChange={(e) => {
-                    group.key = e.target.value;
+                    setDraft((prev) => ({ ...prev, key: e.target.value }));
                     markDirty();
                   }}
                 />
@@ -516,9 +617,9 @@ export default function FieldGroupEditor() {
               <div>
                 <Label>{t('fieldGroups.position')}</Label>
                 <Select
-                  value={group.position}
+                  value={draft.position}
                   onValueChange={(v) => {
-                    group.position = v as any;
+                    setDraft((prev) => ({ ...prev, position: v as typeof draft.position }));
                     markDirty();
                   }}
                 >
@@ -533,9 +634,9 @@ export default function FieldGroupEditor() {
               <div>
                 <Label>{t('fieldGroups.style')}</Label>
                 <Select
-                  value={group.style}
+                  value={draft.style}
                   onValueChange={(v) => {
-                    group.style = v as any;
+                    setDraft((prev) => ({ ...prev, style: v as typeof draft.style }));
                     markDirty();
                   }}
                 >
@@ -549,9 +650,9 @@ export default function FieldGroupEditor() {
               </div>
               <label className="flex items-center gap-2">
                 <Checkbox
-                  checked={group.active}
+                  checked={draft.active}
                   onCheckedChange={(v) => {
-                    group.active = v === true;
+                    setDraft((prev) => ({ ...prev, active: v === true }));
                     markDirty();
                   }}
                 />
@@ -565,9 +666,9 @@ export default function FieldGroupEditor() {
             <CardContent className="space-y-3">
               <Label>{t('common.description')}</Label>
               <Textarea
-                value={group.description ?? ''}
+                value={draft.description}
                 onChange={(e) => {
-                  group.description = e.target.value;
+                  setDraft((prev) => ({ ...prev, description: e.target.value }));
                   markDirty();
                 }}
                 className="h-24"
@@ -678,7 +779,11 @@ export default function FieldGroupEditor() {
             {getAllFieldTypes().map((def) => (
               <button
                 key={def.type}
-                onClick={() => handleAddTopLevelField(def.type)}
+                onClick={() =>
+                  pendingTarget
+                    ? handleAddField(def.type, pendingTarget)
+                    : handleAddTopLevelField(def.type)
+                }
                 className="flex w-full items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:bg-accent text-left text-sm"
               >
                 <span className="w-8 text-muted-foreground">{def.type.charAt(0).toUpperCase()}</span>

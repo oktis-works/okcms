@@ -408,6 +408,28 @@ export function useTranslations() {
 }
 ```
 
+### Custom Field Renderers (Plugin Field Types)
+
+`page.fields` is keyed by field group key and then by field name:
+`page.fields[groupKey][fieldName]`. Group, repeater, flexible_content, choices
+and subfields arrive resolved from the normalized tables (SSR).
+
+For custom field types registered by plugins, register a client-side renderer by
+type using the Theme SDK registry:
+
+```tsx
+import { registerFieldRenderer, getFieldRenderer } from '@oktis-works/okcms/theme-sdk';
+
+// Register once on the client
+registerFieldRenderer('meu-plugin:meu-campo', ({ value, label }) => (
+  <div>{label}: {String(value ?? '')}</div>
+));
+
+// Resolve in a component when rendering an unknown field type
+const Renderer = getFieldRenderer(fieldType);
+return Renderer ? <Renderer fieldType={fieldType} fieldName={name} label={label} value={value} config={{}} /> : null;
+```
+
 ---
 
 ## 10. Build e Deploy

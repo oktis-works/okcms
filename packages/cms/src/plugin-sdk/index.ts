@@ -41,7 +41,13 @@ export interface FieldTypeDefinition {
   label: string;
   category: string;
   icon?: string;
+  /** Admin editor component path (used inside the admin SPA). */
   adminComponentPath: string;
+  /**
+   * Admin renderer path. This is for the admin SPA only.
+   * For the public theme, register a client-side renderer with
+   * `registerFieldRenderer(type, component)` from `@oktis-works/okcms/theme-sdk`.
+   */
   adminRendererPath?: string;
   configSchema: Record<string, unknown>;
   supportsConditions?: boolean;

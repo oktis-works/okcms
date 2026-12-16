@@ -7,13 +7,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 
 /**
- * Estrutura de um Field resolvido pelo endpoint /api/v1/field-groups/resolve/:contentId
- * (corte limpo: vêm das tabelas normalizadas, não do JSONB legado).
+ * Structure of a field resolved by /api/v1/field-groups/resolve/:contentId
+ * (clean cut: comes from the normalized tables, not the legacy JSONB).
  */
 interface ResolvedFieldChoice {
   id: string;
@@ -98,9 +99,12 @@ function toArray(value: unknown): unknown[] {
   return [value];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
- * Avalia uma condição única de Conditional Logic.
- * Suporta: ==, !=, >, <, >=, <=, contains, not_contains, in, not_in, empty, not_empty
+ * Evaluates a single Conditional Logic rule.
  */
 function evaluateCondition(fieldValue: unknown, operator: Operator, conditionValue: unknown): boolean {
   const numField = coerceNumber(fieldValue);
@@ -119,24 +123,14 @@ function evaluateCondition(fieldValue: unknown, operator: Operator, conditionVal
       return numField !== null && numCond !== null && numField >= numCond;
     case '<=':
       return numField !== null && numCond !== null && numField <= numCond;
-    case 'contains': {
-      const str = String(fieldValue ?? '');
-      const needle = String(conditionValue ?? '');
-      return str.includes(needle);
-    }
-    case 'not_contains': {
-      const str = String(fieldValue ?? '');
-      const needle = String(conditionValue ?? '');
-      return !str.includes(needle);
-    }
-    case 'in': {
-      const options = toArray(conditionValue);
-      return options.some((opt) => opt == fieldValue);
-    }
-    case 'not_in': {
-      const options = toArray(conditionValue);
-      return !options.some((opt) => opt == fieldValue);
-    }
+    case 'contains':
+      return String(fieldValue ?? '').includes(String(conditionValue ?? ''));
+    case 'not_contains':
+      return !String(fieldValue ?? '').includes(String(conditionValue ?? ''));
+    case 'in':
+      return toArray(conditionValue).some((opt) => opt == fieldValue);
+    case 'not_in':
+      return !toArray(conditionValue).some((opt) => opt == fieldValue);
     case 'empty':
       return (
         fieldValue === null ||
@@ -157,32 +151,16 @@ function evaluateCondition(fieldValue: unknown, operator: Operator, conditionVal
 }
 
 /**
- * Retorna true quando o campo deve ser visível dadas as condições atuais.
- * Toda regra de Conditional Logic deve passar (AND).
+ * Returns true when the field must be visible for the values of its scope.
+ * All rules must pass (AND).
  */
-function fieldMatchesLogic(field: ResolvedFieldNode, values: Record<string, unknown>): boolean {
+function fieldMatchesLogic(field: ResolvedFieldNode, scope: Record<string, unknown>): boolean {
   const logic = field.conditionalLogic;
   if (!logic || logic.length === 0) return true;
 
   return logic.every(({ field: refField, operator, value }) => {
-    const refValue = values[refField];
-    return evaluateCondition(refValue, operator as Operator, value);
+    return evaluateCondition(scope[refField], operator as Operator, value);
   });
-}
-
-/**
- * Coleta recursivamente todos os fieldNames de um grupo (incluindo subfields e layouts).
- */
-function collectFieldNames(fields: ResolvedFieldNode[]): string[] {
-  const names: string[] = [];
-  for (const field of fields) {
-    names.push(field.fieldName);
-    names.push(...collectFieldNames(field.subfields));
-    for (const layout of field.layouts) {
-      names.push(...collectFieldNames(layout.fields));
-    }
-  }
-  return names;
 }
 
 export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps) {
@@ -196,54 +174,230 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     },
   });
 
-  // Re-avalia a visibilidade de cada campo sempre que `value` ou os groups mudam
-  const visibleFields = useMemo(() => {
-    const visible = new Set<string>();
-    const groupsList = Array.isArray(groups) ? groups : [];
-    for (const group of groupsList) {
-      for (const field of group.fields) {
-        if (fieldMatchesLogic(field, value)) {
-          visible.add(field.fieldName);
-        }
-      }
-    }
-    return visible;
-  }, [groups, value]);
+  const groupsList = useMemo(() => (Array.isArray(groups) ? groups : []), [groups]);
 
-  if (!contentId || groups.length === 0) return null;
+  if (!contentId || groupsList.length === 0) return null;
 
-  const setField = (key: string, fieldValue: unknown) => {
-    onChange({ ...value, [key]: fieldValue });
-  };
+  function renderFieldByType(
+    field: ResolvedFieldNode,
+    scope: Record<string, unknown>,
+    updateScope: (key: string, next: unknown) => void,
+    idPrefix: string,
+  ): React.ReactElement {
+    const inputId = `field-${idPrefix}-${field.fieldName}`;
+    const current = scope[field.fieldName];
 
-  /**
-   * Renderiza um único campo (não-container).
-   */
-  function renderField(field: ResolvedFieldNode): React.ReactElement {
-    const current = value[field.fieldName];
+    // Containers -----------------------------------------------------------------
+    if (field.type === 'group') {
+      const groupScope = isRecord(current) ? current : {};
+      const updateGroup = (key: string, next: unknown) => {
+        updateScope(field.fieldName, { ...groupScope, [key]: next });
+      };
+      const visibleSubfields = field.subfields.filter((sf) => fieldMatchesLogic(sf, groupScope));
 
-    if (field.type === 'boolean' || field.type === 'true_false') {
       return (
-        <div key={field.fieldName} className="flex items-center gap-2">
-          <Switch
-            id={`field-${field.fieldName}`}
-            checked={Boolean(current)}
-            onCheckedChange={(checked) => setField(field.fieldName, checked)}
-          />
-          <Label htmlFor={`field-${field.fieldName}`}>{field.name}</Label>
+        <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
+          <div className="flex items-center gap-2 mb-3">
+            <Label className="font-semibold text-sm">{field.name}</Label>
+            {field.instructions && (
+              <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
+            )}
+          </div>
+          {visibleSubfields.length === 0 ? (
+            <p className="text-xs text-muted-foreground italic">No visible fields.</p>
+          ) : (
+            <div className="space-y-3">
+              {visibleSubfields.map((subfield) =>
+                renderFieldByType(subfield, groupScope, updateGroup, `${idPrefix}-${field.fieldName}`),
+              )}
+            </div>
+          )}
         </div>
       );
     }
 
-    if (field.type === 'select' || field.type === 'radio') {
+    if (field.type === 'repeater') {
+      const rows = Array.isArray(current) ? (current as Record<string, unknown>[]) : [];
+      const minRows = (field.config?.minRows as number) || 0;
+      const maxRows = (field.config?.maxRows as number) || 100;
+      const buttonLabel = (field.config?.buttonLabel as string) ?? 'Add row';
+
+      const addRow = () => {
+        const newRow: Record<string, unknown> = {};
+        for (const sf of field.subfields) newRow[sf.fieldName] = undefined;
+        updateScope(field.fieldName, [...rows, newRow]);
+      };
+      const removeRow = (index: number) => {
+        const next = [...rows];
+        next.splice(index, 1);
+        updateScope(field.fieldName, next);
+      };
+      const updateRow = (rowIndex: number, key: string, nextValue: unknown) => {
+        const next = [...rows];
+        next[rowIndex] = { ...next[rowIndex], [key]: nextValue };
+        updateScope(field.fieldName, next);
+      };
+
+      return (
+        <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
+          <div className="flex items-center gap-2 mb-3">
+            <Label className="font-semibold text-sm">{field.name}</Label>
+            {field.instructions && (
+              <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
+            )}
+          </div>
+          <div className="space-y-3">
+            {rows.map((row, rowIndex) => {
+              const visibleSubfields = field.subfields.filter((sf) => fieldMatchesLogic(sf, row));
+              return (
+                <div key={rowIndex} className="border rounded p-3 bg-white/50 mb-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Row {rowIndex + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeRow(rowIndex)}
+                      className="text-xs text-destructive hover:bg-destructive/10 rounded p-1"
+                      disabled={rows.length <= minRows}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {visibleSubfields.map((subfield) =>
+                      renderFieldByType(
+                        subfield,
+                        row,
+                        (key, nextValue) => updateRow(rowIndex, key, nextValue),
+                        `${idPrefix}-${field.fieldName}-${rowIndex}`,
+                      ),
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {rows.length < maxRows && (
+              <button
+                type="button"
+                onClick={addRow}
+                className="text-xs flex items-center gap-1 text-primary underline underline-offset-4"
+              >
+                + {buttonLabel}
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (field.type === 'flexible_content') {
+      const items = Array.isArray(current)
+        ? (current as Array<{ layout: string; [key: string]: unknown }>)
+        : [];
+      const minLayouts = (field.config?.minLayouts as number) || 0;
+      const maxLayouts = (field.config?.maxLayouts as number) || 100;
+      const addLayout = (layoutName: string) => {
+        const layout = field.layouts.find((l) => l.name === layoutName);
+        if (!layout) return;
+        const newItem: Record<string, unknown> = { layout: layoutName };
+        for (const sf of layout.fields) newItem[sf.fieldName] = undefined;
+        updateScope(field.fieldName, [...items, newItem]);
+      };
+      const removeItem = (index: number) => {
+        const next = [...items];
+        next.splice(index, 1);
+        updateScope(field.fieldName, next);
+      };
+      const updateItem = (itemIndex: number, key: string, nextValue: unknown) => {
+        const next = [...items];
+        next[itemIndex] = { ...next[itemIndex], [key]: nextValue };
+        updateScope(field.fieldName, next);
+      };
+
+      return (
+        <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
+          <div className="flex items-center gap-2 mb-3">
+            <Label className="font-semibold text-sm">{field.name}</Label>
+            {field.instructions && (
+              <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
+            )}
+          </div>
+          <div className="space-y-3">
+            {items.map((item, itemIndex) => {
+              const layout = field.layouts.find((l) => l.name === item.layout);
+              if (!layout) return null;
+              const visibleLayoutFields = layout.fields.filter((sf) => fieldMatchesLogic(sf, item));
+              return (
+                <div key={itemIndex} className="border rounded p-3 bg-white/50 mb-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Layout: {layout.label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(itemIndex)}
+                      className="text-xs text-destructive hover:bg-destructive/10 rounded p-1"
+                      disabled={items.length <= minLayouts}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {visibleLayoutFields.map((sf) =>
+                      renderFieldByType(
+                        sf,
+                        item,
+                        (key, nextValue) => updateItem(itemIndex, key, nextValue),
+                        `${idPrefix}-${field.fieldName}-${itemIndex}`,
+                      ),
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {items.length < maxLayouts && (
+              <div className="flex gap-2">
+                {field.layouts.map((layout) => (
+                  <button
+                    key={layout.id}
+                    type="button"
+                    onClick={() => addLayout(layout.name)}
+                    className="text-xs flex items-center gap-1 text-primary underline underline-offset-4"
+                  >
+                    + {layout.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Scalars --------------------------------------------------------------------
+    if (field.type === 'true_false' || field.type === 'boolean') {
+      return (
+        <div key={field.fieldName} className="flex items-center gap-2">
+          <Switch
+            id={inputId}
+            checked={Boolean(current)}
+            onCheckedChange={(checked) => updateScope(field.fieldName, checked)}
+          />
+          <Label htmlFor={inputId}>{field.name}</Label>
+        </div>
+      );
+    }
+
+    if (field.type === 'select' || field.type === 'radio' || field.type === 'button_group') {
       return (
         <div key={field.fieldName} className="space-y-2">
-          <Label>{field.name}</Label>
+          <Label htmlFor={inputId}>{field.name}</Label>
           <Select
             value={(current as string) ?? ''}
-            onValueChange={(next) => setField(field.fieldName, next)}
+            onValueChange={(next) => updateScope(field.fieldName, next)}
           >
-            <SelectTrigger>
+            <SelectTrigger id={inputId}>
               <SelectValue placeholder={field.placeholder ?? 'Select'} />
             </SelectTrigger>
             <SelectContent>
@@ -261,15 +415,65 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       );
     }
 
-    if (field.type === 'textarea' || field.type === 'wysiwyg') {
+    if (['checkbox', 'checkbox_group', 'multiselect'].includes(field.type)) {
+      const selected = Array.isArray(current) ? current : [];
+      const hasChoices = field.choices.length > 0;
+
+      if (!hasChoices) {
+        return (
+          <div key={field.fieldName} className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Switch
+                id={inputId}
+                checked={Boolean(current)}
+                onCheckedChange={(checked) => updateScope(field.fieldName, checked)}
+              />
+              {field.name}
+            </Label>
+            {field.instructions && (
+              <p className="text-xs text-muted-foreground">{field.instructions}</p>
+            )}
+          </div>
+        );
+      }
+
+      const toggle = (choiceValue: string, checked: boolean) => {
+        const next = checked
+          ? Array.from(new Set([...selected, choiceValue]))
+          : selected.filter((v) => v !== choiceValue);
+        updateScope(field.fieldName, next);
+      };
+
       return (
         <div key={field.fieldName} className="space-y-2">
-          <Label htmlFor={`field-${field.fieldName}`}>{field.name}</Label>
+          <Label>{field.name}</Label>
+          <div className="space-y-1.5">
+            {field.choices.map((ch) => (
+              <label key={ch.id} className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={selected.includes(ch.value)}
+                  onCheckedChange={(checked) => toggle(ch.value, checked === true)}
+                />
+                {ch.label}
+              </label>
+            ))}
+          </div>
+          {field.instructions && (
+            <p className="text-xs text-muted-foreground">{field.instructions}</p>
+          )}
+        </div>
+      );
+    }
+
+    if (['textarea', 'wysiwyg', 'rich_text'].includes(field.type)) {
+      return (
+        <div key={field.fieldName} className="space-y-2">
+          <Label htmlFor={inputId}>{field.name}</Label>
           <Textarea
-            id={`field-${field.fieldName}`}
+            id={inputId}
             rows={(field.config?.rows as number) ?? 4}
             value={(current as string) ?? ''}
-            onChange={(event) => setField(field.fieldName, event.target.value)}
+            onChange={(event) => updateScope(field.fieldName, event.target.value)}
             placeholder={field.placeholder ?? undefined}
           />
           {field.instructions && (
@@ -279,41 +483,27 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       );
     }
 
-    if (field.type === 'checkbox') {
-      return (
-        <div key={field.fieldName} className="space-y-2">
-          <Label className="flex items-center gap-2">
-            <Switch
-              id={`field-${field.fieldName}`}
-              checked={Boolean(current)}
-              onCheckedChange={(checked) => setField(field.fieldName, checked)}
-            />
-            {field.name}
-          </Label>
-          {field.instructions && (
-            <p className="text-xs text-muted-foreground">{field.instructions}</p>
-          )}
-        </div>
-      );
-    }
-
     return (
       <div key={field.fieldName} className="space-y-2">
-        <Label htmlFor={`field-${field.fieldName}`}>{field.name}</Label>
+        <Label htmlFor={inputId}>{field.name}</Label>
         <Input
-          id={`field-${field.fieldName}`}
+          id={inputId}
           type={
             field.type === 'number'
               ? 'number'
               : field.type === 'email'
                 ? 'email'
-                : 'text'
+                : field.type === 'password'
+                  ? 'password'
+                  : field.type === 'url'
+                    ? 'url'
+                    : 'text'
           }
           value={(current as string | number) ?? ''}
           onChange={(event) =>
-            setField(
+            updateScope(
               field.fieldName,
-              field.type === 'number' ? Number(event.target.value) : event.target.value
+              field.type === 'number' ? Number(event.target.value) : event.target.value,
             )
           }
           placeholder={field.placeholder ?? undefined}
@@ -325,288 +515,14 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     );
   }
 
-  /**
-   * Renderiza um campo Group (subfields aninhados).
-   */
-  function renderGroupField(field: ResolvedFieldNode): React.ReactElement {
-    const visibleSubfields = field.subfields.filter((sf) => fieldMatchesLogic(sf, value));
-
-    return (
-      <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-        <div className="flex items-center gap-2 mb-3">
-          <Label className="font-semibold text-sm">{field.name}</Label>
-          {field.instructions && (
-            <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
-          )}
-        </div>
-        {visibleSubfields.length === 0 ? (
-          <p className="text-xs text-muted-foreground italic">Nenhum campo visível.</p>
-        ) : (
-          <div className="space-y-3">
-            {visibleSubfields.map((subfield) => renderField(subfield))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  /**
-   * Renderiza um campo Repeater (linhas de subfields repetíveis).
-   */
-  function renderRepeaterField(field: ResolvedFieldNode): React.ReactElement {
-    const current = (value[field.fieldName] as Record<string, unknown>[]) || [];
-    const minRows = (field.config?.minRows as number) || 0;
-    const maxRows = (field.config?.maxRows as number) || 100;
-    const buttonLabel = (field.config?.buttonLabel as string) ?? 'Add row';
-
-    const visibleSubfields = field.subfields.filter((sf) => fieldMatchesLogic(sf, value));
-
-    const addRow = () => {
-      const newRow: Record<string, unknown> = {};
-      for (const sf of visibleSubfields) {
-        newRow[sf.fieldName] = undefined;
-      }
-      setField(field.fieldName, [...current, newRow]);
-    };
-
-    const removeRow = (index: number) => {
-      const rows = [...current];
-      rows.splice(index, 1);
-      setField(field.fieldName, rows);
-    };
-
-    const updateRow = (rowIndex: number, fieldName: string, fieldValue: unknown) => {
-      const rows = [...current];
-      rows[rowIndex] = { ...rows[rowIndex], [fieldName]: fieldValue };
-      setField(field.fieldName, rows);
-    };
-
-    return (
-      <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-        <div className="flex items-center gap-2 mb-3">
-          <Label className="font-semibold text-sm">{field.name}</Label>
-          {field.instructions && (
-            <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          {current.map((row: Record<string, unknown>, rowIndex) => (
-            <div key={rowIndex} className="border rounded p-3 bg-white/50 mb-2">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Linha {rowIndex + 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeRow(rowIndex)}
-                  className="text-xs text-destructive hover:bg-destructive/10 rounded p-1"
-                  disabled={current.length <= minRows}
-                >
-                  Remover
-                </button>
-              </div>
-              <div className="space-y-2">
-                {visibleSubfields.map((subfield) => (
-                  <div key={subfield.fieldName} className="space-y-1">
-                    <Label className="text-xs font-medium">{subfield.name}</Label>
-                    <Input
-                      id={`repeater-${field.fieldName}-${rowIndex}-${subfield.fieldName}`}
-                      type={
-                        subfield.type === 'number'
-                          ? 'number'
-                          : subfield.type === 'email'
-                            ? 'email'
-                            : 'text'
-                      }
-                      value={
-                        (row[subfield.fieldName] as string | number) ?? ''
-                      }
-                      onChange={(event) =>
-                        updateRow(
-                          rowIndex,
-                          subfield.fieldName,
-                          subfield.type === 'number'
-                            ? Number(event.target.value)
-                            : event.target.value
-                        )
-                      }
-                      placeholder={subfield.placeholder ?? undefined}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-
-          {current.length < maxRows && (
-            <button
-              type="button"
-              onClick={addRow}
-              className="text-xs flex items-center gap-1 text-primary underline underline-offset-4"
-            >
-              + {buttonLabel}
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  /**
-   * Renderiza um único item de layout dentro do Flexible Content.
-   */
-  function renderFlexibleLayoutItem(
-    field: ResolvedFieldNode,
-    item: { layout: string; [key: string]: unknown },
-    itemIndex: number,
-    layout: ResolvedFieldLayout,
-    current: Array<{ layout: string; [key: string]: unknown }>,
-    minLayouts: number,
-    removeLayout: (index: number) => void,
-    updateLayout: (layoutIndex: number, layoutName: string, fieldName: string, fieldValue: unknown) => void
-  ): React.ReactElement {
-    return (
-      <div key={itemIndex} className="border rounded p-3 bg-white/50 mb-2">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-muted-foreground">
-            Layout: {layout.label}
-          </span>
-          <button
-            type="button"
-            onClick={() => removeLayout(itemIndex)}
-            className="text-xs text-destructive hover:bg-destructive/10 rounded p-1"
-            disabled={current.length <= minLayouts}
-          >
-            Remover
-          </button>
-        </div>
-        <div className="space-y-2">
-          {layout.fields.map((subfield) => (
-            <div key={subfield.fieldName} className="space-y-1">
-              <Label className="text-xs font-medium">{subfield.name}</Label>
-              <Input
-                id={`flex-${field.fieldName}-${itemIndex}-${subfield.fieldName}`}
-                type={
-                  subfield.type === 'number'
-                    ? 'number'
-                    : subfield.type === 'email'
-                      ? 'email'
-                      : 'text'
-                }
-                value={
-                  (item[subfield.fieldName] as string | number) ?? ''
-                }
-                onChange={(event) =>
-                  updateLayout(
-                    itemIndex,
-                    item.layout,
-                    subfield.fieldName,
-                    subfield.type === 'number'
-                      ? Number(event.target.value)
-                      : event.target.value
-                  )
-                }
-                placeholder={subfield.placeholder ?? undefined}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  /**
-   * Renderiza um campo Flexible Content (layouts com campos próprios).
-   */
-  function renderFlexibleContentField(field: ResolvedFieldNode): React.ReactElement {
-    const current = (value[field.fieldName] as Array<{ layout: string; [key: string]: unknown }>) || [];
-    const minLayouts = (field.config?.minLayouts as number) || 0;
-    const maxLayouts = (field.config?.maxLayouts as number) || 100;
-    const buttonLabel = (field.config?.buttonLabel as string) ?? 'Add layout';
-
-    const addLayout = (layoutName: string) => {
-      const layout = field.layouts.find((l) => l.name === layoutName);
-      if (!layout) return;
-      const newItem: Record<string, unknown> = { layout: layoutName };
-      for (const subfield of layout.fields) {
-        newItem[subfield.fieldName] = undefined;
-      }
-      setField(field.fieldName, [...current, newItem]);
-    };
-
-    const removeLayout = (index: number) => {
-      const layouts = [...current];
-      layouts.splice(index, 1);
-      setField(field.fieldName, layouts);
-    };
-
-    const updateLayout = (
-      layoutIndex: number,
-      layoutName: string,
-      fieldName: string,
-      fieldValue: unknown
-    ) => {
-      const layouts = [...current];
-      layouts[layoutIndex] = { ...layouts[layoutIndex], [fieldName]: fieldValue };
-      setField(field.fieldName, layouts);
-    };
-
-    return (
-      <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-        <div className="flex items-center gap-2 mb-3">
-          <Label className="font-semibold text-sm">{field.name}</Label>
-          {field.instructions && (
-            <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          {current.map((item, itemIndex) => {
-            const layout = field.layouts.find((l) => l.name === item.layout);
-            if (!layout) return null;
-            return renderFlexibleLayoutItem(field, item, itemIndex, layout, current, minLayouts, removeLayout, updateLayout);
-          })}
-        </div>
-
-        {current.length < maxLayouts && (
-          <div className="flex gap-2">
-            {field.layouts.map((layout) => (
-              <button
-                key={layout.id}
-                type="button"
-                onClick={() => addLayout(layout.name)}
-                className="text-xs flex items-center gap-1 text-primary underline underline-offset-4"
-              >
-                + {layout.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  /**
-   * Renderiza um campo com base no seu tipo.
-   */
-  function renderFieldByType(field: ResolvedFieldNode): React.ReactElement {
-    switch (field.type) {
-      case 'group':
-        return renderGroupField(field);
-      case 'repeater':
-        return renderRepeaterField(field);
-      case 'flexible_content':
-        return renderFlexibleContentField(field);
-      default:
-        return renderField(field);
-    }
-  }
-
   return (
     <>
-      {(groups ?? []).map((group) => {
-        const visibleFields = group.fields.filter((f) => fieldMatchesLogic(f, value));
+      {groupsList.map((group) => {
+        const groupValue = isRecord(value[group.key]) ? value[group.key] as Record<string, unknown> : {};
+        const updateGroup = (key: string, nextValue: unknown) => {
+          onChange({ ...value, [group.key]: { ...groupValue, [key]: nextValue } });
+        };
+        const visibleFields = group.fields.filter((f) => fieldMatchesLogic(f, groupValue));
         if (visibleFields.length === 0) return null;
 
         return (
@@ -615,7 +531,9 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
               <CardTitle>{group.name}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {visibleFields.map((field) => renderFieldByType(field))}
+              {visibleFields.map((field) =>
+                renderFieldByType(field, groupValue, updateGroup, group.key),
+              )}
             </CardContent>
           </Card>
         );

@@ -1,9 +1,9 @@
 /**
- * Field Type Merger - Corte limpo: consome apenas as tabelas normalizadas
+ * Field Type Merger - clean cut: consumes only the normalized tables
  * (field_group_fields, field_group_field_layouts, field_group_field_choices).
  *
- * Não lê mais o JSONB legado `config.subFields`, `config.layouts`,
- * `config.options.choices` de field_type_groups.
+ * No longer reads the legacy JSONB `config.subFields`, `config.layouts` or
+ * `config.options.choices` from field_type_groups.
  */
 
 export interface ResolvedFieldChoice {
@@ -105,10 +105,9 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
   const config = field.config as Record<string, unknown> || {};
   const fieldType = field.type;
 
-  // Handle container fields (group, repeater, flexible_content)
-  // Usa as estruturas resolvidas pelo SSR (subfields, layouts), não config.* do JSONB.
+  // Container fields (group, repeater, flexible_content)
   if (fieldType === 'group') {
-    const groupValue = value as Record<string, unknown> || {};
+    const groupValue = (value as Record<string, unknown>) || {};
     const result: Record<string, unknown> = {};
 
     for (const subField of field.subfields) {
@@ -119,12 +118,12 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
   }
 
   if (fieldType === 'repeater') {
-    const repeaterValue = value as unknown[] || [];
+    const repeaterValue = Array.isArray(value) ? value : [];
     const minRows = (config.minRows as number) || 0;
     const maxRows = (config.maxRows as number) || 100;
 
     const rows = repeaterValue.map((item) => {
-      const rowValue = item as Record<string, unknown> || {};
+      const rowValue = (item as Record<string, unknown>) || {};
       const result: Record<string, unknown> = {};
       for (const subField of field.subfields) {
         result[subField.fieldName] = resolveFieldValue(subField, rowValue[subField.fieldName]);
@@ -144,7 +143,9 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
   }
 
   if (fieldType === 'flexible_content') {
-    const flexValue = value as Array<{ layout: string; [key: string]: unknown }> || [];
+    const flexValue = Array.isArray(value)
+      ? (value as Array<{ layout: string; [key: string]: unknown }>)
+      : [];
 
     return flexValue.map((item) => {
       const layoutName = item.layout;
@@ -160,38 +161,38 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
     });
   }
 
-  // Handle text/textarea/email/url/password fields - return default if empty
-  if (['text', 'textarea', 'email', 'url', 'password'].includes(fieldType)) {
+  // Text-like fields
+  if (['text', 'textarea', 'email', 'url', 'password', 'wysiwyg', 'rich_text', 'code'].includes(fieldType)) {
     if (value === undefined || value === null || value === '') {
       return getFieldDefaultValue(field);
     }
     return value;
   }
 
-  // Handle media fields
+  // Media fields
   if (fieldType === 'image' || fieldType === 'gallery' || fieldType === 'file') {
     return value;
   }
 
-  // Handle relationship fields
+  // Relationship fields
   if (fieldType === 'relationship' || fieldType === 'post_object' || fieldType === 'page_link') {
     return value;
   }
 
-  // Handle taxonomy fields
-  if (fieldType === 'taxonomy_term') {
+  // Taxonomy fields
+  if (fieldType === 'taxonomy_term' || fieldType === 'taxonomy') {
     return value;
   }
 
-  // Handle select/multiselect/radio/checkbox
-  // Usa as choices resolvidas pelo SSR (array), não config.options.choices do JSONB.
-  if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(fieldType)) {
+  // Choice fields
+  if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'button_group'].includes(fieldType)) {
     const choices = field.choices || [];
     const choicesMap: Record<string, string> = {};
     for (const ch of choices) {
       choicesMap[ch.value] = ch.label;
     }
-    const multiple = fieldType === 'multiselect' || fieldType === 'checkbox_group';
+    const multiple =
+      fieldType === 'multiselect' || fieldType === 'checkbox_group' || fieldType === 'checkbox';
 
     if (multiple && Array.isArray(value)) {
       return value.map((v) => ({ value: v, label: choicesMap[v as string] || v }));
@@ -201,35 +202,30 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
       return { value, label: choicesMap[value as string] || value };
     }
 
+    if (fieldType === 'select' || fieldType === 'radio' || fieldType === 'button_group') {
+      const defaultChoice = choices.find((ch) => ch.isDefault);
+      if (defaultChoice && (value === undefined || value === null || value === '')) {
+        return { value: defaultChoice.value, label: defaultChoice.label };
+      }
+    }
+
     return value;
   }
 
-  // Handle date/time fields
-  if (['date_picker', 'date_time_picker', 'time_picker'].includes(fieldType)) {
+  // Boolean fields
+  if (fieldType === 'true_false' || fieldType === 'boolean') {
+    return Boolean(value);
+  }
+
+  // Number / range
+  if (fieldType === 'number' || fieldType === 'range') {
+    if (value === undefined || value === null || value === '') {
+      return getFieldDefaultValue(field);
+    }
     return value;
   }
 
-  // Handle color picker
-  if (fieldType === 'color_picker') {
-    return value;
-  }
-
-  // Handle rich text
-  if (fieldType === 'rich_text') {
-    return value;
-  }
-
-  // Handle code editor
-  if (fieldType === 'code') {
-    return value;
-  }
-
-  // Handle link field
-  if (fieldType === 'link') {
-    return value;
-  }
-
-  // Default: return value as-is
+  // Default: return value as-is (plugin types keep their stored value)
   return value;
 }
 
@@ -250,15 +246,18 @@ export function getFieldDefaultValue(field: ResolvedFieldNode): unknown {
     case 'password':
       return '';
     case 'number':
+    case 'range':
       return 0;
     case 'select':
     case 'radio':
+    case 'button_group':
       return '';
     case 'multiselect':
+    case 'checkbox':
     case 'checkbox_group':
       return [];
-    case 'checkbox':
     case 'true_false':
+    case 'boolean':
       return false;
     case 'date_picker':
     case 'date_time_picker':
@@ -267,7 +266,7 @@ export function getFieldDefaultValue(field: ResolvedFieldNode): unknown {
     case 'color_picker':
       return '#000000';
     case 'rich_text':
-      return '';
+    case 'wysiwyg':
     case 'code':
       return '';
     case 'group':
@@ -286,14 +285,12 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
   const validation = field.validation as Record<string, unknown> || {};
   const fieldType = field.type;
 
-  // Required validation
   if (field.isRequired && (value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0))) {
     errors.push(`${field.name} is required`);
   }
 
-  // Type-specific validation
   if (value !== undefined && value !== null && value !== '') {
-    if (fieldType === 'number') {
+    if (fieldType === 'number' || fieldType === 'range') {
       const num = Number(value);
       if (isNaN(num)) {
         errors.push(`${field.name} must be a number`);
@@ -323,7 +320,7 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
       }
     }
 
-    if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group'].includes(fieldType)) {
+    if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'button_group'].includes(fieldType)) {
       const choicesMap: Record<string, string> = {};
       for (const ch of field.choices) {
         choicesMap[ch.value] = ch.label;

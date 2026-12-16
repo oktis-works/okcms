@@ -439,7 +439,6 @@ export const fieldTypeGroups = pgTable('field_type_groups', {
   style: varchar('style', { length: 20 }).default('standard').notNull(),
   active: boolean('active').default(true).notNull(),
   locationRules: jsonb('location_rules').default([]).notNull(),
-  fields: jsonb('fields').default([]).notNull(),
   meta: jsonb('meta').default({}).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

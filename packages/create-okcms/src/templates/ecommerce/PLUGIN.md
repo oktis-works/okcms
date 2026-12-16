@@ -441,6 +441,24 @@ export const MeuCampoRenderer: FieldRendererComponent<MeuCampoRendererProps> = (
 }
 ```
 
+### Theme Renderer for Plugin Field Types
+
+`adminRendererPath` renders the field only inside the admin SPA. For the public
+theme, register a client-side renderer by field type. The SSR payload sends only
+the field type and resolved value, so the theme resolves the component locally:
+
+```tsx
+// theme client component
+import { registerFieldRenderer } from '@oktis-works/okcms/theme-sdk';
+
+registerFieldRenderer('meu-plugin:meu-campo', ({ value, label }) => (
+  <div data-field={label}>{String(value ?? '')}</div>
+));
+```
+
+Native field types (text, group, repeater, flexible_content, choices, etc.) are
+already resolved by the theme server data merger.
+
 ---
 
 ## 10. Admin Components — Widgets, Meta Boxes, Pages

@@ -285,6 +285,126 @@ describe('Field Type Merger', () => {
       const result = mergeFieldTypeGroupsWithValues([], mockMeta);
       expect(result).toEqual({});
     });
+
+    it('should resolve flexible content layout fields and choices from normalized relations', () => {
+      const groups = [
+        {
+          id: 'group-blocks',
+          key: 'blocks_group',
+          name: 'Blocks',
+          slug: 'blocks_group',
+          position: 'normal',
+          style: 'standard',
+          active: true,
+          locationRules: [],
+          meta: {},
+          fields: [
+            {
+              id: 'flex-1',
+              fieldGroupId: 'group-blocks',
+              parentFieldId: null,
+              layoutId: null,
+              name: 'Sections',
+              fieldName: 'sections',
+              type: 'flexible_content',
+              category: 'layout',
+              config: {},
+              validation: {},
+              conditionalLogic: [],
+              sortOrder: 0,
+              isRequired: false,
+              instructions: null,
+              placeholder: null,
+              wrapperWidth: null,
+              wrapperClass: null,
+              fieldVisibility: 'visible',
+              choices: [],
+              subfields: [],
+              layouts: [
+                {
+                  id: 'layout-1',
+                  name: 'hero',
+                  label: 'Hero',
+                  display: 'default',
+                  min: null,
+                  max: null,
+                  sortOrder: 0,
+                  fields: [
+                    {
+                      id: 'layout-field-1',
+                      fieldGroupId: 'group-blocks',
+                      parentFieldId: 'flex-1',
+                      layoutId: 'layout-1',
+                      name: 'Headline',
+                      fieldName: 'headline',
+                      type: 'select',
+                      category: 'choice',
+                      config: {},
+                      validation: {},
+                      conditionalLogic: [],
+                      sortOrder: 0,
+                      isRequired: false,
+                      instructions: null,
+                      placeholder: null,
+                      wrapperWidth: null,
+                      wrapperClass: null,
+                      fieldVisibility: 'visible',
+                      choices: [
+                        { id: 'ch-2', label: 'Second', value: 'second', isDefault: false, sortOrder: 1 },
+                        { id: 'ch-1', label: 'First', value: 'first', isDefault: false, sortOrder: 0 },
+                      ],
+                      subfields: [],
+                      layouts: [],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'check-1',
+              fieldGroupId: 'group-blocks',
+              parentFieldId: null,
+              layoutId: null,
+              name: 'Tags',
+              fieldName: 'tags',
+              type: 'checkbox',
+              category: 'choice',
+              config: {},
+              validation: {},
+              conditionalLogic: [],
+              sortOrder: 1,
+              isRequired: false,
+              instructions: null,
+              placeholder: null,
+              wrapperWidth: null,
+              wrapperClass: null,
+              fieldVisibility: 'visible',
+              choices: [
+                { id: 'c-1', label: 'Alpha', value: 'alpha', isDefault: false, sortOrder: 0 },
+                { id: 'c-2', label: 'Beta', value: 'beta', isDefault: false, sortOrder: 1 },
+              ],
+              subfields: [],
+              layouts: [],
+            },
+          ],
+        },
+      ];
+
+      const result = mergeFieldTypeGroupsWithValues(groups, {
+        blocks_group: {
+          sections: [{ layout: 'hero', headline: 'first' }],
+          tags: ['alpha', 'beta'],
+        },
+      }) as Record<string, any>;
+
+      expect(result.blocks_group.sections).toEqual([
+        { layout: 'hero', headline: { value: 'first', label: 'First' } },
+      ]);
+      expect(result.blocks_group.tags).toEqual([
+        { value: 'alpha', label: 'Alpha' },
+        { value: 'beta', label: 'Beta' },
+      ]);
+    });
   });
 
   describe('getFieldDefaultValue', () => {
@@ -481,8 +601,8 @@ describe('Field Type Merger', () => {
       expect(getFieldDefaultValue(selectField)).toBe('');
     });
 
-    it('should return false for checkbox field', () => {
-      expect(getFieldDefaultValue(checkboxField)).toBe(false);
+    it('should return an empty array for checkbox field', () => {
+      expect(getFieldDefaultValue(checkboxField)).toEqual([]);
     });
 
     it('should return null for date field', () => {

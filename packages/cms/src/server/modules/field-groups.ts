@@ -24,7 +24,6 @@ import {
   and,
   inArray,
   sql,
-  desc,
 } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -177,9 +176,11 @@ function buildFieldTree(
   }
 
   for (const node of byId.values()) {
+    // Fields that belong to a layout are attached to the layout below, not to subfields.
+    if (node.layoutId) continue;
     if (node.parentFieldId && byId.has(node.parentFieldId)) {
       byId.get(node.parentFieldId).subfields.push(node);
-    } else if (!node.parentFieldId && !node.layoutId) {
+    } else if (!node.parentFieldId) {
       roots.push(node);
     }
   }
@@ -454,9 +455,11 @@ export const fieldGroupsRoutes = new Hono()
 
       // Replace fields entirely when provided
       if (data.fields !== undefined) {
+        // Remove layouts explicitly: the migration keeps no FK from layouts to fields.
+        await tx.delete(fieldGroupFieldLayouts).where(eq(fieldGroupFieldLayouts.fieldGroupId, id));
         await tx.delete(fieldGroupFields).where(eq(fieldGroupFields.fieldGroupId, id));
         if (data.fields.length > 0) {
-          await insertFieldsRecursive(tx, id, data.fields);
+          await insertFieldsRecursive(tx, id, data.fields, null, null, true);
         }
       }
     });
@@ -719,6 +722,7 @@ export const fieldGroupsRoutes = new Hono()
       if (data.fieldVisibility !== undefined) updates.fieldVisibility = data.fieldVisibility;
       if (data.parentFieldId !== undefined) updates.parentFieldId = data.parentFieldId ?? null;
       if (data.layoutId !== undefined) updates.layoutId = data.layoutId ?? null;
+      if (data.sortOrder !== undefined) updates.sortOrder = data.sortOrder;
 
       await tx.update(fieldGroupFields).set(updates).where(eq(fieldGroupFields.id, fieldId));
 
@@ -755,7 +759,9 @@ export const fieldGroupsRoutes = new Hono()
       return c.json({ error: 'Field not found' }, 404);
     }
 
-    await db.delete(fieldGroupFields).where(eq(fieldGroupFields.id, fieldId));
+    await db.transaction(async (tx) => {
+      await deleteFieldSubtree(tx, existing.id, existing.fieldGroupId);
+    });
 
     logger.info('field_group_field.deleted', 'Field deleted', { fieldId, requestId });
 
@@ -771,35 +777,12 @@ export const fieldGroupsRoutes = new Hono()
       where: eq(fieldGroupFields.id, fieldId),
       with: { choices: true },
     });
-    const subfields = await db.query.fieldGroupFields.findMany({
-      where: eq(fieldGroupFields.parentFieldId, fieldId),
-    });
     if (!source) {
       return c.json({ error: 'Field not found' }, 404);
     }
 
     const duplicated = await db.transaction(async (tx) => {
-      const [copy] = await tx.insert(fieldGroupFields).values({
-        fieldGroupId: source.fieldGroupId,
-        parentFieldId: source.parentFieldId,
-        layoutId: source.layoutId,
-        name: `${source.name} (copy)`,
-        fieldName: `${source.fieldName}_copy`,
-        type: source.type,
-        category: source.category,
-        config: source.config,
-        validation: source.validation,
-        conditionalLogic: source.conditionalLogic,
-        sortOrder: (source.sortOrder ?? 0) + 1,
-        isRequired: source.isRequired,
-        instructions: source.instructions,
-        placeholder: source.placeholder,
-        wrapperWidth: source.wrapperWidth,
-        wrapperClass: source.wrapperClass,
-        fieldVisibility: source.fieldVisibility,
-      }).returning();
-
-      // Reindex siblings after insertion point
+      // Reindex later siblings before inserting the copy at source.sortOrder + 1
       await tx
         .update(fieldGroupFields)
         .set({ sortOrder: sql`${fieldGroupFields.sortOrder} + 1` })
@@ -808,51 +791,16 @@ export const fieldGroupsRoutes = new Hono()
             eq(fieldGroupFields.fieldGroupId, source.fieldGroupId),
             source.parentFieldId ? eq(fieldGroupFields.parentFieldId, source.parentFieldId) : sql`${fieldGroupFields.parentFieldId} IS NULL`,
             source.layoutId ? eq(fieldGroupFields.layoutId, source.layoutId) : sql`${fieldGroupFields.layoutId} IS NULL`,
-            sql`${fieldGroupFields.sortOrder} >= ${(source.sortOrder ?? 0) + 1}`,
-            sql`${fieldGroupFields.id} != ${fieldId}`,
+            sql`${fieldGroupFields.sortOrder} > ${source.sortOrder ?? 0}`,
           ),
         );
 
-      if (source.choices && source.choices.length > 0) {
-        for (let j = 0; j < source.choices.length; j++) {
-          const ch = source.choices[j];
-          await tx.insert(fieldGroupFieldChoices).values({
-            fieldId: copy.id,
-            label: ch.label,
-            value: ch.value,
-            isDefault: ch.isDefault,
-            sortOrder: j,
-          });
-        }
-      }
-
-      // Duplicate subfields
-      if (subfields.length > 0) {
-        for (let j = 0; j < subfields.length; j++) {
-          const sub = subfields[j];
-          await tx.insert(fieldGroupFields).values({
-            fieldGroupId: source.fieldGroupId,
-            parentFieldId: copy.id,
-            layoutId: null,
-            name: `${sub.name} (copy)`,
-            fieldName: `${sub.fieldName}_copy`,
-            type: sub.type,
-            category: sub.category,
-            config: sub.config,
-            validation: sub.validation,
-            conditionalLogic: sub.conditionalLogic,
-            sortOrder: j,
-            isRequired: sub.isRequired,
-            instructions: sub.instructions,
-            placeholder: sub.placeholder,
-            wrapperWidth: sub.wrapperWidth,
-            wrapperClass: sub.wrapperClass,
-            fieldVisibility: sub.fieldVisibility,
-          });
-        }
-      }
-
-      return copy;
+      return cloneFieldRecursive(tx, source, {
+        parentFieldId: source.parentFieldId,
+        layoutId: source.layoutId,
+        sortOrder: (source.sortOrder ?? 0) + 1,
+        suffix: '_copy',
+      });
     });
 
     logger.info('field_group_field.duplicated', 'Field duplicated', { sourceId: fieldId, copyId: duplicated.id, requestId });
@@ -1148,7 +1096,7 @@ export async function resolveFieldGroupTree(
 
     const layoutTrees: Array<FieldGroupLayoutNode> = await Promise.all(
       layouts.map(async (layout) => {
-        const layoutFields = await resolveFieldGroupTree(fieldGroupId, null, layout.id);
+        const layoutFields = await resolveFieldGroupTree(fieldGroupId, field.id, layout.id);
         return {
           id: layout.id,
           name: layout.name,
@@ -1205,12 +1153,14 @@ async function insertFieldsRecursive(
   fields: any[],
   parentFieldId: string | null = null,
   layoutId: string | null = null,
+  preserveIds = false,
 ) {
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
     const [inserted] = await tx
       .insert(fieldGroupFields)
       .values({
+        ...(preserveIds && f.id ? { id: f.id } : {}),
         fieldGroupId,
         parentFieldId,
         layoutId,
@@ -1236,6 +1186,7 @@ async function insertFieldsRecursive(
       for (let j = 0; j < f.choices.length; j++) {
         const ch = f.choices[j];
         await tx.insert(fieldGroupFieldChoices).values({
+          ...(preserveIds && ch.id ? { id: ch.id } : {}),
           fieldId: inserted.id,
           label: ch.label,
           value: ch.value,
@@ -1252,6 +1203,7 @@ async function insertFieldsRecursive(
         const [layoutInserted] = await tx
           .insert(fieldGroupFieldLayouts)
           .values({
+            ...(preserveIds && lay.id ? { id: lay.id } : {}),
             fieldGroupId,
             parentFieldId: inserted.id,
             name: lay.name,
@@ -1265,16 +1217,121 @@ async function insertFieldsRecursive(
 
         // Layout fields
         if (lay.fields && lay.fields.length > 0) {
-          await insertFieldsRecursive(tx, fieldGroupId, lay.fields, inserted.id, layoutInserted.id);
+          await insertFieldsRecursive(tx, fieldGroupId, lay.fields, inserted.id, layoutInserted.id, preserveIds);
         }
       }
     }
 
     // Subfields (Group / Repeater)
     if (f.subfields && f.subfields.length > 0) {
-      await insertFieldsRecursive(tx, fieldGroupId, f.subfields, inserted.id, null);
+      await insertFieldsRecursive(tx, fieldGroupId, f.subfields, inserted.id, null, preserveIds);
     }
   }
+}
+
+/**
+ * Deletes a field and all descendants (subfields, layout fields, layouts).
+ * Choices are deleted by the DB cascade.
+ */
+async function deleteFieldSubtree(tx: any, fieldId: string, fieldGroupId: string): Promise<void> {
+  const children = await tx
+    .select({ id: fieldGroupFields.id })
+    .from(fieldGroupFields)
+    .where(and(eq(fieldGroupFields.fieldGroupId, fieldGroupId), eq(fieldGroupFields.parentFieldId, fieldId)));
+  for (const child of children) {
+    await deleteFieldSubtree(tx, child.id, fieldGroupId);
+  }
+  await tx.delete(fieldGroupFieldLayouts).where(eq(fieldGroupFieldLayouts.parentFieldId, fieldId));
+  await tx.delete(fieldGroupFields).where(eq(fieldGroupFields.id, fieldId));
+}
+
+/**
+ * Clones a field with choices, layouts and nested children.
+ */
+async function cloneFieldRecursive(
+  tx: any,
+  source: any,
+  opts: { parentFieldId: string | null; layoutId: string | null; sortOrder: number; suffix: string },
+): Promise<any> {
+  const [copy] = await tx.insert(fieldGroupFields).values({
+    fieldGroupId: source.fieldGroupId,
+    parentFieldId: opts.parentFieldId,
+    layoutId: opts.layoutId,
+    name: `${source.name} (copy)`,
+    fieldName: `${source.fieldName}${opts.suffix}`,
+    type: source.type,
+    category: source.category,
+    config: source.config,
+    validation: source.validation,
+    conditionalLogic: source.conditionalLogic,
+    sortOrder: opts.sortOrder,
+    isRequired: source.isRequired,
+    instructions: source.instructions,
+    placeholder: source.placeholder,
+    wrapperWidth: source.wrapperWidth,
+    wrapperClass: source.wrapperClass,
+    fieldVisibility: source.fieldVisibility,
+  }).returning();
+
+  const choices = await tx
+    .select()
+    .from(fieldGroupFieldChoices)
+    .where(eq(fieldGroupFieldChoices.fieldId, source.id));
+  for (let j = 0; j < choices.length; j++) {
+    const ch = choices[j];
+    await tx.insert(fieldGroupFieldChoices).values({
+      fieldId: copy.id,
+      label: ch.label,
+      value: ch.value,
+      isDefault: ch.isDefault,
+      sortOrder: ch.sortOrder ?? j,
+    });
+  }
+
+  const childFields = await tx
+    .select()
+    .from(fieldGroupFields)
+    .where(and(eq(fieldGroupFields.fieldGroupId, source.fieldGroupId), eq(fieldGroupFields.parentFieldId, source.id)));
+
+  const layouts = await tx
+    .select()
+    .from(fieldGroupFieldLayouts)
+    .where(eq(fieldGroupFieldLayouts.parentFieldId, source.id));
+
+  for (let j = 0; j < layouts.length; j++) {
+    const lay = layouts[j];
+    const [layoutCopy] = await tx.insert(fieldGroupFieldLayouts).values({
+      fieldGroupId: source.fieldGroupId,
+      parentFieldId: copy.id,
+      name: lay.name,
+      label: lay.label,
+      display: lay.display,
+      min: lay.min,
+      max: lay.max,
+      sortOrder: lay.sortOrder ?? j,
+    }).returning();
+    const layoutChildren = childFields.filter((f: any) => f.layoutId === lay.id);
+    for (let k = 0; k < layoutChildren.length; k++) {
+      await cloneFieldRecursive(tx, layoutChildren[k], {
+        parentFieldId: copy.id,
+        layoutId: layoutCopy.id,
+        sortOrder: k,
+        suffix: '_copy',
+      });
+    }
+  }
+
+  const subfields = childFields.filter((f: any) => !f.layoutId);
+  for (let j = 0; j < subfields.length; j++) {
+    await cloneFieldRecursive(tx, subfields[j], {
+      parentFieldId: copy.id,
+      layoutId: null,
+      sortOrder: j,
+      suffix: '_copy',
+    });
+  }
+
+  return copy;
 }
 
 /**

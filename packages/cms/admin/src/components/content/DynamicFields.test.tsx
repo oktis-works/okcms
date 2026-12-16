@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -87,6 +88,90 @@ const mockGroups = [
         ],
         layouts: [],
       },
+      {
+        id: 'f-3',
+        fieldGroupId: 'group-1',
+        parentFieldId: null,
+        layoutId: null,
+        name: 'Tags',
+        fieldName: 'tags',
+        type: 'checkbox',
+        category: 'choice',
+        config: {},
+        validation: {},
+        conditionalLogic: [],
+        sortOrder: 2,
+        isRequired: false,
+        instructions: null,
+        placeholder: null,
+        wrapperWidth: null,
+        wrapperClass: null,
+        fieldVisibility: 'visible',
+        choices: [
+          { id: 'c-2', label: 'Second', value: 'second', isDefault: false, sortOrder: 1 },
+          { id: 'c-1', label: 'First', value: 'first', isDefault: false, sortOrder: 0 },
+        ],
+        subfields: [],
+        layouts: [],
+      },
+      {
+        id: 'f-4',
+        fieldGroupId: 'group-1',
+        parentFieldId: null,
+        layoutId: null,
+        name: 'Sections',
+        fieldName: 'sections',
+        type: 'flexible_content',
+        category: 'layout',
+        config: {},
+        validation: {},
+        conditionalLogic: [],
+        sortOrder: 3,
+        isRequired: false,
+        instructions: null,
+        placeholder: null,
+        wrapperWidth: null,
+        wrapperClass: null,
+        fieldVisibility: 'visible',
+        choices: [],
+        subfields: [],
+        layouts: [
+          {
+            id: 'l-1',
+            name: 'hero',
+            label: 'Hero Layout',
+            display: 'default',
+            min: null,
+            max: null,
+            sortOrder: 0,
+            fields: [
+              {
+                id: 'f-4-1',
+                fieldGroupId: 'group-1',
+                parentFieldId: 'f-4',
+                layoutId: 'l-1',
+                name: 'Section Title',
+                fieldName: 'section_title',
+                type: 'text',
+                category: null,
+                config: {},
+                validation: {},
+                conditionalLogic: [],
+                sortOrder: 0,
+                isRequired: false,
+                instructions: null,
+                placeholder: null,
+                wrapperWidth: null,
+                wrapperClass: null,
+                fieldVisibility: 'visible',
+                choices: [],
+                subfields: [],
+                layouts: [],
+              },
+            ],
+          },
+        ],
+      },
     ],
   },
 ];
@@ -118,20 +203,54 @@ describe('DynamicFields', () => {
 
   it('renders fields from a field group', async () => {
     render(<DynamicFields contentId='content-1' value={{}} onChange={vi.fn()} />, { wrapper });
-    await waitFor(() => screen.getByLabelText('SEO Title'));
+    await waitFor(() => expect(screen.getByLabelText('SEO Title')).toBeInTheDocument());
   });
 
   it('renders subfields of a group field', async () => {
     render(<DynamicFields contentId='content-1' value={{}} onChange={vi.fn()} />, { wrapper });
-    await waitFor(() => screen.getByLabelText('Hero Title'));
+    await waitFor(() => expect(screen.getByLabelText('Hero Title')).toBeInTheDocument());
+  });
+
+  it('renders choices in the order returned by the server', async () => {
+    render(<DynamicFields contentId='content-1' value={{}} onChange={vi.fn()} />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Second')).toBeInTheDocument());
+    const labels = screen.getAllByText(/^(First|Second)$/).map((el) => el.textContent);
+    expect(labels).toEqual(['Second', 'First']);
+  });
+
+  it('renders flexible content layouts and adds an item', async () => {
+    const onChange = vi.fn();
+    function Controlled() {
+      const [meta, setMeta] = React.useState<Record<string, unknown>>({});
+      return (
+        <DynamicFields
+          contentId='content-1'
+          value={meta}
+          onChange={(next) => {
+            onChange(next);
+            setMeta(next);
+          }}
+        />
+      );
+    }
+    render(<Controlled />, { wrapper });
+    const addButton = await screen.findByText('+ Hero Layout');
+    fireEvent.click(addButton);
+    expect(onChange).toHaveBeenCalledWith({
+      seo_fields: { sections: [{ layout: 'hero', section_title: undefined }] },
+    });
+    await waitFor(() => expect(screen.getByLabelText('Section Title')).toBeInTheDocument());
   });
 
   it('updates value when field changes', async () => {
     const onChange = vi.fn();
     render(<DynamicFields contentId='content-1' value={{}} onChange={onChange} />, { wrapper });
-    await waitFor(() => screen.getByLabelText('SEO Title'));
+    await waitFor(() => {
+      const input = screen.getByLabelText('SEO Title');
+      expect(input).toBeInTheDocument();
+    });
     const input = screen.getByLabelText('SEO Title');
     fireEvent.input(input, { target: { value: 'Test Title' } });
-    expect(onChange).toHaveBeenCalledWith({ seo_title: 'Test Title' });
+    expect(onChange).toHaveBeenCalledWith({ seo_fields: { seo_title: 'Test Title' } });
   });
 });
