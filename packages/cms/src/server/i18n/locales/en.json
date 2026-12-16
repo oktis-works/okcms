@@ -1099,7 +1099,9 @@
     "minLength": "Minimum {{min}} characters",
     "minValue": "Minimum value is {{min}}",
     "passwordMismatch": "Passwords do not match",
-    "fixErrors": "Please fix the errors below"
+    "fixErrors": "Please fix the errors below",
+    "titleRequired": "Title is required",
+    "typeRequired": "Content type is required"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -1332,13 +1334,10 @@
     "addNew": "Add New Field Group",
     "contentTypes": "Content Types",
     "deleteConfirm": "Are you sure you want to delete \"{{name}}\"?",
-    "description": "Description",
     "edit": "Edit Field Group",
     "fieldDefault": "Default Value",
     "fieldDeleteConfirm": "Are you sure you want to delete this field?",
     "fieldHelpText": "Help Text",
-    "fieldLabel": "Field Label",
-    "fieldName": "Field Name",
     "fieldOptions": "Options",
     "fieldPlaceholder": "Placeholder",
     "fieldRequired": "Required",
@@ -1364,8 +1363,6 @@
     "noFields": "No fields in this group",
     "keyField": "Key",
     "labelField": "Label",
-    "required": "Required",
-    "locationRules": "Location rules",
     "addGroup": "Add group",
     "value": "Value",
     "addRule": "Add rule",

@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Content editor meta contract**: `DynamicFields` now writes meta under the group key (`{ [group.key]: { [fieldName]: value } }`) matching SSR `page.fields[groupKey][fieldName]`, and renders choices, group, repeater and flexible content recursively.
 - **Theme SDK field renderers**: added `registerFieldRenderer`/`getFieldRenderer` for client-side renderers of plugin field types.
 - **CI typecheck**: added `@testing-library/jest-dom/vitest` types to the admin test setup.
+- **Locale sync**: added the missing `fieldGroups` keys to 12 server locales, added `validation.titleRequired` and `validation.typeRequired` to `en`/`pt-BR`, removed duplicate `fieldGroups` keys from `en`/`pt-BR`, and fixed invalid JSON in the plugin and theme template `en` locale files.
 
 ### Changed
 - Página `/admin/field-groups` mantida; rota `/admin/field-groups/:uuid` adicionada ao roteador do admin.
