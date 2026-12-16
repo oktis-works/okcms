@@ -30,6 +30,7 @@ import { TaxonomiesPage } from '@/pages/taxonomies/TaxonomiesPage';
 import { TaxonomyTermsPage } from '@/pages/taxonomies/TaxonomyTermsPage';
 import { MenusPage } from '@/pages/menus/MenusPage';
 import { FieldGroupsPage } from '@/pages/field-groups/FieldGroupsPage';
+import FieldGroupEditor from '@/pages/field-groups/FieldGroupEditor';
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
 import { CollaborationPage } from '@/pages/collaboration/CollaborationPage';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
@@ -129,6 +130,7 @@ export function App() {
           <Route path="taxonomies" element={<TaxonomiesPage />} />
           <Route path="menus" element={<MenusPage />} />
           <Route path="field-groups" element={<FieldGroupsPage />} />
+          <Route path="field-groups/:uuid" element={<FieldGroupEditor />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/history" element={<SettingsHistoryPage />} />
           <Route path="settings/email-templates" element={<EmailTemplatesPage />} />

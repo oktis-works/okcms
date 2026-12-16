@@ -9,3 +9,5 @@ if (!('ResizeObserver' in globalThis)) {
   // @ts-expect-error — assigning a minimal stub for jsdom
   globalThis.ResizeObserver = ResizeObserverStub;
 }
+
+import '@testing-library/jest-dom/vitest';

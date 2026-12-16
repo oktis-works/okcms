@@ -22,14 +22,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
-
-interface FieldGroupField {
-  fieldKey: string;
-  fieldName: string;
-  fieldType: string;
-  label: string;
-  required: boolean;
-}
+import type { FieldNode } from '@/lib/field-types';
 
 interface LocationRule {
   param: string;
@@ -46,7 +39,8 @@ interface FieldGroup {
   style: 'standard' | 'seamless' | 'grouped';
   active: boolean;
   locationRules: LocationRule[][];
-  fields: FieldGroupField[];
+  fields?: FieldNode[];
+  fieldsCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -71,7 +65,7 @@ interface FieldGroupFormState {
   style: FieldGroup['style'];
   active: boolean;
   locationRules: LocationRule[][];
-  fields: FieldGroupField[];
+  fields: FieldNode[];
 }
 
 const emptyForm: FieldGroupFormState = {
@@ -186,17 +180,21 @@ export function FieldGroupsPage() {
   });
 
   const duplicateMutation = useMutation({
-    mutationFn: (group: FieldGroup) =>
-      api.post('/api/v1/field-groups', {
-        name: `${group.name} (copy)`,
-        slug: `${group.slug}-copia`,
-        key: `${group.key}_copy`,
-        position: group.position,
-        style: group.style,
+    mutationFn: async (group: FieldGroup) => {
+      // The list endpoint does not include fields, so load the full group first.
+      const detail = await api.get(`/api/v1/field-groups/${group.id}`);
+      const full = detail.data.data as FieldGroup;
+      return api.post('/api/v1/field-groups', {
+        name: `${full.name} (copy)`,
+        slug: `${full.slug}-copia`,
+        key: `${full.key}_copy`,
+        position: full.position,
+        style: full.style,
         active: false,
-        locationRules: group.locationRules,
-        fields: group.fields,
-      }),
+        locationRules: full.locationRules,
+        fields: full.fields ?? [],
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
       toast.success(t('fieldGroups.duplicated'));
@@ -210,19 +208,27 @@ export function FieldGroupsPage() {
     setShowCreate(true);
   }
 
-  function startEdit(group: FieldGroup) {
-    setEditingGroup(group);
+  async function startEdit(group: FieldGroup) {
+    // Load the normalized field tree before editing so saving never wipes fields.
+    const detail = await api.get(`/api/v1/field-groups/${group.id}`);
+    const full = detail.data.data as FieldGroup;
+    setEditingGroup(full);
     setFormData({
-      name: group.name,
-      slug: group.slug,
-      key: group.key,
-      position: group.position,
-      style: group.style,
-      active: group.active,
-      locationRules: group.locationRules ?? [],
-      fields: group.fields ?? [],
+      name: full.name,
+      slug: full.slug,
+      key: full.key,
+      position: full.position,
+      style: full.style,
+      active: full.active,
+      locationRules: full.locationRules ?? [],
+      fields: full.fields ?? [],
     });
     setShowCreate(true);
+  }
+
+  async function openPreview(group: FieldGroup) {
+    const detail = await api.get(`/api/v1/field-groups/${group.id}`);
+    setPreviewGroup(detail.data.data as FieldGroup);
   }
 
   function closeForm() {
@@ -241,7 +247,7 @@ export function FieldGroupsPage() {
     }
   };
 
-  const updateField = (index: number, updates: Partial<FieldGroupField>) => {
+  const updateField = (index: number, updates: Partial<FieldNode>) => {
     setFormData((prev) => ({
       ...prev,
       fields: prev.fields.map((field, i) => (i === index ? { ...field, ...updates } : field)),
@@ -253,7 +259,7 @@ export function FieldGroupsPage() {
       ...prev,
       fields: [
         ...prev.fields,
-        { fieldKey: '', fieldName: '', fieldType: 'text', label: '', required: false },
+        { id: crypto.randomUUID(), fieldName: '', name: '', type: 'text', isRequired: false, fieldGroupId: '', parentFieldId: null, layoutId: null, category: null, config: {}, validation: {}, conditionalLogic: [], sortOrder: 0, instructions: null, placeholder: null, wrapperWidth: null, wrapperClass: null, fieldVisibility: 'visible', choices: [], subfields: [], layouts: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
       ],
     }));
   };
@@ -376,7 +382,7 @@ export function FieldGroupsPage() {
                           <Badge variant="secondary">{t(`fieldGroups.position.${group.position}`)}</Badge>
                         </TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
-                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fields.length })}</span>
+                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fieldsCount ?? group.fields?.length ?? 0 })}</span>
                         </TableCell>
                         <TableCell className="p-4 hidden xl:table-cell">
                           <span className="text-sm text-muted-foreground">{t('fieldGroups.ruleGroupsCount', { count: group.locationRules.length })}</span>
@@ -398,7 +404,7 @@ export function FieldGroupsPage() {
                                 <Edit className="h-4 w-4 mr-2" />
                                 {t('common.edit')}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setPreviewGroup(group)}>
+                              <DropdownMenuItem onClick={() => openPreview(group)}>
                                 <Eye className="h-4 w-4 mr-2" />
                                 {t('common.preview')} {t('fieldGroups.fields')}
                               </DropdownMenuItem>
@@ -573,17 +579,17 @@ export function FieldGroupsPage() {
                       <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto] items-center border rounded-lg p-2">
                         <Input
                           placeholder={t('fieldGroups.keyField')}
-                          value={field.fieldKey}
-                          onChange={(e) => updateField(index, { fieldKey: e.target.value })}
+                          value={field.fieldName}
+                          onChange={(e) => updateField(index, { fieldName: e.target.value })}
                         />
                         <Input
                           placeholder={t('fieldGroups.labelField')}
-                          value={field.label}
-                          onChange={(e) => updateField(index, { fieldName: e.target.value, label: e.target.value })}
+                          value={field.name}
+                          onChange={(e) => updateField(index, { name: e.target.value })}
                         />
                         <Select
-                          value={field.fieldType}
-                          onValueChange={(value) => updateField(index, { fieldType: value })}
+                          value={field.type}
+                          onValueChange={(value) => updateField(index, { type: value })}
                         >
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -594,8 +600,8 @@ export function FieldGroupsPage() {
                         </Select>
                         <label className="flex items-center gap-1 text-xs whitespace-nowrap">
                           <Checkbox
-                            checked={field.required}
-                            onCheckedChange={(checked) => updateField(index, { required: checked === true })}
+                            checked={field.isRequired}
+                            onCheckedChange={(checked) => updateField(index, { isRequired: checked === true })}
                           />
                           {t('fieldGroups.required')}
                         </label>
@@ -698,16 +704,16 @@ export function FieldGroupsPage() {
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div>
                 <h3 className="font-medium mb-2">{t('fieldGroups.fields')}</h3>
-                {previewGroup.fields.length === 0 ? (
+                {previewGroup.fields?.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('fieldGroups.noField')}</p>
                 ) : (
                   <ul className="space-y-2">
-                    {previewGroup.fields.map((field) => (
-                      <li key={field.fieldKey} className="flex items-center justify-between border rounded-lg p-2">
-                        <span className="text-sm">{field.label || field.fieldKey}</span>
+                    {previewGroup.fields?.map((field) => (
+                      <li key={field.fieldName} className="flex items-center justify-between border rounded-lg p-2">
+                        <span className="text-sm">{field.name || field.fieldName}</span>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-xs">{field.fieldType}</Badge>
-                          {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
+                          <Badge variant="secondary" className="text-xs">{field.type}</Badge>
+                          {field.isRequired && <Badge variant="outline" className="text-xs">Required</Badge>}
                         </div>
                       </li>
                     ))}

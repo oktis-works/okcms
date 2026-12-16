@@ -1,11 +1,32 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { formatDate, formatNumber, formatCurrency, cn, registerBlocks, type Block } from './index';
+import {
+  formatDate,
+  formatNumber,
+  formatCurrency,
+  cn,
+  registerBlocks,
+  registerFieldRenderer,
+  getFieldRenderer,
+  listFieldRenderers,
+  type Block,
+} from './index';
 
 // Dates are built from local-time components so formatting is deterministic
 // regardless of the machine timezone.
 const christmas = new Date(2024, 11, 25, 14, 30);
 
 describe('Theme SDK', () => {
+  describe('field renderer registry', () => {
+    it('should register, get and list field renderers', () => {
+      const renderer = () => null;
+      registerFieldRenderer('custom_field', renderer);
+
+      expect(getFieldRenderer('custom_field')).toBe(renderer);
+      expect(listFieldRenderers()).toContain('custom_field');
+      expect(getFieldRenderer('missing_type')).toBeUndefined();
+    });
+  });
+
   describe('formatDate', () => {
     it('should format short dates as DD/MM/YYYY style per locale', () => {
       expect(formatDate(christmas, 'en-US', 'short')).toBe('12/25/2024');

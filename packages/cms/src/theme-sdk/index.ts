@@ -167,6 +167,36 @@ export function useDraftMode(): { isPreview: boolean; isDraft: boolean; previewT
   throw new Error('useDraftMode must be used within a ThemeProvider');
 }
 
+// Field renderer registry (client-side, used by themes for custom/plugin field types)
+export interface FieldRendererProps {
+  fieldType: string;
+  fieldName: string;
+  label: string;
+  value: unknown;
+  config: Record<string, unknown>;
+}
+
+export type FieldRendererComponent = (props: FieldRendererProps) => React.ReactElement | null;
+
+const fieldRenderers = new Map<string, FieldRendererComponent>();
+
+/**
+ * Register a client-side renderer for a field type (for example, a type
+ * registered by a plugin). The SSR payload only carries the field type and
+ * value, so the theme resolves the component locally by type.
+ */
+export function registerFieldRenderer(type: string, component: FieldRendererComponent): void {
+  fieldRenderers.set(type, component);
+}
+
+export function getFieldRenderer(type: string): FieldRendererComponent | undefined {
+  return fieldRenderers.get(type);
+}
+
+export function listFieldRenderers(): string[] {
+  return Array.from(fieldRenderers.keys());
+}
+
 // Block registration
 export interface Block {
   name: string;

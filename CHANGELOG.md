@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-12-15
+
+### Added
+- **Field Group Builder completo (inspirado no ACF Free + PRO)**: nova página individual de edição em `/admin/field-groups/[uuid]` com abas Fields, Settings e Location Rules.
+- **35 tipos de campo** organizados em 6 categorias (Basic, Choice, Content, jQuery, Relational, Layout), cada um com configurações específicas e schema de validação (Zod), acessíveis via Field Registry central.
+- **Configurações comuns** de todos os campos: General, Validation, Presentation e Conditional Logic (operadores eq/neq/contains/does not contain/gt/lt/empty/not empty, combinações AND/OR).
+- **Subfields e campos aninhados**: Group, Repeater e Flexible Content aceitam subfields com configuração independente; Flexible Content permite vários layouts com campos próprios.
+- **Drag and drop completo e persistente**: reordenação de fields principais, subfields, layouts e choices por arrastar e soltar, com IDs estáveis (UUID), ordenação por escopo (`sort_order`), reindexação automática, movimentação entre contêineres compatíveis, validação de ciclo/hierarquia, persistência transacional com rollback e suporte a teclado/touch.
+- **Location Rules expandidas**: regras de exibição do grupo (Post, Page, User, Taxonomy, Other) com combinações AND/OR, integradas ao endpoint de resolução existente.
+- **Settings do grupo**: General (nome, slug, chave, posição, estilo, ativo, descrição) e Presentation.
+- **CRUD de fields/subfields/layouts/choices**: criação, edição, duplicação, exclusão e reordenação, com validação de nomes duplicados no mesmo escopo e prevenção de ciclos na hierarquia.
+- **Modelo de dados normalizado**: novas tabelas `field_group_fields`, `field_group_field_layouts` e `field_group_field_choices` com migração `0004` que preserva os fields existentes (backfill do JSONB plano) e remove completamente a coluna `fields` (corte limpo total, zero retrocompatibilidade).
+- **Leitura normalizada em todo o fluxo**: SSR (`page-data.ts` → `resolveFieldTypeGroupsForContent`) e endpoint `GET /api/v1/field-groups/resolve/:contentId` agora lêem das tabelas normalizadas (`field_group_fields`, `field_group_field_layouts`, `field_group_field_choices`) em vez do JSONB legado `fields`.
+- **field-type-merger consumindo estruturas resolvidas**: `resolveFieldValue()` itera sobre `subfields`, `layouts` e `choices` resolvidos pelo SSR em vez de `config.subFields`, `config.layouts` e `config.options.choices` do JSONB.
+- **DynamicFields.tsx com estrutura aninhada**: renderiza `choices[]` ordenadas, `subfields[]` de Group/Repeater e `layouts[]` do Flexible Content com recursão completa.
+- **Biblioteca de drag and drop**: `@dnd-kit` (única dependência nova).
+- **Testes**: unitários do Field Registry (35 tipos, categorias, subfields) e da lógica de reordenação.
+- **i18n**: novas chaves de tradução em `en.json` e `pt-BR.json`.
+
+### Fixed
+- **Field Builder stability and persistence**: refactored `SortableList`/`DragHandle` to avoid hooks inside loops, use `SortableContext` with keyboard sorting, and expose drag listeners only through the handle; top-level field properties now persist to their columns and validation limits sync with `validation`; choices use UUIDs; conditional logic lists available fields and persists canonical operators compatible with the content editor.
+- **Field tree runtime sync**: duplicate now clones nested subfields/layouts recursively in the same scope, `GET /field-groups/:id` only loads choices for fields in the group, saves validate nested field types against `field_type_extensions`, and `FieldSettings` strings are in English.
+- **Plugin field types**: `registerFieldType` from plugin `onLoad` now persists the extension in `field_type_extensions`, and renderer/field config keys for min/max rows and layouts are aligned between admin and server.
+- **Layout fields no SSR e no editor**: `resolveFieldGroupTree()` fetches layout children with the parent flexible field id and `buildFieldTree()` no longer duplicates layout fields as subfields.
+- **Schema drift**: removed the dropped `fields` column from the Drizzle `fieldTypeGroups` table and added the missing cascade FK for layout parent fields in migration 0004.
+- **Stable UUIDs on save**: saving a field group now preserves field, choice and layout ids; field deletion and duplication handle layouts and nested subfields recursively.
+- **Admin Field Groups page**: edit, duplicate and preview now load the full normalized field tree, preventing saves that wiped fields.
+- **Content editor meta contract**: `DynamicFields` now writes meta under the group key (`{ [group.key]: { [fieldName]: value } }`) matching SSR `page.fields[groupKey][fieldName]`, and renders choices, group, repeater and flexible content recursively.
+- **Theme SDK field renderers**: added `registerFieldRenderer`/`getFieldRenderer` for client-side renderers of plugin field types.
+- **CI typecheck**: added `@testing-library/jest-dom/vitest` types to the admin test setup.
+- **Locale sync**: added the missing `fieldGroups` keys to 12 server locales, added `validation.titleRequired` and `validation.typeRequired` to `en`/`pt-BR`, removed duplicate `fieldGroups` keys from `en`/`pt-BR`, and fixed invalid JSON in the plugin and theme template `en` locale files.
+- **Field builder sweep**: top-level reorder no longer triggers an immediate API call that could discard unsaved changes, new nested fields receive correct `sortOrder`, duplicated fields get unique names, full-tree saves validate duplicate field names per scope, individual field updates preserve choice IDs, and new fields preserve choice/layout IDs when supplied.
+- **Docs, diagram and migration metadata**: updated the Field Groups API reference (including field CRUD, duplicate and reorder endpoints), the field API section in `FUNCIONALIDADES.md`, the database diagram for the normalized field tables, and added the missing `0004_snapshot.json` Drizzle snapshot so future `drizzle-kit generate` runs diff against the normalized schema.
+
+### Changed
+- Página `/admin/field-groups` mantida; rota `/admin/field-groups/:uuid` adicionada ao roteador do admin.
+- Seed de tipos de campo atualizado para as 35 categorias do ACF (mantida retrocompatibilidade com tipos existentes).
+- Remoção de legados (corte limpo): coluna JSONB `fields` de `field_type_groups` removida completamente; `config.subFields`, `config.layouts` e `config.options.choices` substituídos por relações nas tabelas normalizadas.
+
 ## [2.3.1] - 2026-12-15
 
 ### Fixed

@@ -80,7 +80,25 @@ function renderMetaValue(value: unknown): React.ReactNode {
   }
 
   if (typeof value === 'object') {
-    return <pre className="text-xs bg-muted p-2 rounded overflow-auto">{JSON.stringify(value, null, 2)}</pre>;
+    const record = value as Record<string, unknown>;
+    // Resolved choice values ({ value, label }) render as their label.
+    if ('label' in record && 'value' in record && Object.keys(record).every((k) => k === 'label' || k === 'value')) {
+      return <span>{String(record.label ?? record.value ?? '')}</span>;
+    }
+    const entries = Object.entries(record);
+    if (entries.length === 0) return <span className="text-muted-foreground">—</span>;
+    return (
+      <dl className="space-y-1">
+        {entries.map(([key, item]) => (
+          <div key={key} className="flex gap-2">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase()).replace(/_/g, ' ')}
+            </dt>
+            <dd>{renderMetaValue(item)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
   }
 
   if (typeof value === 'boolean') {

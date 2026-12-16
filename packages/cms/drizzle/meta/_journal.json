@@ -29,6 +29,13 @@
       "when": 1797273680367,
       "tag": "0003_default_locale_en",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797273680368,
+      "tag": "0004_field_group_fields",
+      "breakpoints": true
     }
   ]
 }

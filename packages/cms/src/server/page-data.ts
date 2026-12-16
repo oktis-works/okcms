@@ -1,7 +1,8 @@
 import { db } from './db';
 import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
-import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
+import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode } from './utils/field-type-merger';
+import { resolveFieldGroupTree } from './modules/field-groups';
 import { loadTranslationCatalog } from './modules/i18n';
 import { CustomerUser } from './modules/public-routes';
 
@@ -197,7 +198,14 @@ export async function buildPageData(
   let resolvedFields: Record<string, unknown> = {};
   if (page) {
     const fieldTypeGroupsData = await resolveFieldTypeGroupsForContent(page);
-    const meta = await getContentMeta(page.id);
+    // Fetch content meta from content_meta table
+    const metaRows = await db.query.contentMeta.findMany({
+      where: eq(contentMeta.contentId, page.id),
+    });
+    const meta: Record<string, unknown> = {};
+    for (const row of metaRows) {
+      meta[row.metaKey] = row.metaValue;
+    }
     resolvedFields = mergeFieldTypeGroupsWithValues(fieldTypeGroupsData, meta);
     page.fields = resolvedFields;
   }
@@ -442,34 +450,6 @@ async function getArchivePage(contentTypeId: string, locale: string): Promise<Co
   };
 }
 
-interface FieldTypeGroupField {
-  fieldKey: string;
-  fieldName: string;
-  fieldType: string;
-  label: string;
-  instructions?: string;
-  required?: boolean;
-  config?: Record<string, unknown>;
-  validation?: Record<string, unknown>;
-  conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
-  sortOrder?: number;
-}
-
-interface FieldTypeGroup {
-  id: string;
-  name: string;
-  createdAt: Date;
-  updatedAt: Date;
-  meta: unknown;
-  slug: string;
-  key: string;
-  position: string;
-  style: string;
-  active: boolean;
-  locationRules: unknown;
-  fields: FieldTypeGroupField[];
-}
-
 /**
  * Resolves the value a location rule compares against, in the public SSR context.
  *
@@ -536,12 +516,26 @@ async function resolveRuleValueSSR(
   }
 }
 
-async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<FieldTypeGroup[]> {
+// Type alias for the resolved field type group structure using ResolvedFieldNode from field-type-merger
+type ResolvedFieldTypeGroup = {
+  id: string;
+  name: string;
+  slug: string;
+  key: string;
+  position: string;
+  style: string;
+  active: boolean;
+  locationRules: unknown;
+  meta: unknown;
+  fields: ResolvedFieldNode[];
+};
+
+async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Array<ResolvedFieldTypeGroup>> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
   });
 
-  const resolved: FieldTypeGroup[] = [];
+  const resolved: ResolvedFieldTypeGroup[] = [];
 
   for (const group of groups) {
     const rules = group.locationRules as Array<Array<{ param: string; operator: string; value: string }>>;
@@ -568,26 +562,25 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Fiel
     }
 
     if (matches) {
+      // Clean cut: build the field tree from the normalized tables;
+      // no longer reads the legacy JSONB `group.fields`.
+      const resolvedFields = await resolveFieldGroupTree(group.id);
       resolved.push({
-        ...group,
-        fields: (group.fields as FieldTypeGroupField[]) || [],
+        id: group.id,
+        name: group.name,
+        slug: group.slug,
+        key: group.key,
+        position: group.position,
+        style: group.style,
+        active: group.active,
+        locationRules: group.locationRules,
+        meta: group.meta,
+        fields: resolvedFields,
       });
     }
   }
 
   return resolved;
-}
-
-async function getContentMeta(contentId: string) {
-  const meta = await db.query.contentMeta.findMany({
-    where: eq(contentMeta.contentId, contentId),
-  });
-
-  const result: Record<string, unknown> = {};
-  for (const m of meta) {
-    result[m.metaKey] = m.metaValue;
-  }
-  return result;
 }
 
 async function getMenusForFrontend(): Promise<MenuData[]> {

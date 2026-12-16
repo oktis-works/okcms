@@ -45,8 +45,11 @@ erDiagram
     media ||--o{ media_meta : "has metadata"
     
     %% Field Type Groups - relationship via Location Rules (references via slug/name, NOT FK)
-    field_type_groups ||--o{ field_type_group_fields : "contains"
-    field_type_extensions ||--o{ field_type_group_fields : "field type"
+    field_type_groups ||--o{ field_group_fields : "contains"
+    field_type_groups ||--o{ field_group_field_layouts : "contains"
+    field_group_fields ||--o{ field_group_field_choices : "has choices"
+    field_group_fields ||--o{ field_group_field_layouts : "has layouts"
+    field_type_extensions ||--o{ field_group_fields : "field type"
     field_type_groups }|--o{ content : "appears in [via Location Rules]"
     field_type_groups }|--o{ content_types : "location by slug"
     field_type_groups }|--o{ taxonomies : "location by slug"
@@ -315,24 +318,54 @@ erDiagram
         varchar style DEFAULT standard
         boolean active DEFAULT true
         jsonb location_rules
-        jsonb fields
         jsonb meta
         timestamp created_at
         timestamp updated_at
     }
     
-    field_type_group_fields {
+    field_group_fields {
         uuid id PK
-        uuid field_type_group_id FK
-        varchar field_key
+        uuid field_group_id FK
+        uuid parent_field_id
+        uuid layout_id
+        varchar name
         varchar field_name
-        varchar field_type
-        varchar label
-        varchar instructions
-        boolean required DEFAULT false
+        varchar type
+        varchar category
         jsonb config
         jsonb validation
         jsonb conditional_logic
+        integer sort_order
+        boolean is_required DEFAULT false
+        text instructions
+        text placeholder
+        varchar wrapper_width
+        varchar wrapper_class
+        varchar field_visibility DEFAULT visible
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    field_group_field_layouts {
+        uuid id PK
+        uuid field_group_id FK
+        uuid parent_field_id FK
+        varchar name
+        varchar label
+        varchar display DEFAULT default
+        integer min
+        integer max
+        integer sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    field_group_field_choices {
+        uuid id PK
+        uuid field_id FK
+        varchar label
+        text value
+        boolean is_default DEFAULT false
         integer sort_order
         timestamp created_at
         timestamp updated_at
@@ -485,5 +518,5 @@ classDef i18n fill:#fff8e1,stroke:#f57f17,stroke-width:2px
 class users,roles,permissions,user_roles,role_permissions users
 class content,content_types,content_meta,content_revisions,content_terms content
 class options,theme_config_history,audit_logs,sessions system
-class field_type_groups,field_type_group_fields,field_type_extensions fields
+class field_type_groups,field_group_fields,field_group_field_layouts,field_group_field_choices,field_type_extensions fields
 class locales i18n
