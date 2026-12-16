@@ -156,7 +156,7 @@ const choiceReorderSchema = z.object({
 // Helpers
 // ---------------------------------------------------------------------------
 
-function buildFieldTree(
+export function buildFieldTree(
   fields: Array<{
     id: string;
     fieldGroupId: string;
@@ -416,6 +416,41 @@ export const fieldGroupsRoutes = new Hono()
     return c.json({
       data: { ...group, fields: fieldTree },
     });
+  })
+
+  // GET /api/v1/field-groups/:id/fields - Get field tree for a group
+  .get('/:id/fields', requirePermission('field-types:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const group = await db.query.fieldTypeGroups.findFirst({
+      where: eq(fieldTypeGroups.id, id),
+    });
+
+    if (!group) {
+      return c.json({ error: 'Field group not found' }, 404);
+    }
+
+    const fields = await db.query.fieldGroupFields.findMany({
+      where: eq(fieldGroupFields.fieldGroupId, id),
+      orderBy: [asc(fieldGroupFields.sortOrder), asc(fieldGroupFields.createdAt)],
+    });
+
+    const layouts = await db.query.fieldGroupFieldLayouts.findMany({
+      where: eq(fieldGroupFieldLayouts.fieldGroupId, id),
+      orderBy: [asc(fieldGroupFieldLayouts.sortOrder), asc(fieldGroupFieldLayouts.createdAt)],
+    });
+
+    const fieldIds = fields.map((field) => field.id);
+    const choices = fieldIds.length
+      ? await db.query.fieldGroupFieldChoices.findMany({
+          where: inArray(fieldGroupFieldChoices.fieldId, fieldIds),
+          orderBy: [asc(fieldGroupFieldChoices.fieldId), asc(fieldGroupFieldChoices.sortOrder)],
+        })
+      : [];
+
+    const fieldTree = buildFieldTree(fields, layouts, choices);
+
+    return c.json({ data: fieldTree });
   })
 
   // POST /api/v1/field-groups - Create field group
