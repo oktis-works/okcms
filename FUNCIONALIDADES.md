@@ -650,8 +650,8 @@ CREATE TABLE content_meta (
 **Resolução no Editor (Server-side):**
 1. Editor carrega conteúdo
 2. Backend resolve field groups aplicáveis via `Location Rules`
-3. Retorna estrutura achatada: `{ field_type_groups: [...], resolved_fields: [...] }`
-4. Frontend renderiza campos usando componentes React correspondentes
+3. Retorna estrutura hierárquica das tabelas normalizadas (`field_group_fields`, `field_group_field_layouts`, `field_group_field_choices`): fields com `subfields` (group/repeater), `layouts` (flexible_content) e `choices` ordenadas (select/checkbox/radio/button_group)
+4. Frontend renderiza campos usando componentes React correspondentes, incluindo subfields aninhados, layouts de flexible content e choices ordenadas
 5. Validação client-side + server-side via JSON Schema
 
 ### 9.9 Extensibilidade via Plugins

@@ -69,9 +69,15 @@ function renderMetaValue(value: unknown): React.ReactNode {
     return <span className="text-muted-foreground">—</span>;
   }
 
+  // Choice object { value, label } resolved by the field merger
+  if (typeof value === 'object' && !Array.isArray(value) && 'value' in value && 'label' in value) {
+    return <span className="text-sm">{String((value as { label: unknown }).label)}</span>;
+  }
+
   if (Array.isArray(value)) {
+    if (value.length === 0) return <span className="text-muted-foreground">—</span>;
     return (
-      <ul className="list-disc list-inside space-y-1">
+      <ul className="list-disc list-inside space-y-1 text-sm">
         {value.map((item, i) => (
           <li key={i}>{renderMetaValue(item)}</li>
         ))}
@@ -80,18 +86,32 @@ function renderMetaValue(value: unknown): React.ReactNode {
   }
 
   if (typeof value === 'object') {
-    return <pre className="text-xs bg-muted p-2 rounded overflow-auto">{JSON.stringify(value, null, 2)}</pre>;
+    const record = value as Record<string, unknown>;
+    const entries = Object.entries(record).filter(
+      ([, item]) => item !== null && item !== undefined && item !== ''
+    );
+    if (entries.length === 0) return <span className="text-muted-foreground">—</span>;
+    return (
+      <dl className="grid gap-y-2 gap-x-4 text-sm">
+        {entries.map(([key, item]) => (
+          <div key={key} className="col-span-2">
+            <dt className="text-xs font-medium text-muted-foreground">{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()).replace(/_/g, ' ')}</dt>
+            <dd className="text-sm">{renderMetaValue(item)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
   }
 
   if (typeof value === 'boolean') {
     return value ? (
-      <span className="inline-flex items-center gap-1 text-green-600">
-        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+      <span className="inline-flex items-center gap-1 text-green-600 text-sm">
+        <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
         Yes
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 text-red-600">
-        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+      <span className="inline-flex items-center gap-1 text-red-600 text-sm">
+        <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
         No
       </span>
     );
@@ -99,15 +119,15 @@ function renderMetaValue(value: unknown): React.ReactNode {
 
   // Check if it's a URL
   if (typeof value === 'string' && /^https?:\/\//.test(value)) {
-    return <a href={value} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{value}</a>;
+    return <a href={value} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-sm">{value}</a>;
   }
 
   // Check if it's an email
   if (typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    return <a href={`mailto:${value}`} className="text-primary hover:underline">{value}</a>;
+    return <a href={`mailto:${value}`} className="text-primary hover:underline text-sm">{value}</a>;
   }
 
-  return <span>{String(value)}</span>;
+  return <span className="text-sm">{String(value)}</span>;
 }
 
 /**

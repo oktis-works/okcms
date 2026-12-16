@@ -111,7 +111,7 @@ export const fieldGroupsRoutes = new Hono()
     });
   })
 
-  // GET /api/v1/field-groups/:id - Get field group
+  // GET /api/v1/field-groups/:id - Get field group with resolved field tree
   .get('/:id', requirePermission('field-types:read'), async (c) => {
     const id = c.req.param('id');
 
@@ -123,7 +123,72 @@ export const fieldGroupsRoutes = new Hono()
       return c.json({ error: 'Field group not found' }, 404);
     }
 
-    return c.json({ data: group });
+    const fieldTree = await buildFieldTree(id);
+
+    return c.json({ data: { ...group, fields: fieldTree } });
+  })
+
+  // GET /api/v1/field-groups/:id/fields - Get field tree for a group
+  .get('/:id/fields', requirePermission('field-types:read'), async (c) => {
+    const id = c.req.param('id');
+
+    const group = await db.query.fieldTypeGroups.findFirst({
+      where: eq(fieldTypeGroups.id, id),
+    });
+
+    if (!group) {
+      return c.json({ error: 'Field group not found' }, 404);
+    }
+
+    const fieldTree = await buildFieldTree(id);
+
+    return c.json({ data: fieldTree });
+  })
+
+  // POST /api/v1/field-groups/:id/fields - Replace all fields of a group
+  .post('/:id/fields', requirePermission('field-types:write'), zValidator('json', z.array(z.object({
+    fieldKey: z.string(),
+    fieldName: z.string(),
+    fieldType: z.string(),
+    label: z.string(),
+    instructions: z.string().optional(),
+    required: z.boolean().default(false),
+    config: z.record(z.string(), z.unknown()).default({}),
+    validation: z.record(z.string(), z.unknown()).default({}),
+    conditionalLogic: z.array(z.object({
+      field: z.string(),
+      operator: z.string(),
+      value: z.unknown(),
+    })).optional(),
+    sortOrder: z.number().default(0),
+    fieldVisibility: z.string().default('visible'),
+    choices: z.array(z.object({
+      label: z.string(),
+      value: z.string(),
+      isDefault: z.boolean().default(false),
+      sortOrder: z.number().default(0),
+    })).optional(),
+    subfields: z.array(z.lazy(() => z.any())).optional(),
+    layouts: z.array(z.lazy(() => z.any())).optional(),
+  }))), async (c) => {
+    const id = c.req.param('id');
+    const requestId = c.get('requestId');
+
+    const group = await db.query.fieldTypeGroups.findFirst({
+      where: eq(fieldTypeGroups.id, id),
+    });
+
+    if (!group) {
+      return c.json({ error: 'Field group not found' }, 404);
+    }
+
+    const fields = c.req.valid('json');
+
+    await saveFieldGroupFields(id, fields);
+
+    logger.info('field_group.fields_updated', 'Field group fields replaced', { groupId: id, fieldCount: fields.length, requestId });
+
+    return c.json({ data: { success: true } });
   })
 
   // POST /api/v1/field-groups - Create field group
@@ -151,7 +216,14 @@ export const fieldGroupsRoutes = new Hono()
       return c.json({ error: `Invalid field types: ${invalidTypes.join(', ')}` }, 400);
     }
 
-    const [newGroup] = await db.insert(fieldTypeGroups).values(data).returning();
+    // `fields` is stored in normalized tables, not in field_type_groups.
+    const { fields, ...groupData } = data;
+    const [newGroup] = await db.insert(fieldTypeGroups).values(groupData).returning();
+
+    // Save fields in normalized tables
+    if (fields?.length) {
+      await saveFieldGroupFields(newGroup.id, fields);
+    }
 
     logger.info('field_group.created', 'Field group created', { groupId: newGroup.id, requestId });
 
@@ -202,14 +274,21 @@ export const fieldGroupsRoutes = new Hono()
       }
     }
 
+    // `fields` is stored in normalized tables, not in field_type_groups.
+    const { fields, ...groupData } = data;
     const [updated] = await db.update(fieldTypeGroups)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...groupData, updatedAt: new Date() })
       .where(eq(fieldTypeGroups.id, id))
       .returning();
 
+    // Save fields in normalized tables if provided
+    if (fields) {
+      await saveFieldGroupFields(id, fields);
+    }
+
     logger.info('field_group.updated', 'Field group updated', { groupId: id, requestId });
 
-    return c.json({ data: updated });
+    return c.json({ data: updated }, 200);
   })
 
   // DELETE /api/v1/field-groups/:id - Delete field group
@@ -352,7 +431,7 @@ export const fieldGroupsRoutes = new Hono()
  * with recursive subfields, layouts (for flexible_content), and choices
  * (for select/checkbox/radio/button_group), all ordered by sort_order.
  */
-async function buildFieldTree(fieldGroupId: string): Promise<Array<{
+export async function buildFieldTree(fieldGroupId: string): Promise<Array<{
   id: string;
   fieldKey: string;
   fieldName: string;
@@ -511,7 +590,7 @@ async function buildFieldTree(fieldGroupId: string): Promise<Array<{
   return result;
 }
 
-async function buildSubfields(parentFieldId: string): Promise<any[]> {
+export async function buildSubfields(parentFieldId: string): Promise<any[]> {
   const subfields = await db.query.fieldGroupFields.findMany({
     where: eq(fieldGroupFields.parentFieldId, parentFieldId),
     orderBy: asc(fieldGroupFields.sortOrder),
@@ -562,7 +641,7 @@ async function buildSubfields(parentFieldId: string): Promise<any[]> {
   return result;
 }
 
-async function buildLayouts(parentFieldId: string): Promise<any[]> {
+export async function buildLayouts(parentFieldId: string): Promise<any[]> {
   const layouts = await db.query.fieldGroupFieldLayouts.findMany({
     where: eq(fieldGroupFieldLayouts.parentFieldId, parentFieldId),
     orderBy: asc(fieldGroupFieldLayouts.sortOrder),
@@ -633,6 +712,96 @@ async function buildLayouts(parentFieldId: string): Promise<any[]> {
   }
 
   return result;
+}
+
+/**
+ * Replaces all fields of a field group in the normalized tables.
+ * Deletes existing fields/layouts/choices and inserts the new tree recursively.
+ */
+async function saveFieldGroupFields(
+  fieldGroupId: string,
+  fields: Array<{
+    fieldKey: string;
+    fieldName: string;
+    fieldType: string;
+    label: string;
+    instructions?: string;
+    required?: boolean;
+    config?: Record<string, unknown>;
+    validation?: Record<string, unknown>;
+    conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
+    sortOrder?: number;
+    fieldVisibility?: string;
+    choices?: Array<{ label: string; value: string; isDefault?: boolean; sortOrder?: number }>;
+    subfields?: Array<any>;
+    layouts?: Array<any>;
+  }>,
+  parentFieldId: string | null = null,
+  layoutId: string | null = null
+): Promise<void> {
+  // Clean slate: remove existing fields, layouts and choices for this scope
+  await db.execute(sql`DELETE FROM "field_group_field_choices" WHERE "field_id" IN (SELECT "id" FROM "field_group_fields" WHERE "field_group_id" = ${fieldGroupId})`);
+  await db.execute(sql`DELETE FROM "field_group_field_layouts" WHERE "field_group_id" = ${fieldGroupId}`);
+  await db.execute(sql`DELETE FROM "field_group_fields" WHERE "field_group_id" = ${fieldGroupId}`);
+
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i];
+    const sortOrder = field.sortOrder ?? i;
+
+    const [inserted] = await db.insert(fieldGroupFields).values({
+      fieldGroupId,
+      parentFieldId,
+      layoutId,
+      name: field.label,
+      fieldName: field.fieldName,
+      type: field.fieldType,
+      config: field.config ?? {},
+      validation: field.validation ?? {},
+      conditionalLogic: field.conditionalLogic ?? [],
+      sortOrder,
+      isRequired: field.required ?? false,
+      instructions: field.instructions ?? null,
+      fieldVisibility: field.fieldVisibility ?? 'visible',
+    }).returning({ id: fieldGroupFields.id });
+
+    // Choices
+    if (field.choices?.length) {
+      await db.insert(fieldGroupFieldChoices).values(
+        field.choices.map((c, ci) => ({
+          fieldId: inserted.id,
+          label: c.label,
+          value: c.value,
+          isDefault: c.isDefault ?? false,
+          sortOrder: c.sortOrder ?? ci,
+        }))
+      );
+    }
+
+    // Subfields (group / repeater) — nested under this field
+    if (field.subfields?.length) {
+      await saveFieldGroupFields(fieldGroupId, field.subfields, inserted.id, null);
+    }
+
+    // Layouts (flexible_content) — each layout holds its own fields
+    if (field.layouts?.length) {
+      for (const layout of field.layouts) {
+        const [insertedLayout] = await db.insert(fieldGroupFieldLayouts).values({
+          fieldGroupId,
+          parentFieldId: inserted.id,
+          name: layout.name,
+          label: layout.label,
+          display: layout.display ?? 'default',
+          min: layout.min ?? null,
+          max: layout.max ?? null,
+          sortOrder: layout.sortOrder ?? 0,
+        }).returning({ id: fieldGroupFieldLayouts.id });
+
+        if (layout.fields?.length) {
+          await saveFieldGroupFields(fieldGroupId, layout.fields, null, insertedLayout.id);
+        }
+      }
+    }
+  }
 }
 
 /**

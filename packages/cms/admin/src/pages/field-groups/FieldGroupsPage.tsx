@@ -46,7 +46,7 @@ interface FieldGroup {
   style: 'standard' | 'seamless' | 'grouped';
   active: boolean;
   locationRules: LocationRule[][];
-  fields: FieldGroupField[];
+  fields?: FieldGroupField[];
   createdAt: string;
   updatedAt: string;
 }
@@ -71,7 +71,7 @@ interface FieldGroupFormState {
   style: FieldGroup['style'];
   active: boolean;
   locationRules: LocationRule[][];
-  fields: FieldGroupField[];
+  fields?: FieldGroupField[];
 }
 
 const emptyForm: FieldGroupFormState = {
@@ -186,8 +186,10 @@ export function FieldGroupsPage() {
   });
 
   const duplicateMutation = useMutation({
-    mutationFn: (group: FieldGroup) =>
-      api.post('/api/v1/field-groups', {
+    mutationFn: async (group: FieldGroup) => {
+      // Fetch full field tree from normalized tables
+      const { data: fields = [] } = await api.get<FieldGroupField[]>(`/api/v1/field-groups/${group.id}/fields`);
+      return api.post('/api/v1/field-groups', {
         name: `${group.name} (copy)`,
         slug: `${group.slug}-copia`,
         key: `${group.key}_copy`,
@@ -195,8 +197,9 @@ export function FieldGroupsPage() {
         style: group.style,
         active: false,
         locationRules: group.locationRules,
-        fields: group.fields,
-      }),
+        fields,
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
       toast.success(t('fieldGroups.duplicated'));
@@ -210,7 +213,9 @@ export function FieldGroupsPage() {
     setShowCreate(true);
   }
 
-  function startEdit(group: FieldGroup) {
+  async function startEdit(group: FieldGroup) {
+    // Fetch full field tree from normalized tables
+    const { data: fields = [] } = await api.get<FieldGroupField[]>(`/api/v1/field-groups/${group.id}/fields`);
     setEditingGroup(group);
     setFormData({
       name: group.name,
@@ -220,7 +225,7 @@ export function FieldGroupsPage() {
       style: group.style,
       active: group.active,
       locationRules: group.locationRules ?? [],
-      fields: group.fields ?? [],
+      fields,
     });
     setShowCreate(true);
   }
@@ -376,7 +381,7 @@ export function FieldGroupsPage() {
                           <Badge variant="secondary">{t(`fieldGroups.position.${group.position}`)}</Badge>
                         </TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
-                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fields.length })}</span>
+                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fields?.length ?? 0 })}</span>
                         </TableCell>
                         <TableCell className="p-4 hidden xl:table-cell">
                           <span className="text-sm text-muted-foreground">{t('fieldGroups.ruleGroupsCount', { count: group.locationRules.length })}</span>
@@ -698,11 +703,11 @@ export function FieldGroupsPage() {
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div>
                 <h3 className="font-medium mb-2">{t('fieldGroups.fields')}</h3>
-                {previewGroup.fields.length === 0 ? (
+                {previewGroup.fields?.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('fieldGroups.noField')}</p>
                 ) : (
                   <ul className="space-y-2">
-                    {previewGroup.fields.map((field) => (
+                    {(previewGroup.fields ?? []).map((field) => (
                       <li key={field.fieldKey} className="flex items-center justify-between border rounded-lg p-2">
                         <span className="text-sm">{field.label || field.fieldKey}</span>
                         <div className="flex items-center gap-2">
