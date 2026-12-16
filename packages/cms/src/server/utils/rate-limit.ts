@@ -95,13 +95,18 @@ export function getClientIp(c: any): string {
   const req = c?.req ?? c;
 
   if (trustProxy()) {
-    const headers = req.headers ?? c.headers;
-    const header = req.header ?? c.header;
-    
-    const forwarded = headers?.get?.('x-forwarded-for') || header?.('x-forwarded-for');
+    const headers = req?.headers ?? c?.headers;
+
+    // Call HonoRequest.header(...) on the request itself: detaching it into a
+    // variable loses `this` and throws `this.raw` is undefined.
+    const forwarded =
+      headers?.get?.('x-forwarded-for') ||
+      (typeof req?.header === 'function' ? req.header('x-forwarded-for') : undefined);
     if (forwarded) return forwarded.split(',')[0].trim();
 
-    const realIp = headers?.get?.('x-real-ip') || header?.('x-real-ip');
+    const realIp =
+      headers?.get?.('x-real-ip') ||
+      (typeof req?.header === 'function' ? req.header('x-real-ip') : undefined);
     if (realIp) return realIp;
   }
 

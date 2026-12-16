@@ -128,7 +128,7 @@ export const mediaRoutes = new Hono()
   .post('/upload', requirePermission('media:write'), async (c) => {
     const user = c.get('user');
     const requestId = c.get('requestId');
-    const ip = getClientIp(c.req);
+    const ip = getClientIp(c);
 
     try {
       const formData = await c.req.formData();
@@ -235,7 +235,7 @@ export const mediaRoutes = new Hono()
     const id = c.req.param('id');
     const user = c.get('user');
     const requestId = c.get('requestId');
-    const ip = getClientIp(c.req);
+    const ip = getClientIp(c);
 
     try {
       const existing = await db.query.media.findFirst({

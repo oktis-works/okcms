@@ -56,6 +56,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
       return response.data as NotificationsResponse;
     },
     refetchInterval: 60000,
+    enabled: !!user,
   });
 
   const notifications = notificationsData?.data ?? [];

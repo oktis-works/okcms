@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`dev`/`dev:all` always ensure the seed**: the idempotent seed runs on every start (without `--if-empty`) and stops the boot when it fails. Both commands call this package's own CLI entry with `bun` instead of a remote `bunx okcms` lookup.
 - **Explicit `.env` and port checks in `dev:all`**: variables from the project `.env` are passed to child processes. Ports already in use (for example `5432`/`6379` owned by another container) fail with a clear message before `docker compose up`, and healthy containers of the same compose project are reused.
 - **Release gate checks seeded data**: `scripts/verify-release.sh` now verifies `post`, `page`, the admin user and the `seed.version` marker after `dev:all`.
+- **Media upload**: registered the built-in `local` storage driver at boot and when applying `media.storage` settings, so uploads no longer fail with `Storage driver not found: local`. Fixed `getClientIp` losing its `this` when called with a Hono request. Added migration `0005_media_drop_file_path` to drop the legacy `media.file_path` column and widen `media.filename` to 500 characters, matching the schema.
+- **Admin toasts**: removed the `useTranslation` hook call from the toast reducer, which caused React error #321 whenever a toast was shown.
+- **Admin auth requests**: the session refresh is now shared across concurrent 401 responses, retried once, and skipped on login/register pages; `useAuth` no longer calls `/auth/me` on those pages and the header notifications query waits for the signed-in user.
 
 ## [2.4.0] - 2026-12-15
 

@@ -27,10 +27,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function isAuthEntryPage(): boolean {
+  if (typeof window === 'undefined') return false;
+  return /\/(login|register|forgot-password|reset-password)\/?$/.test(window.location.pathname);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { t: _t } = useTranslation();
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!isAuthEntryPage());
 
   const refreshUser = async () => {
     try {
@@ -44,6 +49,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    // On login/register pages there is no session to restore; skipping the
+    // /auth/me call avoids a 401 before the user signs in.
+    if (isAuthEntryPage()) {
+      setIsLoading(false);
+      return;
+    }
     refreshUser();
   }, []);
 
