@@ -2197,5 +2197,9 @@
     "passwordMismatch": "Passwords do not match",
     "passwordChanged": "Password changed",
     "passwordError": "Could not change the password"
-  }
+  },
+  "plugin.loadError": "Failed to load plugin page",
+  "plugin.pageNotFound": "Page not found",
+  "plugin.pageNotFoundDesc": "The requested plugin page does not exist.",
+  "plugin.reload": "Reload"
 }
