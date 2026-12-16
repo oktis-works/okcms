@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { DynamicFields } from './DynamicFields';
@@ -119,21 +118,18 @@ describe('DynamicFields', () => {
 
   it('renders fields from a field group', async () => {
     render(<DynamicFields contentId='content-1' value={{}} onChange={vi.fn()} />, { wrapper });
-    await waitFor(() => expect(screen.getByLabelText('SEO Title')).toBeInTheDocument());
+    await waitFor(() => screen.getByLabelText('SEO Title'));
   });
 
   it('renders subfields of a group field', async () => {
     render(<DynamicFields contentId='content-1' value={{}} onChange={vi.fn()} />, { wrapper });
-    await waitFor(() => expect(screen.getByLabelText('Hero Title')).toBeInTheDocument());
+    await waitFor(() => screen.getByLabelText('Hero Title'));
   });
 
   it('updates value when field changes', async () => {
     const onChange = vi.fn();
     render(<DynamicFields contentId='content-1' value={{}} onChange={onChange} />, { wrapper });
-    await waitFor(() => {
-      const input = screen.getByLabelText('SEO Title');
-      expect(input).toBeInTheDocument();
-    });
+    await waitFor(() => screen.getByLabelText('SEO Title'));
     const input = screen.getByLabelText('SEO Title');
     fireEvent.input(input, { target: { value: 'Test Title' } });
     expect(onChange).toHaveBeenCalledWith({ seo_title: 'Test Title' });
