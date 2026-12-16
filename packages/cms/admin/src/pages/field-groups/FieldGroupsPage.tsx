@@ -21,12 +21,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
-import { useTranslation } from '@/hooks/useTranslation';
-
-import { useTranslation } from '@/hooks/useTranslation';
-import { api } from '@/lib/api';
-import { useToast } from '@/hooks/useToast';
-import { useConfirm } from '@/hooks/useConfirm';
 import type { FieldNode } from '@/lib/field-types';
 
 interface LocationRule {
@@ -240,7 +234,7 @@ export function FieldGroupsPage() {
     }
   };
 
-  const updateField = (index: number, updates: Partial<FieldGroupField>) => {
+  const updateField = (index: number, updates: Partial<FieldNode>) => {
     setFormData((prev) => ({
       ...prev,
       fields: prev.fields.map((field, i) => (i === index ? { ...field, ...updates } : field)),
@@ -252,7 +246,7 @@ export function FieldGroupsPage() {
       ...prev,
       fields: [
         ...prev.fields,
-        { fieldKey: '', fieldName: '', fieldType: 'text', label: '', required: false },
+        { fieldName: '', name: '', type: 'text', isRequired: false, fieldGroupId: '', parentFieldId: null, layoutId: null, category: null, config: {}, validation: {}, conditionalLogic: [], sortOrder: 0, instructions: null, placeholder: null, wrapperWidth: null, wrapperClass: null, fieldVisibility: 'visible', choices: [], subfields: [], layouts: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
       ],
     }));
   };
@@ -702,11 +696,11 @@ export function FieldGroupsPage() {
                 ) : (
                   <ul className="space-y-2">
                     {previewGroup.fields.map((field) => (
-                      <li key={field.fieldKey} className="flex items-center justify-between border rounded-lg p-2">
-                        <span className="text-sm">{field.label || field.fieldKey}</span>
+                      <li key={field.fieldName} className="flex items-center justify-between border rounded-lg p-2">
+                        <span className="text-sm">{field.name || field.fieldName}</span>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-xs">{field.fieldType}</Badge>
-                          {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
+                          <Badge variant="secondary" className="text-xs">{field.type}</Badge>
+                          {field.isRequired && <Badge variant="outline" className="text-xs">Required</Badge>}
                         </div>
                       </li>
                     ))}
