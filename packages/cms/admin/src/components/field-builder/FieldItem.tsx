@@ -21,18 +21,10 @@ import {
   ChevronRight,
   Edit,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { SortableList } from './SortableList';
@@ -41,10 +33,9 @@ import { FieldTypeSelector } from './FieldTypeSelector';
 import { FieldSettings } from './FieldSettings';
 import {
   getFieldType,
-  fieldSupportsChildren,
   getMaxNestingDepth,
 } from '@/lib/field-registry';
-import type { FieldNode, FieldLayout, FieldChoice } from '@/lib/field-types';
+import type { FieldNode } from '@/lib/field-types';
 
 interface FieldItemProps {
   field: FieldNode;
@@ -354,7 +345,7 @@ export function FieldItem({
           <FieldTypeSelector
             open={showSubfieldSelector}
             onOpenChange={setShowSubfieldSelector}
-            onSelect={(type) => {
+            onSelect={(_type) => {
               onAddSubfield(field.id);
             }}
             allowedTypes={allowedChildTypes}

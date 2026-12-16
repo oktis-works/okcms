@@ -26,7 +26,6 @@ import {
   getFieldType,
   COMMON_SETTINGS_SECTIONS,
   type CommonSettingsSection,
-  type FieldDefinition,
 } from '@/lib/field-registry';
 import { Plus, Trash2 } from 'lucide-react';
 
@@ -75,7 +74,12 @@ export function FieldSettings({
   return (
     <div className="space-y-4">
       {commonSections.length > 0 && (
-        <Tabs defaultValue={commonSections[0]} className="w-full">
+        <Tabs
+          defaultValue={commonSections[0]}
+          value={activeSection}
+          onValueChange={(v) => setActiveSection(v as CommonSettingsSection)}
+          className="w-full"
+        >
           <TabsList className="w-full border-b">
             {commonSections.map((section) => (
               <TabsTrigger

@@ -4,8 +4,6 @@
  * field_group_field_layouts, field_group_field_choices).
  */
 
-import type { FieldDefinition } from '@/lib/field-registry';
-
 export interface FieldChoice {
   id: string;
   label: string;

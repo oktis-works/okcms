@@ -25,21 +25,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/useTranslation';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { SortableList } from '@/components/field-builder/SortableList';
 import { FieldItem } from '@/components/field-builder/FieldItem';
-import { FieldTypeSelector } from '@/components/field-builder/FieldTypeSelector';
-import { FieldSettings } from '@/components/field-builder/FieldSettings';
 import {
   getAllFieldTypes,
-  fieldSupportsChildren,
   getMaxNestingDepth,
   getFieldType,
 } from '@/lib/field-registry';
@@ -81,7 +77,7 @@ function findInSubfields(
 function findInLayouts(
   layouts: any[],
   id: string,
-  parent: FieldNode,
+  _parent: FieldNode,
 ): { field: FieldNode; parent: FieldNode | null; index: number } | null {
   for (let i = 0; i < layouts.length; i++) {
     const found = findFieldIndexPath(layouts[i].fields, id);
@@ -122,11 +118,6 @@ function removeFieldFromTree(fields: FieldNode[], id: string): FieldNode[] {
     });
   }
   return result;
-}
-
-function reorderList<T extends { id: string }>(list: T[], orderedIds: string[]): T[] {
-  const map = new Map(list.map((x) => [x.id, x]));
-  return orderedIds.map((id) => map.get(id)!).filter(Boolean);
 }
 
 function fieldsToSave(list: FieldNode[]): any[] {
@@ -284,7 +275,7 @@ export default function FieldGroupEditor() {
     markDirty();
   }, [fields.length, id]);
 
-  const handleAddSubfield = useCallback((parentId: string) => {
+  const handleAddSubfield = useCallback((_parentId: string) => {
     // The type selector will add a subfield; we track pending parent via a ref-like state
     setShowTypeSelector(true);
     markDirty();
@@ -309,10 +300,6 @@ export default function FieldGroupEditor() {
     };
     // Insert right after the source in its immediate scope (top-level fallback).
     setFields((prev) => {
-      const mapped = updateFieldInTree(prev, found.field.id, (f) => {
-        if (f.id !== found.field.id) return f;
-        return f;
-      });
       // Find top-level index of source
       let topIdx = -1;
       for (let i = 0; i < prev.length; i++) {

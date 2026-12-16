@@ -18,10 +18,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { getFieldTypesByCategory, FIELD_CATEGORIES, getFieldType } from '@/lib/field-registry';
+import { getFieldTypesByCategory, FIELD_CATEGORIES } from '@/lib/field-registry';
 import type { FieldCategory } from '@/lib/field-registry';
 
 interface FieldTypeSelectorProps {
