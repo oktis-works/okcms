@@ -130,6 +130,7 @@ export function App() {
           <Route path="taxonomies" element={<TaxonomiesPage />} />
           <Route path="menus" element={<MenusPage />} />
           <Route path="field-groups" element={<FieldGroupsPage />} />
+          <Route path="field-groups/new" element={<FieldGroupEditor />} />
           <Route path="field-groups/:uuid" element={<FieldGroupEditor />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/history" element={<SettingsHistoryPage />} />

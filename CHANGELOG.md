@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Media upload**: registered the built-in `local` storage driver at boot and when applying `media.storage` settings, so uploads no longer fail with `Storage driver not found: local`. Fixed `getClientIp` losing its `this` when called with a Hono request. Added migration `0005_media_drop_file_path` to drop the legacy `media.file_path` column and widen `media.filename` to 500 characters, matching the schema.
 - **Admin toasts**: removed the `useTranslation` hook call from the toast reducer, which caused React error #321 whenever a toast was shown.
 - **Admin auth requests**: the session refresh is now shared across concurrent 401 responses, retried once, and skipped on login/register pages; `useAuth` no longer calls `/auth/me` on those pages and the header notifications query waits for the signed-in user.
+- **Field Groups page opens the new builder**: `/admin/field-groups` now sends "Add New" to `/admin/field-groups/new` and "Edit" to `/admin/field-groups/:uuid` instead of opening the legacy modal. The `FieldGroupEditor` now supports creating a group (POST `/api/v1/field-groups`, starting on the Settings tab, then redirecting to the new group URL) and its back/cancel navigation uses the `/field-groups` route under the `/admin` basename.
 
 ## [2.4.0] - 2026-12-15
 

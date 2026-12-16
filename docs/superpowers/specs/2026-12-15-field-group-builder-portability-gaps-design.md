@@ -90,6 +90,8 @@ O objetivo deste design é fechar esse gap de ponta a ponta, fazendo com que a c
 **O que não muda nesta fase:**
 - A UI do admin já está completa para edição de grupos, fields, subfields, layouts e choices.
 
+**Correção na 2.4.1:** a listagem `/admin/field-groups` não navegava para o `FieldGroupEditor`; "Add New" e "Edit" abriam um modal legado. O modal foi removido: "Add New" abre `/field-groups/new` e "Edit" abre `/field-groups/:uuid`. O `FieldGroupEditor` ganhou suporte a criação (POST em `/api/v1/field-groups` e redirecionamento para o grupo criado).
+
 ---
 
 ### 5.2 Camada Admin — Editor de conteúdos (endpoint `resolve` + `DynamicFields`)
