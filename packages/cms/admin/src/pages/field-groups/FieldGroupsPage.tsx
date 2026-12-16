@@ -23,13 +23,11 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 
-interface FieldGroupField {
-  fieldKey: string;
-  fieldName: string;
-  fieldType: string;
-  label: string;
-  required: boolean;
-}
+import { useTranslation } from '@/hooks/useTranslation';
+import { api } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
+import { useConfirm } from '@/hooks/useConfirm';
+import type { FieldNode } from '@/lib/field-types';
 
 interface LocationRule {
   param: string;
@@ -46,7 +44,8 @@ interface FieldGroup {
   style: 'standard' | 'seamless' | 'grouped';
   active: boolean;
   locationRules: LocationRule[][];
-  fields: FieldGroupField[];
+  fields?: FieldNode[];
+  fieldsCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -71,7 +70,7 @@ interface FieldGroupFormState {
   style: FieldGroup['style'];
   active: boolean;
   locationRules: LocationRule[][];
-  fields: FieldGroupField[];
+  fields: FieldNode[];
 }
 
 const emptyForm: FieldGroupFormState = {
@@ -376,7 +375,7 @@ export function FieldGroupsPage() {
                           <Badge variant="secondary">{t(`fieldGroups.position.${group.position}`)}</Badge>
                         </TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
-                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fields.length })}</span>
+                          <span className="text-sm text-muted-foreground">{t('fieldGroups.fieldsCount', { count: group.fieldsCount ?? group.fields?.length ?? 0 })}</span>
                         </TableCell>
                         <TableCell className="p-4 hidden xl:table-cell">
                           <span className="text-sm text-muted-foreground">{t('fieldGroups.ruleGroupsCount', { count: group.locationRules.length })}</span>

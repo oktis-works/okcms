@@ -1039,12 +1039,275 @@ export const fieldGroupsRoutes = new Hono()
       }
 
       if (matches) {
-        resolvedGroups.push(group);
+        // Monta a árvore de fields a partir das tabelas normalizadas (corte limpo do JSONB legado)
+        const resolvedFields = await resolveFieldGroupTree(group.id);
+        resolvedGroups.push({
+          id: group.id,
+          name: group.name,
+          slug: group.slug,
+          key: group.key,
+          position: group.position,
+          style: group.style,
+          active: group.active,
+          locationRules: group.locationRules,
+          meta: group.meta,
+          fields: resolvedFields,
+        });
       }
     }
 
     return c.json({ data: resolvedGroups });
   });
+
+/**
+ * Monta a árvore recursiva de fields de um Field Group a partir das tabelas normalizadas.
+ * Corte limpo: não lê mais o JSONB legado `fields` de field_type_groups.
+ *
+ * Estrutura retornada:
+ * {
+ *   id, fieldGroupId, parentFieldId, layoutId, name, fieldName, type, category,
+ *   config, validation, conditionalLogic, sortOrder, isRequired, instructions,
+ *   placeholder, wrapperWidth, wrapperClass, fieldVisibility,
+ *   choices: [{ id, label, value, isDefault, sortOrder }],
+ *   subfields: [ mesma estrutura recursiva ],
+ *   layouts: [{ id, name, label, display, min, max, sortOrder, fields: [mesma estrutura] }]
+ * }
+ */
+export async function resolveFieldGroupTree(
+  fieldGroupId: string,
+  parentFieldId: string | null = null,
+  layoutId: string | null = null,
+): Promise<Array<{
+  id: string;
+  fieldGroupId: string;
+  parentFieldId: string | null;
+  layoutId: string | null;
+  name: string;
+  fieldName: string;
+  type: string;
+  category: string | null;
+  config: Record<string, unknown>;
+  validation: Record<string, unknown>;
+  conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+  sortOrder: number;
+  isRequired: boolean;
+  instructions: string | null;
+  placeholder: string | null;
+  wrapperWidth: string | null;
+  wrapperClass: string | null;
+  fieldVisibility: string;
+  choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+  subfields: Array<{
+    id: string;
+    fieldGroupId: string;
+    parentFieldId: string | null;
+    layoutId: string | null;
+    name: string;
+    fieldName: string;
+    type: string;
+    category: string | null;
+    config: Record<string, unknown>;
+    validation: Record<string, unknown>;
+    conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+    sortOrder: number;
+    isRequired: boolean;
+    instructions: string | null;
+    placeholder: string | null;
+    wrapperWidth: string | null;
+    wrapperClass: string | null;
+    fieldVisibility: string;
+    choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+    subfields: Array<never>;
+    layouts: Array<never>;
+  }>;
+  layouts: Array<{
+    id: string;
+    name: string;
+    label: string;
+    display: string;
+    min: number | null;
+    max: number | null;
+    sortOrder: number;
+    fields: Array<{
+      id: string;
+      fieldGroupId: string;
+      parentFieldId: string | null;
+      layoutId: string | null;
+      name: string;
+      fieldName: string;
+      type: string;
+      category: string | null;
+      config: Record<string, unknown>;
+      validation: Record<string, unknown>;
+      conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+      sortOrder: number;
+      isRequired: boolean;
+      instructions: string | null;
+      placeholder: string | null;
+      wrapperWidth: string | null;
+      wrapperClass: string | null;
+      fieldVisibility: string;
+      choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+      subfields: Array<never>;
+      layouts: Array<never>;
+    }>;
+  }>;
+}> {
+  // Busca fields principais (não-subfields, não-layout-children) ordenados por sort_order
+  const fields = await db.query.fieldGroupFields.findMany({
+    where: and(
+      eq(fieldGroupFields.fieldGroupId, fieldGroupId),
+      parentFieldId ? eq(fieldGroupFields.parentFieldId, parentFieldId) : sql`${fieldGroupFields.parentFieldId} IS NULL`,
+      layoutId ? eq(fieldGroupFields.layoutId, layoutId) : sql`${fieldGroupFields.layoutId} IS NULL`,
+    ),
+    orderBy: [asc(fieldGroupFields.sortOrder), asc(fieldGroupFields.createdAt)],
+  });
+
+  const result: Array<{
+    id: string;
+    fieldGroupId: string;
+    parentFieldId: string | null;
+    layoutId: string | null;
+    name: string;
+    fieldName: string;
+    type: string;
+    category: string | null;
+    config: Record<string, unknown>;
+    validation: Record<string, unknown>;
+    conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+    sortOrder: number;
+    isRequired: boolean;
+    instructions: string | null;
+    placeholder: string | null;
+    wrapperWidth: string | null;
+    wrapperClass: string | null;
+    fieldVisibility: string;
+    choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+    subfields: Array<{
+      id: string;
+      fieldGroupId: string;
+      parentFieldId: string | null;
+      layoutId: string | null;
+      name: string;
+      fieldName: string;
+      type: string;
+      category: string | null;
+      config: Record<string, unknown>;
+      validation: Record<string, unknown>;
+      conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+      sortOrder: number;
+      isRequired: boolean;
+      instructions: string | null;
+      placeholder: string | null;
+      wrapperWidth: string | null;
+      wrapperClass: string | null;
+      fieldVisibility: string;
+      choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+      subfields: Array<never>;
+      layouts: Array<never>;
+    }>;
+    layouts: Array<{
+      id: string;
+      name: string;
+      label: string;
+      display: string;
+      min: number | null;
+      max: number | null;
+      sortOrder: number;
+      fields: Array<{
+        id: string;
+        fieldGroupId: string;
+        parentFieldId: string | null;
+        layoutId: string | null;
+        name: string;
+        fieldName: string;
+        type: string;
+        category: string | null;
+        config: Record<string, unknown>;
+        validation: Record<string, unknown>;
+        conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+        sortOrder: number;
+        isRequired: boolean;
+        instructions: string | null;
+        placeholder: string | null;
+        wrapperWidth: string | null;
+        wrapperClass: string | null;
+        fieldVisibility: string;
+        choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+        subfields: Array<never>;
+        layouts: Array<never>;
+      }>;
+    }>;
+  }> = [];
+
+  for (const field of fields) {
+    // Choices para campos de tipo choice
+    const choices = await db.query.fieldGroupFieldChoices.findMany({
+      where: eq(fieldGroupFieldChoices.fieldId, field.id),
+      orderBy: [asc(fieldGroupFieldChoices.sortOrder), asc(fieldGroupFieldChoices.createdAt)],
+    });
+
+    // Subfields para Group/Repeater
+    const subfields = await resolveFieldGroupTree(fieldGroupId, field.id, null);
+
+    // Layouts para Flexible Content
+    const layouts = await db.query.fieldGroupFieldLayouts.findMany({
+      where: and(
+        eq(fieldGroupFieldLayouts.fieldGroupId, fieldGroupId),
+        eq(fieldGroupFieldLayouts.parentFieldId, field.id),
+      ),
+      orderBy: [asc(fieldGroupFieldLayouts.sortOrder), asc(fieldGroupFieldLayouts.createdAt)],
+    });
+
+    const layoutTrees = await Promise.all(
+      layouts.map(async (layout) => {
+        const layoutFields = await resolveFieldGroupTree(fieldGroupId, null, layout.id);
+        return {
+          id: layout.id,
+          name: layout.name,
+          label: layout.label,
+          display: layout.display,
+          min: layout.min,
+          max: layout.max,
+          sortOrder: layout.sortOrder,
+          fields: layoutFields,
+        };
+      }),
+    );
+
+    result.push({
+      id: field.id,
+      fieldGroupId: field.fieldGroupId,
+      parentFieldId: field.parentFieldId,
+      layoutId: field.layoutId,
+      name: field.name,
+      fieldName: field.fieldName,
+      type: field.type,
+      category: field.category,
+      config: field.config as Record<string, unknown>,
+      validation: field.validation as Record<string, unknown>,
+      conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }>,
+      sortOrder: field.sortOrder,
+      isRequired: field.isRequired,
+      instructions: field.instructions,
+      placeholder: field.placeholder,
+      wrapperWidth: field.wrapperWidth,
+      wrapperClass: field.wrapperClass,
+      fieldVisibility: field.fieldVisibility,
+      choices: choices.map((ch) => ({
+        id: ch.id,
+        label: ch.label,
+        value: ch.value,
+        isDefault: ch.isDefault,
+        sortOrder: ch.sortOrder,
+      })),
+      subfields,
+      layouts: layoutTrees,
+    });
+  }
+
+  return result;
+}
 
 /**
  * Insert fields (with subfields, layouts, choices) recursively inside a transaction.

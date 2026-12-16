@@ -2,6 +2,7 @@ import { db } from './db';
 import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
+import { resolveFieldGroupTree } from './modules/field-groups';
 import { loadTranslationCatalog } from './modules/i18n';
 import { CustomerUser } from './modules/public-routes';
 
@@ -442,34 +443,6 @@ async function getArchivePage(contentTypeId: string, locale: string): Promise<Co
   };
 }
 
-interface FieldTypeGroupField {
-  fieldKey: string;
-  fieldName: string;
-  fieldType: string;
-  label: string;
-  instructions?: string;
-  required?: boolean;
-  config?: Record<string, unknown>;
-  validation?: Record<string, unknown>;
-  conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
-  sortOrder?: number;
-}
-
-interface FieldTypeGroup {
-  id: string;
-  name: string;
-  createdAt: Date;
-  updatedAt: Date;
-  meta: unknown;
-  slug: string;
-  key: string;
-  position: string;
-  style: string;
-  active: boolean;
-  locationRules: unknown;
-  fields: FieldTypeGroupField[];
-}
-
 /**
  * Resolves the value a location rule compares against, in the public SSR context.
  *
@@ -536,12 +509,78 @@ async function resolveRuleValueSSR(
   }
 }
 
-async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<FieldTypeGroup[]> {
+async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Array<{
+  id: string;
+  name: string;
+  slug: string;
+  key: string;
+  position: string;
+  style: string;
+  active: boolean;
+  locationRules: unknown;
+  meta: unknown;
+  fields: Array<{
+    id: string;
+    fieldGroupId: string;
+    parentFieldId: string | null;
+    layoutId: string | null;
+    name: string;
+    fieldName: string;
+    type: string;
+    category: string | null;
+    config: Record<string, unknown>;
+    validation: Record<string, unknown>;
+    conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+    sortOrder: number;
+    isRequired: boolean;
+    instructions: string | null;
+    placeholder: string | null;
+    wrapperWidth: string | null;
+    wrapperClass: string | null;
+    fieldVisibility: string;
+    choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+    subfields: Array<never>;
+    layouts: Array<never>;
+  }>;
+}> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
   });
 
-  const resolved: FieldTypeGroup[] = [];
+  const resolved: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    key: string;
+    position: string;
+    style: string;
+    active: boolean;
+    locationRules: unknown;
+    meta: unknown;
+    fields: Array<{
+      id: string;
+      fieldGroupId: string;
+      parentFieldId: string | null;
+      layoutId: string | null;
+      name: string;
+      fieldName: string;
+      type: string;
+      category: string | null;
+      config: Record<string, unknown>;
+      validation: Record<string, unknown>;
+      conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
+      sortOrder: number;
+      isRequired: boolean;
+      instructions: string | null;
+      placeholder: string | null;
+      wrapperWidth: string | null;
+      wrapperClass: string | null;
+      fieldVisibility: string;
+      choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
+      subfields: Array<never>;
+      layouts: Array<never>;
+    }>;
+  }> = [];
 
   for (const group of groups) {
     const rules = group.locationRules as Array<Array<{ param: string; operator: string; value: string }>>;
@@ -568,9 +607,20 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Fiel
     }
 
     if (matches) {
+      // Corte limpo: monta a árvore de fields a partir das tabelas normalizadas,
+      // não lê mais o JSONB legado `group.fields`.
+      const resolvedFields = await resolveFieldGroupTree(group.id);
       resolved.push({
-        ...group,
-        fields: (group.fields as FieldTypeGroupField[]) || [],
+        id: group.id,
+        name: group.name,
+        slug: group.slug,
+        key: group.key,
+        position: group.position,
+        style: group.style,
+        active: group.active,
+        locationRules: group.locationRules,
+        meta: group.meta,
+        fields: resolvedFields,
       });
     }
   }

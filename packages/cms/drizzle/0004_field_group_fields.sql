@@ -126,3 +126,7 @@ SELECT
 FROM "field_type_groups" g,
   LATERAL jsonb_array_elements(g."fields") WITH ORDINALITY AS f(field, ord)
 WHERE jsonb_typeof(g."fields") = 'array';
+
+-- Corte limpo: remove a coluna JSONB legacy `fields` da tabela field_type_groups.
+-- Nenhum caminho de leitura depende mais dela. Não há retrocompatibilidade.
+ALTER TABLE "field_type_groups" DROP COLUMN "fields";

@@ -901,18 +901,6 @@ export type NewFieldGroupFieldLayout = typeof fieldGroupFieldLayouts.$inferInser
 export type FieldGroupFieldChoice = typeof fieldGroupFieldChoices.$inferSelect;
 export type NewFieldGroupFieldChoice = typeof fieldGroupFieldChoices.$inferInsert;
 
-export type FieldTypeGroupField = {
-  fieldKey: string;
-  fieldName: string;
-  fieldType: string;
-  label: string;
-  instructions?: string;
-  required?: boolean;
-  config?: Record<string, unknown>;
-  validation?: Record<string, unknown>;
-  conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
-  sortOrder?: number;
-};
 export type FieldTypeExtension = typeof fieldTypeExtensions.$inferSelect;
 export type NewFieldTypeExtension = typeof fieldTypeExtensions.$inferInsert;
 export type Locale = typeof locales.$inferSelect;
