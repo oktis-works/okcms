@@ -14,6 +14,7 @@ Baseado no design doc aprovado. Cada fase deve ser verificada (testes, typecheck
 ## Fase 2 — Estrutura de dados
 - [ ] Nova migration Drizzle: criar `field_group_fields`, `field_group_field_layouts`, `field_group_field_choices`
 - [ ] Backfill: migrar fields existentes do JSONB `fields` de `field_type_groups` para `field_group_fields`
+- [ ] Drop da coluna `fields` da tabela `field_type_groups` (corte limpo total, zero retrocompatibilidade)
 - [ ] Atualizar `schema.ts` com novas tabelas e relations
 - [ ] Tipos TypeScript exportados
 - [ ] Verificar `drizzle-kit generate` e aplicar migration

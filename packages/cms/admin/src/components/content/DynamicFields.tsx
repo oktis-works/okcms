@@ -219,10 +219,10 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   /**
    * Renderiza um único campo (não-container).
    */
-  function renderField(field: ResolvedFieldNode): JSX.Element {
+  function renderField(field: ResolvedFieldNode): React.ReactElement {
     const current = value[field.fieldName];
 
-    if (field.fieldType === 'boolean' || field.fieldType === 'true_false') {
+    if (field.type === 'boolean' || field.type === 'true_false') {
       return (
         <div key={field.fieldName} className="flex items-center gap-2">
           <Switch
@@ -230,15 +230,15 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
             checked={Boolean(current)}
             onCheckedChange={(checked) => setField(field.fieldName, checked)}
           />
-          <Label htmlFor={`field-${field.fieldName}`}>{field.label}</Label>
+          <Label htmlFor={`field-${field.fieldName}`}>{field.name}</Label>
         </div>
       );
     }
 
-    if (field.fieldType === 'select' || field.fieldType === 'radio') {
+    if (field.type === 'select' || field.type === 'radio') {
       return (
         <div key={field.fieldName} className="space-y-2">
-          <Label>{field.label}</Label>
+          <Label>{field.name}</Label>
           <Select
             value={(current as string) ?? ''}
             onValueChange={(next) => setField(field.fieldName, next)}
@@ -261,16 +261,16 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       );
     }
 
-    if (field.fieldType === 'textarea' || field.fieldType === 'wysiwyg') {
+    if (field.type === 'textarea' || field.type === 'wysiwyg') {
       return (
         <div key={field.fieldName} className="space-y-2">
-          <Label htmlFor={`field-${field.fieldName}`}>{field.label}</Label>
+          <Label htmlFor={`field-${field.fieldName}`}>{field.name}</Label>
           <Textarea
             id={`field-${field.fieldName}`}
             rows={(field.config?.rows as number) ?? 4}
             value={(current as string) ?? ''}
             onChange={(event) => setField(field.fieldName, event.target.value)}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder ?? undefined}
           />
           {field.instructions && (
             <p className="text-xs text-muted-foreground">{field.instructions}</p>
@@ -279,7 +279,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       );
     }
 
-    if (field.fieldType === 'checkbox') {
+    if (field.type === 'checkbox') {
       return (
         <div key={field.fieldName} className="space-y-2">
           <Label className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
               checked={Boolean(current)}
               onCheckedChange={(checked) => setField(field.fieldName, checked)}
             />
-            {field.label}
+            {field.name}
           </Label>
           {field.instructions && (
             <p className="text-xs text-muted-foreground">{field.instructions}</p>
@@ -299,13 +299,13 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
 
     return (
       <div key={field.fieldName} className="space-y-2">
-        <Label htmlFor={`field-${field.fieldName}`}>{field.label}</Label>
+        <Label htmlFor={`field-${field.fieldName}`}>{field.name}</Label>
         <Input
           id={`field-${field.fieldName}`}
           type={
-            field.fieldType === 'number'
+            field.type === 'number'
               ? 'number'
-              : field.fieldType === 'email'
+              : field.type === 'email'
                 ? 'email'
                 : 'text'
           }
@@ -313,10 +313,10 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
           onChange={(event) =>
             setField(
               field.fieldName,
-              field.fieldType === 'number' ? Number(event.target.value) : event.target.value
+              field.type === 'number' ? Number(event.target.value) : event.target.value
             )
           }
-          placeholder={field.placeholder}
+          placeholder={field.placeholder ?? undefined}
         />
         {field.instructions && (
           <p className="text-xs text-muted-foreground">{field.instructions}</p>
@@ -328,13 +328,13 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   /**
    * Renderiza um campo Group (subfields aninhados).
    */
-  function renderGroupField(field: ResolvedFieldNode): JSX.Element {
+  function renderGroupField(field: ResolvedFieldNode): React.ReactElement {
     const visibleSubfields = field.subfields.filter((sf) => fieldMatchesLogic(sf, value));
 
     return (
       <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
         <div className="flex items-center gap-2 mb-3">
-          <Label className="font-semibold text-sm">{field.label}</Label>
+          <Label className="font-semibold text-sm">{field.name}</Label>
           {field.instructions && (
             <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
           )}
@@ -353,8 +353,8 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   /**
    * Renderiza um campo Repeater (linhas de subfields repetíveis).
    */
-  function renderRepeaterField(field: ResolvedFieldNode): JSX.Element {
-    const current = (value[field.fieldName] as unknown[]) || [];
+  function renderRepeaterField(field: ResolvedFieldNode): React.ReactElement {
+    const current = (value[field.fieldName] as Record<string, unknown>[]) || [];
     const minRows = (field.config?.minRows as number) || 0;
     const maxRows = (field.config?.maxRows as number) || 100;
     const buttonLabel = (field.config?.buttonLabel as string) ?? 'Add row';
@@ -366,17 +366,17 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       for (const sf of visibleSubfields) {
         newRow[sf.fieldName] = undefined;
       }
-      setField(field.fieldName, [...(value[field.fieldName] as unknown[]), newRow]);
+      setField(field.fieldName, [...current, newRow]);
     };
 
     const removeRow = (index: number) => {
-      const rows = [...(value[field.fieldName] as unknown[])];
+      const rows = [...current];
       rows.splice(index, 1);
       setField(field.fieldName, rows);
     };
 
     const updateRow = (rowIndex: number, fieldName: string, fieldValue: unknown) => {
-      const rows = [...(value[field.fieldName] as unknown[])];
+      const rows = [...current];
       rows[rowIndex] = { ...rows[rowIndex], [fieldName]: fieldValue };
       setField(field.fieldName, rows);
     };
@@ -384,14 +384,14 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     return (
       <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
         <div className="flex items-center gap-2 mb-3">
-          <Label className="font-semibold text-sm">{field.label}</Label>
+          <Label className="font-semibold text-sm">{field.name}</Label>
           {field.instructions && (
             <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
           )}
         </div>
 
         <div className="space-y-3">
-          {current.map((row, rowIndex) => (
+          {current.map((row: Record<string, unknown>, rowIndex) => (
             <div key={rowIndex} className="border rounded p-3 bg-white/50 mb-2">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -401,7 +401,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
                   type="button"
                   onClick={() => removeRow(rowIndex)}
                   className="text-xs text-destructive hover:bg-destructive/10 rounded p-1"
-                  disabled={rows.length <= minRows}
+                  disabled={current.length <= minRows}
                 >
                   Remover
                 </button>
@@ -409,13 +409,13 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
               <div className="space-y-2">
                 {visibleSubfields.map((subfield) => (
                   <div key={subfield.fieldName} className="space-y-1">
-                    <Label className="text-xs font-medium">{subfield.label}</Label>
+                    <Label className="text-xs font-medium">{subfield.name}</Label>
                     <Input
                       id={`repeater-${field.fieldName}-${rowIndex}-${subfield.fieldName}`}
                       type={
-                        subfield.fieldType === 'number'
+                        subfield.type === 'number'
                           ? 'number'
-                          : subfield.fieldType === 'email'
+                          : subfield.type === 'email'
                             ? 'email'
                             : 'text'
                       }
@@ -426,12 +426,12 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
                         updateRow(
                           rowIndex,
                           subfield.fieldName,
-                          subfield.fieldType === 'number'
+                          subfield.type === 'number'
                             ? Number(event.target.value)
                             : event.target.value
                         )
                       }
-                      placeholder={subfield.placeholder}
+                      placeholder={subfield.placeholder ?? undefined}
                     />
                   </div>
                 ))}
@@ -460,8 +460,12 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     field: ResolvedFieldNode,
     item: { layout: string; [key: string]: unknown },
     itemIndex: number,
-    layout: ResolvedFieldLayout
-  ): JSX.Element {
+    layout: ResolvedFieldLayout,
+    current: Array<{ layout: string; [key: string]: unknown }>,
+    minLayouts: number,
+    removeLayout: (index: number) => void,
+    updateLayout: (layoutIndex: number, layoutName: string, fieldName: string, fieldValue: unknown) => void
+  ): React.ReactElement {
     return (
       <div key={itemIndex} className="border rounded p-3 bg-white/50 mb-2">
         <div className="flex items-center justify-between mb-2">
@@ -480,13 +484,13 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
         <div className="space-y-2">
           {layout.fields.map((subfield) => (
             <div key={subfield.fieldName} className="space-y-1">
-              <Label className="text-xs font-medium">{subfield.label}</Label>
+              <Label className="text-xs font-medium">{subfield.name}</Label>
               <Input
                 id={`flex-${field.fieldName}-${itemIndex}-${subfield.fieldName}`}
                 type={
-                  subfield.fieldType === 'number'
+                  subfield.type === 'number'
                     ? 'number'
-                    : subfield.fieldType === 'email'
+                    : subfield.type === 'email'
                       ? 'email'
                       : 'text'
                 }
@@ -498,12 +502,12 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
                     itemIndex,
                     item.layout,
                     subfield.fieldName,
-                    subfield.fieldType === 'number'
+                    subfield.type === 'number'
                       ? Number(event.target.value)
                       : event.target.value
                   )
                 }
-                placeholder={subfield.placeholder}
+                placeholder={subfield.placeholder ?? undefined}
               />
             </div>
           ))}
@@ -515,7 +519,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   /**
    * Renderiza um campo Flexible Content (layouts com campos próprios).
    */
-  function renderFlexibleContentField(field: ResolvedFieldNode): JSX.Element {
+  function renderFlexibleContentField(field: ResolvedFieldNode): React.ReactElement {
     const current = (value[field.fieldName] as Array<{ layout: string; [key: string]: unknown }>) || [];
     const minLayouts = (field.config?.minLayouts as number) || 0;
     const maxLayouts = (field.config?.maxLayouts as number) || 100;
@@ -528,11 +532,11 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       for (const subfield of layout.fields) {
         newItem[subfield.fieldName] = undefined;
       }
-      setField(field.fieldName, [...(value[field.fieldName] as unknown[]), newItem]);
+      setField(field.fieldName, [...current, newItem]);
     };
 
     const removeLayout = (index: number) => {
-      const layouts = [...(value[field.fieldName] as unknown[])];
+      const layouts = [...current];
       layouts.splice(index, 1);
       setField(field.fieldName, layouts);
     };
@@ -543,7 +547,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       fieldName: string,
       fieldValue: unknown
     ) => {
-      const layouts = [...(value[field.fieldName] as unknown[])];
+      const layouts = [...current];
       layouts[layoutIndex] = { ...layouts[layoutIndex], [fieldName]: fieldValue };
       setField(field.fieldName, layouts);
     };
@@ -551,7 +555,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     return (
       <div key={field.fieldName} className="space-y-4 p-4 border rounded-lg bg-muted/50">
         <div className="flex items-center gap-2 mb-3">
-          <Label className="font-semibold text-sm">{field.label}</Label>
+          <Label className="font-semibold text-sm">{field.name}</Label>
           {field.instructions && (
             <span className="text-xs text-muted-foreground italic">{field.instructions}</span>
           )}
@@ -561,7 +565,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
           {current.map((item, itemIndex) => {
             const layout = field.layouts.find((l) => l.name === item.layout);
             if (!layout) return null;
-            return renderFlexibleLayoutItem(field, item, itemIndex, layout);
+            return renderFlexibleLayoutItem(field, item, itemIndex, layout, current, minLayouts, removeLayout, updateLayout);
           })}
         </div>
 
@@ -586,7 +590,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   /**
    * Renderiza um campo com base no seu tipo.
    */
-  function renderFieldByType(field: ResolvedFieldNode): JSX.Element {
+  function renderFieldByType(field: ResolvedFieldNode): React.ReactElement {
     switch (field.type) {
       case 'group':
         return renderGroupField(field);

@@ -16,7 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Location Rules expandidas**: regras de exibição do grupo (Post, Page, User, Taxonomy, Other) com combinações AND/OR, integradas ao endpoint de resolução existente.
 - **Settings do grupo**: General (nome, slug, chave, posição, estilo, ativo, descrição) e Presentation.
 - **CRUD de fields/subfields/layouts/choices**: criação, edição, duplicação, exclusão e reordenação, com validação de nomes duplicados no mesmo escopo e prevenção de ciclos na hierarquia.
-- **Modelo de dados normalizado**: novas tabelas `field_group_fields`, `field_group_field_layouts` e `field_group_field_choices` com migração `0004` que preserva os fields existentes (backfill do JSONB plano).
+- **Modelo de dados normalizado**: novas tabelas `field_group_fields`, `field_group_field_layouts` e `field_group_field_choices` com migração `0004` que preserva os fields existentes (backfill do JSONB plano) e remove completamente a coluna `fields` (corte limpo total, zero retrocompatibilidade).
+- **Leitura normalizada em todo o fluxo**: SSR (`page-data.ts` → `resolveFieldTypeGroupsForContent`) e endpoint `GET /api/v1/field-groups/resolve/:contentId` agora lêem das tabelas normalizadas (`field_group_fields`, `field_group_field_layouts`, `field_group_field_choices`) em vez do JSONB legado `fields`.
+- **field-type-merger consumindo estruturas resolvidas**: `resolveFieldValue()` itera sobre `subfields`, `layouts` e `choices` resolvidos pelo SSR em vez de `config.subFields`, `config.layouts` e `config.options.choices` do JSONB.
+- **DynamicFields.tsx com estrutura aninhada**: renderiza `choices[]` ordenadas, `subfields[]` de Group/Repeater e `layouts[]` do Flexible Content com recursão completa.
 - **Biblioteca de drag and drop**: `@dnd-kit` (única dependência nova).
 - **Testes**: unitários do Field Registry (35 tipos, categorias, subfields) e da lógica de reordenação.
 - **i18n**: novas chaves de tradução em `en.json` e `pt-BR.json`.
@@ -24,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Página `/admin/field-groups` mantida; rota `/admin/field-groups/:uuid` adicionada ao roteador do admin.
 - Seed de tipos de campo atualizado para as 35 categorias do ACF (mantida retrocompatibilidade com tipos existentes).
+- Remoção de legados (corte limpo): coluna JSONB `fields` de `field_type_groups` removida completamente; `config.subFields`, `config.layouts` e `config.options.choices` substituídos por relações nas tabelas normalizadas.
 
 ## [2.3.1] - 2026-12-15
 

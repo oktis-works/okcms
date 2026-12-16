@@ -125,7 +125,7 @@ Novas tabelas (Drizzle, PostgreSQL, UUID):
 
 Índices: `field_group_id`, `parent_field_id`, `layout_id`, `sort_order` (composto por escopo), `field_name` (único por escopo).
 
-Migração: cria as 3 tabelas, backfilla os fields atuais do JSONB `fields` de `field_type_groups` para `field_group_fields` (mantendo `sortOrder` como `sort_order`, gerando UUIDs estáveis), preservando os groups existentes. A coluna `fields` de `field_type_groups` é mantida para retrocompatibilidade leitura, mas a fonte da verdade passa a ser `field_group_fields` (ou removida após validação — decisão: manter para não quebrar `resolve` existente, mas novos endpoints gravam na nova estrutura; `GET /:id` retorna mesclado).
+Migração: cria as 3 tabelas, backfilla os fields atuais do JSONB `fields` de `field_type_groups` para `field_group_fields` (mantendo `sortOrder` como `sort_order`, gerando UUIDs estáveis), preservando os groups existentes. A coluna `fields` de `field_type_groups` é removida completamente (droppada completamente) — corte limpo total, zero retrocompatibilidade. A fonte da verdade é `field_group_fields`.
 
 Relations Drizzle atualizadas em `schema.ts`.
 

@@ -21,6 +21,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FieldNode } from '@/lib/field-types';
 
 interface LocationRule {
@@ -246,7 +247,7 @@ export function FieldGroupsPage() {
       ...prev,
       fields: [
         ...prev.fields,
-        { fieldName: '', name: '', type: 'text', isRequired: false, fieldGroupId: '', parentFieldId: null, layoutId: null, category: null, config: {}, validation: {}, conditionalLogic: [], sortOrder: 0, instructions: null, placeholder: null, wrapperWidth: null, wrapperClass: null, fieldVisibility: 'visible', choices: [], subfields: [], layouts: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        { id: crypto.randomUUID(), fieldName: '', name: '', type: 'text', isRequired: false, fieldGroupId: '', parentFieldId: null, layoutId: null, category: null, config: {}, validation: {}, conditionalLogic: [], sortOrder: 0, instructions: null, placeholder: null, wrapperWidth: null, wrapperClass: null, fieldVisibility: 'visible', choices: [], subfields: [], layouts: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
       ],
     }));
   };
@@ -566,17 +567,17 @@ export function FieldGroupsPage() {
                       <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto] items-center border rounded-lg p-2">
                         <Input
                           placeholder={t('fieldGroups.keyField')}
-                          value={field.fieldKey}
-                          onChange={(e) => updateField(index, { fieldKey: e.target.value })}
+                          value={field.fieldName}
+                          onChange={(e) => updateField(index, { fieldName: e.target.value })}
                         />
                         <Input
                           placeholder={t('fieldGroups.labelField')}
-                          value={field.label}
-                          onChange={(e) => updateField(index, { fieldName: e.target.value, label: e.target.value })}
+                          value={field.name}
+                          onChange={(e) => updateField(index, { name: e.target.value })}
                         />
                         <Select
-                          value={field.fieldType}
-                          onValueChange={(value) => updateField(index, { fieldType: value })}
+                          value={field.type}
+                          onValueChange={(value) => updateField(index, { type: value })}
                         >
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -587,8 +588,8 @@ export function FieldGroupsPage() {
                         </Select>
                         <label className="flex items-center gap-1 text-xs whitespace-nowrap">
                           <Checkbox
-                            checked={field.required}
-                            onCheckedChange={(checked) => updateField(index, { required: checked === true })}
+                            checked={field.isRequired}
+                            onCheckedChange={(checked) => updateField(index, { isRequired: checked === true })}
                           />
                           {t('fieldGroups.required')}
                         </label>
@@ -691,11 +692,11 @@ export function FieldGroupsPage() {
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div>
                 <h3 className="font-medium mb-2">{t('fieldGroups.fields')}</h3>
-                {previewGroup.fields.length === 0 ? (
+                {previewGroup.fields?.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('fieldGroups.noField')}</p>
                 ) : (
                   <ul className="space-y-2">
-                    {previewGroup.fields.map((field) => (
+                    {previewGroup.fields?.map((field) => (
                       <li key={field.fieldName} className="flex items-center justify-between border rounded-lg p-2">
                         <span className="text-sm">{field.name || field.fieldName}</span>
                         <div className="flex items-center gap-2">
