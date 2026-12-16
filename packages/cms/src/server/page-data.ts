@@ -560,7 +560,7 @@ async function resolveRuleValueSSR(
   }
 }
 
-async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<FieldTypeGroup[]> {
+export async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<FieldTypeGroup[]> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
   });
