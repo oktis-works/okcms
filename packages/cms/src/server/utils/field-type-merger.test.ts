@@ -502,7 +502,7 @@ describe('Field Type Merger', () => {
     const textField = {
       fieldName: 'title',
       type: 'text',
-      label: 'Title',
+      name: 'Title',
       isRequired: true,
       config: { maxLength: 100 },
       validation: { maxLength: 100 },
@@ -521,7 +521,7 @@ describe('Field Type Merger', () => {
     const numberField = {
       fieldName: 'age',
       type: 'number',
-      label: 'Age',
+      name: 'Age',
       isRequired: true,
       config: { min: 18, max: 100 },
       validation: { min: 18, max: 100 },
@@ -540,7 +540,7 @@ describe('Field Type Merger', () => {
     const emailField = {
       fieldName: 'email',
       type: 'email',
-      label: 'Email',
+      name: 'Email',
       isRequired: true,
       config: {},
       validation: {},
@@ -559,7 +559,7 @@ describe('Field Type Merger', () => {
     const selectField = {
       fieldName: 'category',
       type: 'select',
-      label: 'Category',
+      name: 'Category',
       isRequired: true,
       config: {},
       validation: {},

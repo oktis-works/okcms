@@ -288,7 +288,7 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
 
   // Required validation
   if (field.isRequired && (value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0))) {
-    errors.push(`${field.label} is required`);
+    errors.push(`${field.name} is required`);
   }
 
   // Type-specific validation
@@ -299,10 +299,10 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
         errors.push(`${field.name} must be a number`);
       } else {
         if (validation.min !== undefined && num < Number(validation.min)) {
-          errors.push(`${field.label} must be at least ${validation.min}`);
+          errors.push(`${field.name} must be at least ${validation.min}`);
         }
         if (validation.max !== undefined && num > Number(validation.max)) {
-          errors.push(`${field.label} must be at most ${validation.max}`);
+          errors.push(`${field.name} must be at most ${validation.max}`);
         }
       }
     }
@@ -310,15 +310,15 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
     if (['text', 'textarea', 'email', 'url', 'password'].includes(fieldType)) {
       const str = String(value);
       if (validation.minLength !== undefined && str.length < Number(validation.minLength)) {
-        errors.push(`${field.label} must be at least ${validation.minLength} characters`);
+        errors.push(`${field.name} must be at least ${validation.minLength} characters`);
       }
       if (validation.maxLength !== undefined && str.length > Number(validation.maxLength)) {
-        errors.push(`${field.label} must be at most ${validation.maxLength} characters`);
+        errors.push(`${field.name} must be at most ${validation.maxLength} characters`);
       }
       if (validation.pattern) {
         const regex = new RegExp(validation.pattern as string);
         if (!regex.test(str)) {
-          errors.push(`${field.label} format is invalid`);
+          errors.push(`${field.name} format is invalid`);
         }
       }
     }
@@ -332,17 +332,17 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
       if (Array.isArray(value)) {
         for (const v of value) {
           if (!choicesMap[v as string]) {
-            errors.push(`${field.label} contains invalid choice: ${v}`);
+            errors.push(`${field.name} contains invalid choice: ${v}`);
           }
         }
       } else if (!choicesMap[value as string]) {
-        errors.push(`${field.label} is not a valid choice`);
+        errors.push(`${field.name} is not a valid choice`);
       }
     }
 
     if (fieldType === 'email' && typeof value === 'string') {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-        errors.push(`${field.label} must be a valid email`);
+        errors.push(`${field.name} must be a valid email`);
       }
     }
 
@@ -350,16 +350,16 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
       try {
         new URL(value);
       } catch {
-        errors.push(`${field.label} must be a valid URL`);
+        errors.push(`${field.name} must be a valid URL`);
       }
     }
 
     if (['repeater', 'flexible_content'].includes(fieldType) && Array.isArray(value)) {
       if (validation.minItems !== undefined && value.length < Number(validation.minItems)) {
-        errors.push(`${field.label} must have at least ${validation.minItems} items`);
+        errors.push(`${field.name} must have at least ${validation.minItems} items`);
       }
       if (validation.maxItems !== undefined && value.length > Number(validation.maxItems)) {
-        errors.push(`${field.label} must have at most ${validation.maxItems} items`);
+        errors.push(`${field.name} must have at most ${validation.maxItems} items`);
       }
     }
   }

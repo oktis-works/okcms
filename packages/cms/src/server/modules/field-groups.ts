@@ -1073,11 +1073,9 @@ export const fieldGroupsRoutes = new Hono()
  *   layouts: [{ id, name, label, display, min, max, sortOrder, fields: [mesma estrutura] }]
  * }
  */
-export async function resolveFieldGroupTree(
-  fieldGroupId: string,
-  parentFieldId: string | null = null,
-  layoutId: string | null = null,
-): Promise<Array<{
+
+// Type alias for the recursive field tree structure (extracted to avoid TS parser limits with deep nesting)
+type FieldGroupTreeNode = {
   id: string;
   fieldGroupId: string;
   parentFieldId: string | null;
@@ -1097,62 +1095,26 @@ export async function resolveFieldGroupTree(
   wrapperClass: string | null;
   fieldVisibility: string;
   choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
-  subfields: Array<{
-    id: string;
-    fieldGroupId: string;
-    parentFieldId: string | null;
-    layoutId: string | null;
-    name: string;
-    fieldName: string;
-    type: string;
-    category: string | null;
-    config: Record<string, unknown>;
-    validation: Record<string, unknown>;
-    conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
-    sortOrder: number;
-    isRequired: boolean;
-    instructions: string | null;
-    placeholder: string | null;
-    wrapperWidth: string | null;
-    wrapperClass: string | null;
-    fieldVisibility: string;
-    choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
-    subfields: Array<never>;
-    layouts: Array<never>;
-  }>;
-  layouts: Array<{
-    id: string;
-    name: string;
-    label: string;
-    display: string;
-    min: number | null;
-    max: number | null;
-    sortOrder: number;
-    fields: Array<{
-      id: string;
-      fieldGroupId: string;
-      parentFieldId: string | null;
-      layoutId: string | null;
-      name: string;
-      fieldName: string;
-      type: string;
-      category: string | null;
-      config: Record<string, unknown>;
-      validation: Record<string, unknown>;
-      conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
-      sortOrder: number;
-      isRequired: boolean;
-      instructions: string | null;
-      placeholder: string | null;
-      wrapperWidth: string | null;
-      wrapperClass: string | null;
-      fieldVisibility: string;
-      choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
-      subfields: Array<never>;
-      layouts: Array<never>;
-    }>;
-  }>;
-}> {
+  subfields: Array<FieldGroupTreeNode>;
+  layouts: Array<FieldGroupLayoutNode>;
+};
+
+type FieldGroupLayoutNode = {
+  id: string;
+  name: string;
+  label: string;
+  display: string;
+  min: number | null;
+  max: number | null;
+  sortOrder: number;
+  fields: Array<FieldGroupTreeNode>;
+};
+
+export async function resolveFieldGroupTree(
+  fieldGroupId: string,
+  parentFieldId: string | null = null,
+  layoutId: string | null = null,
+): Promise<Array<FieldGroupTreeNode>> {
   // Busca fields principais (não-subfields, não-layout-children) ordenados por sort_order
   const fields = await db.query.fieldGroupFields.findMany({
     where: and(
@@ -1163,82 +1125,7 @@ export async function resolveFieldGroupTree(
     orderBy: [asc(fieldGroupFields.sortOrder), asc(fieldGroupFields.createdAt)],
   });
 
-  const result: Array<{
-    id: string;
-    fieldGroupId: string;
-    parentFieldId: string | null;
-    layoutId: string | null;
-    name: string;
-    fieldName: string;
-    type: string;
-    category: string | null;
-    config: Record<string, unknown>;
-    validation: Record<string, unknown>;
-    conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
-    sortOrder: number;
-    isRequired: boolean;
-    instructions: string | null;
-    placeholder: string | null;
-    wrapperWidth: string | null;
-    wrapperClass: string | null;
-    fieldVisibility: string;
-    choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
-    subfields: Array<{
-      id: string;
-      fieldGroupId: string;
-      parentFieldId: string | null;
-      layoutId: string | null;
-      name: string;
-      fieldName: string;
-      type: string;
-      category: string | null;
-      config: Record<string, unknown>;
-      validation: Record<string, unknown>;
-      conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
-      sortOrder: number;
-      isRequired: boolean;
-      instructions: string | null;
-      placeholder: string | null;
-      wrapperWidth: string | null;
-      wrapperClass: string | null;
-      fieldVisibility: string;
-      choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
-      subfields: Array<never>;
-      layouts: Array<never>;
-    }>;
-    layouts: Array<{
-      id: string;
-      name: string;
-      label: string;
-      display: string;
-      min: number | null;
-      max: number | null;
-      sortOrder: number;
-      fields: Array<{
-        id: string;
-        fieldGroupId: string;
-        parentFieldId: string | null;
-        layoutId: string | null;
-        name: string;
-        fieldName: string;
-        type: string;
-        category: string | null;
-        config: Record<string, unknown>;
-        validation: Record<string, unknown>;
-        conditionalLogic: Array<{ field: string; operator: string; value: unknown }>;
-        sortOrder: number;
-        isRequired: boolean;
-        instructions: string | null;
-        placeholder: string | null;
-        wrapperWidth: string | null;
-        wrapperClass: string | null;
-        fieldVisibility: string;
-        choices: Array<{ id: string; label: string; value: string; isDefault: boolean; sortOrder: number }>;
-        subfields: Array<never>;
-        layouts: Array<never>;
-      }>;
-    }>;
-  }> = [];
+  const result: Array<FieldGroupTreeNode> = [];
 
   for (const field of fields) {
     // Choices para campos de tipo choice
@@ -1259,7 +1146,7 @@ export async function resolveFieldGroupTree(
       orderBy: [asc(fieldGroupFieldLayouts.sortOrder), asc(fieldGroupFieldLayouts.createdAt)],
     });
 
-    const layoutTrees = await Promise.all(
+    const layoutTrees: Array<FieldGroupLayoutNode> = await Promise.all(
       layouts.map(async (layout) => {
         const layoutFields = await resolveFieldGroupTree(fieldGroupId, null, layout.id);
         return {
