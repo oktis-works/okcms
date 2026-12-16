@@ -478,7 +478,7 @@ Os comandos `okcms dev` e `okcms dev:all` aceitam as seguintes flags para aceler
 | `--skip-jobs` | Pula a inicialização do agendador de jobs (pg-boss). O servidor fica disponível imediatamente; os jobs não rodam até reiniciar sem a flag. |
 | `--skip-sitemaps` | Pula a geração inicial de sitemaps (SEO). Os sitemaps podem ser gerados depois via `POST /api/v1/seo/sitemap/generate`. |
 | `--skip-migrate` | Pula a execução de migrations do banco. |
-| `--skip-seed` | Pula o seed do banco (`--if-empty`). |
+| `--skip-seed` | Pula o seed do banco. Sem a flag, o seed idempotente roda sempre e aborta a subida se falhar. |
 | `--skip-theme` | Pula o `theme:build` em modo watch. |
 
 Exemplos:
@@ -489,6 +489,8 @@ okcms dev --skip-jobs --skip-sitemaps
 # Dev:all com Docker, mas sem jobs nem sitemaps
 okcms dev:all --skip-jobs --skip-sitemaps
 ```
+
+O `db:seed` roda em uma única transação e é idempotente por registro. Ele grava a option `seed.version` no fim; `--if-empty` só pula quando esse marcador é igual à versão do pacote.
 
 Quando essas etapas são puladas, o `/health` responde imediatamente. Jobs e sitemaps inicializam em background quando as flags não são usadas, sem bloquear a disponibilidade HTTP. O tempo de boot de cada etapa é logado (`server.timing`) para diagnóstico.
 

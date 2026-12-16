@@ -123,6 +123,24 @@ if [ "${TABLES:-0}" -lt 10 ]; then
 fi
 echo "✅ Database migrated ($TABLES tables)"
 
+echo "🌱 Checking seed data..."
+POST_PAGE_COUNT="$(docker compose exec -T postgres psql -U postgres -d "$PROJECT_NAME" -tAc "select count(*) from content_types where slug in ('post','page')")"
+if [ "${POST_PAGE_COUNT:-0}" -ne 2 ]; then
+    echo "❌ FAIL: expected content types post and page, found ${POST_PAGE_COUNT:-0}"
+    exit 1
+fi
+ADMIN_COUNT="$(docker compose exec -T postgres psql -U postgres -d "$PROJECT_NAME" -tAc "select count(*) from users where email = 'admin@okcms.local'")"
+if [ "${ADMIN_COUNT:-0}" -ne 1 ]; then
+    echo "❌ FAIL: expected the seeded admin user, found ${ADMIN_COUNT:-0}"
+    exit 1
+fi
+SEED_MARKER="$(docker compose exec -T postgres psql -U postgres -d "$PROJECT_NAME" -tAc "select option_value from options where option_key = 'seed.version'")"
+if [ -z "${SEED_MARKER:-}" ]; then
+    echo "❌ FAIL: seed.version marker is missing"
+    exit 1
+fi
+echo "✅ Seed data present (post, page, admin user, seed $SEED_MARKER)"
+
 # Theme + admin regressions (2.1.30). These were invisible to the old gate,
 # which only checked /health and the table count.
 echo "🎨 Checking theme assets..."

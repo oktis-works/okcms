@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1] - 2026-12-16
+
+### Fixed
+- **Transacional seed**: `db:seed` now runs inside a single database transaction with per-record upserts (`onConflictDoNothing`). A failure or interruption rolls back everything, so the database no longer keeps a partial seed (for example an admin user without `post`/`page`).
+- **Marker-based `--if-empty`**: the seed writes the `seed.version` option at the end of the transaction and only skips when the marker matches the package version. Older databases without the marker run the idempotent seed and restore missing content types.
+- **`dev`/`dev:all` always ensure the seed**: the idempotent seed runs on every start (without `--if-empty`) and stops the boot when it fails. Both commands call this package's own CLI entry with `bun` instead of a remote `bunx okcms` lookup.
+- **Explicit `.env` and port checks in `dev:all`**: variables from the project `.env` are passed to child processes. Ports already in use (for example `5432`/`6379` owned by another container) fail with a clear message before `docker compose up`, and healthy containers of the same compose project are reused.
+- **Release gate checks seeded data**: `scripts/verify-release.sh` now verifies `post`, `page`, the admin user and the `seed.version` marker after `dev:all`.
+
 ## [2.4.0] - 2026-12-15
 
 ### Added
