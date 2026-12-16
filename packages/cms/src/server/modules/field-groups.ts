@@ -2,8 +2,19 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { fieldTypeGroups, fieldTypeExtensions, taxonomies, taxonomyTerms, content, contentTerms, blocks } from '../db/schema';
-import { eq, ne, asc, count, like, or, and, inArray, sql } from 'drizzle-orm';
+import {
+  fieldTypeGroups,
+  fieldTypeExtensions,
+  taxonomies,
+  taxonomyTerms,
+  content,
+  contentTerms,
+  blocks,
+  fieldGroupFields,
+  fieldGroupFieldLayouts,
+  fieldGroupFieldChoices,
+} from '../db/schema';
+import { eq, ne, asc, count, like, or, and, inArray, sql, isNull } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -323,12 +334,306 @@ export const fieldGroupsRoutes = new Hono()
       }
 
       if (matches) {
-        resolvedGroups.push(group);
+        const fieldTree = await buildFieldTree(group.id);
+        resolvedGroups.push({
+          ...group,
+          fields: fieldTree,
+        });
       }
     }
 
     return c.json({ data: resolvedGroups });
   });
+
+/**
+ * Builds the nested field tree for a field group from the normalized tables.
+ *
+ * Returns top-level fields (parentFieldId IS NULL AND layoutId IS NULL), each
+ * with recursive subfields, layouts (for flexible_content), and choices
+ * (for select/checkbox/radio/button_group), all ordered by sort_order.
+ */
+async function buildFieldTree(fieldGroupId: string): Promise<Array<{
+  id: string;
+  fieldKey: string;
+  fieldName: string;
+  fieldType: string;
+  label: string;
+  instructions?: string;
+  required?: boolean;
+  config?: Record<string, unknown>;
+  validation?: Record<string, unknown>;
+  conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
+  sortOrder?: number;
+  fieldVisibility?: string;
+  choices?: Array<{
+    id: string;
+    label: string;
+    value: string;
+    isDefault: boolean;
+    sortOrder: number;
+  }>;
+  subfields?: Array<{
+    id: string;
+    fieldKey: string;
+    fieldName: string;
+    fieldType: string;
+    label: string;
+    instructions?: string;
+    required?: boolean;
+    config?: Record<string, unknown>;
+    validation?: Record<string, unknown>;
+    conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
+    sortOrder?: number;
+    fieldVisibility?: string;
+    choices?: Array<{
+      id: string;
+      label: string;
+      value: string;
+      isDefault: boolean;
+      sortOrder: number;
+    }>;
+    subfields?: never;
+    layouts?: never;
+  }>;
+  layouts?: Array<{
+    id: string;
+    name: string;
+    label: string;
+    display: string;
+    min?: number;
+    max?: number;
+    sortOrder: number;
+    fields: Array<{
+      id: string;
+      fieldKey: string;
+      fieldName: string;
+      fieldType: string;
+      label: string;
+      instructions?: string;
+      required?: boolean;
+      config?: Record<string, unknown>;
+      validation?: Record<string, unknown>;
+      conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
+      sortOrder?: number;
+      fieldVisibility?: string;
+      choices?: Array<{
+        id: string;
+        label: string;
+        value: string;
+        isDefault: boolean;
+        sortOrder: number;
+      }>;
+      subfields?: never;
+      layouts?: never;
+    }>;
+  }>;
+}>> {
+  // Top-level fields: no parent, no layout
+  const topFields = await db.query.fieldGroupFields.findMany({
+    where: and(
+      eq(fieldGroupFields.fieldGroupId, fieldGroupId),
+      isNull(fieldGroupFields.parentFieldId),
+      isNull(fieldGroupFields.layoutId),
+    ),
+    orderBy: asc(fieldGroupFields.sortOrder),
+  });
+
+  const result: Array<{
+    id: string;
+    fieldKey: string;
+    fieldName: string;
+    fieldType: string;
+    label: string;
+    instructions?: string;
+    required?: boolean;
+    config?: Record<string, unknown>;
+    validation?: Record<string, unknown>;
+    conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
+    sortOrder?: number;
+    fieldVisibility?: string;
+    choices?: Array<{
+      id: string;
+      label: string;
+      value: string;
+      isDefault: boolean;
+      sortOrder: number;
+    }>;
+    subfields?: Array<any>;
+    layouts?: Array<any>;
+  }> = [];
+
+  for (const field of topFields) {
+    const resolvedField: any = {
+      id: field.id,
+      fieldKey: field.fieldName,
+      fieldName: field.fieldName,
+      fieldType: field.type,
+      label: field.name,
+      instructions: field.instructions ?? undefined,
+      required: field.isRequired,
+      config: field.config as Record<string, unknown>,
+      validation: field.validation as Record<string, unknown>,
+      conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }> | undefined,
+      sortOrder: field.sortOrder,
+      fieldVisibility: field.fieldVisibility,
+    };
+
+    // Choices for select/checkbox/radio/button_group
+    if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(field.type)) {
+      const choices = await db.query.fieldGroupFieldChoices.findMany({
+        where: eq(fieldGroupFieldChoices.fieldId, field.id),
+        orderBy: asc(fieldGroupFieldChoices.sortOrder),
+      });
+      resolvedField.choices = choices.map(c => ({
+        id: c.id,
+        label: c.label,
+        value: c.value,
+        isDefault: c.isDefault,
+        sortOrder: c.sortOrder,
+      }));
+    }
+
+    // Subfields for group/repeater
+    if (field.type === 'group' || field.type === 'repeater') {
+      const subfields = await buildSubfields(field.id);
+      resolvedField.subfields = subfields;
+    }
+
+    // Layouts for flexible_content
+    if (field.type === 'flexible_content') {
+      const layouts = await buildLayouts(field.id);
+      resolvedField.layouts = layouts;
+    }
+
+    result.push(resolvedField);
+  }
+
+  return result;
+}
+
+async function buildSubfields(parentFieldId: string): Promise<any[]> {
+  const subfields = await db.query.fieldGroupFields.findMany({
+    where: eq(fieldGroupFields.parentFieldId, parentFieldId),
+    orderBy: asc(fieldGroupFields.sortOrder),
+  });
+
+  const result: any[] = [];
+  for (const field of subfields) {
+    const resolvedField: any = {
+      id: field.id,
+      fieldKey: field.fieldName,
+      fieldName: field.fieldName,
+      fieldType: field.type,
+      label: field.name,
+      instructions: field.instructions ?? undefined,
+      required: field.isRequired,
+      config: field.config as Record<string, unknown>,
+      validation: field.validation as Record<string, unknown>,
+      conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }> | undefined,
+      sortOrder: field.sortOrder,
+      fieldVisibility: field.fieldVisibility,
+    };
+
+    if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(field.type)) {
+      const choices = await db.query.fieldGroupFieldChoices.findMany({
+        where: eq(fieldGroupFieldChoices.fieldId, field.id),
+        orderBy: asc(fieldGroupFieldChoices.sortOrder),
+      });
+      resolvedField.choices = choices.map(c => ({
+        id: c.id,
+        label: c.label,
+        value: c.value,
+        isDefault: c.isDefault,
+        sortOrder: c.sortOrder,
+      }));
+    }
+
+    if (field.type === 'group' || field.type === 'repeater') {
+      resolvedField.subfields = await buildSubfields(field.id);
+    }
+
+    if (field.type === 'flexible_content') {
+      resolvedField.layouts = await buildLayouts(field.id);
+    }
+
+    result.push(resolvedField);
+  }
+
+  return result;
+}
+
+async function buildLayouts(parentFieldId: string): Promise<any[]> {
+  const layouts = await db.query.fieldGroupFieldLayouts.findMany({
+    where: eq(fieldGroupFieldLayouts.parentFieldId, parentFieldId),
+    orderBy: asc(fieldGroupFieldLayouts.sortOrder),
+  });
+
+  const result: any[] = [];
+  for (const layout of layouts) {
+    const layoutFields = await db.query.fieldGroupFields.findMany({
+      where: and(
+        eq(fieldGroupFields.fieldGroupId, layout.fieldGroupId),
+        eq(fieldGroupFields.layoutId, layout.id),
+      ),
+      orderBy: asc(fieldGroupFields.sortOrder),
+    });
+
+    const fields: any[] = [];
+    for (const field of layoutFields) {
+      const resolvedField: any = {
+        id: field.id,
+        fieldKey: field.fieldName,
+        fieldName: field.fieldName,
+        fieldType: field.type,
+        label: field.name,
+        instructions: field.instructions ?? undefined,
+        required: field.isRequired,
+        config: field.config as Record<string, unknown>,
+        validation: field.validation as Record<string, unknown>,
+        conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }> | undefined,
+        sortOrder: field.sortOrder,
+        fieldVisibility: field.fieldVisibility,
+      };
+
+      if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(field.type)) {
+        const choices = await db.query.fieldGroupFieldChoices.findMany({
+          where: eq(fieldGroupFieldChoices.fieldId, field.id),
+          orderBy: asc(fieldGroupFieldChoices.sortOrder),
+        });
+        resolvedField.choices = choices.map(c => ({
+          id: c.id,
+          label: c.label,
+          value: c.value,
+          isDefault: c.isDefault,
+          sortOrder: c.sortOrder,
+        }));
+      }
+
+      if (field.type === 'group' || field.type === 'repeater') {
+        resolvedField.subfields = await buildSubfields(field.id);
+      }
+
+      if (field.type === 'flexible_content') {
+        resolvedField.layouts = await buildLayouts(field.id);
+      }
+
+      fields.push(resolvedField);
+    }
+
+    result.push({
+      id: layout.id,
+      name: layout.name,
+      label: layout.label,
+      display: layout.display,
+      min: layout.min ?? undefined,
+      max: layout.max ?? undefined,
+      sortOrder: layout.sortOrder,
+      fields,
+    });
+  }
+
+  return result;
+}
 
 /**
  * Resolves the value a location rule compares against.

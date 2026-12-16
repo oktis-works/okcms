@@ -1,4 +1,20 @@
-import type { FieldTypeGroup, FieldTypeGroupField } from '../db/schema';
+import type { FieldTypeGroup } from '../db/schema';
+
+/**
+ * Shape expected by the merger. Compatible with both the Drizzle FieldGroupField
+ * row shape (type/isRequired/name/...) and the resolved SSR/admin shape
+ * (fieldType/required/label/... plus subfields/layouts/choices).
+ */
+interface MergerField {
+  fieldType: string;
+  fieldName: string;
+  label: string;
+  required?: boolean;
+  config?: Record<string, unknown>;
+  validation?: Record<string, unknown>;
+  conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
+  [key: string]: unknown;
+}
 
 export interface ResolvedField {
   key: string;
@@ -20,18 +36,28 @@ export interface ResolvedField {
     ui?: string;
   };
   value?: unknown;
-  subFields?: ResolvedField[];
+  subfields?: ResolvedField[];
+  layouts?: Array<{
+    name: string;
+    label: string;
+    fields: ResolvedField[];
+  }>;
+  choices?: Array<{
+    label: string;
+    value: string;
+    isDefault: boolean;
+  }>;
 }
 
 export function mergeFieldTypeGroupsWithValues(
-  groups: Array<FieldTypeGroup & { fields: FieldTypeGroupField[] }>,
+  groups: Array<FieldTypeGroup & { fields: MergerField[] }>,
   meta: Record<string, unknown>
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
 
   for (const group of groups) {
     const groupKey = group.key;
-    const groupFields = group.fields as unknown as FieldTypeGroupField[];
+    const groupFields = group.fields as unknown as MergerField[];
     const groupMeta = (meta[groupKey] as Record<string, unknown>) || {};
 
     const resolvedFields: Record<string, unknown> = {};
@@ -48,25 +74,25 @@ export function mergeFieldTypeGroupsWithValues(
   return result;
 }
 
-function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown {
+function resolveFieldValue(field: MergerField, value: unknown): unknown {
   const config = field.config as Record<string, unknown> || {};
   const fieldType = field.fieldType;
 
   // Handle container fields (group, repeater, flexible_content)
   if (fieldType === 'group') {
-    const subFields = ((field.config?.subFields as FieldTypeGroupField[]) || []);
+    const subFields = (field as any).subfields || [];
     const groupValue = value as Record<string, unknown> || {};
     const result: Record<string, unknown> = {};
 
     for (const subField of subFields) {
-      result[subField.fieldName] = resolveFieldValue(subField, groupValue[subField.fieldName]);
+      result[subField.fieldName] = resolveFieldValue(subField as MergerField, groupValue[subField.fieldName]);
     }
 
     return result;
   }
 
   if (fieldType === 'repeater') {
-    const subFields = ((field.config?.subFields as FieldTypeGroupField[]) || []);
+    const subFields = (field as any).subfields || [];
     const repeaterValue = value as unknown[] || [];
     const minRows = (config.minRows as number) || 0;
     const maxRows = (config.maxRows as number) || 100;
@@ -75,7 +101,7 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
       const rowValue = item as Record<string, unknown> || {};
       const result: Record<string, unknown> = {};
       for (const subField of subFields) {
-        result[subField.fieldName] = resolveFieldValue(subField, rowValue[subField.fieldName]);
+        result[subField.fieldName] = resolveFieldValue(subField as MergerField, rowValue[subField.fieldName]);
       }
       return result;
     }).slice(0, maxRows);
@@ -83,7 +109,7 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
     while (rows.length < Math.min(minRows, maxRows)) {
       rows.push(
         Object.fromEntries(
-          subFields.map((subField) => [subField.fieldName, resolveFieldValue(subField, undefined)])
+          subFields.map((subField: any) => [subField.fieldName, resolveFieldValue(subField as MergerField, undefined)])
         )
       );
     }
@@ -92,16 +118,17 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
   }
 
   if (fieldType === 'flexible_content') {
-    const layouts = ((field.config?.layouts as Record<string, FieldTypeGroupField[]>) || {});
+    const layouts = (field as any).layouts || [];
     const flexValue = value as Array<{ layout: string; [key: string]: unknown }> || [];
 
     return flexValue.map(item => {
       const layoutName = item.layout;
-      const layoutFields = layouts[layoutName] || [];
+      const layoutEntry = layouts.find((l: any) => l.name === layoutName);
+      const layoutFields = layoutEntry ? layoutEntry.fields : [];
       const result: Record<string, unknown> = { layout: layoutName };
 
       for (const layoutField of layoutFields) {
-        result[layoutField.fieldName] = resolveFieldValue(layoutField, item[layoutField.fieldName]);
+        result[layoutField.fieldName] = resolveFieldValue(layoutField as MergerField, item[layoutField.fieldName]);
       }
 
       return result;
@@ -133,16 +160,19 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
 
   // Handle select/multiselect/radio/checkbox
   if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(fieldType)) {
-    const options = (config.options as Record<string, unknown>) || {};
-    const choices = (options.choices as Record<string, string>) || {};
-    const multiple = options.multiple === true || fieldType === 'multiselect' || fieldType === 'checkbox_group';
+    const choices = (field as any).choices || [];
+    const choicesMap: Record<string, string> = {};
+    for (const c of choices) {
+      choicesMap[c.value] = c.label;
+    }
+    const multiple = fieldType === 'multiselect' || fieldType === 'checkbox_group';
 
     if (multiple && Array.isArray(value)) {
-      return value.map(v => ({ value: v, label: choices[v as string] || v }));
+      return value.map(v => ({ value: v, label: choicesMap[v as string] || v }));
     }
 
     if (!multiple && value !== undefined && value !== null && value !== '') {
-      return { value, label: choices[value as string] || value };
+      return { value, label: choicesMap[value as string] || value };
     }
 
     return value;
@@ -177,7 +207,7 @@ function resolveFieldValue(field: FieldTypeGroupField, value: unknown): unknown 
   return value;
 }
 
-export function getFieldDefaultValue(field: FieldTypeGroupField): unknown {
+export function getFieldDefaultValue(field: MergerField): unknown {
   const config = field.config as Record<string, unknown> || {};
   const options = config.options as Record<string, unknown> || {};
 
@@ -226,7 +256,7 @@ export function getFieldDefaultValue(field: FieldTypeGroupField): unknown {
   }
 }
 
-export function validateFieldValue(field: FieldTypeGroupField, value: unknown): { valid: boolean; errors: string[] } {
+export function validateFieldValue(field: MergerField, value: unknown): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   const validation = field.validation as Record<string, unknown> || {};
   const fieldType = field.fieldType;
@@ -269,17 +299,19 @@ export function validateFieldValue(field: FieldTypeGroupField, value: unknown): 
     }
 
     if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group'].includes(fieldType)) {
-      const config = field.config as Record<string, unknown> || {};
-      const options = config.options as Record<string, unknown> || {};
-      const choices = (options.choices as Record<string, string>) || {};
+      const choicesArr = (field as any).choices as Array<{ value: string; label: string }> | undefined;
+      const choicesMap: Record<string, string> = {};
+      for (const c of choicesArr ?? []) {
+        choicesMap[c.value] = c.label;
+      }
 
       if (Array.isArray(value)) {
         for (const v of value) {
-          if (!choices[v as string]) {
+          if (!choicesMap[v as string]) {
             errors.push(`${field.label} contains invalid choice: ${v}`);
           }
         }
-      } else if (!choices[value as string]) {
+      } else if (value !== undefined && value !== null && value !== '' && !choicesMap[value as string]) {
         errors.push(`${field.label} is not a valid choice`);
       }
     }

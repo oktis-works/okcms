@@ -439,7 +439,6 @@ export const fieldTypeGroups = pgTable('field_type_groups', {
   style: varchar('style', { length: 20 }).default('standard').notNull(),
   active: boolean('active').default(true).notNull(),
   locationRules: jsonb('location_rules').default([]).notNull(),
-  fields: jsonb('fields').default([]).notNull(),
   meta: jsonb('meta').default({}).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -460,6 +459,79 @@ export const fieldTypeExtensions = pgTable('field_type_extensions', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+// Field Group Fields (subfields / fields / choices / layouts)
+// Replaces the flat JSONB `fields` array on field_type_groups with normalized,
+// hierarchy-aware, orderable tables. IDs are stable UUIDs and never change on
+// move / duplicate / reorder. sort_order is scoped per sibling group.
+export const fieldGroupFields = pgTable('field_group_fields', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fieldGroupId: uuid('field_group_id')
+    .notNull()
+    .references(() => fieldTypeGroups.id, { onDelete: 'cascade' }),
+  parentFieldId: uuid('parent_field_id'),
+  layoutId: uuid('layout_id'),
+  name: varchar('name', { length: 255 }).notNull(),
+  fieldName: varchar('field_name', { length: 255 }).notNull(),
+  type: varchar('type', { length: 100 }).notNull(),
+  category: varchar('category', { length: 50 }),
+  config: jsonb('config').default({}).notNull(),
+  validation: jsonb('validation').default({}).notNull(),
+  conditionalLogic: jsonb('conditional_logic').default([]).notNull(),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  isRequired: boolean('is_required').default(false).notNull(),
+  instructions: text('instructions'),
+  placeholder: text('placeholder'),
+  wrapperWidth: varchar('wrapper_width', { length: 20 }),
+  wrapperClass: varchar('wrapper_class', { length: 255 }),
+  fieldVisibility: varchar('field_visibility', { length: 20 }).default('visible').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  fieldGroupIdx: index('idx_field_group_fields_group').on(table.fieldGroupId),
+  parentFieldIdx: index('idx_field_group_fields_parent').on(table.parentFieldId),
+  layoutIdx: index('idx_field_group_fields_layout').on(table.layoutId),
+  sortOrderIdx: index('idx_field_group_fields_sort').on(table.fieldGroupId, table.parentFieldId, table.layoutId, table.sortOrder),
+  fieldNameScopeIdx: index('idx_field_group_fields_name_scope').on(table.fieldGroupId, table.parentFieldId, table.layoutId, table.fieldName),
+}));
+
+export const fieldGroupFieldLayouts = pgTable('field_group_field_layouts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fieldGroupId: uuid('field_group_id')
+    .notNull()
+    .references(() => fieldTypeGroups.id, { onDelete: 'cascade' }),
+  parentFieldId: uuid('parent_field_id')
+    .notNull()
+    .references(() => fieldGroupFields.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 255 }).notNull(),
+  label: varchar('label', { length: 255 }).notNull(),
+  display: varchar('display', { length: 50 }).default('default').notNull(),
+  min: integer('min'),
+  max: integer('max'),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  groupIdx: index('idx_field_group_field_layouts_group').on(table.fieldGroupId),
+  parentIdx: index('idx_field_group_field_layouts_parent').on(table.parentFieldId),
+  sortIdx: index('idx_field_group_field_layouts_sort').on(table.fieldGroupId, table.parentFieldId, table.sortOrder),
+}));
+
+export const fieldGroupFieldChoices = pgTable('field_group_field_choices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fieldId: uuid('field_id')
+    .notNull()
+    .references(() => fieldGroupFields.id, { onDelete: 'cascade' }),
+  label: varchar('label', { length: 255 }).notNull(),
+  value: text('value').notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  fieldIdx: index('idx_field_group_field_choices_field').on(table.fieldId),
+  sortIdx: index('idx_field_group_field_choices_sort').on(table.fieldId, table.sortOrder),
+}));
 
 // i18n
 export const locales = pgTable('locales', {
@@ -734,12 +806,31 @@ export const pluginSlotsRelations = relations(pluginSlots, ({ one }) => ({
   plugin: one(plugins, { fields: [pluginSlots.pluginId], references: [plugins.id] }),
 }));
 
-export const fieldTypeGroupsRelations = relations(fieldTypeGroups, ({ many: _many }) => ({
-  // Relations via location rules are handled at application level
+export const fieldTypeGroupsRelations = relations(fieldTypeGroups, ({ many }) => ({
+  groupFields: many(fieldGroupFields),
+  groupFieldLayouts: many(fieldGroupFieldLayouts),
 }));
 
 export const fieldTypeExtensionsRelations = relations(fieldTypeExtensions, ({ many: _many }) => ({
   // Relations handled at application level
+}));
+
+export const fieldGroupFieldsRelations = relations(fieldGroupFields, ({ one, many }) => ({
+  fieldGroup: one(fieldTypeGroups, { fields: [fieldGroupFields.fieldGroupId], references: [fieldTypeGroups.id] }),
+  layout: one(fieldGroupFieldLayouts, { fields: [fieldGroupFields.layoutId], references: [fieldGroupFieldLayouts.id] }),
+  parentField: one(fieldGroupFields, { fields: [fieldGroupFields.parentFieldId], references: [fieldGroupFields.id] }),
+  childFields: many(fieldGroupFields),
+  choices: many(fieldGroupFieldChoices),
+}));
+
+export const fieldGroupFieldLayoutsRelations = relations(fieldGroupFieldLayouts, ({ one, many }) => ({
+  fieldGroup: one(fieldTypeGroups, { fields: [fieldGroupFieldLayouts.fieldGroupId], references: [fieldTypeGroups.id] }),
+  parentField: one(fieldGroupFields, { fields: [fieldGroupFieldLayouts.parentFieldId], references: [fieldGroupFields.id] }),
+  fields: many(fieldGroupFields),
+}));
+
+export const fieldGroupFieldChoicesRelations = relations(fieldGroupFieldChoices, ({ one }) => ({
+  field: one(fieldGroupFields, { fields: [fieldGroupFieldChoices.fieldId], references: [fieldGroupFields.id] }),
 }));
 
 export const webhooksRelations = relations(webhooks, ({ many }) => ({
@@ -803,18 +894,13 @@ export type NewPlugin = typeof plugins.$inferInsert;
 export type FieldTypeGroup = typeof fieldTypeGroups.$inferSelect;
 export type NewFieldTypeGroup = typeof fieldTypeGroups.$inferInsert;
 
-export type FieldTypeGroupField = {
-  fieldKey: string;
-  fieldName: string;
-  fieldType: string;
-  label: string;
-  instructions?: string;
-  required?: boolean;
-  config?: Record<string, unknown>;
-  validation?: Record<string, unknown>;
-  conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
-  sortOrder?: number;
-};
+export type FieldGroupField = typeof fieldGroupFields.$inferSelect;
+export type NewFieldGroupField = typeof fieldGroupFields.$inferInsert;
+export type FieldGroupFieldLayout = typeof fieldGroupFieldLayouts.$inferSelect;
+export type NewFieldGroupFieldLayout = typeof fieldGroupFieldLayouts.$inferInsert;
+export type FieldGroupFieldChoice = typeof fieldGroupFieldChoices.$inferSelect;
+export type NewFieldGroupFieldChoice = typeof fieldGroupFieldChoices.$inferInsert;
+
 export type FieldTypeExtension = typeof fieldTypeExtensions.$inferSelect;
 export type NewFieldTypeExtension = typeof fieldTypeExtensions.$inferInsert;
 export type Locale = typeof locales.$inferSelect;

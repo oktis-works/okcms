@@ -1,6 +1,6 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
-import { eq, desc, asc, and, inArray } from 'drizzle-orm';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies, fieldGroupFields, fieldGroupFieldLayouts, fieldGroupFieldChoices } from './db/schema';
+import { eq, desc, asc, and, inArray, isNull } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues } from './utils/field-type-merger';
 import { loadTranslationCatalog } from './modules/i18n';
 import { CustomerUser } from './modules/public-routes';
@@ -198,7 +198,7 @@ export async function buildPageData(
   if (page) {
     const fieldTypeGroupsData = await resolveFieldTypeGroupsForContent(page);
     const meta = await getContentMeta(page.id);
-    resolvedFields = mergeFieldTypeGroupsWithValues(fieldTypeGroupsData, meta);
+    resolvedFields = mergeFieldTypeGroupsWithValues(fieldTypeGroupsData as any, meta);
     page.fields = resolvedFields;
   }
 
@@ -442,7 +442,12 @@ async function getArchivePage(contentTypeId: string, locale: string): Promise<Co
   };
 }
 
-interface FieldTypeGroupField {
+/**
+ * Resolved field tree node, mirroring the shape returned by the admin endpoint
+ * `resolve/:contentId`. Built from the normalized tables.
+ */
+interface ResolvedFieldNode {
+  id: string;
   fieldKey: string;
   fieldName: string;
   fieldType: string;
@@ -453,6 +458,25 @@ interface FieldTypeGroupField {
   validation?: Record<string, unknown>;
   conditionalLogic?: Array<{ field: string; operator: string; value: unknown }>;
   sortOrder?: number;
+  fieldVisibility?: string;
+  choices?: Array<{
+    id: string;
+    label: string;
+    value: string;
+    isDefault: boolean;
+    sortOrder: number;
+  }>;
+  subfields?: ResolvedFieldNode[];
+  layouts?: Array<{
+    id: string;
+    name: string;
+    label: string;
+    display: string;
+    min?: number;
+    max?: number;
+    sortOrder: number;
+    fields: ResolvedFieldNode[];
+  }>;
 }
 
 interface FieldTypeGroup {
@@ -467,7 +491,7 @@ interface FieldTypeGroup {
   style: string;
   active: boolean;
   locationRules: unknown;
-  fields: FieldTypeGroupField[];
+  fields: ResolvedFieldNode[];
 }
 
 /**
@@ -568,14 +592,194 @@ async function resolveFieldTypeGroupsForContent(page: ContentPage): Promise<Fiel
     }
 
     if (matches) {
+      const fieldTree = await resolveFieldTreeForGroup(group.id);
       resolved.push({
         ...group,
-        fields: (group.fields as FieldTypeGroupField[]) || [],
+        fields: fieldTree,
       });
     }
   }
 
   return resolved;
+}
+
+async function resolveFieldTreeForGroup(fieldGroupId: string): Promise<ResolvedFieldNode[]> {
+  const topFields = await db.query.fieldGroupFields.findMany({
+    where: and(
+      eq(fieldGroupFields.fieldGroupId, fieldGroupId),
+      isNull(fieldGroupFields.parentFieldId),
+      isNull(fieldGroupFields.layoutId),
+    ),
+    orderBy: asc(fieldGroupFields.sortOrder),
+  });
+
+  const result: ResolvedFieldNode[] = [];
+
+  for (const field of topFields) {
+    const resolvedField: ResolvedFieldNode = {
+      id: field.id,
+      fieldKey: field.fieldName,
+      fieldName: field.fieldName,
+      fieldType: field.type,
+      label: field.name,
+      instructions: field.instructions ?? undefined,
+      required: field.isRequired,
+      config: field.config as Record<string, unknown>,
+      validation: field.validation as Record<string, unknown>,
+      conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }> | undefined,
+      sortOrder: field.sortOrder,
+      fieldVisibility: field.fieldVisibility,
+    };
+
+    if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(field.type)) {
+      const choices = await db.query.fieldGroupFieldChoices.findMany({
+        where: eq(fieldGroupFieldChoices.fieldId, field.id),
+        orderBy: asc(fieldGroupFieldChoices.sortOrder),
+      });
+      resolvedField.choices = choices.map(c => ({
+        id: c.id,
+        label: c.label,
+        value: c.value,
+        isDefault: c.isDefault,
+        sortOrder: c.sortOrder,
+      }));
+    }
+
+    if (field.type === 'group' || field.type === 'repeater') {
+      resolvedField.subfields = await resolveSubfields(field.id);
+    }
+
+    if (field.type === 'flexible_content') {
+      resolvedField.layouts = await resolveLayouts(field.id);
+    }
+
+    result.push(resolvedField);
+  }
+
+  return result;
+}
+
+async function resolveSubfields(parentFieldId: string): Promise<ResolvedFieldNode[]> {
+  const subfields = await db.query.fieldGroupFields.findMany({
+    where: eq(fieldGroupFields.parentFieldId, parentFieldId),
+    orderBy: asc(fieldGroupFields.sortOrder),
+  });
+
+  const result: ResolvedFieldNode[] = [];
+  for (const field of subfields) {
+    const resolvedField: ResolvedFieldNode = {
+      id: field.id,
+      fieldKey: field.fieldName,
+      fieldName: field.fieldName,
+      fieldType: field.type,
+      label: field.name,
+      instructions: field.instructions ?? undefined,
+      required: field.isRequired,
+      config: field.config as Record<string, unknown>,
+      validation: field.validation as Record<string, unknown>,
+      conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }> | undefined,
+      sortOrder: field.sortOrder,
+      fieldVisibility: field.fieldVisibility,
+    };
+
+    if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(field.type)) {
+      const choices = await db.query.fieldGroupFieldChoices.findMany({
+        where: eq(fieldGroupFieldChoices.fieldId, field.id),
+        orderBy: asc(fieldGroupFieldChoices.sortOrder),
+      });
+      resolvedField.choices = choices.map(c => ({
+        id: c.id,
+        label: c.label,
+        value: c.value,
+        isDefault: c.isDefault,
+        sortOrder: c.sortOrder,
+      }));
+    }
+
+    if (field.type === 'group' || field.type === 'repeater') {
+      resolvedField.subfields = await resolveSubfields(field.id);
+    }
+
+    if (field.type === 'flexible_content') {
+      resolvedField.layouts = await resolveLayouts(field.id);
+    }
+
+    result.push(resolvedField);
+  }
+
+  return result;
+}
+
+async function resolveLayouts(parentFieldId: string): Promise<ResolvedFieldNode['layouts']> {
+  const layouts = await db.query.fieldGroupFieldLayouts.findMany({
+    where: eq(fieldGroupFieldLayouts.parentFieldId, parentFieldId),
+    orderBy: asc(fieldGroupFieldLayouts.sortOrder),
+  });
+
+  const result: ResolvedFieldNode['layouts'] = [];
+  for (const layout of layouts) {
+    const layoutFields = await db.query.fieldGroupFields.findMany({
+      where: and(
+        eq(fieldGroupFields.layoutId, layout.id),
+      ),
+      orderBy: asc(fieldGroupFields.sortOrder),
+    });
+
+    const fields: ResolvedFieldNode[] = [];
+    for (const field of layoutFields) {
+      const resolvedField: ResolvedFieldNode = {
+        id: field.id,
+        fieldKey: field.fieldName,
+        fieldName: field.fieldName,
+        fieldType: field.type,
+        label: field.name,
+        instructions: field.instructions ?? undefined,
+        required: field.isRequired,
+        config: field.config as Record<string, unknown>,
+        validation: field.validation as Record<string, unknown>,
+        conditionalLogic: field.conditionalLogic as Array<{ field: string; operator: string; value: unknown }> | undefined,
+        sortOrder: field.sortOrder,
+        fieldVisibility: field.fieldVisibility,
+      };
+
+      if (['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'true_false'].includes(field.type)) {
+        const choices = await db.query.fieldGroupFieldChoices.findMany({
+          where: eq(fieldGroupFieldChoices.fieldId, field.id),
+          orderBy: asc(fieldGroupFieldChoices.sortOrder),
+        });
+        resolvedField.choices = choices.map(c => ({
+          id: c.id,
+          label: c.label,
+          value: c.value,
+          isDefault: c.isDefault,
+          sortOrder: c.sortOrder,
+        }));
+      }
+
+      if (field.type === 'group' || field.type === 'repeater') {
+        resolvedField.subfields = await resolveSubfields(field.id);
+      }
+
+      if (field.type === 'flexible_content') {
+        resolvedField.layouts = await resolveLayouts(field.id);
+      }
+
+      fields.push(resolvedField);
+    }
+
+    result.push({
+      id: layout.id,
+      name: layout.name,
+      label: layout.label,
+      display: layout.display,
+      min: layout.min ?? undefined,
+      max: layout.max ?? undefined,
+      sortOrder: layout.sortOrder,
+      fields,
+    });
+  }
+
+  return result;
 }
 
 async function getContentMeta(contentId: string) {

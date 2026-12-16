@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.2] - 2026-12-16
+
+### Fixed
+- **Field Groups portability gap**: SSR (`page-data.ts`), content editor endpoint (`GET /api/v1/field-groups/resolve/:contentId`) and `field-type-merger` now read from the normalized tables (`field_group_fields`, `field_group_field_layouts`, `field_group_field_choices`) instead of the legacy JSONB `fields` column on `field_type_groups`. Fields created/edited in the admin now appear in the theme SSR and the content editor.
+- **Dropped legacy JSONB `fields` column**: Removed the `fields` column from `field_type_groups` completely (migration `0004_field_group_fields.sql`), ending dual-write. Single source of truth is now the normalized tables.
+- **`DynamicFields` nested rendering**: The content editor now renders subfields (Group/Repeater), Flexible Content layouts, and ordered choices (Select/Checkbox/Radio/ButtonGroup) from the normalized structure.
+
+### Added
+- Migration `0004_field_group_fields.sql`: creates normalized tables, backfills existing JSONB `fields`, and drops the legacy column.
+- Normalized Drizzle tables: `field_group_fields`, `field_group_field_layouts`, `field_group_field_choices` with relations and indexes.
+- `buildFieldTree()` / `resolveFieldTreeForGroup()`: recursively build the nested field tree (fields → subfields → layouts → choices) from normalized tables.
+
 ## [2.3.1] - 2026-12-15
 
 ### Fixed

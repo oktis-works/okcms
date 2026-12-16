@@ -55,30 +55,28 @@ describe('Field Type Merger', () => {
           fieldType: 'group',
           label: 'Hero Section',
           required: false,
-          config: {
-            subFields: [
-              {
-                fieldKey: 'title',
-                fieldName: 'title',
-                fieldType: 'text',
-                label: 'Title',
-                required: true,
-                config: {},
-                validation: {},
-                sortOrder: 0,
-              },
-              {
-                fieldKey: 'subtitle',
-                fieldName: 'subtitle',
-                fieldType: 'textarea',
-                label: 'Subtitle',
-                required: false,
-                config: {},
-                validation: {},
-                sortOrder: 1,
-              },
-            ],
-          },
+          subfields: [
+            {
+              fieldKey: 'title',
+              fieldName: 'title',
+              fieldType: 'text',
+              label: 'Title',
+              required: true,
+              config: {},
+              validation: {},
+              sortOrder: 0,
+            },
+            {
+              fieldKey: 'subtitle',
+              fieldName: 'subtitle',
+              fieldType: 'textarea',
+              label: 'Subtitle',
+              required: false,
+              config: {},
+              validation: {},
+              sortOrder: 1,
+            },
+          ],
           validation: {},
           sortOrder: 0,
         },
@@ -88,29 +86,29 @@ describe('Field Type Merger', () => {
           fieldType: 'repeater',
           label: 'Features',
           required: false,
+          subfields: [
+            {
+              fieldKey: 'icon',
+              fieldName: 'icon',
+              fieldType: 'text',
+              label: 'Icon',
+              required: true,
+              config: {},
+              validation: {},
+              sortOrder: 0,
+            },
+            {
+              fieldKey: 'title',
+              fieldName: 'title',
+              fieldType: 'text',
+              label: 'Title',
+              required: true,
+              config: {},
+              validation: {},
+              sortOrder: 1,
+            },
+          ],
           config: {
-            subFields: [
-              {
-                fieldKey: 'icon',
-                fieldName: 'icon',
-                fieldType: 'text',
-                label: 'Icon',
-                required: true,
-                config: {},
-                validation: {},
-                sortOrder: 0,
-              },
-              {
-                fieldKey: 'title',
-                fieldName: 'title',
-                fieldType: 'text',
-                label: 'Title',
-                required: true,
-                config: {},
-                validation: {},
-                sortOrder: 1,
-              },
-            ],
             minRows: 1,
             maxRows: 10,
             layout: 'block',
@@ -228,11 +226,9 @@ describe('Field Type Merger', () => {
       fieldName: 'address',
       label: 'Address',
       required: false,
-      config: {
-        subFields: [
-          { fieldKey: 'street', fieldName: 'street', fieldType: 'text', label: 'Street', required: true, config: {}, validation: {}, sortOrder: 0 },
-        ],
-      },
+      subfields: [
+        { fieldKey: 'street', fieldName: 'street', fieldType: 'text', label: 'Street', required: true, config: {}, validation: {}, sortOrder: 0 },
+      ],
       validation: {},
     };
 
@@ -241,11 +237,9 @@ describe('Field Type Merger', () => {
       fieldName: 'items',
       label: 'Items',
       required: false,
-      config: {
-        subFields: [
-          { fieldKey: 'name', fieldName: 'name', fieldType: 'text', label: 'Name', required: true, config: {}, validation: {}, sortOrder: 0 },
-        ],
-      },
+      subfields: [
+        { fieldKey: 'name', fieldName: 'name', fieldType: 'text', label: 'Name', required: true, config: {}, validation: {}, sortOrder: 0 },
+      ],
       validation: {},
     };
 
@@ -311,7 +305,10 @@ describe('Field Type Merger', () => {
       label: 'Category',
       fieldType: 'select',
       required: true,
-      config: { options: { choices: { a: 'Option A', b: 'Option B' } } },
+      choices: [
+        { value: 'a', label: 'Option A', isDefault: false, sortOrder: 0 },
+        { value: 'b', label: 'Option B', isDefault: false, sortOrder: 1 },
+      ],
       validation: {},
     };
 
@@ -369,7 +366,10 @@ describe('Field Type Merger', () => {
       const multiField = {
         ...selectField,
         fieldType: 'multiselect',
-        config: { options: { choices: { a: 'Option A', b: 'Option B' } } },
+        choices: [
+          { value: 'a', label: 'Option A', isDefault: false, sortOrder: 0 },
+          { value: 'b', label: 'Option B', isDefault: false, sortOrder: 1 },
+        ],
       };
 
       let result = validateFieldValue(multiField, ['a', 'c']);
