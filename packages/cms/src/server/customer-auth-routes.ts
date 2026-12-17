@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
+import { stringifySetCookie, parseCookie } from 'cookie';
 import { db } from './db';
 import { customerUsers, customerSessions, customerPasswordResetTokens } from './db/schema';
-import { getCookie, setCookie } from './utils/cookies';
 import { logger } from './utils/logger';
 
 const JWT_SECRET = new TextEncoder().encode(
@@ -57,6 +57,15 @@ async function verifyPassword(password: string, hash: string): Promise<boolean> 
   return bcrypt.compare(password, hash);
 }
 
+function setCookie(c: any, name: string, value: string, options: any = {}) {
+  const cookieStr = stringifySetCookie({ name, value, httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', ...options });
+  c.header('Set-Cookie', cookieStr);
+}
+
+function deleteCookie(c: any, name: string, options: any = {}) {
+  setCookie(c, name, '', { ...options, maxAge: 0, expires: new Date(0) });
+}
+
 export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method: 'get' | 'post' | 'put' | 'patch' | 'delete'; path: string; handler: any; middlewares?: Array<any> }) => void): void {
   async function handleLogin(c: any) {
     const { email, password } = await c.req.json();
@@ -68,8 +77,8 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const refreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await db.insert(customerSessions).values({ userId: user.id, token: refreshToken, type: 'customer', expiresAt });
-    setCookie(c, 'access_token', accessToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
-    setCookie(c, 'refresh_token', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 });
+    setCookie(c, 'access_token', accessToken, { maxAge: 15 * 60 });
+    setCookie(c, 'refresh_token', refreshToken, { maxAge: 7 * 24 * 60 * 60 });
     return c.json({ accessToken, refreshToken, customer: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl, locale: user.locale, timezone: user.timezone, roles: ['customer'], permissions: ['content:read'] } });
   }
 
@@ -84,13 +93,13 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const refreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await db.insert(customerSessions).values({ userId: user.id, token: refreshToken, type: 'customer', expiresAt });
-    setCookie(c, 'access_token', accessToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
-    setCookie(c, 'refresh_token', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 });
+    setCookie(c, 'access_token', accessToken, { maxAge: 15 * 60 });
+    setCookie(c, 'refresh_token', refreshToken, { maxAge: 7 * 24 * 60 * 60 });
     return c.json({ accessToken, refreshToken, customer: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl, locale: user.locale, timezone: user.timezone, roles: ['customer'], permissions: ['content:read'] } }, 201);
   }
 
   async function handleRefresh(c: any) {
-    const refreshToken = getCookie(c.req, 'refresh_token');
+    const refreshToken = c.req.header('cookie')?.match(/refresh_token=([^;]+)/)?.[1];
     if (!refreshToken) return c.json({ error: 'Refresh token required' }, 401);
     const payload = await verifyRefreshToken(refreshToken);
     if (!payload?.sub) return c.json({ error: 'Invalid refresh token' }, 401);
@@ -103,16 +112,19 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const newRefreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await db.insert(customerSessions).values({ userId: user.id, token: newRefreshToken, type: 'customer', expiresAt: newExpiresAt });
-    setCookie(c, 'access_token', newAccessToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
-    setCookie(c, 'refresh_token', newRefreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 });
+    setCookie(c, 'access_token', newAccessToken, { maxAge: 15 * 60 });
+    setCookie(c, 'refresh_token', newRefreshToken, { maxAge: 7 * 24 * 60 * 60 });
     return c.json({ accessToken: newAccessToken, refreshToken: newRefreshToken });
   }
 
   async function handleLogout(c: any) {
-    const refreshToken = getCookie(c.req, 'refresh_token');
-    if (refreshToken) await db.delete(customerSessions).where(eq(customerSessions.token, refreshToken));
-    setCookie(c, 'access_token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
-    setCookie(c, 'refresh_token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
+    const cookieHeader = c.req.header('cookie') || '';
+    const match = cookieHeader.match(/refresh_token=([^;]+)/);
+    if (match) {
+      await db.delete(customerSessions).where(eq(customerSessions.token, match[1]));
+    }
+    setCookie(c, 'access_token', '', { maxAge: 0 });
+    setCookie(c, 'refresh_token', '', { maxAge: 0 });
     return c.json({ ok: true });
   }
 
@@ -137,8 +149,8 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     await db.update(customerUsers).set({ passwordHash, updatedAt: new Date() }).where(eq(customerUsers.id, resetToken.userId));
     await db.update(customerPasswordResetTokens).set({ usedAt: new Date() }).where(eq(customerPasswordResetTokens.id, resetToken.id));
     await db.delete(customerSessions).where(eq(customerSessions.userId, resetToken.userId));
-    setCookie(c, 'access_token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
-    setCookie(c, 'refresh_token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
+    setCookie(c, 'access_token', '', { maxAge: 0 });
+    setCookie(c, 'refresh_token', '', { maxAge: 0 });
     return c.json({ ok: true });
   }
 
