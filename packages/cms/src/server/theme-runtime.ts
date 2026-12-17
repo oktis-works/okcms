@@ -1,5 +1,6 @@
 import { logger } from './utils/logger';
 import { existsSync, watch } from 'fs';
+import { readdir } from 'fs/promises';
 import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { isProduction, PACKAGE_ROOT } from './config';
@@ -139,6 +140,25 @@ export function startThemeWatcher(): void {
       setImmediate(() => rebuild(next));
     }
   };
+
+  // Build inicial dos temas existentes no boot, para que o servidor principal
+  // já consiga servir os arquivos estáticos (/themes/* -> dist/themes/<theme>/)
+  // antes de qualquer mudança no disco disparar o watcher. O tema dev server
+  // (vite) continua responsável pela recompilação sob demanda em dev.
+  (async () => {
+    try {
+      const entries = await readdir(themesDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        if (!existsSync(join(themesDir, entry.name, 'theme.json'))) continue;
+        await rebuild(entry.name);
+      }
+    } catch (error) {
+      logger.warn('theme.watch', 'Failed to build themes on boot', {
+        error: (error as Error).message,
+      });
+    }
+  })();
 
   try {
     watch(themesDir, { recursive: true }, (_event, filename) => {

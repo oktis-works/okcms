@@ -59,6 +59,13 @@ export async function buildTheme(
         external,
         output: { entryFileNames: 'server/entry.js' },
       },
+      // Vite 8+ uses Rolldown for SSR builds; `build.external` alone is not
+      // honoured by Rolldown, so declare the externals there too. Without this
+      // the SSR build fails trying to bundle bare imports like react-router-dom
+      // that the theme expects to resolve from the project's node_modules.
+      rolldownOptions: {
+        external,
+      },
     },
   });
 
