@@ -96,9 +96,12 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   const childEnv = buildChildEnv();
 
   // 1. Migrations (idempotent)
+  // Use --push so the schema is created from the TypeScript source when the
+  // database is empty (fresh Docker Compose), which drizzle-kit migrate cannot
+  // do on its own in an empty database.
   if (!skipMigrate) {
     console.log('\n🔄 Running migrations...');
-    await runCommand('bun', [cliEntry, 'migrate'], childEnv);
+    await runCommand('bun', [cliEntry, 'migrate', '--push'], childEnv);
     console.log('✅ Migrations applied');
   }
 
