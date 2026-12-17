@@ -39,6 +39,19 @@ function resolveCliEntry(): string {
   throw new Error(`CLI entry not found. Checked: ${candidates.join(', ')}`);
 }
 
+// Resolves the smart migration runner script. In development the TypeScript
+// entry is used; when published only dist/ exists.
+function resolveMigrateOrPushEntry(): string {
+  const candidates = [
+    resolve(__dirname, '../scripts/migrate-or-push.js'),
+    resolve(__dirname, '../scripts/migrate-or-push.ts'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  throw new Error(`migrate-or-push entry not found. Checked: ${candidates.join(', ')}`);
+}
+
 // Read .env explicitly so child processes do not depend on Bun auto-loading it.
 function readEnvFile(path: string): Record<string, string> {
   if (!existsSync(path)) return {};
@@ -96,12 +109,11 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   const childEnv = buildChildEnv();
 
   // 1. Migrations (idempotent)
-  // Use --push so the schema is created from the TypeScript source when the
-  // database is empty (fresh Docker Compose), which drizzle-kit migrate cannot
-  // do on its own in an empty database.
+  // Smart migration runner: uses drizzle-kit push on empty databases and
+  // drizzle-kit migrate on existing ones, with a destructive-safety layer.
   if (!skipMigrate) {
     console.log('\n🔄 Running migrations...');
-    await runCommand('bun', [cliEntry, 'migrate', '--push'], childEnv);
+    await runCommand('bun', [resolveMigrateOrPushEntry()], childEnv);
     console.log('✅ Migrations applied');
   }
 
