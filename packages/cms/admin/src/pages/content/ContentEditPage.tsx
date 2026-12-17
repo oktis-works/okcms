@@ -28,8 +28,8 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useAuth } from '@/hooks/useAuth';
 import { useContentTypes, pluralLabelOf, singularLabelOf } from '@/hooks/useContentTypes';
 import { renderMetaBoxes } from '@/lib/component-registry.tsx';
-import { BlocksEditor } from '@/components/blocks/BlocksEditor';
-import { CollaborativeEditor } from '@/components/blocks/CollaborativeEditor';
+import { CollaborativeEditor } from '@/components/collaboration/CollaborativeEditor';
+
 
 // Client-side validation schema mirroring backend
 const contentCreateSchema = z.object({
@@ -101,20 +101,6 @@ export function ContentEditPage() {
     staleTime: 60_000,
   });
 
-  const { data: blocks = [] } = useQuery({
-    queryKey: ['content-blocks', id],
-    enabled: Boolean(id),
-    queryFn: async () => {
-      const response = await api.get(`/api/v1/blocks?contentId=${id}`);
-      return (response.data.data ?? []) as Array<{
-        id: string;
-        name: string;
-        type: string;
-        content: Record<string, unknown>;
-        orderPosition: number;
-      }>;
-    },
-  });
   const isEditing = !!id;
 
   useEffect(() => {
@@ -238,7 +224,6 @@ export function ContentEditPage() {
   // Centralized feature support checks
   const supports = {
     richText: contentTypeSupports.rich_text !== false,
-    blocks: contentTypeSupports.blocks !== false,
     scheduling: contentTypeSupports.scheduling !== false,
     seo: contentTypeSupports.seo !== false,
     translations: contentTypeSupports.translations !== false,
@@ -889,18 +874,6 @@ export function ContentEditPage() {
         onOpenPreview={handleOpenPreview}
       />
 
-      {/* Blocks Editor (only when editing and content type supports blocks) */}
-      {isEditing && supports.blocks && (
-        <div className="mt-8">
-          <BlocksEditor
-            contentId={id!}
-            blocks={blocks}
-            onBlocksChange={() => {
-              queryClient.invalidateQueries({ queryKey: ['content-blocks', id] });
-            }}
-          />
-        </div>
-      )}
     </div>
   );
 }

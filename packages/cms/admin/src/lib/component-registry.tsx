@@ -119,6 +119,51 @@ export function getAllAdminComponents(): Record<string, ComponentType<Record<str
   return Object.fromEntries(pluginComponents);
 }
 
+// ---------------------------------------------------------------------------
+// Field type components (plugin fields)
+// ---------------------------------------------------------------------------
+
+/**
+ * Resolves a field type component by its stable key `<pluginSlug>:<fieldType>`.
+ * If the component is not yet registered, the plugin admin bundle is loaded
+ * (triggered by the field type registration, not by plugin slots) and the
+ * component is looked up again. Bundle absence produces a controlled error:
+ * the caller must render a controlled fallback, never a silent generic input.
+ */
+export async function getFieldTypeComponent(
+  key: string
+): Promise<ComponentType<Record<string, unknown>> | undefined> {
+  const existing = pluginComponents.get(key);
+  if (existing) return existing;
+
+  // Extract plugin slug from the key: "meu-plugin:mermaid" → "meu-plugin"
+  const pluginSlug = key.split(':')[0];
+  if (!pluginSlug) return undefined;
+
+  try {
+    await loadPluginAdminBundle(pluginSlug);
+  } catch {
+    // Bundle failed to load. Return undefined so the caller renders a
+    // controlled fallback (error UI), never a silent generic input.
+    return undefined;
+  }
+
+  return pluginComponents.get(key);
+}
+
+/**
+ * Registers a field type component under its stable key `<pluginSlug>:<fieldType>`.
+ * Called by plugin admin bundles (via registerAdminComponents) or dynamically.
+ */
+export function registerFieldTypeComponent(
+  key: string,
+  component: ComponentType<Record<string, unknown>>
+): void {
+  if (typeof component !== 'function' && typeof component !== 'object') return;
+  pluginComponents.set(key, component);
+  notifyComponentsChanged();
+}
+
 /**
  * Plugin admin bundles are emitted by scripts/build-plugin.ts as
  * `dist/plugins/<slug>/admin/index.js`.

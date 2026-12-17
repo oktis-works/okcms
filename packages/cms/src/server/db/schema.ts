@@ -461,10 +461,15 @@ export const fieldTypeExtensions = pgTable('field_type_extensions', {
   label: varchar('label', { length: 100 }).notNull(),
   category: varchar('category', { length: 50 }).notNull(),
   icon: varchar('icon', { length: 50 }),
+  adminComponentId: varchar('admin_component_id', { length: 200 }),
   adminComponentPath: varchar('admin_component_path', { length: 500 }),
   adminRendererPath: varchar('admin_renderer_path', { length: 500 }),
   configSchema: jsonb('config_schema').default({}).notNull(),
+  valueSchema: jsonb('value_schema').default({}).notNull(),
+  version: integer('version').default(1).notNull(),
   supportsConditions: boolean('supports_conditions').default(false).notNull(),
+  supportsChildren: boolean('supports_children').default(false).notNull(),
+  maxNestingDepth: integer('max_nesting_depth'),
   isPluginType: boolean('is_plugin_type').default(false).notNull(),
   pluginName: varchar('plugin_name', { length: 100 }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -654,21 +659,6 @@ export const apiKeyLogs = pgTable('api_key_logs', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => ({
   apiKeyIdx: index('idx_api_key_logs_key').on(table.apiKeyId),
-}));
-
-// Blocks (reusable across themes)
-export const blocks = pgTable('blocks', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  contentId: uuid('content_id').notNull().references(() => content.id, { onDelete: 'cascade' }),
-  name: varchar('name', { length: 255 }).notNull(),
-  type: varchar('type', { length: 100 }).notNull(),
-  content: jsonb('content').default({}).notNull(),
-  orderPosition: integer('order_position').default(0).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-}, (table) => ({
-  contentIdx: index('idx_blocks_content').on(table.contentId),
-  orderIdx: index('idx_blocks_order').on(table.contentId, table.orderPosition),
 }));
 
 // Relations

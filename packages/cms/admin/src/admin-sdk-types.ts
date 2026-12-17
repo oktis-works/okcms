@@ -10,7 +10,6 @@ export interface OkCMSAdminSDK {
   registerAdminComponents: (
     components: Record<string, unknown>
   ) => void;
-  registerBlock: (block: unknown) => void;
   useToast: () => {
     toast: (options: {
       title?: string;

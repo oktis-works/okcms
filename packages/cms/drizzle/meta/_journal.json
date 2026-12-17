@@ -57,6 +57,13 @@
       "when": 1797432000002,
       "tag": "0007_webhook_dead_letters",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797518215753,
+      "tag": "0009_field_type_extension_columns",
+      "breakpoints": true
     }
   ]
 }

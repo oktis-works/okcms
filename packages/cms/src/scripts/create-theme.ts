@@ -50,8 +50,6 @@ export async function createTheme(themeName: string): Promise<void> {
     'src/components/Archive.tsx',
     'src/components/Search.tsx',
     'src/components/NotFound.tsx',
-    'src/components/BlockRenderer.tsx',
-    'src/components/BlocksArea.tsx',
     'src/components/Header.tsx',
     'src/components/Footer.tsx',
     'locales/pt-BR.json',

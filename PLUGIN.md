@@ -790,7 +790,7 @@ O cliente autenticado é exposto no `PageData` e `ThemePageData` como `customer`
 
 ```typescript
 // No tema (Post.tsx, Page.tsx, etc.)
-export function Post({ page, customer, blocks, locale, isRTL }: any) {
+export function Post({ page, customer, locale, isRTL }: any) {
   if (!customer) {
     return <div>Faça login para acessar este conteúdo</div>;
   }
@@ -799,7 +799,7 @@ export function Post({ page, customer, blocks, locale, isRTL }: any) {
     <article>
       <h1>{page.title}</h1>
       <p>Bem-vindo, {customer.name}</p>
-      <BlocksArea blocks={blocks} />
+      {/* Renderize page.fields via Field Groups */}
     </article>
   );
 }
@@ -1022,7 +1022,6 @@ Os scripts `activate-plugin` e `deactivate-plugin` implementam a lógica complet
 ```typescript
 import { 
   registerAdminComponents,
-  registerBlock,
   useApiClient,
   useCurrentUser,
   useSettings,
@@ -1031,18 +1030,6 @@ import {
   useModal,
   useConfirm
 } from '@oktis-works/okcms/admin-sdk';
-
-// Registra um tipo de bloco no editor de conteúdo do admin.
-// O tema precisa saber renderizar o mesmo `type`.
-registerBlock({
-  type: 'meu-banner',
-  label: 'Meu Banner',
-  category: 'layout',
-  fields: [
-    { name: 'title', label: 'Título', type: 'text', required: true },
-    { name: 'image', label: 'Imagem', type: 'media' },
-  ],
-});
 
 // Em qualquer componente admin
 export function MeuComponente() {

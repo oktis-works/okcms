@@ -13,7 +13,27 @@
     "server": "src/index.ts",
     "admin": "src/admin/index.ts"
   },
-  "fieldTypes": [],
+  "fieldTypes": [
+    {
+      "type": "my-plugin:mermaid",
+      "label": "Mermaid Diagram",
+      "category": "content",
+      "icon": "code",
+      "adminComponentId": "my-plugin:mermaid",
+      "adminComponentPath": "src/admin/components/MermaidField.tsx",
+      "configSchema": {},
+      "valueSchema": {
+        "type": "object",
+        "properties": {
+          "mermaid": { "type": "string" }
+        },
+        "required": ["mermaid"]
+      },
+      "version": 1,
+      "supportsConditions": false,
+      "supportsChildren": false
+    }
+  ],
   "admin": {
     "sidebar": {
       "label": "{{pluginName}}",

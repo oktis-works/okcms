@@ -1,5 +1,5 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, blocks, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
 import { eq, desc, asc, and, inArray } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode } from './utils/field-type-merger';
 import { resolveFieldGroupTree } from './modules/field-groups';
@@ -13,7 +13,6 @@ export interface PageData {
   site: SiteSettings;
   page: ContentPage | null;
   menus: MenuData[];
-  blocks: BlockData[];
   user: UserData | null;
   customer: CustomerUser | null;
   translations: TranslationMap;
@@ -107,14 +106,6 @@ export interface MenuItemData {
     title: string;
     slug: string;
   } | null;
-}
-
-export interface BlockData {
-  id: string;
-  name: string;
-  type: string;
-  content: Record<string, unknown>;
-  order: number;
 }
 
 export interface UserData {
@@ -233,7 +224,6 @@ export async function buildPageData(
     site: siteSettings,
     page,
     menus: menusData,
-    blocks: await getBlocksForPage(page?.id),
     user: userData,
     customer,
     translations: translationsData,
@@ -463,9 +453,7 @@ async function resolveRuleValuesSSR(keys: readonly string[], page: ContentPage):
   const values = new Map<string, string>();
   const taxonomySlugs = parsed.filter(([param]) => param === 'taxonomy').map(([, value]) => value);
   const termSlugs = parsed.filter(([param]) => param === 'term').map(([, value]) => value);
-  const blockNames = parsed.filter(([param]) => param === 'block').map(([, value]) => value);
-
-  const [taxonomyRows, termRows, blockRows] = await Promise.all([
+  const [taxonomyRows, termRows] = await Promise.all([
     taxonomySlugs.length === 0 ? [] : db.select({ slug: taxonomies.slug })
       .from(contentTerms)
       .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
@@ -475,14 +463,10 @@ async function resolveRuleValuesSSR(keys: readonly string[], page: ContentPage):
       .from(contentTerms)
       .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
       .where(and(eq(contentTerms.contentId, page.id), inArray(taxonomyTerms.slug, termSlugs))),
-    blockNames.length === 0 ? [] : db.select({ name: blocks.name })
-      .from(blocks)
-      .where(and(eq(blocks.contentId, page.id), inArray(blocks.name, blockNames))),
   ]);
 
   for (const row of taxonomyRows) values.set(`taxonomy:${row.slug}`, row.slug);
   for (const row of termRows) values.set(`term:${row.slug}`, row.slug);
-  for (const row of blockRows) values.set(`block:${row.name}`, row.name);
 
   return parsed.map(([param, value]) => {
     if (param === 'content_type') return page.contentTypeSlug;
@@ -706,23 +690,6 @@ async function getUserProfile(userId: string): Promise<UserData | null> {
     roles,
     permissions: Array.from(permissionSet),
   };
-}
-
-async function getBlocksForPage(pageId: string | undefined): Promise<BlockData[]> {
-  if (!pageId) return [];
-
-  const blocksList = await db.query.blocks.findMany({
-    where: eq(blocks.contentId, pageId),
-    orderBy: asc(blocks.orderPosition),
-  });
-
-  return blocksList.map(b => ({
-    id: b.id,
-    name: b.name,
-    type: b.type,
-    content: b.content as Record<string, unknown>,
-    order: b.orderPosition,
-  }));
 }
 
 async function isLocaleRTL(locale: string): Promise<boolean> {

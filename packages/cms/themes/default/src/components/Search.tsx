@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Search as SearchIcon, X, Loader2 } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
-import { BlocksArea } from './BlocksArea';
-
 interface SearchProps {
   page: {
     body: {
@@ -22,7 +20,6 @@ interface SearchProps {
       totalPages?: number;
     };
   } | null;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   locale: string;
   isRTL: boolean;
 }
@@ -214,7 +211,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
       ) : null}
 
       {/* Blocks */}
-      <BlocksArea blocks={blocks} />
+
     </div>
   );
 }

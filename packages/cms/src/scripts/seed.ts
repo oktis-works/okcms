@@ -412,12 +412,6 @@ async function seed(ifEmpty?: boolean) {
       { type: 'rich_text', label: 'Rich Text', category: 'content', icon: 'FileText', configSchema: { type: 'object', properties: { toolbar: { type: 'string' } } }, supportsConditions: false },
       { type: 'code', label: 'Code Editor', category: 'jquery', icon: 'Code', configSchema: { type: 'object', properties: { language: { type: 'string' } } }, supportsConditions: false },
 
-      // Block types registered as field type extensions (category "block").
-      { type: 'block:hero', label: 'Hero Section', category: 'block', icon: 'Layout', configSchema: { fields: [{ name: 'title', label: 'Title', type: 'text' }, { name: 'subtitle', label: 'Subtitle', type: 'textarea' }, { name: 'ctaText', label: 'Button text', type: 'text' }, { name: 'ctaLink', label: 'Link', type: 'url' }] }, supportsConditions: false },
-      { type: 'block:cta', label: 'Call to Action', category: 'block', icon: 'MousePointerClick', configSchema: { fields: [{ name: 'title', label: 'Title', type: 'text' }, { name: 'text', label: 'Text', type: 'textarea' }, { name: 'buttonText', label: 'Button text', type: 'text' }, { name: 'buttonLink', label: 'Link', type: 'url' }] }, supportsConditions: false },
-      { type: 'block:gallery', label: 'Gallery', category: 'block', icon: 'Images', configSchema: { fields: [{ name: 'title', label: 'Title', type: 'text' }, { name: 'images', label: 'Images', type: 'gallery' }] }, supportsConditions: false },
-      { type: 'block:text', label: 'Text', category: 'block', icon: 'FileText', configSchema: { fields: [{ name: 'content', label: 'Content', type: 'rich_text' }] }, supportsConditions: false },
-      { type: 'block:image', label: 'Image', category: 'block', icon: 'Image', configSchema: { fields: [{ name: 'image', label: 'Image', type: 'image' }, { name: 'caption', label: 'Caption', type: 'text' }] }, supportsConditions: false },
     ];
 
     for (const ft of coreFieldTypes) {

@@ -12,7 +12,6 @@ import {
   taxonomyTerms,
   content,
   contentTerms,
-  blocks,
 } from '../db/schema';
 import {
   eq,
@@ -1142,6 +1141,32 @@ export const fieldGroupsRoutes = new Hono()
     }
 
     return c.json({ data: resolvedGroups });
+  })
+
+  // GET /api/v1/field-groups/types/list - List all field types (core + plugins)
+  .get('/types/list', requirePermission('field-types:read'), async (c) => {
+    const types = await db.query.fieldTypeExtensions.findMany({
+      orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.type)],
+    });
+
+    return c.json({
+      data: types.map((t) => ({
+        type: t.type,
+        label: t.label,
+        category: t.category,
+        icon: t.icon ?? null,
+        adminComponentId: t.adminComponentId ?? null,
+        adminComponentPath: t.adminComponentPath ?? null,
+        configSchema: t.configSchema ?? {},
+        valueSchema: t.valueSchema ?? {},
+        version: t.version ?? 1,
+        supportsConditions: t.supportsConditions,
+        supportsChildren: t.supportsChildren,
+        maxNestingDepth: t.maxNestingDepth ?? null,
+        isPluginType: t.isPluginType,
+        pluginName: t.pluginName ?? null,
+      })),
+    });
   });
 
 /**
@@ -1509,14 +1534,6 @@ async function resolveRuleValue(
       return userRoles.includes(rule.value) ? rule.value : null;
     case 'template':
       return null;
-    case 'block': {
-      const [match] = await db
-        .select({ name: blocks.name })
-        .from(blocks)
-        .where(and(eq(blocks.contentId, contentItem.id), eq(blocks.name, rule.value)))
-        .limit(1);
-      return match?.name ?? null;
-    }
     default:
       return null;
   }

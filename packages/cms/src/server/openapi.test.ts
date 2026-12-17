@@ -11,6 +11,16 @@ describe('OpenAPI contract', () => {
     expect(document['x-api-versioning'].current).toBe('v1');
   });
 
+  it('does not expose the removed /api/v1/blocks routes', () => {
+    const document = buildOpenApiDocument();
+    expect(document.paths['/api/v1/blocks']).toBeUndefined();
+    expect(document.paths['/api/v1/blocks/{id}']).toBeUndefined();
+    expect(document.paths['/api/v1/blocks/reorder']).toBeUndefined();
+    expect(document.components.schemas.BlockRequest).toBeUndefined();
+    expect(document.components.schemas.BlockUpdateRequest).toBeUndefined();
+    expect(document.components.schemas.BlockReorderRequest).toBeUndefined();
+  });
+
   it('generates every registered operation with Zod-backed request contracts', () => {
     const document = buildOpenApiDocument();
     expect(document['x-zod-generation'].operationCount).toBe(openApiRoutes.length);

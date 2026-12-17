@@ -41,6 +41,12 @@ export interface FieldTypeDefinition {
   label: string;
   category: string;
   icon?: string;
+  /**
+   * Estável identificador do componente Admin no bundle do plugin.
+   * Chave composta: <pluginSlug>:<fieldType> (ex: "meu-plugin:mermaid").
+   * Não depende de caminho arbitrário vindo do cliente.
+   */
+  adminComponentId: string;
   /** Admin editor component path (used inside the admin SPA). */
   adminComponentPath: string;
   /**
@@ -49,8 +55,15 @@ export interface FieldTypeDefinition {
    * `registerFieldRenderer(type, component)` from `@oktis-works/okcms/theme-sdk`.
    */
   adminRendererPath?: string;
+  /** Schema serializável (JSON Schema Draft 2020-12) de configurações do field. */
   configSchema: Record<string, unknown>;
+  /** Schema serializável (JSON Schema Draft 2020-12) do valor produzido pelo field. */
+  valueSchema: Record<string, unknown>;
+  /** Versão do contrato do field (para evolução do schema sem quebrar dados existentes). */
+  version?: number;
   supportsConditions?: boolean;
+  supportsChildren?: boolean;
+  maxNestingDepth?: number;
   isPluginType?: boolean;
   pluginName?: string;
 }

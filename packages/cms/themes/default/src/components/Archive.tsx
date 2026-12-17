@@ -1,8 +1,6 @@
 import { User, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
-import { BlocksArea } from './BlocksArea';
-
 interface ArchiveProps {
   page: {
     body: {
@@ -23,13 +21,12 @@ interface ArchiveProps {
       };
     };
   } | null;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   site: { title: string };
   locale: string;
   isRTL: boolean;
 }
 
-export function Archive({ page, blocks, locale, isRTL }: ArchiveProps) {
+export function Archive({ page, locale, isRTL }: ArchiveProps) {
   const posts = page?.body?.posts as ArchiveProps['page']['body']['posts'] || [];
   const pagination = page?.body?.pagination as ArchiveProps['page']['body']['pagination'] || {
     currentPage: 1,
@@ -178,7 +175,7 @@ export function Archive({ page, blocks, locale, isRTL }: ArchiveProps) {
       )}
 
       {/* Blocks */}
-      <BlocksArea blocks={blocks} />
+
     </div>
   );
 }

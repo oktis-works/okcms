@@ -360,7 +360,9 @@ Além dos 11 itens principais, a varredura exaustiva encontrou mais áreas que t
 
 ---
 
-### 5.13 Expansão futura (não-goal desta etapa — não implementar agora)
+### 5.13 Expansão futura (não-goal desta etapa — não implementar agora) — SUPERSeded
+
+**Status:** Superseded pela ADR-0006 (remoção do sistema de Blocks, release v2.5.0).
 
 **Unificação do sistema de blocks com o Field Group Builder (ACF Blocks)**
 

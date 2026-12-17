@@ -58,7 +58,7 @@ interface CustomerUser {
 No tema, o cliente é acessível via `pageData.customer`:
 
 ```tsx
-export function Post({ page, customer, blocks, locale, isRTL }: ThemePageData) {
+export function Post({ page, customer, locale, isRTL }: ThemePageData) {
   if (!customer) {
     return <div>Faça login para acessar este conteúdo</div>;
   }
@@ -389,7 +389,6 @@ class MediaService {
 │         │            │  - User Role = A     │                             │
 │         │            │  - Template = B      │                             │
 │         │            │  - Post Status = C   │                             │
-│         │            │  - Block = D         │                             │
 │         │            └──────────────────────┘                             │
 │         │                      │                                          │
 │         ▼                      ▼                                          │
@@ -423,7 +422,7 @@ O relacionamento entre Field Type Groups e Content Types (e outras entidades) é
 | `user_role` | `eq`, `neq` | **Slug do Papel** | Referência via `roles.slug` (ex.: `admin`, `editor`, `autor`). |
 | `template` | `eq`, `neq` | **Nome do Template** | Referência via nome do template do tema (ex.: `page-fullwidth`, `page-sidebar`). |
 | `post_status` | `eq`, `neq` | **Status do Conteúdo** | Valor direto: `draft`, `published`, `trashed`, `pending`. |
-| `block` | `eq`, `neq` | **Nome/Slug do Bloco** | Referência via nome do bloco registrado (ex.: `hero`, `cta`, `depoimentos`). |
+
 
 **Como a resolução funciona no Backend:**
 
@@ -802,7 +801,6 @@ export async function buildPageData(
     site: siteSettings,
     page: page ? { ...page, fields: resolvedFields } : null,
     menus,
-    blocks: await blockService.getForPage(page?.id),
     user: userData,
     translations,
     seo: buildSeoData(page, siteSettings),

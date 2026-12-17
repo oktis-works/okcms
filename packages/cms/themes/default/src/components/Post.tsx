@@ -1,7 +1,6 @@
 import { Calendar, User, Tag, Clock, ArrowLeft } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
-import { BlocksArea } from './BlocksArea';
 import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
 
 interface PostProps {
@@ -20,12 +19,11 @@ interface PostProps {
     terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
     fields: Record<string, unknown>;
   } | null;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   locale: string;
   isRTL: boolean;
 }
 
-export function Post({ page, blocks, locale, isRTL }: PostProps) {
+export function Post({ page, locale, isRTL }: PostProps) {
   if (!page) return <NotFound />;
 
   return (
@@ -106,7 +104,7 @@ export function Post({ page, blocks, locale, isRTL }: PostProps) {
       </div>
 
       {/* Blocks */}
-      <BlocksArea blocks={blocks} />
+
 
       {/* Additional Meta Fields Table (for detailed view) */}
       {page.fields && Object.keys(page.fields).length > 0 && (

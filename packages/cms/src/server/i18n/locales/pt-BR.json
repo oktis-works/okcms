@@ -758,32 +758,6 @@
     "strong": "Strong",
     "sendRecoveryLink": "Send recovery link"
   },
-  "blocks": {
-    "title": "Content Blocks",
-    "saved": "Blocks saved successfully",
-    "addBlock": "Add Block",
-    "blockTypes": "Block Types",
-    "cancelEditing": "Cancelar edição",
-    "contentBlocks": "Content blocks",
-    "deleteBlock": "Excluir bloco",
-    "dragToReorder": "Drag to reorder",
-    "editBlock": "Editar bloco",
-    "failedToSave": "Failed to save blocks",
-    "fieldName": "Field Name",
-    "moveBlockDown": "Mover bloco para baixo",
-    "moveBlockUp": "Mover bloco para cima",
-    "moveDown": "Move block down",
-    "moveUp": "Move block up",
-    "newField": "New field:",
-    "noBlocks": "No blocks added yet",
-    "noTypes": "No block types registered",
-    "placeholder": {
-      "addBlock": "Add block...",
-      "fieldName": "field name"
-    },
-    "saveBlocks": "Save Blocks",
-    "saveChanges": "Salvar alterações"
-  },
   "chave": "chave",
   "collab": {
     "title": "Edição Colaborativa",

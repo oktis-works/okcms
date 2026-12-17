@@ -758,32 +758,6 @@
     "strong": "Strong",
     "sendRecoveryLink": "Send recovery link"
   },
-  "blocks": {
-    "title": "Content Blocks",
-    "saved": "Blocks saved successfully",
-    "addBlock": "Add Block",
-    "blockTypes": "Block Types",
-    "cancelEditing": "Cancel editing",
-    "contentBlocks": "Content blocks",
-    "deleteBlock": "Delete block",
-    "dragToReorder": "Drag to reorder",
-    "editBlock": "Edit block",
-    "failedToSave": "Failed to save blocks",
-    "fieldName": "Field Name",
-    "moveBlockDown": "Move block down",
-    "moveBlockUp": "Move block up",
-    "moveDown": "Move block down",
-    "moveUp": "Move block up",
-    "newField": "New field:",
-    "noBlocks": "No blocks added yet",
-    "noTypes": "No block types registered",
-    "placeholder": {
-      "addBlock": "Add block...",
-      "fieldName": "field name"
-    },
-    "saveBlocks": "Save Blocks",
-    "saveChanges": "Save changes"
-  },
   "chave": "chave",
   "collab": {
     "title": "Collaborative Editing",

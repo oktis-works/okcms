@@ -1,7 +1,5 @@
 import { ArrowRight, Sparkles, Zap, Globe, Shield } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { BlocksArea } from './BlocksArea';
-
 interface HomeProps {
   page: {
     body: {
@@ -28,7 +26,6 @@ interface HomeProps {
       }>;
     };
   } | null;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   site: {
     title: string;
     themeConfig: Record<string, unknown>;
@@ -37,7 +34,7 @@ interface HomeProps {
   isRTL: boolean;
 }
 
-export function Home({ page, blocks, locale, isRTL }: HomeProps) {
+export function Home({ page, locale, isRTL }: HomeProps) {
   const hero = page?.body?.hero as HomeProps['page']['body']['hero'] || {
     title: 'OkCMS — Headless CMS Moderno',
     subtitle: 'API-first, React Admin SPA, SSR Themes, Plugins, i18n com 14 locales e RTL. Feito para desenvolvedores.',
@@ -185,7 +182,7 @@ export function Home({ page, blocks, locale, isRTL }: HomeProps) {
       )}
 
       {/* Blocks */}
-      <BlocksArea blocks={blocks} />
+
     </div>
   );
 }

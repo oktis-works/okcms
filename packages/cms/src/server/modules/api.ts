@@ -23,7 +23,6 @@ import { revisionsRoutes } from './revisions';
 import { schedulingRoutes } from './scheduling';
 import { dashboardRoutes } from './dashboard';
 import { collaborationRoutes } from './collaboration';
-import { blocksRoutes } from './blocks';
 import { emailTemplatesRoutes } from './email-templates';
 import { searchRoutes } from './search';
 import { notificationsRoutes } from './notifications';
@@ -51,7 +50,6 @@ export const apiRoutes = new Hono()
   .route('/scheduling', schedulingRoutes)
   .route('/dashboard', dashboardRoutes)
   .route('/collaboration', collaborationRoutes)
-  .route('/blocks', blocksRoutes)
   .route('/email-templates', emailTemplatesRoutes)
   .route('/notifications', notificationsRoutes)
   .route('/search', searchRoutes);
