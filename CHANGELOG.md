@@ -19,11 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DataLoader utility for request-scoped relation batching and global admin navigation shortcuts.
 - Plugin and theme development tutorials plus bundle-size and accessibility CI checks.
 - Future distributed tracing implementation plan with OpenTelemetry architecture and rollout criteria.
+- Future plan for removing the parallel Blocks system and providing generic automatic rendering and value-schema validation for plugin fields.
 - Baseline production browser security headers with configurable CSP.
 - ADRs and a migration guide for plugin pages, SSR preview, collaboration and content locks.
 
 ### Changed
 
+- README now clearly states that the project is still in testing and should be used at the user's own risk.
 - TipTap collaborative editing now binds to the shared Yjs document.
 - Plugin manifests are fully validated during installation.
 - Plugin builds fail when declared admin pages are missing from the generated bundle.
