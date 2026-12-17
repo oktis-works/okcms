@@ -1,0 +1,17 @@
+{
+  "name": "blog",
+  "title": "Blog Editorial Theme",
+  "version": "1.0.0",
+  "description": "Editorial blog theme for OkCMS with featured posts, categories, series, and reading time",
+  "author": "OkCMS",
+  "templates": {
+    "home": "Home",
+    "single": "Post",
+    "page": "Page",
+    "archive": "Archive",
+    "search": "Search",
+    "404": "NotFound"
+  },
+  "regions": ["normal", "side", "after_title"],
+  "styles": ["standard", "seamless", "grouped"]
+}
