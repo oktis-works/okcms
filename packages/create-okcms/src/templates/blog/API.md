@@ -6,7 +6,7 @@ Authentication uses **JWT + HttpOnly cookies** with **CSRF protection** on mutat
 
 Base URL: `http://localhost:3000/api/v1`
 
-The machine-readable OpenAPI document is available at `GET /api/openapi.json`. The current version is `v1`; breaking changes receive a new `/api/vN` prefix and the existing version remains supported through the 2.x release line. Read-only API responses are `no-store` by default; operators may set `OKCMS_API_CACHE_SECONDS` to enable private response caching.
+The machine-readable OpenAPI document is available at `GET /api/openapi.json`. It contains every mounted v1 operation, path parameters, query parameters, request bodies, reusable error responses, authentication schemes, and the Zod-generated JSON Schema for every request contract. The document currently exposes 206 operations and 85 generated schemas; the `x-zod-generation` extension reports these counts at runtime. Read-only API responses are `no-store` by default; operators may set `OKCMS_API_CACHE_SECONDS` to enable private response caching.
 
 ---
 

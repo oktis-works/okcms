@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dead-letter persistence and manual retry for exhausted webhook deliveries.
 - Bulk content, media, and user actions with advanced list filters.
 - OpenAPI contract endpoint, database readiness health check, request tracing headers, and configurable API cache headers.
+- OpenAPI now generates the complete v1 route contract from Zod 4 schemas, including all mounted operations, parameters, request bodies, reusable errors, and security schemes.
 - DataLoader utility for request-scoped relation batching and global admin navigation shortcuts.
 - Plugin and theme development tutorials plus bundle-size and accessibility CI checks.
 - Future distributed tracing implementation plan with OpenTelemetry architecture and rollout criteria.
