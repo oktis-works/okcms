@@ -1,0 +1,17 @@
+{
+  "name": "{{themeName}}",
+  "title": "E-commerce Theme",
+  "version": "1.0.0",
+  "description": "E-commerce theme for OkCMS with product catalog, SSR shopping cart, and checkout",
+  "author": "OkCMS",
+  "templates": {
+    "home": "Home",
+    "single": "Product",
+    "page": "Page",
+    "archive": "Archive",
+    "search": "Search",
+    "404": "NotFound"
+  },
+  "regions": ["normal", "side", "after_title"],
+  "styles": ["standard", "seamless", "grouped"]
+}

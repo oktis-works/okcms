@@ -6,8 +6,8 @@ import { promisify } from 'util';
 import { randomBytes } from 'crypto';
 import { select, confirm } from '@clack/prompts';
 import { copyTemplate } from '../utils/fs';
-import { getTemplates } from '../templates';
-import { copyCoreTheme } from '../utils/fs';
+import { getTemplates, getTemplateTheme } from '../templates';
+import { copyCoreTheme, copyTheme } from '../utils/fs';
 
 const execAsync = promisify(exec);
 
@@ -61,8 +61,13 @@ export async function initCommand(
   // 5. Copy template-specific files
   await copyTemplate(templatePath, cwd, { projectName, ...config });
 
-  // 6. Copy core theme
-  await copyCoreTheme(cwd);
+  // 6. Copy template-specific theme (or skip for headless/minimal)
+  const themeName = getTemplateTheme(template);
+  if (themeName) {
+    await copyTheme(cwd, themeName);
+  } else {
+    console.log('\n📭 Skipping public theme (headless/minimal template)');
+  }
 
   // 7. Install dependencies
   if (!options.skipInstall) {

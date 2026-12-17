@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Field Group Builder in the Admin displays plugin-provided field types with category, label, icon, and plugin state.
 - `field_type_extensions` table gains `value_schema`, `version`, `supports_children`, `max_nesting_depth`, and `admin_component_id` columns.
 - Plugin registry validates field type contract (`configSchema`, `valueSchema` as plain JSON objects) at registration time.
+- **Template-specific themes**: `theme-default` (institutional), `theme-blog` (editorial), `theme-ecommerce` (product catalog + SSR cart UI), `theme-minimal` (headless, no public theme).
+- **Template-specific seeds**: English content for default (institutional pages), blog (editorial posts, categories, series), ecommerce (products, categories, promotions), minimal (minimal data only).
+- `seed.ts` accepts `--template` flag to run template-specific seeders.
+- `create-okcms` maps template → theme and applies the correct theme + seed on project creation.
+- Smart `migrate-or-push` wrapper: uses `drizzle-kit push` on empty databases and `drizzle-kit migrate` on existing ones, with destructive-safety layer (pg_dump backup prompt before DROP TABLE/COLUMN).
 
 ### Removed
 

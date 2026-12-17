@@ -47,6 +47,40 @@ export async function renderTemplate(
   return template(data);
 }
 
+export async function copyTheme(projectRoot: string, themeName: string) {
+  // Theme templates come from packages/cms/src/scripts/templates/theme-<name>
+  const candidates = [
+    resolve(currentDir, '../../../cms/src/scripts/templates', themeName), // running from monorepo src
+    resolve(currentDir, '../../cms/src/scripts/templates', themeName),     // running from dist
+    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes', themeName), // published package
+  ];
+
+  let themePath: string | null = null;
+  for (const candidate of candidates) {
+    try {
+      await fs.access(candidate);
+      themePath = candidate;
+      break;
+    } catch {
+      // try next candidate
+    }
+  }
+
+  const destPath = resolve(projectRoot, 'themes', themeName);
+
+  try {
+    if (!themePath) throw new Error(`Theme "${themeName}" not found`);
+    await copyDir(themePath, destPath, {
+      ignore: ['node_modules', 'dist', '.git', '*.log'],
+    });
+    console.log(`✅ Theme "${themeName}" copied`);
+  } catch {
+    console.warn(`⚠️ Theme "${themeName}" not found locally, will be installed from npm`);
+    await fs.mkdir(destPath, { recursive: true });
+    await fs.writeFile(resolve(destPath, '.gitkeep'), '');
+  }
+}
+
 export async function copyCoreTheme(projectRoot: string) {
   // The core theme comes from @oktis-works/okcms package
   // In development, we copy from the local packages/cms/themes/default
