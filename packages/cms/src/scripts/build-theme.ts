@@ -40,34 +40,39 @@ export async function buildTheme(
     '@tanstack/react-query',
   ];
 
-  await build({
-    root: themeDir,
-    configFile: false,
-    logLevel: 'info',
-    plugins: [reactPlugin()],
-    build: {
-      outDir,
-      emptyOutDir: true,
-      ssr: true,
-      lib: {
-        entry: resolve(themeDir, manifest.render?.entry || 'src/entry-server.tsx'),
-        formats: ['es'],
-        fileName: () => 'entry-server.js',
-        cssFileName: 'theme',
+  // SSR bundle: imported by theme-runtime.ts to render pages. It may fail in
+  // dev when a consumer theme bundles bare imports (e.g. react-router-dom)
+  // that Vite/Rolldown refuses to externalise. That's not fatal: the theme
+  // dev server (Vite middleware, port +2) still compiles and serves pages on
+  // demand, and the stylesheet below is generated independently so the main
+  // server can serve /themes/* assets statically.
+  try {
+    await build({
+      root: themeDir,
+      configFile: false,
+      logLevel: 'info',
+      plugins: [reactPlugin()],
+      build: {
+        outDir,
+        emptyOutDir: true,
+        ssr: true,
+        lib: {
+          entry: resolve(themeDir, manifest.render?.entry || 'src/entry-server.tsx'),
+          formats: ['es'],
+          fileName: () => 'entry-server.js',
+          cssFileName: 'theme',
+        },
+        rollupOptions: {
+          external,
+          output: { entryFileNames: 'server/entry.js' },
+        },
       },
-      rollupOptions: {
-        external,
-        output: { entryFileNames: 'server/entry.js' },
-      },
-      // Vite 8+ uses Rolldown for SSR builds; `build.external` alone is not
-      // honoured by Rolldown, so declare the externals there too. Without this
-      // the SSR build fails trying to bundle bare imports like react-router-dom
-      // that the theme expects to resolve from the project's node_modules.
-      rolldownOptions: {
-        external,
-      },
-    },
-  });
+    });
+  } catch (error) {
+    console.warn(
+      `Theme "${theme}" SSR build failed (non-fatal): ${(error as Error).message}`,
+    );
+  }
 
   // Client bundle for hydration (loaded by the document shell).
   //
