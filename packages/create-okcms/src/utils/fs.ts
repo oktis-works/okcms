@@ -51,7 +51,7 @@ export async function copyTheme(projectRoot: string, themeName: string) {
   // Theme templates are bundled inside create-okcms itself (self-contained),
   // so the scaffold works even before @oktis-works/okcms is installed.
   const candidates = [
-    resolve(currentDir, '../../templates/themes', themeName), // create-okcms bundled themes (dev or published)
+    resolve(currentDir, '../../src/templates/themes', themeName), // create-okcms bundled themes (dev or published)
     resolve(currentDir, '../../../cms/src/scripts/templates', themeName), // running from monorepo src
     resolve(currentDir, '../../cms/src/scripts/templates', themeName),     // running from dist
     resolve(process.cwd(), 'node_modules/@oktis-works/okcms/dist/themes', themeName), // published package (built themes)
