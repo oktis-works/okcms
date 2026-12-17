@@ -14,10 +14,11 @@ import { staticRoutes } from './modules/static';
 import { ssrRoutes } from './modules/ssr';
 import { getPublicRoutes } from './modules/public-routes';
 import { startJobs, stopJobs } from './jobs';
-import { testConnection } from './db';
+import { db, testConnection } from './db';
 import { applyRuntimeSettings } from './services/settings';
 import { loadActivePlugins } from './plugins/loader';
 import { closePool } from './db';
+import { registerCustomerAuthRoutes } from './customer-auth-routes';
 import { corsOrigins, isProduction, mailTransport } from './config';
 import { startThemeWatcher } from './theme-runtime';
 import { startAutoPersist, createCollaborationWebSocketHandler, authorizeCollaborationAccess } from './collaboration';
@@ -217,8 +218,6 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
 
     // Mount public customer auth routes registered by plugins via registerPublicRoute.
     // Must be mounted after plugins are loaded so their routes are available.
-    // Mount public customer auth routes registered by plugins via registerPublicRoute.
-    // Must be mounted after plugins are loaded so their routes are available.
     for (const route of getPublicRoutes()) {
       const middlewares = route.middlewares ?? [];
       const path = route.path as any;
@@ -241,6 +240,33 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
           break;
       }
     }
+
+    // Built-in customer auth routes (fallback for plugin system compatibility).
+    // These provide /customer/login, /customer/register, /customer/refresh,
+    // /customer/logout, /customer/forgot-password, /customer/reset-password
+    // for public themes without requiring a separate backend.
+    registerCustomerAuthRoutes((route: { method: string; path: string; handler: any; middlewares?: Array<any> }) => {
+      const middlewares = route.middlewares ?? [];
+      const path = route.path as any;
+      const handler = route.handler as any;
+      switch (route.method) {
+        case 'get':
+          app.get(path, ...middlewares, handler);
+          break;
+        case 'post':
+          app.post(path, ...middlewares, handler);
+          break;
+        case 'put':
+          app.put(path, ...middlewares, handler);
+          break;
+        case 'patch':
+          app.patch(path, ...middlewares, handler);
+          break;
+        case 'delete':
+          app.delete(path, ...middlewares, handler);
+          break;
+      }
+    });
 
     // Development: keep theme bundles in sync with their sources.
     startThemeWatcher();

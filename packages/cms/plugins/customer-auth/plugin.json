@@ -10,7 +10,7 @@
   },
   "permissions": ["content:read"],
   "entrypoints": {
-    "server": "server/index.ts",
+    "server": "server/index-v4.ts",
     "admin": ""
   },
   "fieldTypes": [],

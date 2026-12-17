@@ -1,5 +1,4 @@
-import type { Plugin } from '@okcms/cms/plugin-sdk';
-import { registerCustomerAuthRoutes } from './routes';
+import { registerCustomerAuthRoutes } from './routes.ts';
 
 export const slug = 'customer-auth';
 
@@ -11,10 +10,11 @@ export async function onLoad(api: {
     middlewares?: Array<any>;
   }) => void;
   log: (level: 'debug' | 'info' | 'warn' | 'error', context: string, message: string, data?: Record<string, unknown>) => void;
+  db: any;
 }): Promise<void> {
   // Register public customer auth routes (login, register, refresh, logout, password reset).
   // These are mounted by the CMS before the SSR catch-all so they work on the public theme.
-  registerCustomerAuthRoutes(api.registerPublicRoute);
+  registerCustomerAuthRoutes(api.registerPublicRoute, api.db);
 
   api.log('info', 'customer-auth.plugin', 'Customer Auth plugin loaded', {
     routes: [
@@ -31,4 +31,4 @@ export async function onLoad(api: {
 export default {
   slug,
   onLoad,
-} as Plugin;
+};

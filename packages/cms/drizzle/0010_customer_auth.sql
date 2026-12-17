@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS "customer_users" (
 	"timezone" varchar(50) DEFAULT 'UTC' NOT NULL,
 	"status" varchar(20) DEFAULT 'ACTIVE' NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 -- statement-breakpoint
 CREATE TABLE IF NOT EXISTS "customer_sessions" (

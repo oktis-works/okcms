@@ -18,11 +18,17 @@ export async function loadActivePlugins(): Promise<string[]> {
       .where(eq(plugins.enabled, true));
 
     for (const plugin of active) {
-      const meta = (plugin.meta ?? {}) as Record<string, unknown>;
+      const rawMeta = plugin.meta ?? {};
+      const meta = typeof rawMeta === 'string' ? JSON.parse(rawMeta) : rawMeta;
       const installPath = (meta.installPath as string) || resolve(process.cwd(), 'plugins', plugin.slug);
-      const serverEntry = (meta.serverEntry as string) || 'server/index.ts';
-
-      await loadPluginModule(plugin.slug, serverEntry, installPath);
+      const serverEntry = (meta.entrypoints?.server as string) || 'server/index.ts';
+      console.log('[loader] Loading plugin:', plugin.slug, 'from', installPath, serverEntry);
+      try {
+        await loadPluginModule(plugin.slug, serverEntry, installPath);
+        console.log('[loader] Plugin loaded:', plugin.slug);
+      } catch (err) {
+        console.log('[loader] Plugin failed:', plugin.slug, err instanceof Error ? err.message : String(err));
+      }
     }
 
     logger.info('plugins.loaded', 'Active plugins loaded', { plugins: getLoadedPlugins() });
