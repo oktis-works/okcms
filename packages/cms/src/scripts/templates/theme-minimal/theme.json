@@ -1,0 +1,11 @@
+{
+  "name": "minimal",
+  "title": "Minimal Theme",
+  "version": "1.0.0",
+  "description": "Minimal headless theme for OkCMS - API + Admin only, no public theme",
+  "author": "OkCMS",
+  "templates": {},
+  "regions": [],
+  "styles": [],
+  "headless": true
+}

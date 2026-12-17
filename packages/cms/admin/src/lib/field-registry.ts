@@ -538,22 +538,51 @@ export const FIELD_REGISTRY: Record<string, FieldDefinition> = {
 };
 
 // ---------------------------------------------------------------------------
+// Dynamic field types (plugins)
+// ---------------------------------------------------------------------------
+
+/**
+ * Field types registered dynamically by plugins (via backend
+ * GET /api/v1/field-groups/types/list). Kept separate from the static
+ * FIELD_REGISTRY so core types are never mutated.
+ */
+const DYNAMIC_FIELD_TYPES = new Map<string, FieldDefinition>();
+
+/**
+ * Registers a plugin-provided field type so it appears in the Field Group
+ * Builder selector and can be resolved by DynamicFields.
+ */
+export function registerDynamicFieldType(def: FieldDefinition): void {
+  DYNAMIC_FIELD_TYPES.set(def.type, def);
+}
+
+/**
+ * Returns all registered dynamic field types (plugins).
+ */
+export function getDynamicFieldTypes(): FieldDefinition[] {
+  return Array.from(DYNAMIC_FIELD_TYPES.values());
+}
+
+// ---------------------------------------------------------------------------
 // Lookup helpers
 // ---------------------------------------------------------------------------
 
 export function getFieldType(type: string): FieldDefinition | undefined {
   return (
     FIELD_REGISTRY[type] ??
+    DYNAMIC_FIELD_TYPES.get(type) ??
     Object.values(FIELD_REGISTRY).find((f) => f.type === type)
   );
 }
 
 export function getFieldTypesByCategory(category: FieldCategory): FieldDefinition[] {
-  return Object.values(FIELD_REGISTRY).filter((f) => f.category === category);
+  return [...Object.values(FIELD_REGISTRY), ...getDynamicFieldTypes()].filter(
+    (f) => f.category === category
+  );
 }
 
 export function getAllFieldTypes(): FieldDefinition[] {
-  return Object.values(FIELD_REGISTRY);
+  return [...Object.values(FIELD_REGISTRY), ...getDynamicFieldTypes()];
 }
 
 export function fieldSupportsChildren(type: string): boolean {

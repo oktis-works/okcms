@@ -4,11 +4,9 @@ import {
   formatNumber,
   formatCurrency,
   cn,
-  registerBlocks,
   registerFieldRenderer,
   getFieldRenderer,
   listFieldRenderers,
-  type Block,
 } from './index';
 
 // Dates are built from local-time components so formatting is deterministic
@@ -105,38 +103,4 @@ describe('Theme SDK', () => {
     });
   });
 
-  describe('registerBlocks', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    // This module keeps no block registry and exposes no accessor for it;
-    // the only observable effect of registerBlocks is its console.log output.
-    const block: Block = {
-      name: 'hero',
-      label: 'Hero',
-      category: 'layout',
-      icon: 'image',
-      fields: [{ name: 'title', type: 'text', label: 'Title', required: true }],
-      render: () => null as never,
-    };
-
-    it('should log the registered block names and return undefined', () => {
-      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-
-      const result = registerBlocks([block]);
-
-      expect(result).toBeUndefined();
-      expect(log).toHaveBeenCalledWith('Blocks registered:', 'hero');
-      expect(log).toHaveBeenCalledTimes(1);
-    });
-
-    it('should log every block name joined by comma', () => {
-      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-
-      registerBlocks([block, { ...block, name: 'cta' }]);
-
-      expect(log).toHaveBeenCalledWith('Blocks registered:', 'hero, cta');
-    });
-  });
 });

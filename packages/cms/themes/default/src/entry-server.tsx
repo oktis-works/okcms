@@ -9,9 +9,6 @@ import { Archive } from './components/Archive';
 import { Search } from './components/Search';
 import { NotFound } from './components/NotFound';
 
-// Register core blocks for SSR
-import './blocks/core-blocks';
-
 const templates: Record<string, ComponentType<any>> = {
   home: Home,
   single: Post,

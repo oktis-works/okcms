@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect, type ComponentType } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
+import { getFieldTypeComponent } from '@/lib/component-registry';
 
 /**
  * Structure of a field resolved by /api/v1/field-groups/resolve/:contentId
@@ -180,6 +181,64 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   });
 
   const groupsList = useMemo(() => (Array.isArray(groups) ? groups : []), [groups]);
+
+  // Cache de componentes de field type de plugins resolvidos.
+  // Valores: Componente | 'loading' | 'failed'
+  const [pluginComponents, setPluginComponents] = useState<Record<string, ComponentType<any> | 'loading' | 'failed'>>({});
+
+  // Pré-carrega componentes de plugin para todos os tipos usados nos grupos.
+  // O carregamento do bundle é acionado pelo field type, não por slots de plugin.
+  useEffect(() => {
+    let cancelled = false;
+    const typesToLoad = new Set<string>();
+    for (const group of groupsList) {
+      for (const field of group.fields) {
+        // Containers e tipos core são resolvidos internamente; somente tipos
+        // desconhecidos (potencialmente de plugins) precisam de bundle.
+        if (
+          field.type !== 'group' &&
+          field.type !== 'repeater' &&
+          field.type !== 'flexible_content' &&
+          field.type !== 'text' &&
+          field.type !== 'textarea' &&
+          field.type !== 'number' &&
+          field.type !== 'range' &&
+          field.type !== 'email' &&
+          field.type !== 'url' &&
+          field.type !== 'password' &&
+          field.type !== 'select' &&
+          field.type !== 'radio' &&
+          field.type !== 'button_group' &&
+          field.type !== 'true_false' &&
+          field.type !== 'checkbox' &&
+          field.type !== 'checkbox_group' &&
+          field.type !== 'multiselect' &&
+          field.type !== 'wysiwyg' &&
+          field.type !== 'rich_text'
+        ) {
+          typesToLoad.add(field.type);
+        }
+      }
+    }
+
+    void (async () => {
+      for (const type of typesToLoad) {
+        if (cancelled) return;
+        if (pluginComponents[type] !== undefined) continue;
+        setPluginComponents((prev) => ({ ...prev, [type]: 'loading' }));
+        try {
+          const comp = await getFieldTypeComponent(type);
+          if (!cancelled) setPluginComponents((prev) => ({ ...prev, [type]: comp ?? 'failed' }));
+        } catch {
+          if (!cancelled) setPluginComponents((prev) => ({ ...prev, [type]: 'failed' }));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [groupsList]);
 
   if (!contentId || groupsList.length === 0) return null;
 
@@ -488,6 +547,49 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       );
     }
 
+    // ------------------------------------------------------------------
+    // Plugin field type: resolve and render the component registered by
+    // the plugin. Bundle loading is triggered by the field type, not by
+    // plugin slots. Bundle absence → controlled error UI (never a silent
+    // generic input).
+    //
+    // Types that are not plugins (core scalars like text/number/email/etc.)
+    // fall through to the generic <Input> below, preserving the original
+    // fallback behaviour.
+    // ------------------------------------------------------------------
+    const resolvedStatus = pluginComponents[field.type];
+    if (resolvedStatus === 'loading') {
+      return (
+        <div key={field.fieldName} className="space-y-2 p-3 border rounded-lg bg-muted/50 text-center text-xs text-muted-foreground">
+          Carregando componente de campo…
+        </div>
+      );
+    }
+    if (resolvedStatus === 'failed') {
+      return (
+        <div key={field.fieldName} className="space-y-2 p-3 border border-dashed rounded-lg bg-destructive/10 text-center text-xs text-destructive">
+          Não foi possível carregar o componente do campo “{field.type}”. O valor salvo foi preservado.
+        </div>
+      );
+    }
+
+    const PluginField = pluginComponents[field.type] as ComponentType<any> | undefined;
+    if (PluginField) {
+      return (
+        <PluginField
+          key={field.fieldName}
+          value={current}
+          config={field.config}
+          onChange={(next: unknown) => updateScope(field.fieldName, next)}
+          required={field.isRequired}
+          disabled={false}
+          error={undefined}
+        />
+      );
+    }
+
+    // Fallback controlado: tipo desconhecido sem componente de plugin.
+    // Renderiza o input genérico original (mesmo comportamento de antes).
     return (
       <div key={field.fieldName} className="space-y-2">
         <Label htmlFor={inputId}>{field.name}</Label>

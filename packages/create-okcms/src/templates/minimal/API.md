@@ -673,28 +673,6 @@ Remove one translation.
 
 ---
 
-## Blocks
-
-### GET /api/v1/blocks
-List blocks.
-
-### POST /api/v1/blocks
-Create block.
-
-### GET /api/v1/blocks/:id
-Get block details.
-
-### PUT /api/v1/blocks/:id
-Update block.
-
-### DELETE /api/v1/blocks/:id
-Delete block.
-
-### PATCH /api/v1/blocks/reorder
-Reorder blocks.
-
----
-
 ## Audit Logs
 
 ### GET /api/v1/audit-logs

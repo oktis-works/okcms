@@ -48,7 +48,6 @@ interface ThemePageData {
       content: { id: string; title: string; slug: string } | null;
     }>;
   }>;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   user: {
     id: string;
     email: string;

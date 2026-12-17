@@ -317,6 +317,30 @@ export default function FieldGroupEditor() {
     enabled: !!id && !isNew,
   });
 
+  // Tipos de plugins cadastrados no backend (via field_type_extensions),
+  // unidos aos 35 tipos core do FIELD_REGISTRY.
+  const { data: pluginTypes = [] } = useQuery<{
+    type: string;
+    label: string;
+    category: string;
+    icon: string | null;
+    description: string | null;
+    configSchema: Record<string, unknown>;
+    valueSchema: Record<string, unknown>;
+    version: number;
+    supportsConditions: boolean;
+    supportsChildren: boolean;
+    maxNestingDepth: number | null;
+    isPluginType: boolean;
+    pluginName: string | null;
+  }[]>({
+    queryKey: ['field-group-types'],
+    queryFn: async () => {
+      const res = await api.get('/api/v1/field-groups/types/list');
+      return (res.data.data ?? []) as any[];
+    },
+  });
+
   const group = groupData?.data;
   const [fields, setFields] = useState<FieldNode[]>(group?.fields ?? []);
   const availableFields = collectAvailableFields(fields);
@@ -801,7 +825,6 @@ export default function FieldGroupEditor() {
                         <SelectItem value="user_role">User Role</SelectItem>
                         <SelectItem value="post_status">Post Status</SelectItem>
                         <SelectItem value="template">Template</SelectItem>
-                        <SelectItem value="block">Block</SelectItem>
                       </SelectContent>
                     </Select>
                     <Select
@@ -863,9 +886,21 @@ export default function FieldGroupEditor() {
             <DialogDescription>Select the field type to add.</DialogDescription>
           </DialogHeader>
           <div className="p-4 space-y-2 max-h-[60vh] overflow-y-auto">
-            {getAllFieldTypes().map((def) => (
+            {[
+              ...getAllFieldTypes().map((def) => ({ ...def, isPluginType: false, pluginName: null as string | null })),
+              ...pluginTypes.map((t) => ({
+                type: t.type,
+                label: t.label,
+                description: t.description ?? '',
+                category: t.category,
+                icon: t.icon ?? undefined,
+                isPluginType: true,
+                pluginName: t.pluginName,
+              })),
+            ].map((def) => (
               <button
                 key={def.type}
+                disabled={def.isPluginType && !def.pluginName}
                 onClick={() =>
                   pendingTarget
                     ? handleAddField(def.type, pendingTarget)
@@ -877,8 +912,18 @@ export default function FieldGroupEditor() {
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium text-foreground truncate">{def.label}</div>
                   <div className="text-xs text-muted-foreground truncate">{def.description}</div>
+                  {def.isPluginType && (
+                    <div className="text-[10px] text-muted-foreground truncate">
+                      Plugin: {def.pluginName}
+                    </div>
+                  )}
                 </div>
-                <Badge variant="secondary" className="text-[10px]">{def.category}</Badge>
+                <Badge
+                  variant={def.isPluginType ? 'outline' : 'secondary'}
+                  className="text-[10px]"
+                >
+                  {def.category}
+                </Badge>
               </button>
             ))}
           </div>

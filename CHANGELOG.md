@@ -5,7 +5,47 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.4.3] - 2026-12-16
+## [2.5.0] - 2026-12-17
+
+### Added
+
+- Plugin field types now support `valueSchema` (JSON Schema Draft 2020-12) for value validation, `version`, `supportsChildren`, `maxNestingDepth`, and stable `adminComponentId` alongside `configSchema`.
+- `GET /api/v1/field-groups/types/list` lists all field types (core + plugins) for the Field Group Builder.
+- Field Group Builder in the Admin displays plugin-provided field types with category, label, icon, and plugin state.
+- `field_type_extensions` table gains `value_schema`, `version`, `supports_children`, `max_nesting_depth`, and `admin_component_id` columns.
+- Plugin registry validates field type contract (`configSchema`, `valueSchema` as plain JSON objects) at registration time.
+- **Template-specific themes**: `theme-default` (institutional), `theme-blog` (editorial), `theme-ecommerce` (product catalog + SSR cart UI), `theme-minimal` (headless, no public theme).
+- **Template-specific seeds**: English content for default (institutional pages), blog (editorial posts, categories, series), ecommerce (products, categories, promotions), minimal (minimal data only).
+- `seed.ts` accepts `--template` flag to run template-specific seeders.
+- `create-okcms` maps template → theme and applies the correct theme + seed on project creation.
+- Smart `migrate-or-push` wrapper: uses `drizzle-kit push` on empty databases and `drizzle-kit migrate` on existing ones, with destructive-safety layer (pg_dump backup prompt before DROP TABLE/COLUMN).
+
+### Removed
+
+- **Blocks system removed entirely** (breaking change, no compatibility layer):
+  - `blocks` table dropped via destructive migration `0008_drop_blocks.sql`; old Block data is discarded without portability.
+  - `packages/cms/src/server/modules/blocks.ts` (CRUD + reorder) and `/api/v1/blocks` routes removed.
+  - `BlockQuery`, `BlockRequest`, `BlockUpdateRequest`, `BlockReorderRequest` schemas and `/blocks` paths removed from OpenAPI.
+  - Admin: `BlocksEditor.tsx`, `blocks/registry.ts`, `blocks/core-blocks.ts`, `useBlockRegistry.ts`, `registerBlock` from Admin SDK, `BlocksEditor` section from `ContentEditPage.tsx`.
+  - `packages/cms/src/blocks/registry.ts` (`BlockRegistry`, `registerPluginBlock`, `registerThemeBlock`, `getBlockRenderer`, `createBlockFromFieldType`).
+  - `Block`, `registerBlocks`, `BlockData` removed from `theme-sdk`; `registerBlocks` reexport removed from `src/index.ts`.
+  - Theme default: `BlocksArea.tsx`, `BlockRenderer.tsx`, `blocks/registry.ts`, `blocks/core-blocks.tsx`; `blocks` prop removed from all templates; `entry-client.tsx`/`entry-server.tsx` no longer import core blocks.
+  - Scaffold `create-theme.ts` and theme templates no longer copy `BlockRenderer.tsx`/`BlocksArea.tsx`.
+- `block` location-rule parameter removed from Field Groups location rules.
+
+### Changed
+
+- `CollaborativeEditor` moved from `components/blocks/` to `components/collaboration/` (preserves collaboration/rich text, not Blocks data).
+- `field_type_extensions` now stores `value_schema` and `admin_component_id`; `registerFieldType` in plugin SDK requires `valueSchema` and `adminComponentId`.
+- `DynamicFields` resolves plugin field components via `pluginSlug:fieldType` key; bundles load on field-type registration (not only on slots).
+- Field Group Builder merges core types (35) with plugin types from the backend.
+- `page.fields` remains the sole public contract for themes; `blocks` removed from `PageData`/`ThemePageData`.
+
+### Fixed
+
+- OpenAPI no longer exposes `/api/v1/blocks` paths or Block schemas.
+- Theme SDK tests no longer reference removed `registerBlocks`.
+
 
 ### Added
 

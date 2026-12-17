@@ -8,6 +8,11 @@ export interface Template {
   label: string;
   description: string;
   path: string;
+  /**
+   * Theme to apply when scaffolding this template.
+   * null means no public theme (headless/minimal).
+   */
+  theme: string | null;
 }
 
 export function getTemplates(): Template[] {
@@ -15,26 +20,30 @@ export function getTemplates(): Template[] {
     {
       name: 'default',
       label: 'Default (Blog + Pages)',
-      description: 'Full featured blog with posts, pages, categories, tags',
+      description: 'Institutional website with Home, Post, Page, Archive, Search and 404 templates',
       path: resolve(__dirname, 'default'),
+      theme: 'theme-default',
     },
     {
       name: 'blog',
       label: 'Blog Focused',
-      description: 'Optimized for content-heavy blogs with SEO, categories, series',
+      description: 'Editorial blog with featured posts, categories, series and reading time',
       path: resolve(__dirname, 'blog'),
+      theme: 'theme-blog',
     },
     {
       name: 'ecommerce',
       label: 'E-commerce',
-      description: 'Products, cart, checkout, orders, payments integration',
+      description: 'Product catalog with SSR shopping cart and checkout',
       path: resolve(__dirname, 'ecommerce'),
+      theme: 'theme-ecommerce',
     },
     {
       name: 'minimal',
       label: 'Minimal (API + Admin only)',
       description: 'Headless setup without public theme, for mobile apps or SPAs',
       path: resolve(__dirname, 'minimal'),
+      theme: null,
     },
   ];
 }
@@ -45,4 +54,12 @@ export function getTemplatePath(name: string): string {
     throw new Error(`Template "${name}" not found`);
   }
   return template.path;
+}
+
+/**
+ * Returns the theme name to scaffold for a given template, or null if headless.
+ */
+export function getTemplateTheme(name: string): string | null {
+  const template = getTemplates().find(t => t.name === name);
+  return template?.theme ?? null;
 }

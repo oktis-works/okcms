@@ -195,14 +195,13 @@ interface ThemePageData {
   site: SiteSettings;
   page: ContentPage | null;
   menus: Menu[];
-  blocks: Block[];
   user: User | null;
   customer: CustomerUser | null;
   translations: TranslationMap;
   seo: SeoData;
 }
 
-export default function App({ locale, isRTL, site, page, menus, blocks, user, customer, translations, seo }: ThemePageData) {
+export default function App({ locale, isRTL, site, page, menus, user, customer, translations, seo }: ThemePageData) {
   return (
     <LocaleProvider locale={locale} translations={translations}>
       <ThemeProvider isRTL={isRTL} settings={site.themeConfig}>
@@ -217,7 +216,7 @@ export default function App({ locale, isRTL, site, page, menus, blocks, user, cu
           <body className="min-h-screen flex flex-col">
             <Header menus={menus} user={user} />
             <main className="flex-1">
-              <Outlet context={{ page, blocks, site, locale, isRTL }} />
+              <Outlet context={{ page, site, locale, isRTL }} />
             </main>
             <Footer site={site} />
           </body>
@@ -239,7 +238,7 @@ import { Hero } from './Hero';
 import { PostsGrid } from './PostsGrid';
 import { Sidebar } from './Sidebar';
 
-export function Home({ page, blocks, site, locale, isRTL }: ThemePageData) {
+export function Home({ page, site, locale, isRTL }: ThemePageData) {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex gap-8">
@@ -247,9 +246,6 @@ export function Home({ page, blocks, site, locale, isRTL }: ThemePageData) {
           <Hero data={page?.hero} />
           <PostsGrid posts={page?.posts} />
         </div>
-        <aside className="w-72 shrink-0">
-          <Sidebar blocks={blocks} />
-        </aside>
       </div>
     </div>
   );
@@ -262,7 +258,7 @@ export function Home({ page, blocks, site, locale, isRTL }: ThemePageData) {
 import { Article } from './Article';
 import { Comments } from './Comments';
 
-export function Post({ page, blocks, locale, isRTL }: ThemePageData) {
+export function Post({ page, locale, isRTL }: ThemePageData) {
   if (!page) return <NotFound />;
   
   return (
@@ -280,7 +276,7 @@ export function Post({ page, blocks, locale, isRTL }: ThemePageData) {
 import { PostsGrid } from './PostsGrid';
 import { Sidebar } from './Sidebar';
 
-export function Archive({ page, blocks, site, locale, isRTL }: ThemePageData) {
+export function Archive({ page, site, locale, isRTL }: ThemePageData) {
   return (
     <div className="container mx-auto px-4 py-8">
       <header className="mb-8">
@@ -291,9 +287,6 @@ export function Archive({ page, blocks, site, locale, isRTL }: ThemePageData) {
         <div className="flex-1">
           <PostsGrid posts={page?.posts} />
         </div>
-        <aside className="w-72 shrink-0">
-          <Sidebar blocks={blocks} />
-        </aside>
       </div>
     </div>
   );
@@ -595,7 +588,7 @@ Um plugin de autenticação de cliente (ex.: `customer-auth`) pode registrar rot
 
 ```tsx
 // No tema (qualquer template)
-export function Post({ page, customer, blocks, locale, isRTL }: ThemePageData) {
+export function Post({ page, customer, locale, isRTL }: ThemePageData) {
   if (!customer) {
     return (
       <article className="container mx-auto px-4 py-8">
@@ -611,7 +604,7 @@ export function Post({ page, customer, blocks, locale, isRTL }: ThemePageData) {
       <h1>{page.title}</h1>
       <p>Bem-vindo, {customer.name}</p>
       <p>Seu email: {customer.email}</p>
-      <BlocksArea blocks={blocks} />
+      {/* Renderize page.fields via Field Groups */}
     </article>
   );
 }
@@ -655,65 +648,6 @@ export function Header({ menus, user, customer }: ThemePageData) {
   );
 }
 ```
-
----
-
-## 13. Blocks — Componentes Reutilizáveis
-
-### Registro de Block
-Todos os 6 templates (`Home`, `Post`, `Page`, `Archive`, `Search`, `404/NotFound`) recebem a prop `blocks` e renderizam via `BlocksArea`, que delega para `BlockRenderer` com switch por tipo.
-
-### src/components/BlockRenderer.tsx
-```tsx
-export function BlockRenderer({ block }: BlockRendererProps) {
-  switch (block.type) {
-    case 'hero':
-      return <HeroBlock content={block.content as HeroContent} />;
-    case 'cta':
-      return <CtaBlock content={block.content as CtaContent} />;
-    case 'gallery':
-      return <GalleryBlock content={block.content as GalleryContent} />;
-    case 'text':
-      return <TextBlock content={block.content as TextContent} />;
-    case 'image':
-      return <ImageBlock content={block.content as ImageContent} />;
-    default:
-      return <div>Block: {block.name} ({block.type})</div>;
-  }
-}
-```
-
-### src/components/BlocksArea.tsx
-```tsx
-export function BlocksArea({ blocks }: BlocksAreaProps) {
-  if (blocks.length === 0) return null;
-  return (
-    <section className="py-20 bg-muted/30">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {blocks.map((block) => (
-          <div key={block.id} className="mb-12">
-            <BlockRenderer block={block} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-```
-
-### Uso nos templates
-Cada template importa e chama `<BlocksArea blocks={blocks} />` no local desejado:
-- `Home.tsx` — abaixo dos posts recentes
-- `Post.tsx` — abaixo do conteúdo do artigo
-- `Page.tsx` — abaixo do conteúdo da página
-- `Archive.tsx` — após a lista de posts
-- `Search.tsx` — após os resultados da busca
-- `NotFound.tsx` (404) — abaixo do conteúdo de erro
-
-### Adicionando um novo tipo de bloco
-1. Crie o componente do bloco (ex.: `MyBlock.tsx`) em `src/components/`
-2. Adicione o tipo no `switch` de `BlockRenderer.tsx`
-3. Crie blocos no Admin via `BlocksEditor` — eles serão salvos no banco e renderizados automaticamente nos templates
 
 ---
 

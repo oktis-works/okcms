@@ -4,7 +4,6 @@ export interface ThemePageData {
   site: SiteSettings;
   page: ContentPage | null;
   menus: MenuData[];
-  blocks: BlockData[];
   user: UserData | null;
   customer: CustomerUser | null;
   translations: TranslationMap;
@@ -112,14 +111,6 @@ export interface MenuItemData {
   } | null;
 }
 
-export interface BlockData {
-  id: string;
-  name: string;
-  type: string;
-  content: Record<string, unknown>;
-  order: number;
-}
-
 export interface UserData {
   id: string;
   email: string;
@@ -195,26 +186,6 @@ export function getFieldRenderer(type: string): FieldRendererComponent | undefin
 
 export function listFieldRenderers(): string[] {
   return Array.from(fieldRenderers.keys());
-}
-
-// Block registration
-export interface Block {
-  name: string;
-  label: string;
-  category: string;
-  icon: string;
-  fields: Array<{
-    name: string;
-    type: string;
-    label: string;
-    required?: boolean;
-  }>;
-  render: (props: Record<string, unknown>) => React.ReactElement;
-}
-
-export function registerBlocks(blocks: Block[]) {
-  // Blocks are registered via theme manifest
-  console.log('Blocks registered:', blocks.map(b => b.name).join(', '));
 }
 
 // Helper functions

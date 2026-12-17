@@ -1,6 +1,10 @@
 import { logger } from '../utils/logger';
 import { registerPublicRoute } from '../modules/public-routes';
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export type HookName = string;
 
 export type HookHandler = (payload: Record<string, unknown>) => Promise<void> | void;
@@ -78,15 +82,26 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
         ]);
         const type = String(definition.type ?? '').trim();
         if (!type) throw new Error('Field type definition requires a type');
+        const adminComponentId = String(definition.adminComponentId ?? `${slug}:${type}`);
+        const configSchema = (definition.configSchema as Record<string, unknown>) ?? {};
+        const valueSchema = (definition.valueSchema as Record<string, unknown>) ?? {};
+        // Validação do contrato serializável: configSchema e valueSchema devem ser objetos (JSON Schema declarativo).
+        if (!isPlainObject(configSchema)) throw new Error(`Field type "${type}": configSchema must be a JSON object`);
+        if (!isPlainObject(valueSchema)) throw new Error(`Field type "${type}": valueSchema must be a JSON object`);
         const values = {
           type,
           label: String(definition.label ?? type),
           category: String(definition.category ?? 'plugin'),
           icon: definition.icon ? String(definition.icon) : null,
+          adminComponentId,
           adminComponentPath: definition.adminComponentPath ? String(definition.adminComponentPath) : null,
           adminRendererPath: definition.adminRendererPath ? String(definition.adminRendererPath) : null,
-          configSchema: (definition.configSchema as Record<string, unknown>) ?? {},
+          configSchema,
+          valueSchema,
+          version: Number(definition.version ?? 1),
           supportsConditions: Boolean(definition.supportsConditions),
+          supportsChildren: Boolean(definition.supportsChildren),
+          maxNestingDepth: definition.maxNestingDepth != null ? Number(definition.maxNestingDepth) : null,
           isPluginType: true,
           pluginName: slug,
         };
@@ -100,6 +115,7 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
         logger.info('plugin.field_type.registered', `Plugin ${slug} registered field type ${type}`, {
           plugin: slug,
           type,
+          adminComponentId,
         });
       },
     });

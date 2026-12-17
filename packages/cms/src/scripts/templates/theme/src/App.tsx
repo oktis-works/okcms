@@ -16,7 +16,6 @@ interface ThemePageData {
   };
   page: any;
   menus: any[];
-  blocks: any[];
   user: any | null;
   translations: Record<string, string>;
   seo: any;

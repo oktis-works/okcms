@@ -1,0 +1,11 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "search": "Search",
+    "home": "Home",
+    "about": "About",
+    "contact": "Contact",
+    "login": "Login",
+    "readMore": "Read more"
+  }
+}

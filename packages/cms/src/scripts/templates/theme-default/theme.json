@@ -1,0 +1,17 @@
+{
+  "name": "default",
+  "title": "Default Institutional Theme",
+  "version": "1.0.0",
+  "description": "Institutional theme for OkCMS with Home, Post, Page, Archive, Search and 404 templates",
+  "author": "OkCMS",
+  "templates": {
+    "home": "Home",
+    "single": "Post",
+    "page": "Page",
+    "archive": "Archive",
+    "search": "Search",
+    "404": "NotFound"
+  },
+  "regions": ["normal", "side", "after_title"],
+  "styles": ["standard", "seamless", "grouped"]
+}

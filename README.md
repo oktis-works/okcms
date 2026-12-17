@@ -37,7 +37,6 @@
 - **Default Theme**: 6 templates (Home, Post, Page, Archive, Search, 404) with Tailwind + CSS variables
 - **Theme Settings**: Configurable via Admin with live preview
 - **Preview Mode**: Token-based preview with draft mode support
-- **Blocks**: Rendered in all 6 templates via `BlockRenderer` (hero, cta, gallery, text, image + fallback)
 
 ### Collaborative Editing (Yjs/CRDT)
 

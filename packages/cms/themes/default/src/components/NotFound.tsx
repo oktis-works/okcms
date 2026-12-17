@@ -1,14 +1,11 @@
 import { Home, Search, RotateCcw } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { BlocksArea } from './BlocksArea';
-
 interface NotFoundProps {
   locale: string;
   isRTL: boolean;
-  blocks?: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
 }
 
-export function NotFound({ isRTL, blocks = [] }: NotFoundProps) {
+export function NotFound({ isRTL }: NotFoundProps) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4 text-center">
       <div className="max-w-md">
@@ -53,8 +50,6 @@ export function NotFound({ isRTL, blocks = [] }: NotFoundProps) {
           </div>
         </div>
 
-        {/* Blocks */}
-        <BlocksArea blocks={blocks} />
       </div>
     </div>
   );

@@ -38,12 +38,37 @@ function resolveAdminDir(): string {
 }
 
 function resolveThemesDir(): string {
+  // A pasta do projeto (themes/) é a fonte da verdade via scaffold. O
+  // dist/themes/ é apenas um fallback para produção (temas pré-buildados).
   return (
     firstExisting([
+      resolve(process.cwd(), 'themes'),
       resolve(process.cwd(), 'dist', 'themes'),
       join(PACKAGE_ROOT, 'dist', 'themes'),
-    ]) ?? resolve(process.cwd(), 'dist', 'themes')
+    ]) ?? resolve(process.cwd(), 'themes')
   );
+}
+
+/** Extrai o nome do tema e o arquivo restante de um path como default/theme.css. */
+function splitThemePath(relative: string): { theme: string; file: string } {
+  const parts = relative.split('/');
+  if (parts.length >= 2) return { theme: parts[0], file: parts.slice(1).join('/') };
+  return { theme: relative, file: '' };
+}
+
+/** Resolve um asset de tema, preferindo a fonte (themes/<theme>/src/) e
+ *  fazendo fallback para dist/themes/<theme>/ (pré-buildado em produção). */
+function resolveThemeAsset(relative: string): string | null {
+  const { theme, file } = splitThemePath(relative);
+  const candidates: string[] = [];
+  if (file) {
+    candidates.push(join(themesDir, theme, 'src', file)); // fonte do tema
+  }
+  candidates.push(join(themesDir, relative)); // dist/themes/<theme>/<file> ou temas na raiz
+  if (file) {
+    candidates.push(join(themesDir, theme, file)); // dist/themes/<theme>/<file> direto
+  }
+  return candidates.find((c) => existsSync(c)) ?? null;
 }
 
 function resolvePluginsDir(): string {
@@ -97,18 +122,14 @@ export const staticRoutes = new Hono()
     })
   )
 
-  // Theme assets: /themes/<theme>/theme.css -> <dist>/themes/<theme>/theme.css
-  .get(
-    '/themes/*',
-    serveStatic({
-      root: themesDir,
-      rewriteRequestPath: (path) => path.replace(/^\/themes/, '') || '/',
-    })
-  )
-
-  // A missing theme asset is not a page: stop here instead of falling through
-  // to the SSR catch-all, which would render a 500 error page for a stylesheet.
-  .get('/themes/*', (c) => c.notFound())
+  // Theme assets: /themes/<theme>/theme.css -> themes/<theme>/src/theme.css
+  // (fonte via scaffold), com fallback para dist/themes/<theme>/ (produção).
+  .get('/themes/*', async (c) => {
+    const relative = c.req.path.replace(/^\/themes\//, '') || '';
+    const filePath = resolveThemeAsset(relative);
+    if (!filePath) return c.notFound();
+    return c.body(Bun.file(filePath), 200);
+  })
 
   // Plugin admin bundles: /plugins/<slug>/admin/index.js -> <dist>/plugins/<slug>/admin/index.js
   .get(

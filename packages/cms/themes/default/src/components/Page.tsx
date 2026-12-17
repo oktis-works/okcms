@@ -1,9 +1,7 @@
 import { ArrowLeft, Tag, Calendar, User } from 'lucide-react';
 
 import { cn } from '../lib/utils';
-import { BlocksArea } from './BlocksArea';
 import { MetaFields } from '../lib/renderMetaFields';
-import { BlockRenderer } from './BlockRenderer';
 
 interface PageProps {
   page: {
@@ -21,12 +19,11 @@ interface PageProps {
     terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
     fields: Record<string, unknown>;
   } | null;
-  blocks: Array<{ id: string; name: string; type: string; content: Record<string, unknown> }>;
   locale: string;
   isRTL: boolean;
 }
 
-export function Page({ page, blocks, isRTL }: PageProps) {
+export function Page({ page, isRTL }: PageProps) {
   if (!page) return <NotFound />;
 
   return (
@@ -108,7 +105,6 @@ export function Page({ page, blocks, isRTL }: PageProps) {
       )}
 
       {/* Blocks */}
-      <BlocksArea blocks={blocks} />
 
       {/* Additional Meta Fields Table (for detailed view) */}
       {page.fields && Object.keys(page.fields).length > 0 && (
@@ -123,17 +119,6 @@ export function Page({ page, blocks, isRTL }: PageProps) {
 
 function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
   if (Object.keys(body).length === 0) return null;
-
-  // If body has blocks, render them
-  if (body.blocks && Array.isArray(body.blocks)) {
-    return (
-      <div className="space-y-8">
-        {body.blocks.map((block: Record<string, unknown>, i: number) => (
-          <BlockRenderer key={i} block={block as { id: string; name: string; type: string; content: Record<string, unknown> }} />
-        ))}
-      </div>
-    );
-  }
 
   // Fallback: render as JSON for debugging
   return (

@@ -369,108 +369,177 @@ export const jobs = {
 ---
 
 ## 9. Custom Field Types
+## 9. Custom Field Types
 
-### Registering a Field Type (Server)
+Plugins can register **any** field type with an Admin component, a serializable
+config schema, and a serializable value schema. The CMS handles registration,
+discovery, automatic Admin component loading, validation, and persistence without
+a fixed renderer or a `switch` per type.
 
-Persist a plugin field type with `api.registerFieldType` inside `onLoad` (upserts `field_type_extensions`):
+There is **no Blocks system anymore**. Do not use `registerBlock`, `BlocksEditor`,
+`BlockRenderer`, or `BlocksArea`. All content modeling goes through Field Groups
+→ `DynamicFields` → `content.meta`/`content_meta` → `page.fields`.
+
+### 9.1 Field Type Contract
+
+A plugin field type is declared with `api.registerFieldType` inside `onLoad`.
+The contract separates **config** (field settings) from **value** (the value
+produced by the field), both as serializable JSON Schema Draft 2020-12 objects:
 
 ```ts
 async onLoad(api) {
   await api.registerFieldType({
-    type: 'meu-plugin:meu-campo',
-    label: 'Meu Campo',
-    category: 'plugin',
-    adminComponentPath: 'meu-plugin:meu-campo',
-    configSchema: {},
-    supportsConditions: true,
+    type: 'meu-plugin:mermaid',          // stable type id
+    label: 'Mermaid Diagram',
+    category: 'content',
+    icon: 'code',
+    adminComponentId: 'meu-plugin:mermaid', // stable key: <pluginSlug>:<fieldType>
+    adminComponentPath: 'src/admin/components/MermaidField.tsx',
+    configSchema: {
+      type: 'object',
+      properties: { height: { type: 'number', default: 400 } },
+    },
+    valueSchema: {
+      type: 'object',
+      properties: { mermaid: { type: 'string' } },
+      required: ['mermaid'],
+    },
+    version: 1,
+    supportsConditions: false,
+    supportsChildren: false,
   });
 }
 ```
 
-### Admin Field (Configuration)
-```tsx
-// src/admin/components/MeuCampo.tsx
-import { FieldTypeComponent } from '@oktis-works/okcms/admin-sdk';
-import { Input, Label } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
+| Field | Purpose |
+|-------|---------|
+| `type` | Stable type identifier. |
+| `adminComponentId` | Stable Admin component key (`<pluginSlug>:<fieldType>`). Never a client path. |
+| `adminComponentPath` | Path hint for the Admin bundle. |
+| `configSchema` | JSON Schema for field configuration (settings the editor chooses). |
+| `valueSchema` | JSON Schema for the value the field produces (validated on save). |
+| `version` | Contract version for evolving the schema without breaking existing data. |
 
-interface MeuCampoProps {
-  value: string;
-  config: { placeholder?: string };
-  onChange: (value: string) => void;
+### 9.2 Admin Component (Editor)
+
+The plugin Admin bundle registers the component under its stable key. The CMS
+loads the bundle automatically when the field type is used — not only when the
+plugin declares sidebar/dashboard slots.
+
+```tsx
+// plugins/meu-plugin/src/admin/index.ts
+import { registerFieldTypeComponent } from '@oktis-works/okcms/admin-sdk';
+import { MermaidField } from './components/MermaidField';
+
+registerFieldTypeComponent('meu-plugin:mermaid', MermaidField);
+```
+
+The component receives a stable contract:
+
+```tsx
+// plugins/meu-plugin/src/admin/components/MermaidField.tsx
+import { FieldTypeComponent } from '@oktis-works/okcms/admin-sdk';
+
+interface MermaidFieldProps {
+  value: { mermaid: string };       // matches valueSchema
+  config: { height?: number };      // matches configSchema
+  onChange: (value: { mermaid: string }) => void;
   required?: boolean;
   disabled?: boolean;
+  error?: string;
 }
 
-export const MeuCampo: FieldTypeComponent<MeuCampoProps> = ({
+export const MermaidField: FieldTypeComponent<MermaidFieldProps> = ({
   value,
   config,
   onChange,
   required,
   disabled,
+  error,
 }) => {
+  const mermaid = value?.mermaid ?? '';
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-        Meu Campo Customizado
-        {required && <span className="text-red-500 ml-1">*</span>}
-      </label>
+      <label className="block text-sm font-medium">Mermaid Diagram</label>
       <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={config.placeholder}
+        value={mermaid}
+        onChange={(e) =>
+          onChange({ mermaid: e.target.value })
+        }
         disabled={disabled}
         required={required}
-        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 
-                     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                     min-h-[100px] resize-y"
+        rows={config.height ? Math.max(10, config.height / 16) : 12}
+        className="w-full font-mono text-sm border rounded p-2"
+        placeholder="graph TD\n  A[Start] --> B[End]"
       />
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 };
 ```
 
-### Renderer (Frontend / Public Site)
+The plugin Admin bundle is built as an IIFE with the Admin SDK externalized
+(exactly like other Admin components). It is loaded once per plugin slug when
+a field of that type is first rendered.
+
+### 9.3 Field Group Builder
+
+The Field Group Builder lists core types (35) plus plugin types returned by
+`GET /api/v1/field-groups/types/list`, showing category, label, icon, and plugin
+state. Plugin field types that belong to a disabled plugin are blocked from
+selection.
+
+The backend validates that every type used in a Field Group exists in
+`field_type_extensions`.
+
+### 9.4 Automatic Rendering in DynamicFields
+
+`DynamicFields` resolves components in this order:
+
+1. Core containers: `group`, `repeater`, `flexible_content`
+2. Core renderer when the type is native
+3. Plugin dynamic renderer by `field.type` (via `pluginSlug:fieldType`)
+4. Controlled fallback (error UI — never a silent generic input)
+
+If a plugin bundle fails to load, the field shows a controlled error and the
+saved value is preserved. It does **not** fall back to a generic text input.
+
+`onChange` accepts scalars, objects, arrays, and nested structures, preserving
+paths inside groups, repeaters, and layouts. A plugin component may implement
+its own internal UI (including a blocks-like editor) without creating a parallel
+CMS system.
+
+### 9.5 Value Validation (Backend)
+
+Create/update of content resolves the applicable Field Groups and validates each
+value against `valueSchema`. Validation traverses subfields, rows, and layouts,
+applies `isRequired`, returns HTTP 400 with deterministic paths, and occurs
+before the transaction. This authority is used in create, update, bulk, revisions,
+and publish. Admin-side validation is UX only.
+
+### 9.6 Persistence, SSR, and Theme
+
+Valid values are stored in `content.meta` / `content_meta`. SSR continues using
+`resolveFieldTypeGroupsForContent`, `mergeFieldTypeGroupsWithValues`, and
+`page.fields`.
+
+The theme **does not** receive the plugin Admin component. For a field whose
+editor is blocks-like, the theme interprets `page.fields.<group>.<field>` and
+implements its own renderer map. This does not recreate the removed Blocks
+system:
+
 ```tsx
-// src/admin/components/MeuCampoRenderer.tsx
-import { FieldRendererComponent } from '@oktis-works/okcms/admin-sdk';
-
-interface MeuCampoRendererProps {
-  value: string;
-  config: { placeholder?: string };
-}
-
-export const MeuCampoRenderer: FieldRendererComponent<MeuCampoRendererProps> = ({
-  value,
-  config,
-}) => {
-  if (!value) return null;
-  
-  return (
-    <div className="meu-campo-rendered prose dark:prose-invert">
-      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border-l-4 border-blue-500">
-        <p className="whitespace-pre-wrap">{value}</p>
-      </div>
-    </div>
-  );
-}
-```
-
-### Theme Renderer for Plugin Field Types
-
-`adminRendererPath` renders the field only inside the admin SPA. For the public
-theme, register a client-side renderer by field type. The SSR payload sends only
-the field type and resolved value, so the theme resolves the component locally:
-
-```tsx
-// theme client component
+// theme component
 import { registerFieldRenderer } from '@oktis-works/okcms/theme-sdk';
 
-registerFieldRenderer('meu-plugin:meu-campo', ({ value, label }) => (
-  <div data-field={label}>{String(value ?? '')}</div>
-));
+registerFieldRenderer('meu-plugin:mermaid', ({ value, config }) => {
+  if (!value?.mermaid) return null;
+  return (
+    <div className="mermaid-render">
+      <Mermaid diagram={value.mermaid} />
+    </div>
+  );
+});
 ```
 
 Native field types (text, group, repeater, flexible_content, choices, etc.) are
@@ -790,7 +859,7 @@ O cliente autenticado é exposto no `PageData` e `ThemePageData` como `customer`
 
 ```typescript
 // No tema (Post.tsx, Page.tsx, etc.)
-export function Post({ page, customer, blocks, locale, isRTL }: any) {
+export function Post({ page, customer, locale, isRTL }: any) {
   if (!customer) {
     return <div>Faça login para acessar este conteúdo</div>;
   }
@@ -799,7 +868,7 @@ export function Post({ page, customer, blocks, locale, isRTL }: any) {
     <article>
       <h1>{page.title}</h1>
       <p>Bem-vindo, {customer.name}</p>
-      <BlocksArea blocks={blocks} />
+      {/* Renderize page.fields via Field Groups */}
     </article>
   );
 }
@@ -1022,7 +1091,6 @@ Os scripts `activate-plugin` e `deactivate-plugin` implementam a lógica complet
 ```typescript
 import { 
   registerAdminComponents,
-  registerBlock,
   useApiClient,
   useCurrentUser,
   useSettings,
@@ -1031,18 +1099,6 @@ import {
   useModal,
   useConfirm
 } from '@oktis-works/okcms/admin-sdk';
-
-// Registra um tipo de bloco no editor de conteúdo do admin.
-// O tema precisa saber renderizar o mesmo `type`.
-registerBlock({
-  type: 'meu-banner',
-  label: 'Meu Banner',
-  category: 'layout',
-  fields: [
-    { name: 'title', label: 'Título', type: 'text', required: true },
-    { name: 'image', label: 'Imagem', type: 'media' },
-  ],
-});
 
 // Em qualquer componente admin
 export function MeuComponente() {
