@@ -5,7 +5,7 @@
 > [!WARNING]
 > OkCMS is currently in a testing phase and may contain bugs or breaking changes. Use it at your own risk, and independently validate it before using it in production.
 
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/oktis-works/cms/releases)
+[![Version](https://img.shields.io/badge/version-2.5.1-blue.svg)](https://github.com/oktis-works/cms/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 [![Bun](https://img.shields.io/badge/bun-%3E%3D1.1.0-orange.svg)](https://bun.sh)
@@ -26,7 +26,7 @@
 
 ### Admin Interface
 - **React 18 + Vite + Tailwind + Shadcn UI**: Modern, accessible, responsive
-- **28 Admin Pages**: Dashboard, Content list per type, Content editor, Content Type settings, Media, Settings, Settings History, Email Templates, Users, Roles, Themes, Theme Config History, Plugins, Webhooks, API Keys, Comments, Taxonomy Types, Taxonomy Terms, Menus, Field Groups, Audit Logs, Scheduling, Scheduling List, Translations, Revisions, Collaboration
+- **23 Admin Pages**: Dashboard, Content list per type, Content editor, Content Type settings, Media, Settings, Settings History, Email Templates, Users, Roles, Themes, Theme Config History, Plugins, Webhooks, API Keys, Comments, Taxonomy Types, Taxonomy Terms, Menus, Field Groups, Audit Logs, Scheduling, Translations, Revisions, Collaboration
 - **Per-type navigation**: every content type has its own sidebar menu with the type listing, a new-item action, the taxonomies attached to that type and the type settings. The label opens the listing and the chevron opens the menu. A separate "New Content Type" entry creates types, and "Taxonomy Types" only registers taxonomy definitions
 - **Dark Mode + RTL Support**: Full theming with CSS logical properties
 - **28+ Field Types**: Text, rich text (TipTap), media, relationships, repeaters, flexible content, groups, conditional logic (show/hide fields based on other field values)
@@ -68,7 +68,22 @@
 - **create-okcms**: Scaffolding with 4 templates (default, blog, ecommerce, minimal)
 - **okcms dev**: Enhanced dev with auto-migrate, seed, theme:watch
 - **okcms dev:all**: Full dev environment (Docker + okcms dev)
+- **okcms build**: Build for production (server + admin + themes)
+- **okcms start**: Start production server
+- **okcms migrate**: Run database migrations
+- **okcms db:seed**: Seed database with initial data
+- **okcms db:check**: Validate PostgreSQL connection
+- **okcms plugin:build**: Build plugin admin bundle
+- **okcms plugin:install**: Install plugin from source
+- **okcms plugin:activate**: Activate plugin
+- **okcms plugin:deactivate**: Deactivate plugin
+- **okcms plugin:create**: Scaffold new plugin
+- **okcms theme:build**: Build theme for production
+- **okcms theme:dev**: Start theme dev server
+- **okcms theme:create**: Scaffold new theme
 - **okcms deploy**: Deploy to production with Cloudflare tunnel
+- **okcms sync-version**: Synchronize versions across workspaces
+- **okcms update**: Update packages + apply migrations
 - **Docker**: Multi-stage build (dev/prod), docker-compose with PostgreSQL + Redis
 - **CI/CD**: GitHub Actions (lint, typecheck, test, build, deploy)
 - **Vitest + Playwright**: Unit, integration, E2E, visual regression tests
@@ -287,9 +302,13 @@ bunx okcms build
 # Start production server
 bunx okcms start
 
+# Deploy to production (Cloudflare tunnel)
+bunx okcms deploy
+
 # Database
 bunx okcms migrate [--push]
 bunx okcms db:seed [--if-empty]
+bunx okcms db:check
 
 # Themes
 bunx okcms theme:build [theme]
@@ -305,38 +324,43 @@ bunx okcms plugin:create <name>
 
 # Version sync
 bunx okcms sync-version [--write] [--bump <patch|minor|major>]
+
+# Update packages + migrations
+bunx okcms update
 ```
 
 ## 🧪 Testing
 
 ```bash
-# Unit tests
+# All unit tests (cms + admin + create-okcms)
 bun run test
 
-# Integration tests
-bun run test:integration
-
-# E2E tests
-bun run test:e2e
+# E2E tests (Playwright)
+bun run --cwd packages/cms test:e2e
 
 # Coverage
-bun run test --coverage
+bun run test:coverage
 ```
 
 ### Test Structure
 ```
-tests/
-├── e2e/
-│   ├── auth.spec.ts          # Login, logout, protected routes
-│   ├── content.spec.ts       # CRUD, publish, unpublish, delete
-│   ├── media.spec.ts         # Upload, list, filter, actions
-│   └── settings.spec.ts      # All settings tabs
-├── unit/
-│   ├── password.test.ts      # Argon2/bcrypt
-│   ├── jwt.test.ts           # Token signing/verification
-│   ├── field-type-merger.test.ts # Field type merging
-│   └── storage.test.ts       # Storage service
+packages/cms/
+├── tests/
+│   ├── e2e/
+│   │   ├── customer-auth.spec.ts   # Customer login, register, refresh, logout, password reset
+│   │   ├── theme.spec.ts           # Theme SSR rendering
+│   │   └── content.spec.ts         # Public content rendering
+│   └── src/
+│       └── ...vitest unit tests...
+packages/cms/admin/
+├── src/
+│   └── ...vitest unit tests...
+packages/create-okcms/
+├── src/
+│   └── ...vitest unit tests...
 ```
+
+148 unit tests passing across all packages.
 
 ## 🚀 Deployment
 

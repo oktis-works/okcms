@@ -1,6 +1,6 @@
 # 📦 Synchronized Versioning — All Workspaces Always at the Same Version
 
-> **Golden Rule:** All versioned workspaces **always** share the same version. New project, starting at **v1.0.0**.
+> **Golden Rule:** All versioned workspaces **always** share the same version. Current version: **v2.5.1**.
 
 ---
 
@@ -16,7 +16,7 @@
 
 > **Admin** (`@oktis-works/cms-admin`) is kept versioned in sync for monorepo consistency, but is **not published** to npm (no `publishConfig`, no `files`, no `bin`).
 
-**Rule:** `v1.0.0` → `v1.0.1` → `v1.1.0` → `v2.0.0` — **all together, always**.
+**Rule:** `v2.5.1` → `v2.5.2` → `v2.6.0` → `v3.0.0` — **all together, always**.
 
 ---
 
@@ -123,7 +123,7 @@ main().catch(e => { console.error(e); process.exit(1); });
 ```json
 {
   "name": "okcms",
-  "version": "2.1.2",
+  "version": "2.5.1",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -173,29 +173,29 @@ main().catch(e => { console.error(e); process.exit(1); });
 ```bash
 bun run sync-version
 # Output:
-# 📋 Current version: 2.1.2
-#    Next (patch): 2.1.3
+# 📋 Current version: 2.5.1
+#    Next (patch): 2.5.2
 ```
 
 ### Bump Patch (Bugfix)
 ```bash
 bun run sync-version:patch
-# ✅ @oktis-works/okcms → 2.1.3
-# ✅ @oktis-works/cms-admin → 2.1.3
-# ✅ create-okcms → 2.1.3
-# ✅ root package.json → 2.1.3
+# ✅ @oktis-works/okcms → 2.5.2
+# ✅ @oktis-works/cms-admin → 2.5.2
+# ✅ create-okcms → 2.5.2
+# ✅ root package.json → 2.5.2
 ```
 
 ### Bump Minor (New Feature)
 ```bash
 bun run sync-version:minor
-# 2.1.2 → 2.2.0
+# 2.5.1 → 2.6.0
 ```
 
 ### Bump Major (Breaking Change)
 ```bash
 bun run sync-version:major
-# 2.1.2 → 3.0.0
+# 2.5.1 → 3.0.0
 ```
 
 ### Verify Without Writing (Dry-run)
@@ -270,14 +270,14 @@ npm publish --access public --provenance
 
 | Change Type | Bump | Example |
 |-------------|------|---------|
-| Bugfix, typo, docs, chore | **patch** | `2.1.2 → 2.1.3` |
-| New feature, compatible API | **minor** | `2.1.2 → 2.2.0` |
-| Breaking change | **major** | `2.1.2 → 3.0.0` |
+| Bugfix, typo, docs, chore | **patch** | `2.5.1 → 2.5.2` |
+| New feature, compatible API | **minor** | `2.5.1 → 2.6.0` |
+| Breaking change | **major** | `2.5.1 → 3.0.0` |
 
 ### Golden Rules
 1. **Always all together** — never publish just one package
-2. **Always same version** — `2.1.2` everywhere
-3. **Tag Git = Version** — `git tag v2.1.2` can trigger publish (if configured)
+2. **Always same version** — `2.5.1` everywhere
+3. **Tag Git = Version** — `git tag v2.5.1` can trigger publish (if configured)
 4. **Automatic changelog** — `@changesets/cli` or manual
 5. **Provenance** — `npm publish --provenance` (OIDC)
 
