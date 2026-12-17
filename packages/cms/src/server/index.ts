@@ -13,7 +13,6 @@ import { apiRoutes } from './modules/api';
 import { staticRoutes } from './modules/static';
 import { ssrRoutes } from './modules/ssr';
 import { getPublicRoutes } from './modules/public-routes';
-import { customerAuthMiddleware } from './modules/public-routes';
 import { startJobs, stopJobs } from './jobs';
 import { testConnection } from './db';
 import { applyRuntimeSettings } from './services/settings';
@@ -157,9 +156,6 @@ for (const route of getPublicRoutes()) {
       break;
   }
 }
-
-// Customer auth middleware populates c.get('customer') for theme routes
-app.use('*', customerAuthMiddleware);
 
 app.route('/', ssrRoutes);
 

@@ -1,0 +1,14 @@
+{
+  "common": {
+    "loading": "Carregando...",
+    "search": "Buscar",
+    "home": "Início",
+    "shop": "Loja",
+    "about": "Sobre",
+    "contact": "Contato",
+    "login": "Entrar",
+    "addToCart": "Adicionar ao Carrinho",
+    "cart": "Carrinho",
+    "checkout": "Finalizar Compra"
+  }
+}

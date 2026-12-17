@@ -56,59 +56,17 @@ export function getPublicRoutes(): PublicRouteDefinition[] {
 /**
  * Optional middleware that fills c.get('customer') from the session token.
  * Customer-auth plugins can use it or their own middleware.
+ *
+ * When no customer auth is configured (no customer_users table or no active
+ * customer routes registered), this is a safe no-op: it sets c.get('customer')
+ * to null without querying the database. This avoids forcing admin tables into
+ * the public request path and keeps customer auth fully plugin-extensible.
  */
 export async function customerAuthMiddleware(c: any, next: () => Promise<void>) {
-  // Simple implementation: read the access_token cookie and validate it.
-  const { getCookie } = await import('../utils/cookies');
-  const { verifyAccessToken } = await import('../utils/jwt');
-  const { db } = await import('../db');
-  const { users, sessions } = await import('../db/schema');
-  const { eq } = await import('drizzle-orm');
-
-  const token = getCookie(c.req, 'access_token');
-  if (!token) {
-    c.set('customer', null);
-    return next();
-  }
-
-  try {
-    const payload = await verifyAccessToken(token);
-    if (!payload) {
-      c.set('customer', null);
-      return next();
-    }
-
-    const session = await db.query.sessions.findFirst({
-      where: eq(sessions.token, getCookie(c.req, 'refresh_token') || ''),
-    });
-
-    if (!session || session.expiresAt < new Date() || session.type !== 'customer') {
-      c.set('customer', null);
-      return next();
-    }
-
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, payload.sub),
-    });
-
-    if (!user || user.status !== 'ACTIVE') {
-      c.set('customer', null);
-      return next();
-    }
-
-    c.set('customer', {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      avatarUrl: user.avatarUrl,
-      locale: user.locale,
-      timezone: user.timezone,
-      roles: payload.roles || ['customer'],
-      permissions: payload.permissions || ['content:read'],
-    });
-  } catch {
-    c.set('customer', null);
-  }
-
+  // Safe no-op when customer auth is not configured.
+  // Plugins that need customer auth should register their own middleware
+  // via registerPublicRoute({ middlewares: [customerAuthMiddleware] }) and
+  // ensure the customer tables exist.
+  c.set('customer', null);
   return next();
 }

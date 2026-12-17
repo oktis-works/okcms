@@ -661,6 +661,49 @@ export const apiKeyLogs = pgTable('api_key_logs', {
   apiKeyIdx: index('idx_api_key_logs_key').on(table.apiKeyId),
 }));
 
+// Customer Users (public customer auth - independent from admin users)
+export const customerUsers = pgTable('customer_users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+  name: varchar('name', { length: 255 }),
+  avatarUrl: varchar('avatar_url', { length: 500 }),
+  locale: varchar('locale', { length: 10 }).default('en').notNull(),
+  timezone: varchar('timezone', { length: 50 }).default('UTC').notNull(),
+  status: userStatusEnum('status').default('ACTIVE').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  emailIdx: index('idx_customer_users_email').on(table.email),
+  statusIdx: index('idx_customer_users_status').on(table.status),
+}));
+
+export const customerSessions = pgTable('customer_sessions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => customerUsers.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  type: sessionTypeEnum('type').default('customer').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index('idx_customer_sessions_user').on(table.userId),
+  tokenIdx: index('idx_customer_sessions_token').on(table.token),
+  expiresIdx: index('idx_customer_sessions_expires').on(table.expiresAt),
+}));
+
+export const customerPasswordResetTokens = pgTable('customer_password_reset_tokens', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => customerUsers.id, { onDelete: 'cascade' }),
+  tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  usedAt: timestamp('used_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index('idx_customer_password_reset_user').on(table.userId),
+  tokenIdx: index('idx_customer_password_reset_token').on(table.tokenHash),
+  expiresIdx: index('idx_customer_password_reset_expires').on(table.expiresAt),
+}));
+
 // Relations
 export const usersRelations = relations(users, ({ many, one: _one }) => ({
   userRoles: many(userRoles),
@@ -692,6 +735,19 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
 export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => ({
   role: one(roles, { fields: [rolePermissions.roleId], references: [roles.id] }),
   permission: one(permissions, { fields: [rolePermissions.permissionId], references: [permissions.id] }),
+}));
+
+export const customerUsersRelations = relations(customerUsers, ({ many }) => ({
+  sessions: many(customerSessions),
+  passwordResetTokens: many(customerPasswordResetTokens),
+}));
+
+export const customerSessionsRelations = relations(customerSessions, ({ one }) => ({
+  user: one(customerUsers, { fields: [customerSessions.userId], references: [customerUsers.id] }),
+}));
+
+export const customerPasswordResetTokensRelations = relations(customerPasswordResetTokens, ({ one }) => ({
+  user: one(customerUsers, { fields: [customerPasswordResetTokens.userId], references: [customerUsers.id] }),
 }));
 
 export const contentTypesRelations = relations(contentTypes, ({ many }) => ({
@@ -921,3 +977,9 @@ export type PreviewToken = typeof previewTokens.$inferSelect;
 export type NewPreviewToken = typeof previewTokens.$inferInsert;
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type NewApiKey = typeof apiKeys.$inferInsert;
+export type CustomerUser = typeof customerUsers.$inferSelect;
+export type NewCustomerUser = typeof customerUsers.$inferInsert;
+export type CustomerSession = typeof customerSessions.$inferSelect;
+export type NewCustomerSession = typeof customerSessions.$inferInsert;
+export type CustomerPasswordResetToken = typeof customerPasswordResetTokens.$inferSelect;
+export type NewCustomerPasswordResetToken = typeof customerPasswordResetTokens.$inferInsert;

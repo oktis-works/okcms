@@ -1,0 +1,33 @@
+{
+  "name": "Customer Auth",
+  "slug": "customer-auth",
+  "version": "1.0.0",
+  "description": "Customer authentication for public themes (login, register, refresh, logout, password reset). Enables e-commerce and membership sites without a separate backend.",
+  "author": "OkCMS",
+  "type": "plugin",
+  "compatibility": {
+    "cms": "^2.5.0"
+  },
+  "permissions": ["content:read"],
+  "entrypoints": {
+    "server": "server/index.ts",
+    "admin": ""
+  },
+  "fieldTypes": [],
+  "admin": {
+    "sidebar": null,
+    "dashboardWidgets": [],
+    "metaBoxes": [],
+    "columns": {},
+    "actionLinks": [],
+    "editors": []
+  },
+  "hooks": {},
+  "jobs": [],
+  "webhooks": {
+    "events": [],
+    "defaultUrl": ""
+  },
+  "dependencies": [],
+  "locales": ["pt-BR", "en"]
+}
