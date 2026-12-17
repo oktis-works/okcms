@@ -1,6 +1,7 @@
 import { $ } from 'bun';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { promises as fs } from 'fs';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(__dirname, '../..');
@@ -37,9 +38,15 @@ async function build() {
     await $`rm -rf ${DIST_DIR}/admin`;
     await $`cp -r ${ROOT}/admin/dist ${DIST_DIR}/admin`;
 
-    // Build themes into dist/themes
-    console.log('📦 Building themes...');
-    await $`bun run ${ROOT}/src/cli/index.ts theme:build default`;
+    // Copy themes into dist/themes (all template-specific themes)
+    console.log('📋 Copying themes...');
+    const templatesDir = resolve(ROOT, 'src/scripts/templates');
+    for (const theme of ['theme-default', 'theme-blog', 'theme-ecommerce', 'theme-minimal']) {
+      const src = resolve(templatesDir, theme);
+      const dest = resolve(DIST_DIR, 'themes', theme);
+      await fs.cp(src, dest, { recursive: true });
+      console.log(`✅ Theme "${theme}" copied`);
+    }
 
     // Copy package.json for production
     console.log('📋 Copying package.json...');

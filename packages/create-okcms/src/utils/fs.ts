@@ -52,7 +52,8 @@ export async function copyTheme(projectRoot: string, themeName: string) {
   const candidates = [
     resolve(currentDir, '../../../cms/src/scripts/templates', themeName), // running from monorepo src
     resolve(currentDir, '../../cms/src/scripts/templates', themeName),     // running from dist
-    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes', themeName), // published package
+    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/dist/themes', themeName), // published package (built themes)
+    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes', themeName), // published package (legacy)
   ];
 
   let themePath: string | null = null;

@@ -2,12 +2,22 @@ import { resolve, join } from 'path';
 import { existsSync, promises as fs } from 'fs';
 
 /**
- * Build a theme's server bundle into `<cwd>/dist/themes/<theme>/server/entry.js`.
+ * Build a theme's server bundle into `<outDir>/server/entry.js`.
  * The bundle is imported at runtime by `theme-runtime.ts`.
+ *
+ * If `themeDir` is omitted, defaults to `<cwd>/themes/<theme>`.
+ * If `outDir` is omitted, defaults to `<cwd>/dist/themes/<theme>`.
  */
-export async function buildTheme(theme: string): Promise<void> {
+export async function buildTheme(
+  theme: string,
+  options?: {
+    themeDir?: string;
+    outDir?: string;
+    external?: string[];
+  }
+): Promise<void> {
   const cwd = process.cwd();
-  const themeDir = resolve(cwd, 'themes', theme);
+  const themeDir = options?.themeDir ?? resolve(cwd, 'themes', theme);
   const manifestPath = join(themeDir, 'theme.json');
 
   if (!existsSync(manifestPath)) {
@@ -15,16 +25,26 @@ export async function buildTheme(theme: string): Promise<void> {
   }
 
   const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf-8'));
-  const outDir = resolve(cwd, 'dist', 'themes', theme);
+  const outDir = options?.outDir ?? resolve(cwd, 'dist', 'themes', theme);
 
   console.log(`Building theme "${manifest.name || theme}" v${manifest.version || '0.0.0'}`);
 
   const { build } = await import('vite');
+  const reactPlugin = (await import('@vitejs/plugin-react')).default;
+
+  const external = options?.external ?? [
+    'react',
+    'react-dom',
+    'react-router-dom',
+    'lucide-react',
+    '@tanstack/react-query',
+  ];
 
   await build({
     root: themeDir,
-    configFile: existsSync(join(themeDir, 'vite.config.ts')) ? join(themeDir, 'vite.config.ts') : undefined,
+    configFile: false,
     logLevel: 'info',
+    plugins: [reactPlugin()],
     build: {
       outDir,
       emptyOutDir: true,
@@ -36,6 +56,7 @@ export async function buildTheme(theme: string): Promise<void> {
         cssFileName: 'theme',
       },
       rollupOptions: {
+        external,
         output: { entryFileNames: 'server/entry.js' },
       },
     },

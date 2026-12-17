@@ -1,5 +1,5 @@
 {
-  "name": "{{themeName}}",
+  "name": "default",
   "title": "Default Institutional Theme",
   "version": "1.0.0",
   "description": "Institutional theme for OkCMS with Home, Post, Page, Archive, Search and 404 templates",

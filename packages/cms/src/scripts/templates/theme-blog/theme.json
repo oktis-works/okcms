@@ -1,5 +1,5 @@
 {
-  "name": "{{themeName}}",
+  "name": "blog",
   "title": "Blog Editorial Theme",
   "version": "1.0.0",
   "description": "Editorial blog theme for OkCMS with featured posts, categories, series, and reading time",
