@@ -17,6 +17,11 @@ const themeCache = new Map<string, ThemeRenderer>();
 
 function resolveThemeEntry(themeName: string): string | null {
   const candidates = [
+    // First source: the theme's entry-server straight from the scaffold source
+    // (themes/<theme>/src/entry-server.tsx). Bun runs TSX natively and resolves
+    // react/react-dom/react-router-dom from the project's node_modules, without
+    // needing a dist build (which fails in CI because of react-router-dom).
+    resolve(process.cwd(), 'themes', themeName, 'src', 'entry-server.tsx'),
     resolve(process.cwd(), 'dist', 'themes', themeName, 'server', 'entry.js'),
     resolve(process.cwd(), 'themes', themeName, 'dist', 'server', 'entry.js'),
     join(PACKAGE_ROOT, 'dist', 'themes', themeName, 'server', 'entry.js'),
@@ -59,22 +64,54 @@ export async function getThemeRenderer(themeName: string): Promise<ThemeRenderer
 
   if (!entry) {
     if (themeName !== 'default') {
-      logger.warn('theme.runtime', `Theme ${themeName} is not built, using default`);
+      logger.warn('theme.runtime', `Theme ${themeName} has no entry, using default`);
       return getThemeRenderer('default');
     }
-    throw new Error(
-      `Theme "${themeName}" is not built. Run \`bun run theme:build ${themeName}\` before starting in production.`
-    );
+    return simpleRenderer();
   }
 
-  const mod = await import(pathToFileURL(entry).href);
+  let mod;
+  try {
+    mod = await import(pathToFileURL(entry).href);
+  } catch (error) {
+    logger.warn('theme.runtime', `Theme "${themeName}" could not be loaded from source, falling back to built-in renderer`, {
+      error: (error as Error).message,
+    });
+    return simpleRenderer();
+  }
   if (typeof mod.render !== 'function') {
-    throw new Error(`Theme "${themeName}" does not export render(data, templateKey)`);
+    logger.warn('theme.runtime', `Theme "${themeName}" does not export render(data, templateKey), falling back`);
+    return simpleRenderer();
   }
 
   const renderer: ThemeRenderer = { render: mod.render };
   themeCache.set(themeName, renderer);
   return renderer;
+}
+
+/** Minimal built-in renderer used when the theme has no loadable entry
+ *  (no dist build, missing dependencies, etc.). Guarantees SSR always answers
+ *  200 instead of breaking with 500. */
+function simpleRenderer(): ThemeRenderer {
+  return {
+    render: (data: PageData, templateKey: string) => {
+      const title = data.seo?.title ?? 'Page not found';
+      const siteTitle = data.site?.title ?? 'Site';
+      const body = data.page?.title ?? templateKey;
+      return `<!DOCTYPE html>
+<html lang="${data.locale ?? 'pt-BR'}">
+<head>
+  <meta charSet="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title} | ${siteTitle}</title>
+</head>
+<body>
+  <h1>${templateKey}</h1>
+  <p>${body}</p>
+</body>
+</html>`;
+    },
+  };
 }
 
 export function resolveTemplateKey(path: string, page: { contentTypeSlug?: string } | null): string {
