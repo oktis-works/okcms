@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.3] - 2026-12-16
+
+### Added
+
+- Database-backed content edit locks with automatic expiry and conflict protection.
+- Administrator toggle for real-time collaboration.
+- Prometheus-compatible HTTP metrics endpoint.
+- Dead-letter persistence and manual retry for exhausted webhook deliveries.
+- Bulk content, media, and user actions with advanced list filters.
+- OpenAPI contract endpoint, database readiness health check, request tracing headers, and configurable API cache headers.
+- OpenAPI now generates the complete v1 route contract from Zod 4 schemas, including all mounted operations, parameters, request bodies, reusable errors, and security schemes.
+- DataLoader utility for request-scoped relation batching and global admin navigation shortcuts.
+- Plugin and theme development tutorials plus bundle-size and accessibility CI checks.
+- Future distributed tracing implementation plan with OpenTelemetry architecture and rollout criteria.
+- Future plan for removing the parallel Blocks system and providing generic automatic rendering and value-schema validation for plugin fields.
+- Baseline production browser security headers with configurable CSP.
+- ADRs and a migration guide for plugin pages, SSR preview, collaboration and content locks.
+
+### Changed
+
+- README now clearly states that the project is still in testing and should be used at the user's own risk.
+- TipTap collaborative editing now binds to the shared Yjs document.
+- Plugin manifests are fully validated during installation.
+- Plugin builds fail when declared admin pages are missing from the generated bundle.
+- Media thumbnail jobs generate stored WebP variants with Sharp.
+- Webhook test jobs accept both legacy and canonical payload keys and preserve delivery payloads for retries.
+- API and scaffold documentation now describe bulk endpoints, dead-letter operations, and versioning.
+
 ## [2.4.2] - 2026-12-16
 
 ### Fixed

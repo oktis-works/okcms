@@ -41,6 +41,8 @@ interface WebhookLog {
   statusCode: number | null;
   responseBody: string | null;
   errorMessage: string | null;
+  status: string;
+  attempts: number;
   createdAt: string;
 }
 
@@ -133,6 +135,20 @@ export function WebhooksPage() {
       toast.success(t('webhooks.testSent'));
     },
     onError: () => { toast.error(t('webhooks.testFailed')); },
+  });
+
+  const { data: deadLetters } = useQuery<WebhookLogsResponse>({
+    queryKey: ['webhook-dead-letters'],
+    queryFn: async () => (await api.get('/api/v1/webhooks/dead-letter?limit=50')).data,
+  });
+
+  const retryMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/webhooks/dead-letter/${id}/retry`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['webhook-dead-letters'] });
+      toast.success(t('webhooks.retryQueued'));
+    },
+    onError: () => toast.error(t('webhooks.retryFailed')),
   });
 
   const openCreate = () => {
@@ -296,6 +312,27 @@ export function WebhooksPage() {
       {/* Webhook Logs Modal */}
       {logsWebhook && (
         <WebhookLogsModal webhook={logsWebhook} onClose={() => setLogsWebhook(null)} />
+      )}
+
+      {deadLetters?.data && deadLetters.data.length > 0 && (
+        <Card className="mb-6 border-destructive/40">
+          <CardContent className="p-4 space-y-3">
+            <div>
+              <h2 className="font-semibold">{t('webhooks.deadLetters')}</h2>
+              <p className="text-sm text-muted-foreground">{t('webhooks.deadLettersDescription')}</p>
+            </div>
+            {deadLetters.data.map((log) => (
+              <div key={log.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3">
+                <div>
+                  <div className="flex items-center gap-2"><Badge variant="destructive">{log.status}</Badge><code className="text-xs">{log.event}</code></div>
+                  <p className="text-xs text-muted-foreground">{t('webhooks.attempts')}: {log.attempts} · {formatDate(log.createdAt)}</p>
+                  {log.errorMessage && <p className="text-xs text-destructive">{log.errorMessage}</p>}
+                </div>
+                <Button size="sm" variant="outline" onClick={() => retryMutation.mutate(log.id)} disabled={retryMutation.isPending}>{t('webhooks.retry')}</Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       )}
 
       {/* Webhooks List */}

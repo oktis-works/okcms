@@ -47,16 +47,19 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [role, setRole] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { confirm } = useConfirm();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['users', page, search, status],
+    queryKey: ['users', page, search, status, role],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
       if (status) params.append('status', status);
+      if (role) params.append('role', role);
       const response = await api.get(`/api/v1/users?${params}`);
       return response.data as UserListResponse;
     },
@@ -80,6 +83,21 @@ export function UsersPage() {
     },
     onError: () => toast.error(t('users.failedToUpdateStatus')),
   });
+
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, action }: { ids: string[]; action: 'activate' | 'deactivate' | 'delete' }) =>
+      api.patch('/api/v1/users/bulk', { ids, action }),
+    onSuccess: () => {
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success(t('common.success'));
+    },
+    onError: () => toast.error(t('common.failedToUpdate')),
+  });
+
+  const toggleSelected = (id: string, checked: boolean) => {
+    setSelectedIds((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  };
 
   const changePasswordMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: { currentPassword: string; newPassword: string } }) =>
@@ -108,7 +126,6 @@ export function UsersPage() {
 
   const { data: availableRoles = [] } = useQuery<Role[]>({
     queryKey: ['roles-for-users'],
-    enabled: showForm,
     queryFn: async () => {
       const response = await api.get('/api/v1/users/roles/list?limit=100');
       const payload = response.data;
@@ -277,9 +294,28 @@ export function UsersPage() {
                 <SelectItem value="INACTIVE">{t('users.inactive')}</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={role} onValueChange={(value) => { setRole(value); setPage(1); }}>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('users.roles')} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('common.selectAll')}</SelectItem>
+                {availableRoles.map((availableRole) => <SelectItem key={availableRole.id} value={availableRole.slug}>{availableRole.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
+
+      {selectedIds.length > 0 && (
+        <Card className="mb-6">
+          <CardContent className="py-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">{t('users.bulkActions')}: {selectedIds.length}</span>
+            <Button size="sm" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'activate' })} disabled={bulkMutation.isPending}>{t('users.activate')}</Button>
+            <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'deactivate' })} disabled={bulkMutation.isPending}>{t('users.deactivate')}</Button>
+            <Button size="sm" variant="destructive" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'delete' })} disabled={bulkMutation.isPending}>{t('common.delete')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>{t('common.clear')}</Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Users Table */}
       <Card>
@@ -294,6 +330,7 @@ export function UsersPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[50px]"><Checkbox checked={data!.data.length > 0 && data!.data.every((user) => selectedIds.includes(user.id))} onCheckedChange={(checked) => data?.data.forEach((user) => toggleSelected(user.id, checked === true))} aria-label={t('common.selectAll')} /></TableHead>
                     <TableHead className="w-[50px]">{t('common.number')}</TableHead>
                     <TableHead>{t('users.user')}</TableHead>
                     <TableHead>{t('users.email')}</TableHead>
@@ -306,6 +343,7 @@ export function UsersPage() {
                 <TableBody>
                   {data?.data.map((user, index) => (
                     <TableRow key={user.id}>
+                      <TableCell><Checkbox checked={selectedIds.includes(user.id)} onCheckedChange={(checked) => toggleSelected(user.id, checked === true)} aria-label={user.email} /></TableCell>
                       <TableCell className="text-muted-foreground">
                         {(page - 1) * 20 + index + 1}
                       </TableCell>

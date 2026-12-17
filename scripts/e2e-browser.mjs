@@ -69,6 +69,16 @@ async function openPage() {
   return { page, errors, failed };
 }
 
+async function checkBasicAccessibility(page, route) {
+  const missingImageText = await page.locator('img').evaluateAll((images) => images.filter((image) => !image.hasAttribute('alt')).length);
+  if (missingImageText > 0) fail(`${route} has ${missingImageText} image(s) without alt text`);
+  const unnamedButtons = await page.locator('button').evaluateAll((buttons) => buttons.filter((button) => {
+    const label = button.getAttribute('aria-label') || button.getAttribute('title') || button.textContent;
+    return !label?.trim();
+  }).length);
+  if (unnamedButtons > 0) fail(`${route} has ${unnamedButtons} unnamed button(s)`);
+}
+
 // Theme home: stylesheet, hydration and bundle must all work in the browser.
 {
   const { page, errors, failed } = await openPage();
@@ -80,6 +90,7 @@ async function openPage() {
 
   const body = await page.locator('body').innerText();
   if (body.trim().length === 0) fail('theme home rendered an empty body');
+  await checkBasicAccessibility(page, '/');
 
   for (const error of errors) {
     if (/Failed to resolve module specifier|process is not defined|Hydration failed/.test(error)) {
@@ -142,6 +153,7 @@ async function openPage() {
 
     const serverErrors = failed.filter((entry) => / 5\d\d /.test(entry));
     if (serverErrors.length > 0) fail(`admin received a server error: ${serverErrors[0]}`);
+    await checkBasicAccessibility(page, '/admin');
   }
   await page.close();
 }

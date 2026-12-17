@@ -3,8 +3,8 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, previewTokens, themes } from '../db/schema';
-import { eq, desc, asc, like, or, and, count, sql } from 'drizzle-orm';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, previewTokens, themes, contentLocks } from '../db/schema';
+import { eq, desc, asc, like, or, and, count, sql, inArray, gte, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 
@@ -41,6 +41,16 @@ async function fireContentWebhooks(event: string, content: unknown) {
   await fireWebhookEvent(event, { content });
 }
 
+const CONTENT_LOCK_TTL_MS = 15 * 60 * 1000;
+
+async function getActiveContentLock(contentId: string) {
+  const lock = await db.query.contentLocks.findFirst({
+    where: eq(contentLocks.contentId, contentId),
+    with: { user: { columns: { id: true, name: true, email: true } } },
+  });
+  return lock && lock.expiresAt > new Date() ? lock : null;
+}
+
 const contentQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(20),
@@ -48,6 +58,8 @@ const contentQuerySchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED', 'TRASHED', 'PENDING']).optional(),
   contentType: z.string().optional(),
   author: z.string().optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
   sortBy: z.enum(['createdAt', 'updatedAt', 'title', 'publishedAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -69,6 +81,11 @@ const contentCreateSchema = z.object({
 
 const contentUpdateSchema = contentCreateSchema.partial();
 
+const contentBulkSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(100),
+  action: z.enum(['publish', 'draft', 'trash']),
+});
+
 /** Replace the taxonomy terms linked to a content item. */
 async function syncContentTerms(contentId: string, termIds: string[] | undefined): Promise<void> {
   if (termIds === undefined) return;
@@ -85,7 +102,7 @@ export const contentRoutes = new Hono()
 
   // GET /api/v1/content - List content
   .get('/', requirePermission('content:read'), zValidator('query', contentQuerySchema), async (c) => {
-    const { page, limit, search, status, contentType, author, sortBy, sortOrder } = c.req.valid('query');
+    const { page, limit, search, status, contentType, author, dateFrom, dateTo, sortBy, sortOrder } = c.req.valid('query');
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -121,6 +138,9 @@ export const contentRoutes = new Hono()
     if (author) {
       conditions.push(eq(content.authorId, author));
     }
+
+    if (dateFrom) conditions.push(gte(content.createdAt, new Date(dateFrom)));
+    if (dateTo) conditions.push(lte(content.createdAt, new Date(dateTo)));
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -211,6 +231,23 @@ export const contentRoutes = new Hono()
     });
   })
 
+  // PATCH /api/v1/content/bulk - Apply one safe state transition to many items
+  .patch('/bulk', requirePermission('content:write'), zValidator('json', contentBulkSchema), async (c) => {
+    const { ids, action } = c.req.valid('json');
+    const now = new Date();
+    const update = action === 'publish'
+      ? { status: 'PUBLISHED' as const, publishedAt: now, updatedAt: now }
+      : action === 'draft'
+        ? { status: 'DRAFT' as const, publishedAt: null, updatedAt: now }
+        : { status: 'TRASHED' as const, updatedAt: now };
+
+    const updated = await db.update(content)
+      .set(update)
+      .where(inArray(content.id, ids))
+      .returning({ id: content.id });
+    return c.json({ success: true, updated: updated.length });
+  })
+
   // POST /api/v1/content - Create content
   .post('/', requirePermission('content:write'), zValidator('json', contentCreateSchema), async (c) => {
     const data = c.req.valid('json');
@@ -280,6 +317,14 @@ export const contentRoutes = new Hono()
     const user = c.get('user');
     const requestId = c.get('requestId');
 
+    const activeLock = await getActiveContentLock(id);
+    if (activeLock && activeLock.userId !== user.id) {
+      return c.json({
+        error: 'Content is locked by another user',
+        lock: { user: activeLock.user, expiresAt: activeLock.expiresAt },
+      }, 409);
+    }
+
     const existing = await db.query.content.findFirst({
       where: eq(content.id, id),
     });
@@ -345,6 +390,44 @@ export const contentRoutes = new Hono()
     logger.info('content.updated', 'Content updated', { contentId: id, requestId });
 
     return c.json({ data: updated });
+  })
+
+  // GET /api/v1/content/:id/lock - Inspect the current edit lock
+  .get('/:id/lock', requirePermission('content:read'), async (c) => {
+    const lock = await getActiveContentLock(c.req.param('id'));
+    return c.json({ data: lock });
+  })
+
+  // POST /api/v1/content/:id/lock - Acquire or renew an edit lock
+  .post('/:id/lock', requirePermission('content:write'), async (c) => {
+    const contentId = c.req.param('id');
+    const user = c.get('user');
+    const existing = await db.query.contentLocks.findFirst({ where: eq(contentLocks.contentId, contentId) });
+    const now = new Date();
+
+    if (existing && existing.expiresAt > now && existing.userId !== user.id) {
+      return c.json({ error: 'Content is locked by another user', expiresAt: existing.expiresAt }, 409);
+    }
+
+    const expiresAt = new Date(now.getTime() + CONTENT_LOCK_TTL_MS);
+    const [lock] = existing
+      ? await db.update(contentLocks)
+        .set({ userId: user.id, acquiredAt: existing.userId === user.id ? existing.acquiredAt : now, expiresAt, updatedAt: now })
+        .where(eq(contentLocks.contentId, contentId))
+        .returning()
+      : await db.insert(contentLocks)
+        .values({ contentId, userId: user.id, acquiredAt: now, expiresAt, updatedAt: now })
+        .returning();
+
+    return c.json({ data: lock });
+  })
+
+  // DELETE /api/v1/content/:id/lock - Release an edit lock
+  .delete('/:id/lock', requirePermission('content:write'), async (c) => {
+    const contentId = c.req.param('id');
+    const user = c.get('user');
+    await db.delete(contentLocks).where(and(eq(contentLocks.contentId, contentId), eq(contentLocks.userId, user.id)));
+    return c.json({ success: true });
   })
 
   // GET /api/v1/content/:id/translations - List translations of a content item

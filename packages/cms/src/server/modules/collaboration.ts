@@ -1,11 +1,48 @@
 import { Hono } from 'hono';
-
-
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
+import { eq } from 'drizzle-orm';
+import { db } from '../db';
+import { options } from '../db/schema';
 import { requirePermission } from '../middleware/auth';
 import { logger } from '../utils/logger';
 import { getCollaborationStats, persistDoc } from '../collaboration';
 
 export const collaborationRoutes = new Hono()
+  // GET /api/v1/collaboration/config - Read the collaboration feature toggle
+  .get('/config', requirePermission('content:read'), async (c) => {
+    const setting = await db.query.options.findFirst({
+      where: eq(options.optionKey, 'collaboration_enabled'),
+      columns: { optionValue: true },
+    });
+
+    return c.json({ enabled: setting?.optionValue !== false });
+  })
+
+  // PATCH /api/v1/collaboration/config - Update the collaboration feature toggle
+  .patch('/config', requirePermission('settings:write'), zValidator('json', z.object({ enabled: z.boolean() })), async (c) => {
+    const { enabled } = c.req.valid('json');
+    const existing = await db.query.options.findFirst({
+      where: eq(options.optionKey, 'collaboration_enabled'),
+    });
+
+    if (existing) {
+      await db.update(options)
+        .set({ optionValue: enabled, updatedAt: new Date() })
+        .where(eq(options.optionKey, 'collaboration_enabled'));
+    } else {
+      await db.insert(options).values({
+        optionKey: 'collaboration_enabled',
+        optionValue: enabled,
+        group: 'collaboration',
+        type: 'boolean',
+        visibility: 'admin',
+      });
+    }
+
+    return c.json({ enabled });
+  })
+
   // GET /api/v1/collaboration/sessions - List active collaboration sessions
   .get('/sessions', requirePermission('content:read'), async (c) => {
     try {

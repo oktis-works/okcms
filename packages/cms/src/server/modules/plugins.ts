@@ -237,8 +237,8 @@ export const pluginsRoutes = new Hono()
         manifest = JSON.parse(manifestContent) as PluginManifest;
       }
 
-      // Validate manifest with comprehensive schema (partial - only validate known fields)
-      const manifestValidation = pluginManifestSchema.partial().safeParse(manifest);
+      // Validate the complete install manifest before touching the database.
+      const manifestValidation = pluginManifestSchema.safeParse(manifest);
       if (!manifestValidation.success) {
         return c.json({ error: 'Invalid plugin manifest', details: manifestValidation.error.format() }, 400);
       }

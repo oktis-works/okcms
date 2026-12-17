@@ -90,6 +90,16 @@ export function ContentEditPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const { translations } = useTranslations(id);
+  const [lockUnavailable, setLockUnavailable] = useState(false);
+
+  const { data: collaborationConfig } = useQuery({
+    queryKey: ['collaboration-config'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/collaboration/config');
+      return response.data as { enabled: boolean };
+    },
+    staleTime: 60_000,
+  });
 
   const { data: blocks = [] } = useQuery({
     queryKey: ['content-blocks', id],
@@ -106,6 +116,24 @@ export function ContentEditPage() {
     },
   });
   const isEditing = !!id;
+
+  useEffect(() => {
+    if (!id) return;
+
+    let mounted = true;
+    void api.post(`/api/v1/content/${id}/lock`).catch((error) => {
+      if (!mounted) return;
+      if (error?.response?.status === 409) {
+        setLockUnavailable(true);
+        toast.error(t('common.error'));
+      }
+    });
+
+    return () => {
+      mounted = false;
+      void api.delete(`/api/v1/content/${id}/lock`).catch(() => undefined);
+    };
+  }, [id, t, toast]);
 
   // Preview modal state
   const [showPreviewModal, setShowPreviewModal] = useState(false);
@@ -395,7 +423,7 @@ export function ContentEditPage() {
                 {t('common.preview')}
               </Button>
             )}
-            <Button type="submit" form="content-form" disabled={saveMutation.isPending || !formData.contentTypeId} className="btn btn-primary">
+            <Button type="submit" form="content-form" disabled={saveMutation.isPending || lockUnavailable || !formData.contentTypeId} className="btn btn-primary">
               <Save className="h-4 w-4 mr-2" />
               {saveMutation.isPending ? t('common.saving') : t('common.save')}
             </Button>
@@ -524,7 +552,7 @@ export function ContentEditPage() {
                     name: user?.name || user?.email || t('collab.currentUser'),
                     color: '#2563eb',
                   }}
-                  enabled={supports.richText}
+                  enabled={supports.richText && (collaborationConfig?.enabled ?? true)}
                 />
               </CardContent>
             </Card>

@@ -1,4 +1,4 @@
-import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Header } from './Header';
 import { useState, useEffect, useMemo } from 'react';
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus, BarChart } from 'lucide-react';
@@ -162,6 +162,7 @@ export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { t, locale, setLocale } = useTranslation();
   const { data: contentTypes = [], isLoading: isLoadingTypes } = useContentTypes();
@@ -174,6 +175,37 @@ export function Layout() {
       return response.data.data;
     },
   });
+
+  // Global navigation shortcuts: press g followed by d/m/u/c. The sequence is
+  // intentionally small and never intercepts typing inside form controls.
+  useEffect(() => {
+    let prefix = false;
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.key.toLowerCase() === 'g') {
+        prefix = true;
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { prefix = false; }, 800);
+        return;
+      }
+      if (!prefix) return;
+      prefix = false;
+      if (resetTimer) clearTimeout(resetTimer);
+      const destinations: Record<string, string> = { d: '/', m: '/media', u: '/users', c: '/content' };
+      const destination = destinations[event.key.toLowerCase()];
+      if (destination) {
+        event.preventDefault();
+        navigate(destination);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (resetTimer) clearTimeout(resetTimer);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     setSidebarOpen(false);

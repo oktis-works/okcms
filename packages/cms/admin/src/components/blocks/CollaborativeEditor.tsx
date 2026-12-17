@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { useEditor, EditorContent } from '@tiptap/react';
+import Collaboration from '@tiptap/extension-collaboration';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Image from '@tiptap/extension-image';
@@ -38,7 +39,7 @@ export function CollaborativeEditor({
   enabled = true,
 }: CollaborativeEditorProps) {
   const { t } = useTranslation();
-  const docRef = useRef<Y.Doc | null>(null);
+  const docRef = useRef<Y.Doc>(new Y.Doc());
   const providerRef = useRef<WebsocketProvider | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [connectedUsers, setConnectedUsers] = useState<Array<{ id: string; name: string; color: string }>>([]);
@@ -49,8 +50,7 @@ export function CollaborativeEditor({
   useEffect(() => {
     if (!enabled || !contentId) return;
 
-    const doc = new Y.Doc();
-    docRef.current = doc;
+    const doc = docRef.current;
 
     const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/v1/collaboration/${contentId}`;
     const provider = new WebsocketProvider(wsUrl, contentId, doc, {
@@ -79,25 +79,8 @@ export function CollaborativeEditor({
       setConnectedUsers(states);
     });
 
-    // Load initial content if exists
-    if (contentString && contentString !== '{}') {
-      try {
-        const parsed = JSON.parse(contentString);
-        // If it's already TipTap JSON format, use it directly
-        if (parsed.type === 'doc' && parsed.content) {
-          // For TipTap JSON, we'll let the editor handle it
-          doc.getText('content').insert(0, contentString);
-        } else {
-          doc.getText('content').insert(0, contentString);
-        }
-      } catch {
-        doc.getText('content').insert(0, contentString);
-      }
-    }
-
     return () => {
       provider.destroy();
-      doc.destroy();
     };
   }, [contentId, user, enabled, contentString]);
 
@@ -105,6 +88,7 @@ export function CollaborativeEditor({
   const editor = useEditor({
     extensions: [
       StarterKit,
+      Collaboration.configure({ document: docRef.current }),
       Placeholder.configure({ placeholder: t('collab.startWriting') || 'Start writing...' }),
       Image.configure({ HTMLAttributes: { class: 'rounded-lg max-w-full h-auto' } }),
       Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-primary underline underline-offset-2 hover:text-primary/80' } }),
@@ -124,11 +108,7 @@ export function CollaborativeEditor({
       onChange(json);
     },
     onCreate: () => {
-      // Enable collaboration after editor is created
-      if (docRef.current && providerRef.current) {
-        // Note: Full y-tiptap integration requires more setup
-        // This is a simplified version using TipTap's built-in collaboration
-      }
+      // The Collaboration extension binds this editor to the shared Y.Doc.
     },
   }, [contentId, onChange, t]);
 

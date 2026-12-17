@@ -1,5 +1,10 @@
 # Secret Rotation — OkCMS
 
+> Automated rotation is planned for the future. See
+> [`FUTURE_SECRET_ROTATION_PLAN.md`](./FUTURE_SECRET_ROTATION_PLAN.md) for the
+> proposed architecture, rollout and acceptance criteria. Until that work is
+> implemented, follow the manual procedure below.
+
 ## Secrets that must be rotated periodically
 
 | Variable | Usage | When to rotate |

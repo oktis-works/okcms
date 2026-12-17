@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -40,6 +41,9 @@ export function ContentListPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(querySearch);
   const [status, setStatus] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -53,14 +57,18 @@ export function ContentListPage() {
     setPage(1);
     setSearch('');
     setStatus('');
+    setDateFrom('');
+    setDateTo('');
   }, [typeSlug]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['content', type?.id, page, search, status],
+    queryKey: ['content', type?.id, page, search, status, dateFrom, dateTo],
     queryFn: async () => {
       const params = new URLSearchParams({ page: page.toString(), limit: '20' });
       if (search) params.append('search', search);
       if (status) params.append('status', status);
+      if (dateFrom) params.append('dateFrom', `${dateFrom}T00:00:00.000Z`);
+      if (dateTo) params.append('dateTo', `${dateTo}T23:59:59.999Z`);
       if (type?.id) params.append('contentType', type.id);
       const response = await api.get(`/api/v1/content?${params}`);
       return response.data as ContentListResponse;
@@ -94,6 +102,22 @@ export function ContentListPage() {
     },
     onError: () => toast.error(t('toast.error')),
   });
+
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, action }: { ids: string[]; action: 'publish' | 'draft' | 'trash' }) =>
+      api.patch('/api/v1/content/bulk', { ids, action }),
+    onSuccess: () => {
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['content'] });
+      toast.success(t('common.success'));
+    },
+    onError: () => toast.error(t('toast.error')),
+  });
+
+  const allVisibleSelected = Boolean(data?.data.length) && data!.data.every((item) => selectedIds.includes(item.id));
+  const toggleSelected = (id: string, checked: boolean) => {
+    setSelectedIds((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  };
 
   const statusStyles: Record<string, string> = {
     PUBLISHED: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
@@ -171,13 +195,27 @@ export function ContentListPage() {
                 <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setPage(1); }}>
+            <Input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} aria-label={t('common.fromDate')} className="w-[160px]" />
+            <Input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} aria-label={t('common.toDate')} className="w-[160px]" />
+            <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setDateFrom(''); setDateTo(''); setPage(1); }}>
               <Filter className="h-4 w-4 mr-2" />
               {t('common.clear')}
             </Button>
           </div>
         </CardContent>
       </Card>
+
+      {selectedIds.length > 0 && (
+        <Card className="mb-6">
+          <CardContent className="py-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">{t('content.bulkActions')}: {selectedIds.length}</span>
+            <Button size="sm" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'publish' })} disabled={bulkMutation.isPending}>{t('common.publish')}</Button>
+            <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'draft' })} disabled={bulkMutation.isPending}>{t('common.draft')}</Button>
+            <Button size="sm" variant="destructive" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'trash' })} disabled={bulkMutation.isPending}>{t('content.moveToTrash')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>{t('common.clear')}</Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Content Table */}
       <Card>
@@ -192,6 +230,7 @@ export function ContentListPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[50px]"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => data?.data.forEach((item) => toggleSelected(item.id, checked === true))} aria-label={t('common.selectAll')} /></TableHead>
                     <TableHead className="w-[50px]">{t('common.number')}</TableHead>
                     <TableHead>{t('common.title')}</TableHead>
                     <TableHead className="hidden lg:table-cell">{t('common.author')}</TableHead>
@@ -210,6 +249,9 @@ export function ContentListPage() {
                   )}
                   {data?.data.map((item, index) => (
                     <TableRow key={item.id}>
+                      <TableCell className="text-muted-foreground">
+                        <Checkbox checked={selectedIds.includes(item.id)} onCheckedChange={(checked) => toggleSelected(item.id, checked === true)} aria-label={item.title} />
+                      </TableCell>
                       <TableCell className="text-muted-foreground">
                         {(page - 1) * 20 + index + 1}
                       </TableCell>

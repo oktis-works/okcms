@@ -22,6 +22,8 @@ import { closePool } from './db';
 import { corsOrigins, isProduction, mailTransport } from './config';
 import { startThemeWatcher } from './theme-runtime';
 import { startAutoPersist, createCollaborationWebSocketHandler, authorizeCollaborationAccess } from './collaboration';
+import { recordRequest, renderMetrics } from './utils/metrics';
+import { buildOpenApiDocument } from './openapi';
 
 const app = new Hono();
 
@@ -40,6 +42,39 @@ app.use('*', cors({
   exposeHeaders: ['Set-Cookie'],
 }));
 
+// Apply baseline browser hardening to every response. CSP remains configurable
+// because installed themes and plugins may need additional trusted origins.
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  if (isProduction()) {
+    const contentSecurityPolicy = process.env.OKCMS_CSP || [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "img-src 'self' data: https:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "connect-src 'self' https: wss:",
+      "font-src 'self' data: https:",
+    ].join('; ');
+    c.header('Content-Security-Policy', contentSecurityPolicy);
+    c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  if (c.req.method === 'GET' && c.req.path.startsWith('/api/v1/')) {
+    const maxAge = Number.parseInt(process.env.OKCMS_API_CACHE_SECONDS || '0', 10);
+    c.header('Cache-Control', maxAge > 0
+      ? `private, max-age=${maxAge}, must-revalidate`
+      : 'no-store');
+  }
+});
+
 // Resolve the client IP before anything that rate-limits or audits requests.
 app.use('*', clientIpMiddleware);
 
@@ -47,6 +82,8 @@ app.use('*', clientIpMiddleware);
 app.use('*', async (c, next) => {
   const start = Date.now();
   const requestId = crypto.randomUUID();
+  const incomingTrace = c.req.header('traceparent')?.split('-')[1];
+  const traceId = incomingTrace && /^[0-9a-f]{32}$/i.test(incomingTrace) ? incomingTrace : requestId.replaceAll('-', '').slice(0, 32);
   c.set('requestId', requestId);
 
   try {
@@ -57,9 +94,13 @@ app.use('*', async (c, next) => {
       status: c.res.status,
       duration,
       requestId,
+      traceId,
       ip: c.get('clientIp'),
       userAgent: c.req.header('user-agent'),
     });
+    recordRequest(c.req.method, c.req.path, c.res.status, duration);
+    c.header('X-Request-ID', requestId);
+    c.header('X-Trace-ID', traceId);
   }
 });
 
@@ -77,6 +118,16 @@ app.use('/api/v1/*', auditMiddleware);
 
 // Health check (before the SSR catch-all, otherwise it renders a page)
 app.get('/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));
+app.get('/health/ready', async (c) => {
+  try {
+    await testConnection();
+    return c.json({ status: 'ready', database: 'ok', timestamp: new Date().toISOString() });
+  } catch {
+    return c.json({ status: 'not_ready', database: 'unavailable', timestamp: new Date().toISOString() }, 503);
+  }
+});
+app.get('/metrics', (c) => c.body(renderMetrics(), 200, { 'Content-Type': 'text/plain; version=0.0.4' }));
+app.get('/api/openapi.json', (c) => c.json(buildOpenApiDocument()));
 
 // Mount routes
 app.route('/api/v1', apiRoutes);

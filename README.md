@@ -2,6 +2,9 @@
 
 > **OkCMS** is a modern, production-ready Headless CMS built with TypeScript, featuring a React Admin SPA, Server-Side Rendered themes, plugin system, and full internationalization support.
 
+> [!WARNING]
+> OkCMS is currently in a testing phase and may contain bugs or breaking changes. Use it at your own risk, and independently validate it before using it in production.
+
 [![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/oktis-works/cms/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
