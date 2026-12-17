@@ -552,23 +552,11 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     // the plugin. Bundle loading is triggered by the field type, not by
     // plugin slots. Bundle absence → controlled error UI (never a silent
     // generic input).
+    //
+    // Types that are not plugins (core scalars like text/number/email/etc.)
+    // fall through to the generic <Input> below, preserving the original
+    // fallback behaviour.
     // ------------------------------------------------------------------
-    const pluginStatus = pluginComponents[field.type];
-    if (pluginStatus === 'loading') {
-      return (
-        <div key={field.fieldName} className="space-y-2 p-3 border rounded-lg bg-muted/50 text-center text-xs text-muted-foreground">
-          Carregando componente de campo…
-        </div>
-      );
-    }
-    if (pluginStatus === 'failed') {
-      return (
-        <div key={field.fieldName} className="space-y-2 p-3 border border-dashed rounded-lg bg-destructive/10 text-center text-xs text-destructive">
-          Não foi possível carregar o componente do campo “{field.type}”. O valor salvo foi preservado.
-        </div>
-      );
-    }
-
     const resolvedStatus = pluginComponents[field.type];
     if (resolvedStatus === 'loading') {
       return (
@@ -600,11 +588,36 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       );
     }
 
-    // Fallback controlado: tipo desconhecido, sem componente de plugin.
+    // Fallback controlado: tipo desconhecido sem componente de plugin.
+    // Renderiza o input genérico original (mesmo comportamento de antes).
     return (
-      <div key={field.fieldName} className="space-y-2 p-3 border border-dashed rounded-lg bg-muted/50 text-center text-xs text-muted-foreground">
+      <div key={field.fieldName} className="space-y-2">
         <Label htmlFor={inputId}>{field.name}</Label>
-        <span>Tipo de campo não suportado: {field.type}</span>
+        <Input
+          id={inputId}
+          type={
+            field.type === 'number'
+              ? 'number'
+              : field.type === 'email'
+                ? 'email'
+                : field.type === 'password'
+                  ? 'password'
+                  : field.type === 'url'
+                    ? 'url'
+                    : 'text'
+          }
+          value={(current as string | number) ?? ''}
+          onChange={(event) =>
+            updateScope(
+              field.fieldName,
+              field.type === 'number' ? Number(event.target.value) : event.target.value,
+            )
+          }
+          placeholder={field.placeholder ?? undefined}
+        />
+        {field.instructions && (
+          <p className="text-xs text-muted-foreground">{field.instructions}</p>
+        )}
       </div>
     );
   }
