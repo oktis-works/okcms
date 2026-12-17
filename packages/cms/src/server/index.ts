@@ -132,31 +132,6 @@ app.get('/api/openapi.json', (c) => c.json(buildOpenApiDocument()));
 app.route('/api/v1', apiRoutes);
 app.route('/', staticRoutes);
 
-// Public customer auth routes (registered by plugins via registerPublicRoute)
-// Mounted before SSR catch-all so /customer/login, /customer/register, etc. work
-for (const route of getPublicRoutes()) {
-  const middlewares = route.middlewares ?? [];
-  const path = route.path as any;
-  const handler = route.handler as any;
-  switch (route.method) {
-    case 'get':
-      app.get(path, ...middlewares, handler);
-      break;
-    case 'post':
-      app.post(path, ...middlewares, handler);
-      break;
-    case 'put':
-      app.put(path, ...middlewares, handler);
-      break;
-    case 'patch':
-      app.patch(path, ...middlewares, handler);
-      break;
-    case 'delete':
-      app.delete(path, ...middlewares, handler);
-      break;
-  }
-}
-
 app.route('/', ssrRoutes);
 
 // 404 handler
@@ -239,6 +214,33 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
 
     // Load enabled plugins and their hooks
     await timed('loadActivePlugins', loadActivePlugins);
+
+    // Mount public customer auth routes registered by plugins via registerPublicRoute.
+    // Must be mounted after plugins are loaded so their routes are available.
+    // Mount public customer auth routes registered by plugins via registerPublicRoute.
+    // Must be mounted after plugins are loaded so their routes are available.
+    for (const route of getPublicRoutes()) {
+      const middlewares = route.middlewares ?? [];
+      const path = route.path as any;
+      const handler = route.handler as any;
+      switch (route.method) {
+        case 'get':
+          app.get(path, ...middlewares, handler);
+          break;
+        case 'post':
+          app.post(path, ...middlewares, handler);
+          break;
+        case 'put':
+          app.put(path, ...middlewares, handler);
+          break;
+        case 'patch':
+          app.patch(path, ...middlewares, handler);
+          break;
+        case 'delete':
+          app.delete(path, ...middlewares, handler);
+          break;
+      }
+    }
 
     // Development: keep theme bundles in sync with their sources.
     startThemeWatcher();
