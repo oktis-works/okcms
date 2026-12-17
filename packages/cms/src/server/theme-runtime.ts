@@ -1,6 +1,5 @@
 import { logger } from './utils/logger';
 import { existsSync, watch } from 'fs';
-import { readdir } from 'fs/promises';
 import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { isProduction, PACKAGE_ROOT } from './config';
@@ -118,47 +117,6 @@ export function startThemeWatcher(): void {
   if (!existsSync(themesDir)) return;
 
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let building = false;
-  let pendingTheme: string | null = null;
-
-  const rebuild = async (themeName: string) => {
-    // A save can emit several fs events; never run overlapping builds.
-    if (building) {
-      pendingTheme = themeName;
-      return;
-    }
-
-    building = true;
-    const built = await buildThemeInDev(themeName);
-    building = false;
-
-    if (built) clearThemeCache();
-
-    if (pendingTheme) {
-      const next = pendingTheme;
-      pendingTheme = null;
-      setImmediate(() => rebuild(next));
-    }
-  };
-
-  // Build inicial dos temas existentes no boot, para que o servidor principal
-  // já consiga servir os arquivos estáticos (/themes/* -> dist/themes/<theme>/)
-  // antes de qualquer mudança no disco disparar o watcher. O tema dev server
-  // (vite) continua responsável pela recompilação sob demanda em dev.
-  (async () => {
-    try {
-      const entries = await readdir(themesDir, { withFileTypes: true });
-      for (const entry of entries) {
-        if (!entry.isDirectory()) continue;
-        if (!existsSync(join(themesDir, entry.name, 'theme.json'))) continue;
-        await rebuild(entry.name);
-      }
-    } catch (error) {
-      logger.warn('theme.watch', 'Failed to build themes on boot', {
-        error: (error as Error).message,
-      });
-    }
-  })();
 
   try {
     watch(themesDir, { recursive: true }, (_event, filename) => {
@@ -171,7 +129,10 @@ export function startThemeWatcher(): void {
       if (!themeName || !existsSync(join(themesDir, themeName, 'theme.json'))) return;
 
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => rebuild(themeName), 300);
+      timer = setTimeout(async () => {
+        const built = await buildThemeInDev(themeName);
+        if (built) clearThemeCache();
+      }, 300);
     });
 
     logger.info('theme.watch', 'Watching theme sources', { dir: themesDir });

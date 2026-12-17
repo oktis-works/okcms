@@ -79,38 +79,52 @@ export async function buildTheme(
   // The theme's own Vite config externalises React for the SSR runtime. The
   // browser cannot resolve a bare `import "react"`, so this build ignores that
   // config and bundles every dependency into `client/entry.js`.
+  //
+  // This build can fail for the same reasons as the SSR build (bare imports
+  // the bundler refuses to externalise). That's not fatal: the theme dev
+  // server (Vite middleware, port +2) still compiles and serves pages on
+  // demand. We still try to leave a theme.css behind so /themes/* does not
+  // 404 on the main server.
   const clientEntry = resolve(themeDir, 'src/entry-client.tsx');
   if (existsSync(clientEntry)) {
-    await build({
-      root: themeDir,
-      configFile: false,
-      esbuild: { jsx: 'automatic' },
-      // Bundled libraries check `process.env.NODE_ENV`; the browser has no
-      // `process`, so replace it at build time.
-      define: { 'process.env.NODE_ENV': '"production"' },
-      logLevel: 'info',
-      build: {
-        outDir,
-        emptyOutDir: false,
-        ssr: false,
-        lib: {
-          entry: clientEntry,
-          formats: ['es'],
-          fileName: () => 'entry-client.js',
-          cssFileName: 'theme',
+    try {
+      await build({
+        root: themeDir,
+        configFile: false,
+        esbuild: { jsx: 'automatic' },
+        // Bundled libraries check `process.env.NODE_ENV`; the browser has no
+        // `process`, so replace it at build time.
+        define: { 'process.env.NODE_ENV': '"production"' },
+        logLevel: 'info',
+        build: {
+          outDir,
+          emptyOutDir: false,
+          ssr: false,
+          lib: {
+            entry: clientEntry,
+            formats: ['es'],
+            fileName: () => 'entry-client.js',
+            cssFileName: 'theme',
+          },
+          rollupOptions: {
+            output: { entryFileNames: 'client/entry.js' },
+          },
         },
-        rollupOptions: {
-          output: { entryFileNames: 'client/entry.js' },
-        },
-      },
-    });
+      });
+    } catch (error) {
+      console.warn(
+        `Theme "${theme}" client build failed (non-fatal): ${(error as Error).message}`,
+      );
+    }
   }
 
   // Keep the manifest next to the bundle so runtime/admin can read it.
   await fs.writeFile(join(outDir, 'theme.json'), JSON.stringify(manifest, null, 2) + '\n');
 
   // The document shell loads `theme.css`, but the emitted name depends on the
-  // Vite version (`style.css`, `app.css`, `theme.css`). Normalise it here.
+  // Vite version (`style.css`, `app.css`, `theme.css`). Normalise it here. If
+  // nothing was emitted (client build failed), fall back to copying the theme
+  // source stylesheet so /themes/* does not 404.
   const themeCss = join(outDir, 'theme.css');
   if (!existsSync(themeCss)) {
     const emitted = (await fs.readdir(outDir)).find(
@@ -119,7 +133,12 @@ export async function buildTheme(
     if (emitted) {
       await fs.rename(join(outDir, emitted), themeCss);
     } else {
-      console.warn('No compiled theme stylesheet found in', outDir);
+      const sourceCss = join(themeDir, 'src', 'theme.css');
+      if (existsSync(sourceCss)) {
+        await fs.copyFile(sourceCss, themeCss);
+      } else {
+        console.warn('No compiled theme stylesheet found in', outDir);
+      }
     }
   }
 
