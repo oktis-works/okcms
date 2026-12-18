@@ -1,24 +1,8 @@
 import { renderToString } from 'react-dom/server';
-import type { ComponentType } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
-import { StaticRouter, Routes, Route } from 'react-router-dom';
+import { StaticRouter } from 'react-router-dom';
 import type { ThemePageData } from '@oktis-works/okcms/theme-sdk';
-import App from './App';
-import { Home } from './components/Home';
-import { Product } from './components/Product';
-import { Page } from './components/Page';
-import { Archive } from './components/Archive';
-import { Search } from './components/Search';
-import { NotFound } from './components/NotFound';
-
-const templates: Record<string, ComponentType<any>> = {
-  home: Home,
-  single: Product,
-  page: Page,
-  archive: Archive,
-  search: Search,
-  '404': NotFound,
-};
+import { ThemeRoutes } from './routes';
 
 function escapeHtml(value: string | null | undefined): string {
   return String(value ?? '')
@@ -42,24 +26,19 @@ function resolveLocation(data: ThemePageData): string {
  * `render(pageData, templateKey)` returns a complete HTML document.
  */
 export function render(data: ThemePageData, templateKey: string): string {
-  const Component = templates[templateKey] ?? NotFound;
   const helmetContext: { helmet?: any } = {};
   const location = resolveLocation(data);
 
   const body = renderToString(
     <HelmetProvider context={helmetContext}>
       <StaticRouter location={location}>
-        <Routes>
-          <Route element={<App {...data} />}>
-            <Route path="*" element={<Component {...data} />} />
-          </Route>
-        </Routes>
+        <ThemeRoutes data={data} templateKey={templateKey} />
       </StaticRouter>
     </HelmetProvider>
   );
 
   const helmet = helmetContext.helmet;
-  const theme = data.site.theme || 'ecommerce';
+  const theme = data.site.theme || 'default';
   const isDev = process.env.NODE_ENV !== 'production';
   const clientEntry = isDev
     ? `/themes/${escapeHtml(theme)}/src/main.tsx`

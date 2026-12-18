@@ -16,8 +16,12 @@ async function build() {
     // themes. Admin and server are already shipped in the installed package.
     const projectRoot = process.cwd();
     const projectThemesDir = resolve(projectRoot, 'themes');
-    if (resolve(projectRoot) !== resolve(ROOT) && existsSync(projectThemesDir)) {
-      await buildProjectThemes(projectThemesDir, resolve(projectRoot, 'dist', 'themes'));
+    if (resolve(projectRoot) !== resolve(ROOT)) {
+      if (existsSync(projectThemesDir)) {
+        await buildProjectThemes(projectThemesDir, resolve(projectRoot, 'dist', 'themes'));
+      } else {
+        console.log('📭 No themes directory found; skipping theme build (headless project)');
+      }
       console.log('✅ Build completed successfully!');
       return;
     }

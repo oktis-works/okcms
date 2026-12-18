@@ -1,25 +1,9 @@
 import { hydrateRoot } from 'react-dom/client';
-import type { ComponentType } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import type { ThemePageData } from '@oktis-works/okcms/theme-sdk';
-import App from './App';
-import { Home } from './components/Home';
-import { Post } from './components/Post';
-import { Page } from './components/Page';
-import { Archive } from './components/Archive';
-import { Search } from './components/Search';
-import { NotFound } from './components/NotFound';
+import { ThemeRoutes } from './routes';
 import './theme.css';
-
-const templates: Record<string, ComponentType<any>> = {
-  home: Home,
-  single: Post,
-  page: Page,
-  archive: Archive,
-  search: Search,
-  '404': NotFound,
-};
 
 function readThemeHydrationPayload(): { templateKey: string; data: ThemePageData } | null {
   const script = document.getElementById('okcms-theme-hydration');
@@ -36,9 +20,6 @@ if (!payload) {
   throw new Error('Theme hydration payload not found');
 }
 
-const { templateKey, data } = payload;
-const Component = templates[templateKey] ?? NotFound;
-
 const root = document.getElementById('root');
 if (!root) {
   throw new Error('Root element not found');
@@ -48,11 +29,7 @@ hydrateRoot(
   root,
   <HelmetProvider>
     <BrowserRouter>
-      <Routes>
-        <Route element={<App {...data} />}>
-          <Route path="*" element={<Component {...data} />} />
-        </Route>
-      </Routes>
+      <ThemeRoutes data={payload.data} templateKey={payload.templateKey} />
     </BrowserRouter>
   </HelmetProvider>
 );

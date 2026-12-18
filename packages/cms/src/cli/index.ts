@@ -62,8 +62,9 @@ program
   .command('db:seed')
   .description('Seed database with initial data')
   .option('--if-empty', 'Only seed if database is empty')
+  .option('--template <template>', 'Template to seed (default, blog, ecommerce, minimal)')
   .action(async (options) => {
-    await seed(options.ifEmpty);
+    await seed(options.ifEmpty, options.template);
   });
 
 program
@@ -180,9 +181,9 @@ async function migrate(push?: boolean, options?: { skipValidation?: boolean; noD
   await runMigrateOrPush();
 }
 
-async function seed(ifEmpty?: boolean) {
+async function seed(ifEmpty?: boolean, template?: string) {
   const { seed: runSeed } = await import('../scripts/seed');
-  await runSeed(ifEmpty);
+  await runSeed(ifEmpty, template);
 }
 
 async function buildPlugin(plugin: string) {

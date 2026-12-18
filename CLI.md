@@ -452,7 +452,7 @@ All commands below run inside a generated project (via `bun run <command>` or `b
 | `okcms build` | Build for production (server + admin + themes) |
 | `okcms start` | Start production server (already built) |
 | `okcms migrate` | Run database migrations (drizzle-kit) |
-| `okcms db:seed` | Seed database with initial data |
+| `okcms db:seed [--if-empty] [--template <name>]` | Seed database; creates home page, links `home_page_id` and seeds template content |
 | `okcms db:check` | Validate PostgreSQL connection without running migrations |
 | `okcms plugin:build <plugin>` | Build plugin admin bundle |
 | `okcms plugin:install <source>` | Install plugin (npm, github, local path) |
@@ -461,7 +461,7 @@ All commands below run inside a generated project (via `bun run <command>` or `b
 | `okcms plugin:create <name>` | Scaffold new plugin |
 | `okcms theme:build [theme]` | Build theme for production |
 | `okcms theme:dev [theme]` | Start theme dev server (SSR + HMR) |
-| `okcms theme:create <name>` | Scaffold new theme |
+| `okcms theme:create <name>` | Scaffold a complete React + Vite theme (Router, Helmet, routes.tsx, locales, meta fields) |
 | `okcms deploy` | Deploy to production (Cloudflare tunnel, build, migrate, health check) |
 | `okcms update` | Update packages + apply pending migrations |
 | `okcms sync-version` | Synchronize versions across all workspaces |
@@ -515,7 +515,7 @@ okcms dev --skip-jobs --skip-sitemaps
 okcms dev:all --skip-jobs --skip-sitemaps
 ```
 
-O `db:seed` roda em uma única transação e é idempotente por registro. Ele grava a option `seed.version` no fim; `--if-empty` só pula quando esse marcador é igual à versão do pacote.
+O `db:seed` roda em uma única transação e é idempotente por registro. Ele detecta o template pelo tema presente em `themes/` (ou aceita `--template`), cria a página home, aponta `home_page_id` para ela e popula conteúdo de exemplo (posts, produtos, taxonomias). Grava a option `seed.version` no fim; `--if-empty` só pula quando esse marcador é igual à versão do pacote. O template `minimal` copia o marcador headless `themes/minimal`; nesse modo o CMS responde API + Admin e devolve 404 para páginas públicas.
 
 Quando essas etapas são puladas, o `/health` responde imediatamente. Jobs e sitemaps inicializam em background quando as flags não são usadas, sem bloquear a disponibilidade HTTP. O tempo de boot de cada etapa é logado (`server.timing`) para diagnóstico.
 

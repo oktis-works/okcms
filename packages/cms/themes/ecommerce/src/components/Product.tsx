@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { formatPrice } from '../lib/utils';
 import { NotFound } from './NotFound';
 
@@ -27,9 +28,9 @@ export function Product({ page, locale, isRTL }: ProductProps) {
   return (
     <main className="store-shell py-12 sm:py-16">
       <nav className="mb-8 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        <a href="/" className="hover:text-primary">Home</a>
+        <Link to="/" className="hover:text-primary">Home</Link>
         <span className="mx-2">/</span>
-        <a href="/shop" className="hover:text-primary">Shop</a>
+        <Link to="/shop" className="hover:text-primary">Shop</Link>
         <span className="mx-2">/</span>
         <span className="text-foreground">{page.name}</span>
       </nav>

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { formatDate } from '../lib/utils';
 
 interface ArchiveProps {
@@ -27,6 +27,8 @@ interface ArchiveProps {
 }
 
 export function Archive({ page, locale, isRTL }: ArchiveProps) {
+  const { pathname } = useLocation();
+  const pageHref = (pageNumber: number) => `${pathname}?page=${pageNumber}`;
   const posts = page?.body?.posts || [];
   const pagination = page?.body?.pagination || {
     currentPage: 1,
@@ -83,9 +85,9 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
       {pagination.totalPages > 1 && (
         <nav className="mt-14 flex justify-center gap-2">
           {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
-            <a
+            <Link
               key={p}
-              href={`/archive?page=${p}`}
+              to={pageHref(p)}
               className={`rounded-sm border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
                 p === pagination.currentPage
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -93,7 +95,7 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
               }`}
             >
               {p}
-            </a>
+            </Link>
           ))}
         </nav>
       )}

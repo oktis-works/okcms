@@ -34,6 +34,7 @@
   "files": [
     "dist",
     "themes/default",
+    "themes/minimal",
     "drizzle",
     "drizzle.config.ts",
     "src/server/i18n/locales"

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { isProduction } from '../config';
-import { renderTheme, resolveTemplateKey } from '../theme-runtime';
+import { isHeadlessTheme, renderTheme, resolveTemplateKey } from '../theme-runtime';
 import { buildPageData } from '../page-data';
 import { logger } from '../utils/logger';
 import { getCookie } from '../utils/cookies';
@@ -168,14 +168,19 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
       }
     }
 
-    // Build page data with preview token (customer from customerAuthMiddleware)
-    const pageData = await buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken);
-
-    // Get active theme
+    // Get active theme. Headless projects expose API + Admin only and answer
+    // public page requests with 404 instead of rendering a fallback theme.
     const activeTheme = await getActiveTheme();
+    if (isHeadlessTheme(activeTheme)) {
+      return c.json({ error: 'Not found' }, 404);
+    }
+
+    // Build page data with preview token (customer from customerAuthMiddleware)
+    const searchParams = new URL(c.req.url).searchParams;
+    const pageData = await buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken, searchParams);
 
     // Render theme
-    const templateKey = resolveTemplateKey(path, pageData.page);
+    const templateKey = resolveTemplateKey(path, pageData.page, locale);
     const html = await renderTheme(activeTheme, pageData, templateKey);
 
     const duration = Date.now() - startTime;

@@ -49,6 +49,10 @@ export async function initCommand(
 
   // 3. Get project configuration
   const config = await getProjectConfig(projectName, options, okcmsVersion, projectVersion);
+  const templateTheme = getTemplateTheme(template);
+  const activeTheme = templateTheme?.replace(/^theme-/, '') ?? 'minimal';
+  config.activeTheme = activeTheme;
+  config.template = template;
 
   // 4. Copy base template
   const templatePath = resolve(__dirname, '../src/templates', template);
@@ -67,10 +71,12 @@ export async function initCommand(
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 
-  // 6. Copy template-specific theme (or skip for headless/minimal)
-  const themeName = getTemplateTheme(template);
-  if (themeName) {
-    await copyTheme(cwd, themeName);
+  // 6. Copy the template theme (minimal copies the headless marker)
+  if (templateTheme) {
+    await copyTheme(cwd, templateTheme);
+    if (activeTheme === 'minimal') {
+      console.log('\n📭 Headless marker copied; public pages are disabled');
+    }
   } else {
     console.log('\n📭 Skipping public theme (headless/minimal template)');
   }

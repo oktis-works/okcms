@@ -1,6 +1,6 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, contentTerms, taxonomyTerms, taxonomies } from './db/schema';
-import { eq, desc, asc, and, inArray } from 'drizzle-orm';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, contentTerms, taxonomyTerms, taxonomies, contentTypeTaxonomy } from './db/schema';
+import { eq, desc, asc, and, inArray, count } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode } from './utils/field-type-merger';
 import { resolveFieldGroupTree } from './modules/field-groups';
 import { loadTranslationCatalog } from './modules/i18n';
@@ -142,7 +142,8 @@ export async function buildPageData(
   user: UserData | null,
   customer: CustomerUser | null,
   locale: string = 'pt-BR',
-  previewToken?: string
+  previewToken?: string,
+  searchParams?: URLSearchParams
 ): Promise<PageData> {
   let isPreview = false;
   let isDraft = false;
@@ -179,11 +180,18 @@ export async function buildPageData(
 
   // 2. Fetch main content
   let page: ContentPage | null = null;
+  const requestedPage = Math.max(1, Number.parseInt(searchParams?.get('page') ?? '1', 10) || 1);
   if (route.contentId) {
     page = await getContentPage(route.contentId, isPreview);
-  } else if (route.contentTypeId) {
-    // Archive page
-    page = await getArchivePage(route.contentTypeId, locale);
+  } else if (route.contentTypeId || route.taxonomyTermId) {
+    const perPage = await getPostsPerPage();
+    if (route.contentTypeId) {
+      // Archive page
+      page = await getArchivePage(route.contentTypeId, locale, requestedPage, perPage);
+    } else if (route.taxonomyTermId) {
+      // Taxonomy term archive (category, tag, series, ...)
+      page = await getTermArchivePage(route.taxonomyTermId, locale, requestedPage, perPage);
+    }
   }
 
   // 3. Resolve Field Type Groups for content
@@ -233,25 +241,82 @@ export async function buildPageData(
   };
 }
 
-async function resolveRoute(path: string, locale: string, previewContentId?: string): Promise<{ contentId?: string; contentTypeId?: string }> {
-  // Remove locale prefix if present
-  let cleanPath = path;
-  if (cleanPath.startsWith(`/${locale}/`)) {
+interface ResolvedRoute {
+  contentId?: string;
+  contentTypeId?: string;
+  taxonomyTermId?: string;
+}
+
+// URL prefixes used by the bundled themes map to their CMS content types.
+const CONTENT_TYPE_ROUTE_ALIASES: Record<string, string> = {
+  blog: 'post',
+  shop: 'product',
+};
+
+function normalizeRoutePath(path: string, locale: string): string {
+  let cleanPath = path.split('?')[0] || '/';
+  if (cleanPath === `/${locale}`) {
+    cleanPath = '/';
+  } else if (cleanPath.startsWith(`/${locale}/`)) {
     cleanPath = cleanPath.slice(locale.length + 1) || '/';
   }
+  if (!cleanPath.startsWith('/')) cleanPath = `/${cleanPath}`;
+  return cleanPath;
+}
 
-  // Home page
-  if (cleanPath === '/' || cleanPath === '') {
-    const homeOption = await db.query.options.findFirst({
-      where: eq(options.optionKey, 'home_page_id'),
-    });
-    if (homeOption?.optionValue) {
-      return { contentId: (homeOption.optionValue as any).id };
-    }
-    return {};
+function getHomePageId(value: unknown): string | null {
+  if (typeof value === 'string' && value.length > 0) return value;
+  if (value && typeof value === 'object' && typeof (value as { id?: unknown }).id === 'string') {
+    return (value as { id: string }).id;
+  }
+  return null;
+}
+
+async function findContentTypeBySegment(segment: string, requireArchive = false) {
+  const slug = CONTENT_TYPE_ROUTE_ALIASES[segment] ?? segment;
+  const where = requireArchive
+    ? and(eq(contentTypes.slug, slug), eq(contentTypes.hasArchive, true))
+    : eq(contentTypes.slug, slug);
+  return db.query.contentTypes.findFirst({ where });
+}
+
+async function resolveTermRoute(segments: string[]): Promise<ResolvedRoute | null> {
+  let prefix: string | undefined;
+  let taxonomySlug: string;
+  let termSlug: string;
+
+  if (segments.length === 2) {
+    [taxonomySlug, termSlug] = segments;
+  } else if (segments.length === 3) {
+    [prefix, taxonomySlug, termSlug] = segments;
+  } else {
+    return null;
   }
 
-  // Check for preview content first (if previewContentId is provided)
+  if (prefix) {
+    const contentType = await findContentTypeBySegment(prefix);
+    if (!contentType) return null;
+  }
+
+  const taxonomy = await db.query.taxonomies.findFirst({
+    where: eq(taxonomies.slug, taxonomySlug),
+    columns: { id: true },
+  });
+  if (!taxonomy) return null;
+
+  const term = await db.query.taxonomyTerms.findFirst({
+    where: and(eq(taxonomyTerms.taxonomyId, taxonomy.id), eq(taxonomyTerms.slug, termSlug)),
+    columns: { id: true },
+  });
+  if (!term) return null;
+
+  return { taxonomyTermId: term.id };
+}
+
+async function resolveRoute(path: string, locale: string, previewContentId?: string): Promise<ResolvedRoute> {
+  const cleanPath = normalizeRoutePath(path, locale);
+
+  // Preview content always wins, regardless of the requested path.
   if (previewContentId) {
     const previewContent = await db.query.content.findFirst({
       where: and(
@@ -266,35 +331,58 @@ async function resolveRoute(path: string, locale: string, previewContentId?: str
     }
   }
 
-  // Check for content
+  // Home page configured through the reading setting.
+  if (cleanPath === '/' || cleanPath === '') {
+    const homeOption = await db.query.options.findFirst({
+      where: eq(options.optionKey, 'home_page_id'),
+    });
+    const homeId = getHomePageId(homeOption?.optionValue);
+    return homeId ? { contentId: homeId } : {};
+  }
+
+  const segments = cleanPath.split('/').filter(Boolean);
+  const fullSlug = segments.join('/');
+
+  // Exact content slug (single segment or a stored nested slug).
   const contentItem = await db.query.content.findFirst({
     where: and(
-      eq(content.slug, cleanPath.replace(/^\//, '')),
+      eq(content.slug, fullSlug),
       eq(content.status, 'PUBLISHED'),
       eq(content.locale, locale)
     ),
     columns: { id: true, contentTypeId: true },
   });
-
   if (contentItem) {
     return { contentId: contentItem.id };
   }
 
-  // Check for content type archive
-  const contentType = await db.query.contentTypes.findFirst({
-    where: and(
-      eq(contentTypes.slug, cleanPath.replace(/^\//, '')),
-      eq(contentTypes.hasArchive, true)
-    ),
-    columns: { id: true },
-  });
+  // Taxonomy term archive: /category/<term>, /post/category/<term>, ...
+  const termRoute = await resolveTermRoute(segments);
+  if (termRoute) return termRoute;
 
-  if (contentType) {
-    return { contentTypeId: contentType.id };
+  // Content type archive: /blog, /shop, /post, /product, ...
+  if (segments.length === 1) {
+    const contentType = await findContentTypeBySegment(segments[0], true);
+    if (contentType) return { contentTypeId: contentType.id };
   }
 
-  // Check for taxonomy term
-  // ... taxonomy resolution logic
+  // Content under a type/alias prefix: /blog/<slug>, /shop/<slug>, /post/<slug>
+  if (segments.length === 2) {
+    const [prefix, slug] = segments;
+    const contentType = await findContentTypeBySegment(prefix);
+    if (contentType) {
+      const item = await db.query.content.findFirst({
+        where: and(
+          eq(content.slug, slug),
+          eq(content.contentTypeId, contentType.id),
+          eq(content.status, 'PUBLISHED'),
+          eq(content.locale, locale)
+        ),
+        columns: { id: true, contentTypeId: true },
+      });
+      if (item) return { contentId: item.id };
+    }
+  }
 
   return {};
 }
@@ -377,54 +465,98 @@ async function getContentPage(contentId: string, isPreview = false): Promise<Con
   };
 }
 
-async function getArchivePage(contentTypeId: string, locale: string): Promise<ContentPage | null> {
-  const contentType = await db.query.contentTypes.findFirst({
-    where: eq(contentTypes.id, contentTypeId),
+async function getPostsPerPage(): Promise<number> {
+  const row = await db.query.options.findFirst({
+    where: eq(options.optionKey, 'posts_per_page'),
+    columns: { optionValue: true },
   });
+  const value = Number(row?.optionValue ?? 10);
+  return Number.isFinite(value) && value > 0 ? value : 10;
+}
 
-  if (!contentType) return null;
+function mapArchiveItem(item: any) {
+  return {
+    id: item.id,
+    title: item.title,
+    slug: item.slug,
+    excerpt: item.excerpt,
+    featuredImage: item.featuredImage
+      ? { url: item.featuredImage.url, altText: item.featuredImage.altText }
+      : null,
+    publishedAt: item.publishedAt,
+    author: { name: item.author.name },
+    terms: (item.terms ?? []).map((entry: any) => ({
+      id: entry.term.id,
+      name: entry.term.name,
+      slug: entry.term.slug,
+      taxonomy: { slug: entry.term.taxonomy.slug },
+    })),
+  };
+}
 
-  const posts = await db.query.content.findMany({
-    where: and(
-      eq(content.contentTypeId, contentTypeId),
-      eq(content.status, 'PUBLISHED'),
-      eq(content.locale, locale)
-    ),
-    orderBy: desc(content.publishedAt),
-    limit: 20,
+const contentArchiveWith = {
+  contentType: true,
+  author: { columns: { id: true, name: true, email: true, avatarUrl: true } },
+  featuredImage: true,
+  terms: {
     with: {
-      contentType: true,
-      author: { columns: { id: true, name: true, email: true, avatarUrl: true } },
-      featuredImage: true,
+      term: {
+        with: { taxonomy: true },
+      },
     },
-  });
+  },
+} as const;
 
+interface ArchivePageInput {
+  contentType: {
+    id: string;
+    name: string;
+    slug: string;
+    pluralLabel: string | null;
+    singularLabel: string | null;
+    hasArchive: boolean;
+    singleton: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  locale: string;
+  title: string;
+  description?: string;
+  items: any[];
+  currentPage: number;
+  totalItems: number;
+  perPage: number;
+}
+
+function buildArchivePage(input: ArchivePageInput): ContentPage {
+  const { contentType, locale, title, description, items, currentPage, totalItems, perPage } = input;
   return {
     id: contentType.id,
-    contentTypeId,
+    contentTypeId: contentType.id,
     contentTypeSlug: contentType.slug,
     authorId: '',
     parentId: null,
     translationOf: null,
     locale,
-    title: contentType.pluralLabel || contentType.name,
+    title,
     slug: contentType.slug,
     excerpt: null,
-    body: { posts: posts.map(p => ({
-      id: p.id,
-      title: p.title,
-      slug: p.slug,
-      excerpt: p.excerpt,
-      featuredImage: p.featuredImage ? { url: p.featuredImage.url, altText: p.featuredImage.altText } : null,
-      publishedAt: p.publishedAt,
-      author: { name: p.author.name },
-    }) )},
+    body: {
+      archiveTitle: title,
+      archiveDescription: description ?? '',
+      posts: items.map(mapArchiveItem),
+      pagination: {
+        currentPage,
+        totalPages: Math.max(1, Math.ceil(totalItems / perPage)),
+        totalItems,
+      },
+    },
     status: 'PUBLISHED',
     seo: {},
     featuredImageId: null,
     publishedAt: new Date(),
-    createdAt: contentType.createdAt,
-    updatedAt: contentType.updatedAt,
+    createdAt: contentType.createdAt ?? new Date(),
+    updatedAt: contentType.updatedAt ?? new Date(),
     fields: {},
     contentType: {
       id: contentType.id,
@@ -439,6 +571,108 @@ async function getArchivePage(contentTypeId: string, locale: string): Promise<Co
     featuredImage: null,
     terms: [],
   };
+}
+
+async function getArchivePage(
+  contentTypeId: string,
+  locale: string,
+  requestedPage = 1,
+  perPage = 10
+): Promise<ContentPage | null> {
+  const contentType = await db.query.contentTypes.findFirst({
+    where: eq(contentTypes.id, contentTypeId),
+  });
+
+  if (!contentType) return null;
+
+  const where = and(
+    eq(content.contentTypeId, contentTypeId),
+    eq(content.status, 'PUBLISHED'),
+    eq(content.locale, locale)
+  );
+
+  const [totalRow] = await db.select({ value: count() }).from(content).where(where);
+  const totalItems = Number(totalRow?.value ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+
+  const posts = await db.query.content.findMany({
+    where,
+    orderBy: desc(content.publishedAt),
+    limit: perPage,
+    offset: (currentPage - 1) * perPage,
+    with: contentArchiveWith,
+  });
+
+  return buildArchivePage({
+    contentType,
+    locale,
+    title: contentType.pluralLabel || contentType.name,
+    items: posts,
+    currentPage,
+    totalItems,
+    perPage,
+  });
+}
+
+async function getTermArchivePage(
+  taxonomyTermId: string,
+  locale: string,
+  requestedPage = 1,
+  perPage = 10
+): Promise<ContentPage | null> {
+  const term = await db.query.taxonomyTerms.findFirst({
+    where: eq(taxonomyTerms.id, taxonomyTermId),
+    with: { taxonomy: true },
+  });
+  if (!term) return null;
+
+  const termRows = await db.select({ contentId: contentTerms.contentId })
+    .from(contentTerms)
+    .where(eq(contentTerms.taxonomyTermId, taxonomyTermId));
+  const ids = termRows.map((row) => row.contentId);
+
+  const allItems = ids.length === 0 ? [] : await db.query.content.findMany({
+    where: and(
+      inArray(content.id, ids),
+      eq(content.status, 'PUBLISHED'),
+      eq(content.locale, locale)
+    ),
+    orderBy: desc(content.publishedAt),
+    with: contentArchiveWith,
+  });
+
+  const totalItems = allItems.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+  const items = allItems.slice((currentPage - 1) * perPage, currentPage * perPage);
+
+  const linkedType = await db.query.contentTypeTaxonomy.findFirst({
+    where: eq(contentTypeTaxonomy.taxonomyId, term.taxonomyId),
+    with: { contentType: true },
+  });
+  const contentType = allItems[0]?.contentType ?? linkedType?.contentType ?? {
+    id: term.taxonomy.id,
+    name: term.taxonomy.name,
+    slug: term.taxonomy.slug,
+    pluralLabel: term.taxonomy.name,
+    singularLabel: term.taxonomy.name,
+    hasArchive: false,
+    singleton: false,
+    createdAt: term.taxonomy.createdAt,
+    updatedAt: term.taxonomy.updatedAt,
+  };
+
+  return buildArchivePage({
+    contentType,
+    locale,
+    title: term.name,
+    description: term.description ?? '',
+    items,
+    currentPage,
+    totalItems,
+    perPage,
+  });
 }
 
 /**

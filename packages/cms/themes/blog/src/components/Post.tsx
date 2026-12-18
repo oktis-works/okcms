@@ -120,13 +120,13 @@ export function Post({ page, locale, isRTL }: PostProps) {
             {page.terms
               .filter((t) => t.taxonomy.slug === 'category')
               .map((term) => (
-                <a
+                <Link
                   key={term.slug}
-                  href={`/${page.contentType.slug}/category/${term.slug}`}
+                  to={`/${page.contentType.slug}/category/${term.slug}`}
                   className="rounded-sm border border-border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                 >
                   {term.name}
-                </a>
+                </Link>
               ))}
           </div>
         </div>

@@ -26,6 +26,12 @@ export async function devTheme(theme: string, port: string): Promise<void> {
     throw new Error(`Theme "${theme}" not found at ${themeDir}`);
   }
 
+  const manifest = JSON.parse(await readFile(join(themeDir, 'theme.json'), 'utf-8'));
+  if (manifest.headless) {
+    console.log(`📭 Theme "${theme}" is headless; no dev server needed`);
+    return;
+  }
+
   const upstream = appUrl();
   const portNumber = parseInt(port, 10);
 
@@ -99,9 +105,10 @@ export async function devTheme(theme: string, port: string): Promise<void> {
             }
 
             try {
-              const pageData = await buildPageData(path, null, null, 'pt-BR');
+              const parsedUrl = new URL(url, 'http://localhost');
+              const pageData = await buildPageData(path, null, null, 'pt-BR', undefined, parsedUrl.searchParams);
               const mod = await server.ssrLoadModule('/src/entry-server.tsx');
-              const templateKey = resolveTemplateKey(path, pageData.page);
+              const templateKey = resolveTemplateKey(path, pageData.page, 'pt-BR');
               let html = await mod.render(pageData, templateKey);
               // The theme entry emits URLs under /themes/<theme>/ for the main
               // server. Vite adds its own `base` during transformIndexHtml, so

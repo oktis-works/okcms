@@ -19,6 +19,7 @@ themes/meu-tema/
 │   ├── main.tsx              # Client entry (BrowserRouter + HelmetProvider + hydrateRoot)
 │   ├── entry-server.tsx      # SSR entry point (obrigatório)
 │   ├── entry-client.tsx      # Alias de compatibilidade para main.tsx
+│   ├── routes.tsx            # Tabela de rotas do React Router (SSR + cliente)
 │   ├── App.tsx               # Shell body-only (sem html/head/body)
 │   ├── theme.css             # Estilos globais (Tailwind + custom)
 │   ├── components/           # Componentes do tema
@@ -96,6 +97,8 @@ themes/meu-tema/
 ```
 
 **Campos obrigatórios:** `name`, `slug`, `version`, `render.engine`, `render.entry`.
+
+Temas headless (como o marcador `minimal`) usam `"headless": true`, `render.engine: "headless"` e não precisam de `render.entry`. O CMS responde apenas API + Admin e devolve 404 para páginas públicas. Projetos sem a pasta `themes/` também rodam em modo headless.
 
 ---
 
@@ -237,8 +240,8 @@ O `package.json` do tema precisa declarar as duas bibliotecas:
 ```json
 {
   "dependencies": {
-    "react-router-dom": "^7.0.0",
-    "react-helmet-async": "^2.0.5"
+    "react-router-dom": "^7.18.8",
+    "react-helmet-async": "^3.2.0"
   }
 }
 ```
@@ -280,7 +283,8 @@ export default function App({ seo, site, ...rest }: ThemePageData) {
 ```
 
 7. Não importe `react-helmet` (pacote antigo). Use sempre `react-helmet-async`.
-8. Para adicionar uma rota interna nova, registre-a em `Routes` nas duas entradas (`entry-server.tsx` e `main.tsx`) ou use apenas `<Route path="*" element={...} />` com o `templateKey` vindo do CMS.
+8. As rotas internas do tema são resolvidas pelo `react-router-dom`. Declare-as em `src/routes.tsx` (usado por `entry-server.tsx` e `main.tsx`). Rotas canônicas usadas pelos temas: `/` (home), `/blog` e `/blog/:slug` (archive/single de posts), `/shop` e `/shop/:slug` (archive/single de produtos), `/search`, `/category/:slug` (termos de taxonomia) e `*` como fallback ao `templateKey` do CMS (páginas e tipos de conteúdo personalizados).
+9. O CMS resolve os dados da URL atual para rotas como `/blog/minha-nota`, `/post/minha-nota`, `/shop/meu-produto`, `/product/meu-produto`, `/category/tech` e `/post/category/tech`; o React Router faz o matching da rota e renderiza o componente correspondente.
 
 ### Exemplo mínimo de navegação
 

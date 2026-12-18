@@ -1,12 +1,12 @@
 import { db, closePool } from '../server/db';
-import { 
+import {
   users, roles, permissions, userRoles, rolePermissions,
   contentTypes, taxonomies, options, locales, themes,
-  fieldTypeExtensions, contentTypeTaxonomy, content
+  fieldTypeExtensions, contentTypeTaxonomy, taxonomyTerms, contentTerms, content
 } from '../server/db/schema';
 import { hashPassword } from '../server/utils/password';
-import { eq } from 'drizzle-orm';
-import { readFileSync } from 'fs';
+import { and, eq } from 'drizzle-orm';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -17,9 +17,60 @@ const SEED_VERSION = JSON.parse(
   readFileSync(resolve(__dirname, '../../package.json'), 'utf-8')
 ).version as string;
 const SEED_VERSION_KEY = 'seed.version';
+const TEMPLATE_THEMES: Record<string, string> = {
+  default: 'default',
+  blog: 'blog',
+  ecommerce: 'ecommerce',
+  minimal: 'minimal',
+};
 
-async function seed(ifEmpty?: boolean) {
-  console.log('🌱 Seeding database...');
+/**
+ * Resolve the template from the project theme directory. Scaffolded projects
+ * only contain the theme of their template (or only the headless marker), so
+ * the theme manifest identifies the seed safely on every `db:seed` run.
+ */
+function detectTemplate(): string {
+  const envTemplate = process.env.OKCMS_TEMPLATE;
+  if (envTemplate && TEMPLATE_THEMES[envTemplate]) return envTemplate;
+
+  const themesDir = resolve(process.cwd(), 'themes');
+  if (!existsSync(themesDir)) return 'minimal';
+
+  const publicThemes: string[] = [];
+  let hasHeadless = false;
+  let hasThemeDirectory = false;
+
+  for (const entry of readdirSync(themesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const manifestPath = resolve(themesDir, entry.name, 'theme.json');
+    if (!existsSync(manifestPath)) continue;
+    hasThemeDirectory = true;
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+      if (manifest.headless === true) {
+        hasHeadless = true;
+        continue;
+      }
+      const slug = typeof manifest.slug === 'string' ? manifest.slug : entry.name;
+      if (TEMPLATE_THEMES[slug]) publicThemes.push(slug);
+    } catch {
+      // Ignore malformed manifests here; theme build reports them.
+    }
+  }
+
+  if (publicThemes.length > 0) {
+    for (const known of ['default', 'blog', 'ecommerce']) {
+      if (publicThemes.includes(known)) return known;
+    }
+    return 'default';
+  }
+  if (hasHeadless || !hasThemeDirectory) return 'minimal';
+  return 'default';
+}
+
+async function seed(ifEmpty?: boolean, template?: string) {
+  const templateName = template && TEMPLATE_THEMES[template] ? template : detectTemplate();
+  console.log(`🌱 Seeding database (template: ${templateName})...`);
 
   try {
     // --if-empty skips only when the seed marker matches this package version.
@@ -285,9 +336,8 @@ async function seed(ifEmpty?: boolean) {
       { optionKey: 'date_format', optionValue: 'DD/MM/YYYY', group: 'general', type: 'string', visibility: 'admin' },
       { optionKey: 'time_format', optionValue: 'HH:mm', group: 'general', type: 'string', visibility: 'admin' },
       { optionKey: 'posts_per_page', optionValue: 10, group: 'reading', type: 'number', visibility: 'admin' },
-      { optionKey: 'active_theme', optionValue: 'default', group: 'theme', type: 'string', visibility: 'admin' },
+      { optionKey: 'active_theme', optionValue: templateName, group: 'theme', type: 'string', visibility: 'admin' },
       { optionKey: 'theme_config', optionValue: {}, group: 'theme', type: 'json', visibility: 'admin' },
-      { optionKey: 'home_page_id', optionValue: null, group: 'reading', type: 'json', visibility: 'admin' },
       { optionKey: 'seo.config', optionValue: { enabled: true, includeLocaleInUrl: true, defaultChangefreq: 'weekly', defaultPriority: 0.5, excludedContentTypes: [], excludedTaxonomies: [], maxUrlsPerSitemap: 50000, pingSearchEngines: true }, group: 'seo', type: 'json', visibility: 'admin' },
       { optionKey: 'seo.robots', optionValue: { rules: [{ userAgent: '*', allow: ['/'], disallow: ['/admin/', '/api/'] }], sitemap: '' }, group: 'seo', type: 'json', visibility: 'admin' },
       { optionKey: 'media.storage', optionValue: { driver: 'local', fallback: ['local'], drivers: { local: { path: './storage/media', url: '/storage/media' } } }, group: 'media', type: 'json', visibility: 'secret' },
@@ -336,25 +386,61 @@ async function seed(ifEmpty?: boolean) {
       await tx.insert(locales).values(locale).onConflictDoNothing();
     }
 
-    // 9. Create default theme entry
-    console.log('  Creating default theme entry...');
-    let defaultTheme = await tx.query.themes.findFirst({
-      where: eq(themes.slug, 'default'),
+    // 9. Create template theme entry (headless marker for minimal)
+    console.log(`  Creating theme entry (${templateName})...`);
+    const themeNames: Record<string, string> = {
+      default: 'Default Theme',
+      blog: 'Blog Editorial Theme',
+      ecommerce: 'E-commerce Theme',
+      minimal: 'Minimal Headless Theme',
+    };
+    let templateTheme = await tx.query.themes.findFirst({
+      where: eq(themes.slug, templateName),
     });
-    if (!defaultTheme) {
+    if (!templateTheme) {
       await tx.insert(themes).values({
-        name: 'Default Theme',
-        slug: 'default',
+        name: themeNames[templateName] || templateName,
+        slug: templateName,
         status: 'ACTIVE',
-        engine: 'react',
+        engine: templateName === 'minimal' ? 'headless' : 'react',
         config: {},
-        manifest: {},
+        manifest: templateName === 'minimal' ? { headless: true } : {},
         build: {},
         activatedAt: new Date(),
       }).onConflictDoNothing();
-      defaultTheme = await tx.query.themes.findFirst({
-        where: eq(themes.slug, 'default'),
+      templateTheme = await tx.query.themes.findFirst({
+        where: eq(themes.slug, templateName),
       });
+    }
+
+    // 9.1. Template content, home page and reading settings
+    console.log(`  Seeding ${templateName} content...`);
+    const seededHome = await seedTemplateContent(tx, templateName, {
+      adminUserId: adminUser.id,
+      defaultLocale: adminUser.locale || 'pt-BR',
+      postType,
+      pageType,
+    });
+
+    // Connect the seeded home page to the reading setting used by `/`.
+    if (seededHome?.id) {
+      const homeOption = await tx.query.options.findFirst({
+        where: eq(options.optionKey, 'home_page_id'),
+      });
+      const configured = homeOption?.optionValue as { id?: string } | string | null | undefined;
+      const configuredId = typeof configured === 'string' ? configured : configured?.id;
+      if (!configuredId) {
+        await tx.insert(options).values({
+          optionKey: 'home_page_id',
+          optionValue: { id: seededHome.id },
+          group: 'reading',
+          type: 'json',
+          visibility: 'admin',
+        }).onConflictDoUpdate({
+          target: options.optionKey,
+          set: { optionValue: { id: seededHome.id }, updatedAt: new Date() },
+        });
+      }
     }
 
     // 10. Register core field types (ACF-inspired: 35 types across 6 categories)
@@ -451,100 +537,199 @@ async function seed(ifEmpty?: boolean) {
   }
 }
 
-/**
- * Seed data for default (institutional) template - English content.
- */
-async function seedDefault(tx: any) {
-  // Content types
-  await tx.insert(contentTypes).values([
-    {
-      name: 'Post',
-      slug: 'post',
-      pluralLabel: 'Posts',
-      singularLabel: 'Post',
-      hasArchive: true,
-      singleton: false,
-    },
-    {
-      name: 'Page',
-      slug: 'page',
-      pluralLabel: 'Pages',
-      singularLabel: 'Page',
-      hasArchive: false,
-      singleton: false,
-    },
-  ]).onConflictDoNothing();
+interface SeedContentContext {
+  adminUserId: string;
+  defaultLocale: string;
+}
 
-  // Taxonomies
-  await tx.insert(taxonomies).values([
-    { name: 'Category', slug: 'category' },
-    { name: 'Tag', slug: 'tag' },
-  ]).onConflictDoNothing();
+interface SeedHomeContext extends SeedContentContext {
+  postType: { id: string };
+  pageType: { id: string };
+}
 
-  // Home page content
-  await tx.insert(content).values([
-    {
-      contentTypeId: 'page-home-id',
-      contentTypeSlug: 'page',
-      title: 'Welcome to OkCMS',
-      slug: 'home',
-      body: {
-        hero: {
-          title: 'Welcome to OkCMS',
-          subtitle: 'Institutional website built with OkCMS — modern, API-first, and developer friendly.',
-          ctaText: 'Get Started',
-          ctaLink: '/about',
-        },
-        features: [
-          { title: 'Modern Stack', description: 'Built with React, Tailwind, and TypeScript.' },
-          { title: 'API-First', description: 'Headless CMS with REST API ready for any frontend.' },
-          { title: 'SSR Ready', description: 'Server-side rendering for excellent SEO.' },
-        ],
-      },
-      status: 'PUBLISHED',
-      locale: 'en',
-    },
-  ]).onConflictDoNothing();
+async function ensureContentType(tx: any, data: {
+  name: string;
+  slug: string;
+  pluralLabel: string;
+  singularLabel: string;
+  hasArchive: boolean;
+  singleton: boolean;
+  supports?: Record<string, boolean>;
+}): Promise<{ id: string; slug: string; pluralLabel: string; name: string; createdAt: Date; updatedAt: Date; hasArchive: boolean; singleton: boolean }> {
+  let contentType = await tx.query.contentTypes.findFirst({
+    where: eq(contentTypes.slug, data.slug),
+  });
+  if (!contentType) {
+    await tx.insert(contentTypes).values({
+      ...data,
+      supports: data.supports ?? { title: true, editor: true, excerpt: true, featuredImage: true, seo: true, revisions: true, customFields: true },
+      defaultFields: {},
+      meta: {},
+    }).onConflictDoNothing();
+    contentType = await tx.query.contentTypes.findFirst({
+      where: eq(contentTypes.slug, data.slug),
+    });
+  }
+  if (!contentType) throw new Error(`Content type ${data.slug} could not be created`);
+  return contentType;
+}
+
+async function ensureTaxonomy(tx: any, data: {
+  name: string;
+  slug: string;
+  hierarchical: boolean;
+}): Promise<{ id: string; slug: string; name: string }> {
+  let taxonomy = await tx.query.taxonomies.findFirst({
+    where: eq(taxonomies.slug, data.slug),
+  });
+  if (!taxonomy) {
+    await tx.insert(taxonomies).values({
+      ...data,
+      labels: { singular: data.name, plural: `${data.name}s` },
+      meta: {},
+    }).onConflictDoNothing();
+    taxonomy = await tx.query.taxonomies.findFirst({
+      where: eq(taxonomies.slug, data.slug),
+    });
+  }
+  if (!taxonomy) throw new Error(`Taxonomy ${data.slug} could not be created`);
+  return taxonomy;
+}
+
+async function ensureTerm(tx: any, taxonomyId: string, name: string, slug: string): Promise<{ id: string; slug: string; name: string }> {
+  let term = await tx.query.taxonomyTerms.findFirst({
+    where: and(eq(taxonomyTerms.taxonomyId, taxonomyId), eq(taxonomyTerms.slug, slug)),
+  });
+  if (!term) {
+    await tx.insert(taxonomyTerms).values({ taxonomyId, name, slug, meta: {} }).onConflictDoNothing();
+    term = await tx.query.taxonomyTerms.findFirst({
+      where: and(eq(taxonomyTerms.taxonomyId, taxonomyId), eq(taxonomyTerms.slug, slug)),
+    });
+  }
+  if (!term) throw new Error(`Term ${slug} could not be created`);
+  return term;
+}
+
+async function attachTerm(tx: any, contentId: string, taxonomyTermId: string) {
+  await tx.insert(contentTerms).values({ contentId, taxonomyTermId }).onConflictDoNothing();
+}
+
+async function upsertContent(tx: any, data: {
+  contentTypeId: string;
+  slug: string;
+  title: string;
+  excerpt?: string | null;
+  body?: Record<string, unknown>;
+  locale: string;
+  authorId: string;
+}) {
+  const existing = await tx.query.content.findFirst({
+    where: and(eq(content.slug, data.slug), eq(content.contentTypeId, data.contentTypeId)),
+  });
+  if (existing) return existing;
+
+  const [inserted] = await tx.insert(content).values({
+    contentTypeId: data.contentTypeId,
+    authorId: data.authorId,
+    locale: data.locale,
+    title: data.title,
+    slug: data.slug,
+    excerpt: data.excerpt ?? null,
+    body: data.body ?? {},
+    status: 'PUBLISHED',
+    publishedAt: new Date(),
+    meta: {},
+  }).returning();
+  return inserted;
+}
+
+function postSummary(item: any, extras: Record<string, unknown> = {}) {
+  return {
+    id: item.id,
+    title: item.title,
+    slug: item.slug,
+    excerpt: item.excerpt ?? '',
+    featuredImage: null,
+    publishedAt: item.publishedAt instanceof Date ? item.publishedAt.toISOString() : item.publishedAt,
+    author: { name: 'Admin User' },
+    ...extras,
+  };
 }
 
 /**
- * Seed data for blog (editorial) template - English content.
+ * Seed content for the selected template and return the home page record so
+ * the reading setting `home_page_id` can point at it.
  */
-async function seedBlog(tx: any) {
-  // Content types
-  await tx.insert(contentTypes).values([
-    {
+async function seedTemplateContent(tx: any, template: string, context: SeedHomeContext) {
+  const { adminUserId, defaultLocale, pageType, postType } = context;
+
+  if (template === 'minimal') {
+    return upsertContent(tx, {
+      contentTypeId: pageType.id,
+      slug: 'home',
+      title: 'OkCMS Headless',
+      excerpt: null,
+      body: {},
+      locale: defaultLocale,
+      authorId: adminUserId,
+    });
+  }
+
+  if (template === 'blog') {
+    const post = await ensureContentType(tx, {
       name: 'Post',
       slug: 'post',
       pluralLabel: 'Posts',
       singularLabel: 'Post',
       hasArchive: true,
       singleton: false,
-    },
-    {
-      name: 'Page',
-      slug: 'page',
-      pluralLabel: 'Pages',
-      singularLabel: 'Page',
-      hasArchive: false,
-      singleton: false,
-    },
-  ]).onConflictDoNothing();
+    });
+    const category = await ensureTaxonomy(tx, { name: 'Category', slug: 'category', hierarchical: true });
+    await ensureTaxonomy(tx, { name: 'Tag', slug: 'tag', hierarchical: false });
+    const series = await ensureTaxonomy(tx, { name: 'Series', slug: 'series', hierarchical: false });
+    for (const tax of [category, series]) {
+      await tx.insert(contentTypeTaxonomy).values({ contentTypeId: post.id, taxonomyId: tax.id }).onConflictDoNothing();
+    }
 
-  // Taxonomies
-  await tx.insert(taxonomies).values([
-    { name: 'Category', slug: 'category' },
-    { name: 'Tag', slug: 'tag' },
-    { name: 'Series', slug: 'series' },
-  ]).onConflictDoNothing();
+    const termTutorials = await ensureTerm(tx, category.id, 'Tutorials', 'tutorials');
+    const termGuides = await ensureTerm(tx, category.id, 'Guides', 'guides');
+    const termNews = await ensureTerm(tx, category.id, 'News', 'news');
+    const seriesTutorials = await ensureTerm(tx, series.id, 'Tutorials', 'tutorials');
 
-  // Home page - blog editorial with featured posts
-  await tx.insert(content).values([
-    {
-      contentTypeId: 'page-home-id',
-      contentTypeSlug: 'page',
-      title: 'Editorial Blog',
+    const demoPosts = [
+      { slug: 'getting-started-with-okcms', title: 'Getting Started with OkCMS', excerpt: 'Learn how to build modern websites with OkCMS headless CMS.', category: termTutorials },
+      { slug: 'advanced-content-modeling', title: 'Advanced Content Modeling', excerpt: 'Deep dive into Field Groups and dynamic content modeling.', category: termGuides },
+      { slug: 'field-groups-in-depth', title: 'Field Groups in Depth', excerpt: 'Comprehensive guide to Field Groups and validation.', category: termTutorials },
+      { slug: 'plugin-development', title: 'Plugin Development', excerpt: 'Building custom fields and Admin components for OkCMS.', category: termNews },
+    ];
+
+    const posts = [];
+    for (const item of demoPosts) {
+      const record = await upsertContent(tx, {
+        contentTypeId: post.id,
+        slug: item.slug,
+        title: item.title,
+        excerpt: item.excerpt,
+        body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: item.excerpt }] }] },
+        locale: defaultLocale,
+        authorId: adminUserId,
+      });
+      await attachTerm(tx, record.id, item.category.id);
+      await attachTerm(tx, record.id, seriesTutorials.id);
+      posts.push(record);
+    }
+
+    const featuredPosts = posts.slice(0, 2).map((record) => postSummary(record, {
+      readingTime: '5 min read',
+      series: { name: 'Tutorials', slug: 'tutorials' },
+    }));
+    const recentPosts = posts.slice(2).map((record) => postSummary(record, { readingTime: '6 min read' }));
+
+    return upsertContent(tx, {
+      contentTypeId: pageType.id,
       slug: 'home',
+      title: 'Editorial Blog',
+      excerpt: 'Stories that matter',
       body: {
         hero: {
           title: 'Stories that matter',
@@ -552,98 +737,75 @@ async function seedBlog(tx: any) {
           ctaText: 'Explore Articles',
           ctaLink: '/blog',
         },
-        featuredPosts: [
-          {
-            id: 'post-1',
-            title: 'Getting Started with OkCMS',
-            slug: 'getting-started',
-            excerpt: 'Learn how to build modern websites with OkCMS headless CMS.',
-            publishedAt: new Date().toISOString(),
-            author: { name: 'Editorial Team' },
-            readingTime: '5 min read',
-            series: { name: 'Tutorials', slug: 'tutorials' },
-          },
-          {
-            id: 'post-2',
-            title: 'Advanced Content Modeling',
-            slug: 'advanced-content-modeling',
-            excerpt: 'Deep dive into Field Groups and dynamic content modeling.',
-            publishedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-            author: { name: 'Editorial Team' },
-            readingTime: '8 min read',
-            series: { name: 'Tutorials', slug: 'tutorials' },
-          },
-        ],
-        recentPosts: [
-          {
-            id: 'post-3',
-            title: 'Field Groups in Depth',
-            slug: 'field-groups-in-depth',
-            excerpt: 'Comprehensive guide to Field Groups and validation.',
-            publishedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-            author: { name: 'Editorial Team' },
-          },
-          {
-            id: 'post-4',
-            title: 'Plugin Development',
-            slug: 'plugin-development',
-            excerpt: 'Building custom fields and Admin components for OkCMS.',
-            publishedAt: new Date(Date.now() - 86400000 * 7).toISOString(),
-            author: { name: 'Guest Author' },
-          },
-        ],
+        featuredPosts,
+        recentPosts,
         categories: [
-          { name: 'Tutorials', slug: 'tutorials', postCount: 12 },
-          { name: 'Guides', slug: 'guides', postCount: 8 },
-          { name: 'News', slug: 'news', postCount: 5 },
+          { name: 'Tutorials', slug: 'tutorials', postCount: 2 },
+          { name: 'Guides', slug: 'guides', postCount: 1 },
+          { name: 'News', slug: 'news', postCount: 1 },
         ],
         series: [
           { name: 'Tutorials', slug: 'tutorials', description: 'Step-by-step guides for developers.' },
           { name: 'Best Practices', slug: 'best-practices', description: 'Recommended approaches and patterns.' },
         ],
       },
-      status: 'PUBLISHED',
-      locale: 'en',
-    },
-  ]).onConflictDoNothing();
-}
+      locale: defaultLocale,
+      authorId: adminUserId,
+    });
+  }
 
-/**
- * Seed data for ecommerce template - English content with products.
- */
-async function seedEcommerce(tx: any) {
-  // Content types
-  await tx.insert(contentTypes).values([
-    {
+  if (template === 'ecommerce') {
+    const product = await ensureContentType(tx, {
       name: 'Product',
       slug: 'product',
       pluralLabel: 'Products',
       singularLabel: 'Product',
       hasArchive: true,
       singleton: false,
-    },
-    {
-      name: 'Page',
-      slug: 'page',
-      pluralLabel: 'Pages',
-      singularLabel: 'Page',
-      hasArchive: false,
-      singleton: false,
-    },
-  ]).onConflictDoNothing();
+    });
+    const category = await ensureTaxonomy(tx, { name: 'Category', slug: 'category', hierarchical: true });
+    await tx.insert(contentTypeTaxonomy).values({ contentTypeId: product.id, taxonomyId: category.id }).onConflictDoNothing();
 
-  // Taxonomies
-  await tx.insert(taxonomies).values([
-    { name: 'Category', slug: 'category' },
-  ]).onConflictDoNothing();
+    const termElectronics = await ensureTerm(tx, category.id, 'Electronics', 'electronics');
+    const termHome = await ensureTerm(tx, category.id, 'Home', 'home');
+    const termFashion = await ensureTerm(tx, category.id, 'Fashion', 'fashion');
 
-  // Home page - ecommerce vitrine with featured products
-  await tx.insert(content).values([
-    {
-      contentTypeId: 'page-home-id',
-      contentTypeSlug: 'page',
-      title: 'Premium Store',
+    const demoProducts = [
+      { slug: 'wireless-headphones', title: 'Wireless Headphones', description: 'High-quality wireless headphones with noise cancellation.', price: 19900, category: 'Electronics', term: termElectronics, sku: 'AUD-001' },
+      { slug: 'smart-watch', title: 'Smart Watch', description: 'Fitness tracking smart watch with heart rate monitor.', price: 29900, category: 'Electronics', term: termElectronics, sku: 'WCH-002' },
+      { slug: 'coffee-maker', title: 'Coffee Maker', description: 'Programmable coffee maker with thermal carafe.', price: 8900, category: 'Home', term: termHome, sku: 'HOM-003' },
+      { slug: 'canvas-backpack', title: 'Canvas Backpack', description: 'Durable everyday backpack with padded laptop sleeve.', price: 6900, category: 'Fashion', term: termFashion, sku: 'FAS-004' },
+    ];
+
+    const products = [];
+    for (const item of demoProducts) {
+      const record = await upsertContent(tx, {
+        contentTypeId: product.id,
+        slug: item.slug,
+        title: item.title,
+        excerpt: item.description,
+        body: {
+          name: item.title,
+          description: item.description,
+          price: item.price,
+          image: null,
+          gallery: [],
+          category: item.category,
+          stock: 12,
+          sku: item.sku,
+        },
+        locale: defaultLocale,
+        authorId: adminUserId,
+      });
+      await attachTerm(tx, record.id, item.term.id);
+      products.push({ record, item });
+    }
+
+    return upsertContent(tx, {
+      contentTypeId: pageType.id,
       slug: 'home',
+      title: 'Premium Store',
+      excerpt: 'Discover our curated collection of quality products at great prices.',
       body: {
         hero: {
           title: 'Premium Products for Everyone',
@@ -651,39 +813,19 @@ async function seedEcommerce(tx: any) {
           ctaText: 'Shop Now',
           ctaLink: '/shop',
         },
-        featuredProducts: [
-          {
-            id: 'product-1',
-            name: 'Wireless Headphones',
-            slug: 'wireless-headphones',
-            description: 'High-quality wireless headphones with noise cancellation.',
-            price: 19900,
-            image: { url: '/images/headphones.jpg', altText: 'Wireless Headphones' },
-            category: 'Electronics',
-          },
-          {
-            id: 'product-2',
-            name: 'Smart Watch',
-            slug: 'smart-watch',
-            description: 'Fitness tracking smart watch with heart rate monitor.',
-            price: 29900,
-            image: { url: '/images/smartwatch.jpg', altText: 'Smart Watch' },
-            category: 'Electronics',
-          },
-          {
-            id: 'product-3',
-            name: 'Coffee Maker',
-            slug: 'coffee-maker',
-            description: 'Programmable coffee maker with thermal carafe.',
-            price: 8900,
-            image: { url: '/images/coffee-maker.jpg', altText: 'Coffee Maker' },
-            category: 'Home',
-          },
-        ],
+        featuredProducts: products.map(({ record, item }) => ({
+          id: record.id,
+          name: item.title,
+          slug: item.slug,
+          description: item.description,
+          price: item.price,
+          image: null,
+          category: item.category,
+        })),
         categories: [
-          { name: 'Electronics', slug: 'electronics', productCount: 24, image: null },
-          { name: 'Home', slug: 'home', productCount: 18, image: null },
-          { name: 'Fashion', slug: 'fashion', productCount: 32, image: null },
+          { name: 'Electronics', slug: 'electronics', productCount: 2, image: null },
+          { name: 'Home', slug: 'home', productCount: 1, image: null },
+          { name: 'Fashion', slug: 'fashion', productCount: 1, image: null },
         ],
         promotions: [
           {
@@ -693,177 +835,84 @@ async function seedEcommerce(tx: any) {
           },
         ],
       },
-      status: 'PUBLISHED',
-      locale: 'en',
-    },
-  ]).onConflictDoNothing();
-}
+      locale: defaultLocale,
+      authorId: adminUserId,
+    });
+  }
 
-/**
- * Seed data for minimal (headless) template - minimal data only.
- */
-async function seedMinimal(tx: any) {
-  // Minimal content types
-  await tx.insert(contentTypes).values([
-    {
-      name: 'Page',
-      slug: 'page',
-      pluralLabel: 'Pages',
-      singularLabel: 'Page',
-      hasArchive: false,
-      singleton: false,
-    },
-  ]).onConflictDoNothing();
+  // Default (institutional) template.
+  const category = await ensureTaxonomy(tx, { name: 'Category', slug: 'category', hierarchical: true });
+  const tutorials = await ensureTerm(tx, category.id, 'Tutorials', 'tutorials');
 
-  // Minimal home page
-  await tx.insert(content).values([
-    {
-      contentTypeId: 'page-home-id',
-      contentTypeSlug: 'page',
-      title: 'OkCMS Headless',
-      slug: 'home',
-      body: {},
-      status: 'PUBLISHED',
-      locale: 'en',
+  const demoPosts = [
+    { slug: 'getting-started-with-okcms', title: 'Getting Started with OkCMS', excerpt: 'Learn how to build modern websites with OkCMS headless CMS.' },
+    { slug: 'building-ssr-themes', title: 'Building SSR Themes with React Router', excerpt: 'Structure, routing and SEO for modern OkCMS themes.' },
+    { slug: 'content-modeling-guide', title: 'Content Modeling Guide', excerpt: 'Model content types, taxonomies and field groups with confidence.' },
+  ];
+
+  const posts = [];
+  for (const item of demoPosts) {
+    const record = await upsertContent(tx, {
+      contentTypeId: postType.id,
+      slug: item.slug,
+      title: item.title,
+      excerpt: item.excerpt,
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: item.excerpt }] }] },
+      locale: defaultLocale,
+      authorId: adminUserId,
+    });
+    await attachTerm(tx, record.id, tutorials.id);
+    posts.push(record);
+  }
+
+  await upsertContent(tx, {
+    contentTypeId: pageType.id,
+    slug: 'about',
+    title: 'About OkCMS',
+    excerpt: 'Institutional page built with OkCMS.',
+    body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'OkCMS is a modern, API-first content platform with SSR themes, plugins and native i18n.' }] }] },
+    locale: defaultLocale,
+    authorId: adminUserId,
+  });
+
+  return upsertContent(tx, {
+    contentTypeId: pageType.id,
+    slug: 'home',
+    title: 'Welcome to OkCMS',
+    excerpt: 'Institutional website built with OkCMS — modern, API-first, and developer friendly.',
+    body: {
+      hero: {
+        title: 'Welcome to OkCMS',
+        subtitle: 'Institutional website built with OkCMS — modern, API-first, and developer friendly.',
+        ctaText: 'Get Started',
+        ctaLink: '/about',
+      },
+      features: [
+        { title: 'Modern Stack', description: 'Built with React, Tailwind, and TypeScript.' },
+        { title: 'API-First', description: 'Headless CMS with REST API ready for any frontend.' },
+        { title: 'SSR Ready', description: 'Server-side rendering for excellent SEO.' },
+      ],
+      posts: posts.map((record) => postSummary(record)),
     },
-  ]).onConflictDoNothing();
+    locale: defaultLocale,
+    authorId: adminUserId,
+  });
 }
 
 /**
  * Seed entry point that dispatches to template-specific seeders.
  */
 async function seedWithTemplate(template: string, ifEmpty?: boolean) {
-  console.log(`🌱 Seeding database for template: ${template}`);
-
-  try {
-    // --if-empty skips only when the seed marker matches this package version.
-    if (ifEmpty) {
-      const marker = await db.query.options.findFirst({
-        where: eq(options.optionKey, SEED_VERSION_KEY),
-      });
-      if (marker && marker.optionValue === SEED_VERSION) {
-        console.log(`✅ Database already seeded (seed ${SEED_VERSION}), skipping (--if-empty)`);
-        return;
-      }
-    }
-
-    // One transaction: a failure or interruption rolls back the whole seed,
-    // so the database never keeps a partial seed.
-    await db.transaction(async (tx) => {
-      // 1. Create permissions (shared across all templates)
-      console.log('  Creating permissions...');
-      const permissionList = [
-        { name: 'Read Content', slug: 'content:read', resource: 'content', action: 'read' },
-        { name: 'Write Content', slug: 'content:write', resource: 'content', action: 'write' },
-        { name: 'Publish Content', slug: 'content:publish', resource: 'content', action: 'publish' },
-        { name: 'Delete Content', slug: 'content:delete', resource: 'content', action: 'delete' },
-        { name: 'Read Media', slug: 'media:read', resource: 'media', action: 'read' },
-        { name: 'Write Media', slug: 'media:write', resource: 'media', action: 'write' },
-        { name: 'Delete Media', slug: 'media:delete', resource: 'media', action: 'delete' },
-        { name: 'Read Users', slug: 'users:read', resource: 'users', action: 'read' },
-        { name: 'Write Users', slug: 'users:write', resource: 'users', action: 'write' },
-        { name: 'Delete Users', slug: 'users:delete', resource: 'users', action: 'delete' },
-        { name: 'Read Settings', slug: 'settings:read', resource: 'settings', action: 'read' },
-        { name: 'Write Settings', slug: 'settings:write', resource: 'settings', action: 'write' },
-        { name: 'Delete Settings', slug: 'settings:delete', resource: 'settings', action: 'delete' },
-        { name: 'Read Themes', slug: 'themes:read', resource: 'themes', action: 'read' },
-        { name: 'Write Themes', slug: 'themes:write', resource: 'themes', action: 'write' },
-        { name: 'Delete Themes', slug: 'themes:delete', resource: 'themes', action: 'delete' },
-        { name: 'Read Plugins', slug: 'plugins:read', resource: 'plugins', action: 'read' },
-        { name: 'Write Plugins', slug: 'plugins:write', resource: 'plugins', action: 'write' },
-        { name: 'Delete Plugins', slug: 'plugins:delete', resource: 'plugins', action: 'delete' },
-        { name: 'Read Users', slug: 'users:read', resource: 'users', action: 'read' },
-        { name: 'Write Users', slug: 'users:write', resource: 'users', action: 'write' },
-      ];
-
-      for (const perm of permissionList) {
-        await tx.insert(permissions).values(perm).onConflictDoNothing();
-      }
-
-      // 2. Create roles
-      console.log('  Creating roles...');
-      const adminRoleResult = await tx.insert(roles).values({
-        name: 'Administrator',
-        slug: 'administrator',
-        description: 'Full access to all resources',
-      }).returning().onConflictDoNothing();
-
-      const editorRoleResult = await tx.insert(roles).values({
-        name: 'Editor',
-        slug: 'editor',
-        description: 'Can create and edit content',
-      }).returning().onConflictDoNothing();
-
-      const adminRoleId = (Array.isArray(adminRoleResult) ? adminRoleResult[0] : adminRoleResult)?.id as string;
-      const editorRoleId = (Array.isArray(editorRoleResult) ? editorRoleResult[0] : editorRoleResult)?.id as string;
-
-      // 3. Create default admin user
-      console.log('  Creating admin user...');
-      const adminUserResult = await tx.insert(users).values({
-        email: 'admin@okcms.local',
-        passwordHash: await hashPassword('admin123'),
-        name: 'Administrator',
-      }).returning().onConflictDoNothing();
-
-      const adminUserId = (Array.isArray(adminUserResult) ? adminUserResult[0] : adminUserResult)?.id as string;
-
-      // 4. Assign admin role to admin user
-      await tx.insert(userRoles).values({
-        userId: adminUserId,
-        roleId: adminRoleId,
-      }).onConflictDoNothing();
-
-      // 5. Seed content types and taxonomies based on template
-      console.log(`  Seeding content for ${template}...`);
-      if (template === 'default') {
-        await seedDefault(tx);
-      } else if (template === 'blog') {
-        await seedBlog(tx);
-      } else if (template === 'ecommerce') {
-        await seedEcommerce(tx);
-      } else if (template === 'minimal') {
-        await seedMinimal(tx);
-      } else {
-        // Default to default template
-        await seedDefault(tx);
-      }
-
-      // 6. Record the seed marker last
-      console.log('  Recording seed marker...');
-      await tx.insert(options).values({
-        optionKey: SEED_VERSION_KEY,
-        optionValue: SEED_VERSION,
-        group: 'system',
-        type: 'string',
-        visibility: 'internal',
-      }).onConflictDoUpdate({
-        target: options.optionKey,
-        set: { optionValue: SEED_VERSION, updatedAt: new Date() },
-      });
-
-      console.log('✅ Database seeded successfully!');
-      console.log('');
-      console.log('Default admin credentials:');
-      console.log('  Email: admin@okcms.local');
-      console.log('  Password: admin123');
-      console.log('');
-      console.log('⚠️  Please change the default password after first login!');
-    });
-  } catch (error) {
-    console.error('❌ Seeding failed:', error);
-    process.exitCode = 1;
-  } finally {
-    await closePool().catch(() => {});
-  }
+  await seed(ifEmpty, template);
 }
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const templateArg = args.find((a) => a.startsWith('--template='));
-  const template = templateArg ? templateArg.split('=')[1] : 'default';
+  const template = templateArg ? templateArg.split('=')[1] : undefined;
   const ifEmpty = args.includes('--if-empty');
 
-  await seedWithTemplate(template, ifEmpty);
+  await seed(ifEmpty, template);
 }
 
-export { seed, seedWithTemplate };
+export { seed, seedWithTemplate, detectTemplate };

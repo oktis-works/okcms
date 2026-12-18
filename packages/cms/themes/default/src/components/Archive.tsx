@@ -1,5 +1,5 @@
 import { User, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 interface ArchiveProps {
@@ -30,6 +30,8 @@ interface ArchiveProps {
 }
 
 export function Archive({ page, locale, isRTL }: ArchiveProps) {
+  const { pathname } = useLocation();
+  const pageHref = (pageNumber: number) => `${pathname}?page=${pageNumber}`;
   const posts = page?.body?.posts || [];
   const pagination = page?.body?.pagination || {
     currentPage: 1,
@@ -114,17 +116,29 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
           {/* Pagination */}
           {pagination.totalPages > 1 && (
             <nav className="mt-14 flex items-center justify-center gap-2" aria-label="Pagination">
-              <button
-                disabled={pagination.currentPage === 1}
-                onClick={() => window.location.href = `?page=${pagination.currentPage - 1}`}
-                className={cn(
-                  'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50',
-                  isRTL && 'rotate-180'
-                )}
-                aria-label="Previous page"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
+              {pagination.currentPage === 1 ? (
+                <span
+                  className={cn(
+                    'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium text-muted-foreground opacity-50',
+                    isRTL && 'rotate-180'
+                  )}
+                  aria-disabled="true"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </span>
+              ) : (
+                <Link
+                  to={pageHref(pagination.currentPage - 1)}
+                  className={cn(
+                    'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium transition-colors hover:bg-accent',
+                    isRTL && 'rotate-180'
+                  )}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </Link>
+              )}
 
               {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
                 let pageNum: number;
@@ -138,9 +152,9 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
                   pageNum = pagination.currentPage - 2 + i;
                 }
                 return (
-                  <button
+                  <Link
                     key={pageNum}
-                    onClick={() => window.location.href = `?page=${pageNum}`}
+                    to={pageHref(pageNum)}
                     className={cn(
                       'inline-flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-semibold transition-colors',
                       pageNum === pagination.currentPage
@@ -151,21 +165,33 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
                     aria-current={pageNum === pagination.currentPage ? 'page' : undefined}
                   >
                     {pageNum}
-                  </button>
+                  </Link>
                 );
               })}
 
-              <button
-                disabled={pagination.currentPage === pagination.totalPages}
-                onClick={() => window.location.href = `?page=${pagination.currentPage + 1}`}
-                className={cn(
-                  'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50',
-                  isRTL && 'rotate-180'
-                )}
-                aria-label="Next page"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
+              {pagination.currentPage === pagination.totalPages ? (
+                <span
+                  className={cn(
+                    'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium text-muted-foreground opacity-50',
+                    isRTL && 'rotate-180'
+                  )}
+                  aria-disabled="true"
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </span>
+              ) : (
+                <Link
+                  to={pageHref(pagination.currentPage + 1)}
+                  className={cn(
+                    'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium transition-colors hover:bg-accent',
+                    isRTL && 'rotate-180'
+                  )}
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </Link>
+              )}
             </nav>
           )}
         </>

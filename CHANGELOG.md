@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `App.tsx` in `blog` and `ecommerce` no longer renders `<html>`, `<head>` or `<body>` inside JSX.
 - `Link` components in `blog` and `ecommerce` use `to` instead of `href`.
 - Missing imports in the default theme (`MetaFieldsTable`, `ChevronLeft`, `ChevronRight`) and theme type errors.
+- `db:seed` now detects the project template from `themes/` (or `--template`), creates a real home page and template content (posts/products/taxonomies), and connects it through `home_page_id`; `/` renders the home template instead of the generic page template.
+- Route resolution now supports nested content URLs (`/blog/<slug>`, `/shop/<slug>`, `/post/<slug>`, `/product/<slug>`), archive aliases (`/blog` → `post`, `/shop` → `product`), taxonomy term archives (`/category/<term>`, `/post/category/<term>`) and query-based pagination; archive pages include item terms and pagination.
+- Theme entries now register canonical routes in `src/routes.tsx` (React Router) for SSR and client hydration; internal pagination and breadcrumb links use `Link`.
+- `okcms theme:create` copies the complete template tree (including `renderMetaFields.tsx`, `vite-env.d.ts`, `routes.tsx` and all 14 locales) and uses current tsconfig/Vite/manifest config.
+- Theme builds are now fatal on SSR/client/stylesheet errors, production loads only built theme entries, and `create-okcms` no longer ships theme `dist/` or `node_modules/`.
+- `minimal` is now a current headless marker theme (`apiVersion: 2`, `headless: true`); minimal scaffolds copy it, and dev/build/server handle headless projects and missing `themes/` directories (API + Admin work, public pages return 404).
+- `THEME.md` dependency versions updated to the current theme packages (`react-router-dom ^7.18.8`, `react-helmet-async ^3.2.0`) with route and headless notes.
 
 ### Removed
 
