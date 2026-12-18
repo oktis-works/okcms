@@ -87,8 +87,8 @@ const contentBulkSchema = z.object({
 });
 
 /** Replace the taxonomy terms linked to a content item. */
-async function syncContentTerms(contentId: string, termIds: string[] | undefined): Promise<void> {
-  if (termIds === undefined) return;
+export async function syncContentTerms(contentId: string, termIds: string[] | undefined | null): Promise<void> {
+  if (termIds == undefined) return;
 
   await db.delete(contentTerms).where(eq(contentTerms.contentId, contentId));
   if (termIds.length === 0) return;
@@ -105,7 +105,7 @@ async function syncContentTerms(contentId: string, termIds: string[] | undefined
  * used by the "Categories and Tags" section backed by `contentTypeTaxonomy`).
  * Every taxonomy field writes to contentTerms — there is no optional flag.
  */
-async function getTaxonomyFields(contentTypeId: string): Promise<Array<{ fieldName: string; config: Record<string, unknown> }>> {
+export async function getTaxonomyFields(contentTypeId: string): Promise<Array<{ fieldName: string; config: Record<string, unknown> }>> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
   });

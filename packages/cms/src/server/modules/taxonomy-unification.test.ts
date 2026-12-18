@@ -12,6 +12,12 @@ const { mockDb } = vi.hoisted(() => {
       taxonomyTerms: {
         findMany: vi.fn(),
       },
+      fieldTypeGroups: {
+        findMany: vi.fn(),
+      },
+      fieldGroupFields: {
+        findMany: vi.fn(),
+      },
     },
   };
   return { mockDb };
@@ -26,7 +32,8 @@ vi.mock('../utils/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-import { extractTermIds, validateTermIds } from './content';
+import { extractTermIds, getTaxonomyFields, syncContentTerms, validateTermIds } from './content';
+import { contentTerms } from '../db/schema';
 
 describe('extractTermIds', () => {
   it('returns empty array for null/undefined', () => {
@@ -58,6 +65,8 @@ describe('extractTermIds', () => {
 describe('validateTermIds', () => {
   beforeEach(() => {
     mockDb.query.taxonomyTerms.findMany.mockReset();
+    mockDb.query.fieldTypeGroups.findMany.mockReset();
+    mockDb.query.fieldGroupFields.findMany.mockReset();
     vi.resetAllMocks();
   });
 
@@ -95,5 +104,171 @@ describe('validateTermIds', () => {
     await expect(validateTermIds('wrong-tax', ['t1'])).rejects.toThrow(
       /Invalid term IDs/,
     );
+  });
+});
+
+describe('getTaxonomyFields', () => {
+  beforeEach(() => {
+    mockDb.query.fieldTypeGroups.findMany.mockReset();
+    mockDb.query.fieldGroupFields.findMany.mockReset();
+    vi.resetAllMocks();
+  });
+
+  it('returns empty array when no field groups exist', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([]);
+
+    const result = await getTaxonomyFields('type-1');
+    expect(result).toEqual([]);
+  });
+
+  it('returns taxonomy fields with saveTerms from field groups', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([
+      {
+        id: 'group-1',
+        active: true,
+      },
+    ]);
+    mockDb.query.fieldGroupFields.findMany.mockResolvedValue([
+      {
+        id: 'field-1',
+        fieldGroupId: 'group-1',
+        type: 'taxonomy',
+        fieldName: 'category',
+        config: { taxonomy: 'tax-1', multiple: true },
+      },
+      {
+        id: 'field-2',
+        fieldGroupId: 'group-1',
+        type: 'text',
+        fieldName: 'title',
+        config: {},
+      },
+    ]);
+
+    const result = await getTaxonomyFields('type-1');
+
+    expect(result).toHaveLength(1);
+    expect(result[0].fieldName).toBe('category');
+    expect(result[0].config).toEqual({ taxonomy: 'tax-1', multiple: true });
+  });
+
+  it('returns empty array when no active field groups exist', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([]);
+
+    const result = await getTaxonomyFields('type-1');
+    expect(result).toEqual([]);
+  });
+
+  it('returns empty array when no taxonomy fields exist in groups', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([
+      {
+        id: 'group-1',
+        active: true,
+      },
+    ]);
+    mockDb.query.fieldGroupFields.findMany.mockResolvedValue([
+      {
+        id: 'field-1',
+        fieldGroupId: 'group-1',
+        type: 'text',
+        fieldName: 'title',
+        config: {},
+      },
+    ]);
+
+    const result = await getTaxonomyFields('type-1');
+    expect(result).toEqual([]);
+  });
+
+  it('returns taxonomy fields from multiple field groups', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([
+      { id: 'group-1', active: true },
+      { id: 'group-2', active: true },
+    ]);
+    mockDb.query.fieldGroupFields.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 'field-1',
+          fieldGroupId: 'group-1',
+          type: 'taxonomy',
+          fieldName: 'category',
+          config: { taxonomy: 'tax-1', multiple: true },
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'field-2',
+          fieldGroupId: 'group-2',
+          type: 'taxonomy',
+          fieldName: 'tag',
+          config: { taxonomy: 'tax-2', multiple: false },
+        },
+      ]);
+
+    const result = await getTaxonomyFields('type-1');
+
+    expect(result).toHaveLength(2);
+    expect(result[0].fieldName).toBe('category');
+    expect(result[1].fieldName).toBe('tag');
+  });
+});
+
+describe('syncContentTerms', () => {
+  beforeEach(() => {
+    mockDb.delete.mockReset();
+    mockDb.insert.mockReset();
+    vi.resetAllMocks();
+  });
+
+  it('does nothing when termIds is undefined', async () => {
+    await syncContentTerms('content-1', undefined);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when termIds is null', async () => {
+    await syncContentTerms('content-1', null as any);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it('deletes existing terms and returns early when termIds is empty array', async () => {
+    const deleteChain = { where: vi.fn().mockResolvedValue({}) };
+    const insertChain = { values: vi.fn().mockReturnValue({ onConflictDoNothing: vi.fn().mockResolvedValue([]) }) };
+    mockDb.delete.mockReturnValue(deleteChain);
+    mockDb.insert.mockReturnValue(insertChain);
+
+    await syncContentTerms('content-1', []);
+    expect(mockDb.delete).toHaveBeenCalledWith(contentTerms);
+    expect(deleteChain.where).toHaveBeenCalledWith(expect.anything());
+    expect(insertChain.values).not.toHaveBeenCalled();
+  });
+
+  it('deletes existing terms and inserts new ones', async () => {
+    const deleteChain = { where: vi.fn().mockResolvedValue({}) };
+    const insertChain = { values: vi.fn().mockReturnValue({ onConflictDoNothing: vi.fn().mockResolvedValue([]) }) };
+    mockDb.delete.mockReturnValue(deleteChain);
+    mockDb.insert.mockReturnValue(insertChain);
+
+    await syncContentTerms('content-1', ['t1', 't2']);
+    expect(mockDb.delete).toHaveBeenCalledTimes(1);
+    expect(deleteChain.where).toHaveBeenCalledTimes(1);
+    expect(insertChain.values).toHaveBeenCalledWith([
+      { contentId: 'content-1', taxonomyTermId: 't1' },
+      { contentId: 'content-1', taxonomyTermId: 't2' },
+    ]);
+  });
+
+  it('inserts term IDs in order received', async () => {
+    const deleteChain = { where: vi.fn().mockResolvedValue({}) };
+    const insertChain = { values: vi.fn().mockReturnValue({ onConflictDoNothing: vi.fn().mockResolvedValue([]) }) };
+    mockDb.delete.mockReturnValue(deleteChain);
+    mockDb.insert.mockReturnValue(insertChain);
+
+    await syncContentTerms('content-1', ['t1', 't2']);
+    expect(insertChain.values).toHaveBeenCalledWith([
+      { contentId: 'content-1', taxonomyTermId: 't1' },
+      { contentId: 'content-1', taxonomyTermId: 't2' },
+    ]);
   });
 });
