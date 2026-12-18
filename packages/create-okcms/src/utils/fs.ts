@@ -50,9 +50,16 @@ export async function renderTemplate(
 export async function copyTheme(projectRoot: string, themeName: string) {
   // Theme templates are bundled inside create-okcms itself (self-contained),
   // so the scaffold works even before @oktis-works/okcms is installed.
+  // Single source of truth: packages/cms/themes/<themeId>/ is the canonical
+  // theme location. create-okcms copies from there during scaffold.
+  const themeId = themeName.replace(/^theme-/, '');
   const candidates = [
-    resolve(currentDir, '../src/templates/themes', themeName),   // create-okcms bundled themes (running from dist bundle / published CLI)
-    resolve(currentDir, '../../src/templates/themes', themeName), // create-okcms bundled themes (running from src in monorepo)
+    resolve(currentDir, '../../../cms/themes', themeId),          // monorepo src: packages/cms/themes/<themeId>/
+    resolve(currentDir, '../../cms/themes', themeId),             // monorepo dist
+    resolve(currentDir, '../../../cms/themes', themeName),        // monorepo src: packages/cms/themes/theme-<themeId>/
+    resolve(currentDir, '../../cms/themes', themeName),           // monorepo dist
+    resolve(currentDir, '../src/templates/themes', themeName),    // create-okcms bundled themes (dist bundle / published CLI)
+    resolve(currentDir, '../../src/templates/themes', themeName), // create-okcms bundled themes (src in monorepo)
     resolve(currentDir, '../../../cms/src/scripts/templates', themeName), // running from monorepo src
     resolve(currentDir, '../../cms/src/scripts/templates', themeName),     // running from dist
     resolve(process.cwd(), 'node_modules/@oktis-works/okcms/dist/themes', themeName), // published package (built themes)
@@ -74,7 +81,6 @@ export async function copyTheme(projectRoot: string, themeName: string) {
   // bundled folder name (e.g. "theme-default"). The CMS resolves themes by id
   // (theme-runtime.ts / dev-theme.ts) and the active theme is seeded as
   // "default" (seed.ts), so the scaffold must produce themes/default/.
-  const themeId = themeName.replace(/^theme-/, '');
   const destPath = resolve(projectRoot, 'themes', themeId);
 
   try {

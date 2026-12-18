@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger';
 import { registerPublicRoute } from '../modules/public-routes';
+import { db } from '../db';
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -72,11 +73,15 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
       }
     }
 
-    await plugin.onLoad?.({
+    const api = {
       registerHook: (hook: string, handler: HookHandler) => registerHook(hook, slug, handler),
       registerPublicRoute,
+      log: (level: 'debug' | 'info' | 'warn' | 'error', context: string, message: string, data?: Record<string, unknown>) => {
+        (logger as any)[level](context, message, { meta: data });
+      },
+      db,
       registerFieldType: async (definition: Record<string, unknown>) => {
-        const [{ db }, { fieldTypeExtensions }] = await Promise.all([
+        const [{ db: drizzleDb }, { fieldTypeExtensions }] = await Promise.all([
           import('../db'),
           import('../db/schema'),
         ]);
@@ -105,7 +110,7 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
           isPluginType: true,
           pluginName: slug,
         };
-        await db
+        await drizzleDb
           .insert(fieldTypeExtensions)
           .values(values)
           .onConflictDoUpdate({
@@ -118,7 +123,10 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
           adminComponentId,
         });
       },
-    });
+    };
+    console.log('[hooks] api keys passed to onLoad:', Object.keys(api));
+    console.log('[hooks] api.db type:', typeof api.db);
+    await plugin.onLoad?.(api);
     loadedPlugins.set(slug, plugin);
     logger.info('plugin.loaded', `Plugin ${slug} loaded`, { hooks: Object.keys(plugin.hooks ?? {}).length });
     return plugin;
@@ -139,3 +147,4 @@ export async function unloadPluginModule(slug: string) {
 export function getLoadedPlugins(): string[] {
   return Array.from(loadedPlugins.keys());
 }
+

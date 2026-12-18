@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - 2026-12-17
+
+### Fixed
+
+- `customerAuthMiddleware` no longer forces admin tables (`users`, `sessions`) on every public request. It is now a safe no-op when no customer auth is configured; plugins register it explicitly via `registerPublicRoute({ middlewares: [customerAuthMiddleware] })`.
+- Added `customer_users`, `customer_sessions`, `customer_password_reset_tokens` tables + migration `0010_customer_auth.sql` for plugin-driven customer auth (e-commerce, membership sites).
+- Added `@okcms/plugin-customer-auth` reference plugin demonstrating `/customer/login`, `/customer/register`, `/customer/refresh`, `/customer/logout`, `/customer/forgot-password`, `/customer/reset-password` routes registered via `registerPublicRoute`.
+- Themes now follow single source of truth: `packages/cms/themes/<theme>/` is canonical; `create-okcms` copies from there during scaffold. Removed duplicate copies in `create-okcms/themes/` and `cms/src/scripts/templates/theme/src/`.
+- Collaboration (Yjs) now persists documents to Redis (`ioredis`) for cross-instance sync, with TTL cleanup and local in-memory cache fallback.
+- Admin SDK reorganized with complete hook exports (`useAuth`, `useSettings`, `useContentTypes`, `useTranslation`, `useDraftMode`, `useCollaboration`, `usePreview`, `useScheduling`, `useToast`, `useModal`, `useConfirm`, `useApiClient`) and component registry exports.
+- Added 14 admin field type editor components: `TextField`, `TextareaField`, `RichTextField`, `ImageField`, `GalleryField`, `RelationshipField`, `RepeaterField`, `FlexibleContentField`, `GroupField`, `SelectField`, `DatePickerField`, `ColorPickerField`, `CodeField`, `LinkField`, plus `FieldRenderer` dispatcher and `ConditionalLogic`.
+- Added Playwright E2E test suite (`packages/cms/tests/e2e/`) covering customer auth, theme SSR rendering, and public content.
+
+### Removed
+
+- Duplicate theme copies: `packages/create-okcms/themes/default/` and `packages/cms/src/scripts/templates/theme/src/` (code drift risk).
+
 ## [2.5.0] - 2026-12-17
 
 ### Added

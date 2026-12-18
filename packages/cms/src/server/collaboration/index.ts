@@ -7,14 +7,49 @@ import { verifyAccessToken } from '../utils/jwt';
 import { encoding, decoding } from 'lib0';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import type { ServerWebSocket } from 'bun';
+import Redis from 'ioredis';
 
-// Safely convert WebSocket message to Uint8Array
+// ---------------------------------------------------------------------------
+// Redis client (optional; falls back to in-memory only when unavailable)
+// ---------------------------------------------------------------------------
+let redis: Redis | null = null;
+try {
+  redis = new Redis({
+    host: process.env.REDIS_HOST || 'localhost',
+    port: Number(process.env.REDIS_PORT || 6379),
+    lazyConnect: true,
+    maxRetriesPerRequest: 1,
+  });
+  void redis.connect().catch(() => {
+    redis = null;
+    logger.warn('collaboration.redis', 'Redis unavailable, collaboration will run in-memory only (single-instance)');
+  });
+} catch {
+  redis = null;
+  logger.warn('collaboration.redis', 'Redis not configured, collaboration will run in-memory only (single-instance)');
+}
+
+// ---------------------------------------------------------------------------
+// In-memory stores (local cache / single-instance fallback)
+// ---------------------------------------------------------------------------
+const docStore = new Map<string, Y.Doc>();
+const awarenessStore = new Map<string, awarenessProtocol.Awareness>();
+const clientStore = new Map<string, Set<ServerWebSocket<CollaborationWSData>>>();
+
+// Redis pub/sub channel for cross-instance sync
+const REDIS_CHANNEL = 'okcms:collab:updates';
+const REDIS_DOC_PREFIX = 'okcms:collab:doc:';
+const DOC_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
 function toUint8Array(message: string | Buffer | ArrayBuffer | Uint8Array): Uint8Array {
   if (message instanceof Uint8Array) return message;
   if (message instanceof ArrayBuffer) return new Uint8Array(message);
   if (Buffer.isBuffer(message)) return new Uint8Array(message.buffer, message.byteOffset, message.byteLength);
   if (typeof message === 'string') {
-    // String messages are likely JSON or text, not binary Yjs data
     try {
       return new TextEncoder().encode(message);
     } catch {
@@ -24,19 +59,69 @@ function toUint8Array(message: string | Buffer | ArrayBuffer | Uint8Array): Uint
   return new Uint8Array();
 }
 
+// Persist a Yjs update vector to Redis (and local doc)
+async function persistToRedis(contentId: string, update: Uint8Array): Promise<void> {
+  if (!redis) return;
+  try {
+    const key = `${REDIS_DOC_PREFIX}${contentId}`;
+    await redis.set(key, Buffer.from(update));
+    await redis.expire(key, DOC_TTL_SECONDS);
+    // Broadcast to other instances
+    await redis.publish(REDIS_CHANNEL, JSON.stringify({ contentId, update: Array.from(update) }));
+  } catch (error) {
+    logger.warn('collaboration.redis.persist', 'Failed to persist to Redis', {
+      meta: { contentId, errorMessage: (error as Error).message },
+    });
+  }
+}
+
+// Load a Yjs doc from Redis (if available)
+async function loadFromRedis(contentId: string, doc: Y.Doc): Promise<void> {
+  if (!redis) return;
+  try {
+    const key = `${REDIS_DOC_PREFIX}${contentId}`;
+    const data = await redis.get(key);
+    if (data) {
+      const update = new Uint8Array(Buffer.from(data, 'base64'));
+      Y.applyUpdate(doc, update);
+      logger.debug('collaboration.redis.load', 'Doc loaded from Redis', { meta: { contentId } });
+    }
+  } catch (error) {
+    logger.warn('collaboration.redis.load', 'Failed to load from Redis', {
+      meta: { contentId, errorMessage: (error as Error).message },
+    });
+  }
+}
+
+// Subscribe to Redis pub/sub for cross-instance sync
+if (redis) {
+  void redis.subscribe(REDIS_CHANNEL, (err) => {
+    if (err) {
+      logger.warn('collaboration.redis.subscribe', 'Failed to subscribe to Redis channel', { error: err.message });
+    }
+  });
+
+  redis.on('message', (channel, message) => {
+    if (channel !== REDIS_CHANNEL) return;
+    try {
+      const { contentId, update } = JSON.parse(message);
+      const doc = docStore.get(contentId);
+      if (doc) {
+        const updateArray = new Uint8Array(update);
+        Y.applyUpdate(doc, updateArray);
+      }
+    } catch {
+      // Ignore malformed messages
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
 // WebSocket data type for collaboration
+// ---------------------------------------------------------------------------
 interface CollaborationWSData {
   contentId: string;
 }
-
-// In-memory store for Yjs documents (in production, use Redis or database persistence)
-const docStore = new Map<string, Y.Doc>();
-
-// Awareness states per document - using proper Awareness type
-const awarenessStore = new Map<string, awarenessProtocol.Awareness>();
-
-// Track connected clients per document
-const clientStore = new Map<string, Set<ServerWebSocket<CollaborationWSData>>>();
 
 // Message types for Yjs WebSocket protocol
 const messageSync = 0;
@@ -50,15 +135,19 @@ export function getOrCreateDoc(contentId: string): Y.Doc {
   if (!docStore.has(contentId)) {
     const doc = new Y.Doc();
     docStore.set(contentId, doc);
-    
-    // Create proper Awareness instance
+
     const awareness = new awarenessProtocol.Awareness(doc);
     awarenessStore.set(contentId, awareness);
     clientStore.set(contentId, new Set());
-    
-    // Load persisted content if exists
+
+    // Load persisted content from database (local fallback)
     loadPersistedContent(contentId, doc);
-    
+
+    // Load from Redis if available (cross-instance sync)
+    if (redis) {
+      void loadFromRedis(contentId, doc);
+    }
+
     logger.info('collaboration.doc.created', 'Yjs document created', { meta: { contentId } });
   }
   return docStore.get(contentId)!;
@@ -84,16 +173,13 @@ async function loadPersistedContent(contentId: string, doc: Y.Doc) {
     const contentItem = await db.query.content.findFirst({
       where: eq(content.id, contentId),
     });
-    
+
     if (contentItem?.body) {
       const yBody = doc.getMap('body');
       const bodyData = contentItem.body as Record<string, any>;
-      
-      // Convert TipTap JSON to Yjs Map
       for (const [key, value] of Object.entries(bodyData)) {
         yBody.set(key, value);
       }
-      
       logger.debug('collaboration.doc.loaded', 'Content loaded into Yjs doc', { meta: { contentId } });
     }
   } catch (error) {
@@ -104,7 +190,7 @@ async function loadPersistedContent(contentId: string, doc: Y.Doc) {
 }
 
 /**
- * Persist Yjs document to database
+ * Persist Yjs document to database and Redis
  */
 export async function persistDoc(contentId: string): Promise<void> {
   const doc = docStore.get(contentId);
@@ -113,21 +199,23 @@ export async function persistDoc(contentId: string): Promise<void> {
   try {
     const yBody = doc.getMap('body');
     const bodyObj: Record<string, any> = {};
-    
     yBody.forEach((value, key) => {
       bodyObj[key] = value;
     });
 
     await db.update(content)
-      .set({ 
-        body: bodyObj,
-        updatedAt: new Date(),
-      })
+      .set({ body: bodyObj, updatedAt: new Date() })
       .where(eq(content.id, contentId));
+
+    // Persist Yjs update vector to Redis for cross-instance sync
+    const update = Y.encodeStateAsUpdate(doc);
+    await persistToRedis(contentId, update);
 
     logger.debug('collaboration.doc.persisted', 'Yjs document persisted', { meta: { contentId } });
   } catch (error) {
-    logger.error('collaboration.doc.persist_failed', 'Failed to persist Yjs document', error as Error, { meta: { contentId } });
+    logger.error('collaboration.doc.persist_failed', 'Failed to persist Yjs document', error as Error, {
+      meta: { contentId },
+    });
   }
 }
 
@@ -146,30 +234,24 @@ export function startAutoPersist(intervalMs = 30000): void {
  * Handle Yjs WebSocket messages for a specific document
  */
 function handleCollaborationMessage(
-  ws: ServerWebSocket<CollaborationWSData>, 
-  contentId: string, 
+  ws: ServerWebSocket<CollaborationWSData>,
+  contentId: string,
   message: string | Buffer | ArrayBuffer | Uint8Array
 ) {
   const doc = getOrCreateDoc(contentId);
   const awareness = getAwareness(contentId);
-  
-  // Convert to Uint8Array safely
+
   const messageBuffer = toUint8Array(message);
-  
-  // Skip empty messages
   if (messageBuffer.length === 0) return;
-  
+
   try {
     const decoder = decoding.createDecoder(messageBuffer);
-    
-    // Check if we have enough data for message type
     if (!decoding.hasContent(decoder)) return;
-    
+
     const messageType = decoding.readVarUint(decoder);
-    
+
     switch (messageType) {
       case messageSync: {
-        // Handle sync message - send current document state
         const update = Y.encodeStateAsUpdate(doc);
         const encoder = encoding.createEncoder();
         encoding.writeVarUint(encoder, messageSync);
@@ -178,17 +260,13 @@ function handleCollaborationMessage(
         break;
       }
       case messageAwareness: {
-        // Handle awareness updates (cursors, selections)
         if (!decoding.hasContent(decoder)) return;
         const awarenessUpdate = decoding.readVarUint8Array(decoder);
-        // Apply awareness update
         awarenessProtocol.applyAwarenessUpdate(awareness, awarenessUpdate, ws);
-        // Broadcast to other clients
         broadcastAwareness(awareness, awarenessUpdate, ws, contentId);
         break;
       }
       case messageAuth: {
-        // Handle authentication - placeholder for future use
         break;
       }
     }
@@ -203,8 +281,8 @@ function handleCollaborationMessage(
  * Broadcast awareness update to all other clients for a document
  */
 function broadcastAwareness(
-  awareness: awarenessProtocol.Awareness, 
-  update: Uint8Array, 
+  awareness: awarenessProtocol.Awareness,
+  update: Uint8Array,
   sender: ServerWebSocket<CollaborationWSData>,
   contentId: string
 ) {
@@ -212,11 +290,11 @@ function broadcastAwareness(
   encoding.writeVarUint(encoder, messageAwareness);
   encoding.writeVarUint8Array(encoder, update);
   const message = encoding.toUint8Array(encoder);
-  
+
   const clients = clientStore.get(contentId);
   if (clients) {
     for (const client of clients) {
-      if (client !== sender && client.readyState === 1) { // WebSocket.OPEN
+      if (client !== sender && client.readyState === 1) {
         client.send(message);
       }
     }
@@ -248,7 +326,7 @@ export function unregisterCollaborationClient(contentId: string, ws: ServerWebSo
  */
 export function getCollaborationStats() {
   const docs: Array<{ contentId: string; clientCount: number; awarenessCount: number; documentSize: number }> = [];
-  
+
   for (const [contentId, doc] of docStore.entries()) {
     const clients = clientStore.get(contentId);
     const awareness = awarenessStore.get(contentId);
@@ -259,7 +337,7 @@ export function getCollaborationStats() {
       documentSize: Y.encodeStateAsUpdate(doc).byteLength,
     });
   }
-  
+
   return {
     totalDocuments: docStore.size,
     documents: docs,
@@ -280,16 +358,14 @@ export function createCollaborationWebSocketHandler() {
   return {
     open(ws: ServerWebSocket<CollaborationWSData>) {
       const contentId = getContentIdFromWs(ws);
-      
+
       if (!contentId) {
         ws.close(4001, 'Missing contentId');
         return;
       }
 
-      // Register client
       registerCollaborationClient(contentId, ws);
-      
-      // Send initial sync
+
       const doc = getOrCreateDoc(contentId);
       const update = Y.encodeStateAsUpdate(doc);
       const encoder = encoding.createEncoder();
@@ -304,15 +380,13 @@ export function createCollaborationWebSocketHandler() {
     message(ws: ServerWebSocket<CollaborationWSData>, message: string | Buffer | ArrayBuffer | Uint8Array) {
       const contentId = getContentIdFromWs(ws);
       if (!contentId) return;
-      
       handleCollaborationMessage(ws, contentId, message);
     },
     close(ws: ServerWebSocket<CollaborationWSData>, _code: number, _reason: string) {
       const contentId = getContentIdFromWs(ws);
       if (!contentId) return;
-      
       unregisterCollaborationClient(contentId, ws);
-      
+
       logger.info('collaboration.client.disconnected', 'Client disconnected from collaboration', {
         meta: { contentId, clientCount: clientStore.get(contentId)?.size || 0 },
       });
@@ -322,7 +396,6 @@ export function createCollaborationWebSocketHandler() {
 
 /**
  * Verify that a WebSocket client may edit collaboration documents.
- * Requires a valid access token whose user is active and has content write access.
  */
 export async function authorizeCollaborationAccess(token: string): Promise<boolean> {
   const payload = await verifyAccessToken(token);

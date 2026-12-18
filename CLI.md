@@ -108,7 +108,7 @@ my-project/
     "test": "vitest run"
   },
   "dependencies": {
-    "@oktis-works/okcms": "^1.0.0",
+    "@oktis-works/okcms": "^2.5.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
@@ -421,7 +421,7 @@ async function copyCoreTheme(projectRoot: string) {
 // package.json of the generated project
 {
   "dependencies": {
-    "@oktis-works/okcms": "^1.0.0"
+    "@oktis-works/okcms": "^2.5.1"
   }
 }
 ```
@@ -440,6 +440,31 @@ async function copyCoreTheme(projectRoot: string) {
 | `create-okcms --help` | Help |
 | `create-okcms template list` | List templates |
 | `create-okcms template add <name>` | Add custom template |
+
+## 11. Commands Available in Core (`@oktis-works/okcms`)
+
+All commands below run inside a generated project (via `bun run <command>` or `bunx okcms <command>`).
+
+| Command | Description |
+|---------|-------------|
+| `okcms dev` | Start development server with auto-migrate, seed, theme:watch |
+| `okcms dev:all` | Full dev environment (Docker + okcms dev) |
+| `okcms build` | Build for production (server + admin + themes) |
+| `okcms start` | Start production server (already built) |
+| `okcms migrate` | Run database migrations (drizzle-kit) |
+| `okcms db:seed` | Seed database with initial data |
+| `okcms db:check` | Validate PostgreSQL connection without running migrations |
+| `okcms plugin:build <plugin>` | Build plugin admin bundle |
+| `okcms plugin:install <source>` | Install plugin (npm, github, local path) |
+| `okcms plugin:activate <plugin>` | Activate plugin + validate deps |
+| `okcms plugin:deactivate <plugin>` | Deactivate plugin |
+| `okcms plugin:create <name>` | Scaffold new plugin |
+| `okcms theme:build [theme]` | Build theme for production |
+| `okcms theme:dev [theme]` | Start theme dev server (SSR + HMR) |
+| `okcms theme:create <name>` | Scaffold new theme |
+| `okcms deploy` | Deploy to production (Cloudflare tunnel, build, migrate, health check) |
+| `okcms update` | Update packages + apply pending migrations |
+| `okcms sync-version` | Synchronize versions across all workspaces |
 
 ### `okcms update` — Core CLI
 
@@ -502,7 +527,7 @@ Quando essas etapas são puladas, o `/health` responde imediatamente. Jobs e sit
 // packages/create-okcms/package.json
 {
   "name": "create-okcms",
-  "version": "1.0.0",
+  "version": "2.5.1",
   "description": "Scaffolding CLI for OkCMS projects",
   "bin": {
     "create-okcms": "./bin/create-okcms"
