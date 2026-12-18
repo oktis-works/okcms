@@ -320,4 +320,31 @@ describe('syncContentTerms', () => {
       { contentId: 'content-1', taxonomyTermId: 't2' },
     ]);
   });
+
+  it('skips fields without multiple config (multiple stays undefined)', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([
+      { id: 'group-1', active: true },
+    ]);
+    mockDb.query.fieldGroupFields.findMany.mockResolvedValue([
+      {
+        id: 'field-1',
+        fieldGroupId: 'group-1',
+        type: 'taxonomy',
+        fieldName: 'category',
+        config: { taxonomy: 'tax-1' }, // multiple não definido
+      },
+    ]);
+
+    const result = await getTaxonomyFields('type-1');
+    expect(result).toHaveLength(1);
+    expect(result[0].config.multiple).toBeUndefined();
+  });
+
+  it('validateTermIds passes with single valid term', async () => {
+    mockDb.query.taxonomyTerms.findMany.mockResolvedValue([
+      { id: 't1' },
+    ]);
+
+    await expect(validateTermIds('tax-1', ['t1'])).resolves.toBeUndefined();
+  });
 });
