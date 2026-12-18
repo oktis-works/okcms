@@ -1,2 +1,0 @@
-ALTER TABLE "users" ALTER COLUMN "locale" SET DEFAULT 'en';
-ALTER TABLE "content" ALTER COLUMN "locale" SET DEFAULT 'en';

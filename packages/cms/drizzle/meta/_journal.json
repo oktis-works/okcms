@@ -1,68 +1,12 @@
 {
-  "version": "7",
+  "version": "0",
   "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
       "version": "7",
-      "when": 1796927577367,
-      "tag": "0000_green_ogun",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796930455152,
-      "tag": "0001_crazy_harrier",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797055111349,
-      "tag": "0002_notifications",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797273680367,
-      "tag": "0003_default_locale_en",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1797273680368,
-      "tag": "0004_field_group_fields",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1797432000000,
-      "tag": "0005_media_drop_file_path",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1797432000001,
-      "tag": "0006_content_locks",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1797432000002,
-      "tag": "0007_webhook_dead_letters",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1797518215753,
-      "tag": "0009_field_type_extension_columns",
+      "when": 1797559528621,
+      "tag": "0000_baseline_initial",
       "breakpoints": true
     }
   ]

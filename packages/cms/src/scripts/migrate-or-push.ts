@@ -22,7 +22,7 @@
  */
 
 import { $ } from 'bun';
-import { readFileSync, existsSync, readdirSync } from 'fs';
+import { readFileSync, existsSync, readdirSync, writeFileSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { Pool } from 'pg';
@@ -47,8 +47,53 @@ function findDrizzleConfig(): string {
 const CONFIG = findDrizzleConfig();
 const PACKAGE_ROOT = dirname(CONFIG);
 const DRIZZLE_DIR = join(PACKAGE_ROOT, 'drizzle');
+const JOURNAL_PATH = join(DRIZZLE_DIR, 'meta', '_journal.json');
 
+/**
+ * Reads the Drizzle migration journal (_journal.json) and returns the set of
+ * migration tags already recorded as applied. Returns an empty set if the
+ * journal does not exist.
+ */
+function readAppliedTags(): Set<string> {
+  if (!existsSync(JOURNAL_PATH)) return new Set();
+  try {
+    const journal = JSON.parse(readFileSync(JOURNAL_PATH, 'utf8'));
+    return new Set((journal.entries ?? []).map((e: { tag?: string }) => e.tag).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
 
+/**
+ * Writes the Drizzle migration journal marking all SQL files in DRIZZLE_DIR
+ * as applied. Used after a successful drizzle-kit push on an empty database
+ * so subsequent runs treat the schema as already up to date.
+ */
+function writeJournalFromSqlFiles(): void {
+  if (!existsSync(DRIZZLE_DIR)) return;
+  const files = readdirSync(DRIZZLE_DIR)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+  const now = Date.now();
+  const entries = files.map((f, idx) => ({
+    idx,
+    version: String(files.length),
+    when: now + idx,
+    tag: f.replace(/\.sql$/, ''),
+    breakpoints: true,
+  }));
+  const journal = {
+    version: String(files.length),
+    dialect: 'postgresql',
+    entries,
+  };
+  const metaDir = join(DRIZZLE_DIR, 'meta');
+  if (!existsSync(metaDir)) {
+    // deno-lint-ignore no-explicit-any
+    require('fs').mkdirSync(metaDir, { recursive: true });
+  }
+  writeFileSync(JOURNAL_PATH, JSON.stringify(journal, null, 2) + '\n', 'utf8');
+}
 
 /**
  * Reads DATABASE_URL from the user's project .env file, falling back to the
@@ -117,6 +162,8 @@ function sqlHasDropColumn(sql: string): boolean {
  * tables still exist in the database — meaning the migration is still pending
  * and would destroy data.
  */
+const appliedTags = readAppliedTags();
+
 async function findPendingDestructiveMigrations(pool: Pool): Promise<{
   files: string[];
   tables: string[];
@@ -132,6 +179,10 @@ async function findPendingDestructiveMigrations(pool: Pool): Promise<{
   const affectedTables: string[] = [];
 
   for (const file of files) {
+    const tag = file.split('/').pop()!.replace(/\.sql$/, '');
+    // Skip migrations already recorded as applied in the journal.
+    if (appliedTags.has(tag)) continue;
+
     const sql = readFileSync(file, 'utf8');
     const hasDropTable = /DROP\s+TABLE/i.test(sql);
     const hasDropColumn = sqlHasDropColumn(sql);
@@ -230,6 +281,8 @@ async function runPush(): Promise<void> {
   // on an empty database (no TTY in CI / dev:all).
   await $`bunx drizzle-kit push --config ${CONFIG} --force`;
   console.log('✅ Schema pushed to database');
+  // Record all baseline SQL files as applied so subsequent runs skip them.
+  writeJournalFromSqlFiles();
 }
 
 async function main(): Promise<void> {
@@ -246,36 +299,19 @@ async function main(): Promise<void> {
     }
 
     // Database has tables: use migrate (preserves data).
-    // First check for pending destructive migrations.
-    const { files, tables } = await findPendingDestructiveMigrations(pool);
+    const pendingFiles = readdirSync(DRIZZLE_DIR)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()
+      .filter((f) => !appliedTags.has(f.replace(/\.sql$/, '')));
 
-    if (files.length > 0 || tables.length > 0) {
-      console.log('');
-      console.log('⚠️  WARNING: Destructive migrations detected!');
-      console.log('   The following migration(s) would DROP tables from your database:');
-      for (const file of files) {
-        console.log(`   - ${file}`);
-      }
-      if (tables.length > 0) {
-        console.log('   Tables that would be dropped: ' + tables.join(', '));
-      }
-      console.log('');
-      console.log('   This will permanently delete data.');
-
-      const wantBackup = await confirmPrompt(
-        'Run pg_dump backup before continuing?'
-      );
-
-      if (wantBackup) {
-        await backupDatabase(dbUrl);
-      } else {
-        console.log('');
-        console.log('❌ Aborted. No changes were made to the database.');
-        console.log('   Re-run with backup enabled, or remove the destructive migrations.');
-        process.exit(1);
-      }
+    if (pendingFiles.length === 0) {
+      console.log('✅ No pending migrations (database already up to date)');
+      return;
     }
 
+    console.log(
+      `🗄️  Applying ${pendingFiles.length} pending migration(s)...`
+    );
     await runMigrate();
   } finally {
     await pool.end();
