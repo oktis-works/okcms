@@ -35,52 +35,49 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">{page?.body?.archiveTitle || 'Shop'}</h1>
-        <p className="text-muted-foreground">
+    <main className="store-shell py-12 sm:py-16">
+      <header className="mb-10 border-b border-border pb-8">
+        <p className="store-kicker text-primary">Catalog</p>
+        <h1 className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">
+          {page?.body?.archiveTitle || 'Shop'}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           {pagination.totalItems} products found
         </p>
       </header>
 
-      <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {products.map((product) => (
-          <article
-            key={product.id}
-            className="border rounded-xl p-4 bg-white dark:bg-gray-900 hover:border-primary/30 transition-colors group"
-          >
-            <div className="aspect-square w-full rounded-lg bg-muted overflow-hidden mb-4 group">
+          <article key={product.id} className="product-card">
+            <div className="product-media">
               {product.image?.url ? (
                 <img
                   src={product.image.url}
                   alt={product.image.altText ?? ''}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                 />
               ) : null}
             </div>
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-              {product.category}
-            </p>
+            <span className="category-chip mb-2 self-start">{product.category}</span>
             <Link to={`/shop/${product.slug}`}>
-              <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors">
+              <h3 className="text-lg font-bold leading-tight transition-colors hover:text-primary">
                 {product.name}
               </h3>
             </Link>
-            <p className="text-primary font-bold">{formatPrice(product.price)}</p>
+            <p className="price-tag mt-3">{formatPrice(product.price)}</p>
           </article>
         ))}
       </div>
 
       {pagination.totalPages > 1 && (
-        <nav className="mt-8 flex justify-center gap-2">
+        <nav className="mt-12 flex justify-center gap-2">
           {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
             <a
               key={p}
               href={`/shop?page=${p}`}
-              className={`px-4 py-2 rounded ${
+              className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${
                 p === pagination.currentPage
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border text-muted-foreground hover:bg-muted'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-muted-foreground hover:border-primary hover:text-primary'
               }`}
             >
               {p}

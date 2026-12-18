@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 interface NotFoundProps {
   locale?: string;
   isRTL?: boolean;
@@ -5,22 +7,16 @@ interface NotFoundProps {
 
 export function NotFound({ isRTL }: NotFoundProps) {
   return (
-    <main className="flex min-h-[60vh] items-center justify-center px-4 text-center">
-      <div className="max-w-md">
-        <div className="mb-8">
-          <h1 className="text-9xl font-bold text-primary/10">404</h1>
-        </div>
-        <h2 className="text-2xl font-bold mb-4">Page not found</h2>
-        <p className="text-muted-foreground mb-8">
-          Sorry, we could not find the page you are looking for.
-        </p>
-        <a
-          href="/"
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-lg font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <span>← Back to home</span>
-        </a>
-      </div>
+    <main className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-20 text-center">
+      <p className="store-kicker text-primary">Error 404</p>
+      <h1 className="mt-4 text-8xl font-extrabold leading-none text-primary/20 sm:text-9xl">404</h1>
+      <h2 className="mt-4 text-3xl font-extrabold tracking-tight">Page not found</h2>
+      <p className="mt-4 max-w-md text-muted-foreground">
+        Sorry, we could not find the page you are looking for.
+      </p>
+      <Link to="/" className="btn-accent mt-8">
+        ← Back to home
+      </Link>
     </main>
   );
 }

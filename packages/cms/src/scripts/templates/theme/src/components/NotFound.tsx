@@ -1,5 +1,7 @@
-import { Home, Search, RotateCcw } from 'lucide-react';
+import { Home, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
+
 interface NotFoundProps {
   locale: string;
   isRTL: boolean;
@@ -7,49 +9,30 @@ interface NotFoundProps {
 
 export function NotFound({ isRTL }: NotFoundProps) {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 text-center">
-      <div className="max-w-md">
-        <div className="mb-8">
-          <h1 className="text-9xl font-bold text-primary/20">404</h1>
-        </div>
-        <h2 className="text-2xl font-semibold mb-4">Page not found</h2>
-        <p className="text-muted-foreground mb-8">
-          Sorry, we could not find the page you are looking for. 
-          It may have been moved or no longer exists.
+    <div className="flex min-h-[64vh] items-center justify-center px-4 py-20 text-center">
+      <div className="max-w-lg">
+        <p className="section-kicker">Error 404</p>
+        <h1 className="mt-3 text-8xl font-extrabold leading-none text-primary/20 sm:text-9xl">404</h1>
+        <h2 className="mt-4 text-2xl font-bold">Page not found</h2>
+        <p className="mt-3 text-muted-foreground">
+          The page may have been moved or no longer exists.
         </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a
-            href="/"
-            className={cn(
-              'inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-lg font-medium text-primary-foreground hover:bg-primary/90 w-full sm:w-auto',
-              isRTL && 'flex-row-reverse'
-            )}
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            to="/"
+            className={cn('btn-primary w-full sm:w-auto', isRTL && 'flex-row-reverse')}
           >
-            <Home className="h-5 w-5" aria-hidden="true" />
-            Back to home
-          </a>
-          <a
-            href="/search"
-            className={cn(
-              'inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-6 py-3 text-lg font-medium hover:bg-accent w-full sm:w-auto',
-              isRTL && 'flex-row-reverse'
-            )}
-          >
-            <Search className="h-5 w-5" aria-hidden="true" />
-            Search
-          </a>
-        </div>
-        <div className="mt-12 flex items-center justify-center gap-8 text-sm text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Update page</span>
-          </div>
-          <div className="flex items-center gap-1">
             <Home className="h-4 w-4" aria-hidden="true" />
-            <span>Back to home</span>
-          </div>
+            Back to home
+          </Link>
+          <Link
+            to="/search"
+            className={cn('btn-outline w-full sm:w-auto', isRTL && 'flex-row-reverse')}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+            Search
+          </Link>
         </div>
-
       </div>
     </div>
   );

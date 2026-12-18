@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { cn, formatDate, readingTime } from '../lib/utils';
+import { formatDate } from '../lib/utils';
 
 interface HomeProps {
   page: {
@@ -66,62 +66,61 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
 
   return (
     <main className="flex-1">
-      <section className="py-24 bg-primary text-primary-foreground">
-        <div className="container mx-auto px-4 text-center max-w-4xl">
-          <div className="series-badge mb-6">
-            Featured Series
+      <section className="editorial-hero py-20 sm:py-28">
+        <div className="editorial-shell max-w-4xl text-center">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-sm border border-background/25 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-background/80">
+            Featured series
           </div>
-          <h1 className="text-5xl md:text-7xl font-serif font-bold mb-6 leading-tight">
+          <h1 className="font-serif text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
             {hero.title}
           </h1>
-          <p className="text-lg md:text-xl mb-10 max-w-2xl mx-auto opacity-90 font-light">
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-background/75 sm:text-xl">
             {hero.subtitle}
           </p>
-          <a
-            href={hero.ctaLink}
-            className="inline-flex items-center gap-2 px-8 py-4 bg-primary-foreground text-primary rounded-full font-medium hover:bg-primary-foreground/90 transition-colors"
+          <Link
+            to={hero.ctaLink}
+            className="mt-10 inline-flex items-center gap-2 rounded-sm bg-primary px-7 py-3.5 text-sm font-semibold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            {hero.ctaText} <span className="text-sm">→</span>
-          </a>
+            {hero.ctaText} <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 
-      <section className="py-16 bg-background">
-        <div className="container mx-auto px-4">
-          <div className="flex justify-between items-end mb-10">
+      <section className="py-16 sm:py-20">
+        <div className="editorial-shell">
+          <div className="mb-10 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-3xl font-serif font-bold">Featured</h2>
-              <p className="text-muted-foreground mt-2">Our best editorial pieces</p>
+              <p className="editorial-kicker">Dispatches</p>
+              <h2 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">Featured stories</h2>
             </div>
             <Link
               to="/series"
-              className="text-sm font-medium text-primary hover:underline"
+              className="text-xs font-semibold uppercase tracking-[0.16em] text-primary hover:underline"
             >
               All series →
             </Link>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredPosts.map((post, i) => (
-              <article key={post.id} className="article-card group">
+          <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+            {featuredPosts.map((post) => (
+              <article key={post.id} className="article-card">
                 {post.series && (
-                  <div className="series-badge mb-4">
+                  <div className="series-badge mb-4 self-start">
                     {post.series.name}
                   </div>
                 )}
-                <time className="text-xs text-muted-foreground mb-2 block">
+                <time className="article-meta mb-2" dateTime={post.publishedAt}>
                   {formatDate(post.publishedAt)}
                 </time>
-                <Link
-                  to={`/blog/${post.slug}`}
-                  className="block"
-                >
-                  <h2 className="article-title">{post.title}</h2>
-                  <p className="text-muted-foreground line-clamp-2">{post.excerpt}</p>
-                  <div className="article-meta mt-4">
+                <Link to={`/blog/${post.slug}`} className="block">
+                  <h3 className="article-title">{post.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground line-clamp-3">
+                    {post.excerpt}
+                  </p>
+                  <div className="article-meta mt-5">
                     <span>{post.author.name}</span>
-                    <span>·</span>
-                    <span>{post.readingTime}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{post.readingTime ?? '5 min read'}</span>
                   </div>
                 </Link>
               </article>
@@ -130,49 +129,50 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
         </div>
       </section>
 
-      <section className="py-16 bg-muted/50">
-        <div className="container mx-auto px-4">
-          <div className="flex justify-between items-end mb-8">
+      <section className="border-y border-border bg-card/60 py-16 sm:py-20">
+        <div className="editorial-shell">
+          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-2xl font-serif font-bold">Latest Articles</h2>
-              <p className="text-muted-foreground mt-2">Recent publications</p>
+              <p className="editorial-kicker">Latest</p>
+              <h2 className="mt-2 font-serif text-3xl font-bold">Recent articles</h2>
             </div>
             <Link
               to="/blog"
-              className="text-sm font-medium text-primary hover:underline"
+              className="text-xs font-semibold uppercase tracking-[0.16em] text-primary hover:underline"
             >
               Browse all →
             </Link>
           </div>
 
-          <div className="space-y-6">
+          <div className="divide-y divide-border">
             {recentPosts.map((post) => (
-              <article key={post.id} className="flex gap-6 items-start">
-                <div className="flex-shrink-0 w-24 h-24 bg-muted rounded-lg overflow-hidden">
+              <article key={post.id} className="flex flex-col gap-5 py-7 sm:flex-row sm:items-start">
+                <div className="h-28 w-full flex-shrink-0 overflow-hidden rounded-sm bg-muted sm:w-40">
                   {post.featuredImage?.url ? (
                     <img
                       src={post.featuredImage.url}
                       alt={post.featuredImage.altText ?? ''}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : null}
                 </div>
-                <div>
-                  <time className="text-xs text-muted-foreground mb-1 block">
+                <div className="min-w-0 flex-1">
+                  <time className="article-meta mb-2 block" dateTime={post.publishedAt}>
                     {formatDate(post.publishedAt)}
                   </time>
                   <Link
                     to={`/blog/${post.slug}`}
-                    className="text-xl font-serif font-bold text-foreground group-hover:text-primary transition-colors block mb-2"
+                    className="block font-serif text-2xl font-bold leading-tight text-foreground transition-colors hover:text-primary"
                   >
                     {post.title}
                   </Link>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground line-clamp-2">
                     {post.excerpt}
                   </p>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-medium">{post.author.name}</span>
-                    <span className="text-xs text-muted-foreground">· {post.readingTime ?? '5 min read'}</span>
+                  <div className="article-meta mt-3">
+                    <span>{post.author.name}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{post.readingTime ?? '5 min read'}</span>
                   </div>
                 </div>
               </article>
@@ -182,20 +182,24 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
       </section>
 
       {categories.length > 0 && (
-        <section className="py-16 bg-background">
-          <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-serif font-bold mb-8 text-center">Explore by Category</h2>
-            <div className="grid md:grid-cols-3 gap-6">
+        <section className="py-16 sm:py-20">
+          <div className="editorial-shell">
+            <div className="mb-8">
+              <p className="editorial-kicker">Index</p>
+              <h2 className="mt-2 font-serif text-3xl font-bold">Explore by category</h2>
+            </div>
+            <div className="grid gap-x-10 md:grid-cols-2">
               {categories.map((cat) => (
-                <article
+                <Link
                   key={cat.slug}
-                  className="border rounded-xl p-6 bg-white dark:bg-gray-900 text-center hover:border-primary/30 transition-colors"
+                  to={`/blog/category/${cat.slug}`}
+                  className="category-tile"
                 >
-                  <h3 className="text-lg font-serif font-bold">{cat.name}</h3>
-                  <p className="text-xs text-muted-foreground mt-2">
+                  <span className="font-serif text-2xl font-bold">{cat.name}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                     {cat.postCount} posts
-                  </p>
-                </article>
+                  </span>
+                </Link>
               ))}
             </div>
           </div>
@@ -203,14 +207,19 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
       )}
 
       {series.length > 0 && (
-        <section className="py-16 bg-muted/50">
-          <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-serif font-bold mb-8 text-center">Series</h2>
-            <div className="grid md:grid-cols-3 gap-6">
+        <section className="border-t border-border py-16 sm:py-20">
+          <div className="editorial-shell">
+            <div className="mb-8">
+              <p className="editorial-kicker">Collections</p>
+              <h2 className="mt-2 font-serif text-3xl font-bold">Series</h2>
+            </div>
+            <div className="grid gap-6 md:grid-cols-3">
               {series.map((s) => (
-                <article key={s.slug} className="border rounded-xl p-6 bg-white dark:bg-gray-900 text-center">
-                  <h3 className="text-lg font-serif font-bold">{s.name}</h3>
-                  <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{s.description}</p>
+                <article key={s.slug} className="border border-border bg-card p-6">
+                  <h3 className="font-serif text-xl font-bold">{s.name}</h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground line-clamp-3">
+                    {s.description}
+                  </p>
                 </article>
               ))}
             </div>

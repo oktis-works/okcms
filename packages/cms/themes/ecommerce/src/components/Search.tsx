@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { formatPrice } from '../lib/utils';
+
 interface SearchProps {
   page: {
     body: {
@@ -24,41 +27,36 @@ export function Search({ page, locale, isRTL }: SearchProps) {
   const totalResults = page?.body?.totalResults || 0;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">Search Results</h1>
-        <p className="text-muted-foreground">
-          {totalResults} results for "{query}"
+    <main className="store-shell py-12 sm:py-16">
+      <header className="mb-10 border-b border-border pb-8">
+        <p className="store-kicker text-primary">Search</p>
+        <h1 className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">Search results</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {totalResults} results for &quot;{query}&quot;
         </p>
       </header>
 
       {results.length === 0 ? (
         <p className="text-muted-foreground">No products found.</p>
       ) : (
-        <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {results.map((result) => (
-            <article
-              key={result.id}
-              className="border rounded-xl p-4 bg-white dark:bg-gray-900"
-            >
-              <div className="aspect-square w-full rounded-lg bg-muted overflow-hidden mb-4">
+            <article key={result.id} className="product-card">
+              <div className="product-media">
                 {result.image?.url ? (
                   <img
                     src={result.image.url}
                     alt={result.image.altText ?? ''}
-                    className="w-full h-full object-cover"
                   />
                 ) : null}
               </div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                {result.category}
-              </p>
+              <span className="category-chip mb-2 self-start">{result.category}</span>
               <Link to={`/shop/${result.slug}`}>
-                <h3 className="text-lg font-bold mb-2">
+                <h3 className="text-lg font-bold leading-tight transition-colors hover:text-primary">
                   {result.name}
                 </h3>
               </Link>
-              <p className="text-primary font-bold">{formatPrice(result.price)}</p>
+              <p className="price-tag mt-3">{formatPrice(result.price)}</p>
             </article>
           ))}
         </div>
@@ -66,6 +64,3 @@ export function Search({ page, locale, isRTL }: SearchProps) {
     </main>
   );
 }
-
-import { Link } from 'react-router-dom';
-import { formatPrice } from '../lib/utils';

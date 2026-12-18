@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Production theme assets are resolved from `dist/themes/<theme>/`; raw source CSS is no longer served.
 - `okcms build` builds project themes into `dist/themes/<theme>/`.
 - `blog` and `ecommerce` themes now use the current `theme.json` format and Tailwind 4 PostCSS config.
+- Distinct visual identity for the bundled themes: `default` uses an institutional blue/navy layout, `blog` uses a serif editorial paper/terracotta design, and `ecommerce` uses an emerald/amber storefront with product cards and trust badges.
+- `THEME.md` now includes a dedicated section with dependency and usage rules for `react-router-dom` and `react-helmet-async`.
 
 ### Fixed
 

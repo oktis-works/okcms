@@ -1,5 +1,5 @@
 import { ArrowLeft, Tag, Calendar, User } from 'lucide-react';
-
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
 
@@ -23,27 +23,28 @@ interface PageProps {
   isRTL: boolean;
 }
 
-export function Page({ page, isRTL }: PageProps) {
+export function Page({ page, locale, isRTL }: PageProps) {
   if (!page) return <NotFound />;
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <header className="mb-8">
-        <a
-          href="/"
-          className={cn('inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4', isRTL && 'flex-row-reverse')}
+    <article className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
+      <header className="mb-10 border-b border-border pb-8">
+        <Link
+          to="/"
+          className={cn('mb-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline', isRTL && 'flex-row-reverse')}
         >
           <ArrowLeft className={cn('h-4 w-4', isRTL && 'rotate-180')} />
           <span>Home</span>
-        </a>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{page.title}</h1>
+        </Link>
+        <p className="section-kicker">{page.contentType.name}</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{page.title}</h1>
 
         {page.excerpt && (
-          <p className="mt-4 text-lg text-muted-foreground">{page.excerpt}</p>
+          <p className="mt-4 text-lg leading-8 text-muted-foreground">{page.excerpt}</p>
         )}
 
         {page.featuredImage && (
-          <div className="mt-8 rounded-xl overflow-hidden">
+          <div className="mt-8 overflow-hidden rounded-2xl border border-border">
             <img
               src={page.featuredImage.url}
               alt={page.featuredImage.altText || page.title}
@@ -60,27 +61,27 @@ export function Page({ page, isRTL }: PageProps) {
           {page.publishedAt && (
             <time className="flex items-center gap-1" dateTime={page.publishedAt}>
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              {new Date(page.publishedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}
+              {new Date(page.publishedAt).toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric' })}
             </time>
           )}
           {page.contentType && (
-            <a href={`/${page.contentType.slug}`} className="flex items-center gap-1 hover:text-foreground">
+            <Link to={`/${page.contentType.slug}`} className="flex items-center gap-1 hover:text-foreground">
               <Tag className="h-3.5 w-3.5" aria-hidden="true" />
               {page.contentType.name}
-            </a>
+            </Link>
           )}
         </div>
 
         {page.terms.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {page.terms.map((term) => (
-              <a
+              <Link
                 key={term.slug}
-                href={`/${term.taxonomy.slug}/${term.slug}`}
-                className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full hover:bg-primary/20"
+                to={`/${term.taxonomy.slug}/${term.slug}`}
+                className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/20"
               >
                 {term.name}
-              </a>
+              </Link>
             ))}
           </div>
         )}
@@ -97,7 +98,7 @@ export function Page({ page, isRTL }: PageProps) {
 
       {/* Flexible Content (Body) */}
       {Object.keys(page.body).length > 0 && (
-        <div className="prose prose-lg dark:prose-invert max-w-none mb-12">
+        <div className="prose prose-lg mb-12 max-w-none dark:prose-invert">
           <div className="space-y-6">
             {renderFlexibleContent(page.body)}
           </div>

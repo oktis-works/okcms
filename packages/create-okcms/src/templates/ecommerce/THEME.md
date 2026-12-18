@@ -226,6 +226,87 @@ hydrateRoot(
 
 ---
 
+## 4.1. React Router (`react-router-dom`) e React Helmet (`react-helmet-async`)
+
+Todo tema React usa **React Router** para navegação e **React Helmet Async** para SEO.
+
+### Dependências
+
+O `package.json` do tema precisa declarar as duas bibliotecas:
+
+```json
+{
+  "dependencies": {
+    "react-router-dom": "^7.0.0",
+    "react-helmet-async": "^2.0.5"
+  }
+}
+```
+
+O scaffold gerado por `create-okcms` e por `okcms theme:create` já inclui essas dependências. Se você criou o tema manualmente, instale-as:
+
+```bash
+cd themes/meu-tema
+bun add react-router-dom react-helmet-async
+```
+
+### Regras de uso
+
+1. **Nunca** use `<a href="/...">` para navegação interna. Use `<Link to="/...">` do `react-router-dom`.
+2. O roteador fica nas entradas, não no `App.tsx`:
+   - `entry-server.tsx` usa `<StaticRouter location={...}>` para o SSR.
+   - `main.tsx` usa `<BrowserRouter>` para a hidratação no cliente.
+3. O `App.tsx` renderiza apenas o layout e a navegação com `<Outlet />`; ele não cria outro `Router`.
+4. Rotas externas, downloads de API e links para o Admin (`/admin`) podem continuar com `<a>`.
+5. O `<HelmetProvider>` envolve a árvore nas duas entradas. Assim o Helmet coleta as tags no servidor e injeta no `<head>`.
+6. Use o componente `<Helmet>` no `App.tsx` (ou em qualquer página) para `title`, `meta description`, `canonical` e `robots`:
+
+```tsx
+import { Helmet } from 'react-helmet-async';
+
+export default function App({ seo, site, ...rest }: ThemePageData) {
+  return (
+    <>
+      <Helmet>
+        <title>{seo.title} | {site.title}</title>
+        <meta name="description" content={seo.description} />
+        <link rel="canonical" href={seo.canonicalUrl} />
+        <meta name="robots" content={seo.robots} />
+      </Helmet>
+      {/* layout + <Outlet /> */}
+    </>
+  );
+}
+```
+
+7. Não importe `react-helmet` (pacote antigo). Use sempre `react-helmet-async`.
+8. Para adicionar uma rota interna nova, registre-a em `Routes` nas duas entradas (`entry-server.tsx` e `main.tsx`) ou use apenas `<Route path="*" element={...} />` com o `templateKey` vindo do CMS.
+
+### Exemplo mínimo de navegação
+
+```tsx
+import { Link, useLocation } from 'react-router-dom';
+
+export function Header({ menus }: { menus: ThemePageData['menus'] }) {
+  const { pathname } = useLocation();
+  return (
+    <nav>
+      {menus.map((item) => (
+        <Link
+          key={item.id}
+          to={item.url || '/'}
+          aria-current={pathname === item.url ? 'page' : undefined}
+        >
+          {item.name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+```
+
+---
+
 ## 5. App.tsx — Componente Raiz
 
 `App.tsx` é **body-only**: nunca use `<html>`, `<head>` ou `<body>` no JSX. O documento é montado em `entry-server.tsx`.

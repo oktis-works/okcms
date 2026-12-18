@@ -35,40 +35,43 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <header className="mb-10">
-        <h1 className="text-4xl font-serif font-bold">{page?.body?.archiveTitle || 'Archive'}</h1>
-        <p className="text-muted-foreground mt-2">
+    <main className="editorial-shell max-w-4xl py-14">
+      <header className="mb-12 border-b-2 border-foreground/90 pb-8">
+        <p className="editorial-kicker">Archive</p>
+        <h1 className="mt-3 font-serif text-4xl font-bold tracking-tight sm:text-5xl">
+          {page?.body?.archiveTitle || 'Archive'}
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground">
           {pagination.totalItems} articles found
         </p>
       </header>
 
-      <div className="space-y-8">
+      <div className="space-y-10">
         {posts.map((post) => (
           <article key={post.id} className="article-card">
-            <div className="flex flex-col md:flex-row gap-8">
-              <div className="flex-shrink-0 w-48 h-40 rounded-lg bg-muted overflow-hidden mb-4 md:mb-0">
+            <div className="flex flex-col gap-6 md:flex-row md:gap-8">
+              <div className="h-44 w-full flex-shrink-0 overflow-hidden rounded-sm bg-muted md:w-56">
                 {post.featuredImage?.url ? (
                   <img
                     src={post.featuredImage.url}
                     alt={post.featuredImage.altText ?? ''}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : null}
               </div>
-              <div>
-                <time className="text-xs text-muted-foreground mb-2 block font-light tracking-widest uppercase">
+              <div className="min-w-0 flex-1">
+                <time className="article-meta mb-2 block" dateTime={post.publishedAt}>
                   {formatDate(post.publishedAt)}
                 </time>
                 <Link to={`/blog/${post.slug}`} className="block">
-                  <h2 className="text-2xl font-serif font-bold mb-2 group-hover:text-primary transition-colors">
-                    {post.title}
-                  </h2>
-                  <p className="text-muted-foreground line-clamp-3">{post.excerpt}</p>
-                  <div className="mt-4 flex items-center gap-3">
-                    <span className="text-xs font-medium">{post.author.name}</span>
-                    <span className="text-xs text-muted-foreground">·</span>
-                    <span className="text-xs text-muted-foreground">5 min read</span>
+                  <h2 className="article-title">{post.title}</h2>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground line-clamp-3">
+                    {post.excerpt}
+                  </p>
+                  <div className="article-meta mt-4">
+                    <span>{post.author.name}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>5 min read</span>
                   </div>
                 </Link>
               </div>
@@ -78,15 +81,15 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
       </div>
 
       {pagination.totalPages > 1 && (
-        <nav className="mt-12 flex justify-center gap-2">
+        <nav className="mt-14 flex justify-center gap-2">
           {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
             <a
               key={p}
               href={`/archive?page=${p}`}
-              className={`px-4 py-2 rounded ${
+              className={`rounded-sm border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
                 p === pagination.currentPage
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border text-muted-foreground hover:bg-muted'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-muted-foreground hover:border-primary hover:text-primary'
               }`}
             >
               {p}

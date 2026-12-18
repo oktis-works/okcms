@@ -4,21 +4,47 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --border: 214.3 31.8% 91.4%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 160 84% 22%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 160 30% 95%;
+    --secondary-foreground: 160 60% 14%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 45%;
+    --accent: 38 92% 50%;
+    --accent-foreground: 26 83% 14%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 90%;
+    --input: 214 20% 90%;
+    --ring: 160 84% 22%;
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 222 47% 8%;
     --foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --border: 217.2 32.6% 17.5%;
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 160 70% 42%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 38 92% 56%;
+    --accent-foreground: 26 83% 14%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
+    --ring: 160 70% 42%;
   }
 }
 
@@ -26,19 +52,92 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     font-feature-settings: "rlig" 1, "calt" 0;
+  }
+  ::selection {
+    background: hsl(var(--accent) / 0.3);
   }
 }
 
 @layer components {
+  .store-bar {
+    @apply bg-primary px-4 py-2 text-center text-xs font-medium tracking-wide text-primary-foreground sm:text-sm;
+  }
+
+  .store-header {
+    @apply sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur;
+  }
+
+  .store-shell {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .store-hero {
+    background-color: hsl(160 84% 16%);
+    background-image:
+      radial-gradient(circle at 85% 15%, hsl(var(--accent) / 0.28), transparent 36%),
+      linear-gradient(135deg, hsl(160 84% 16%), hsl(160 84% 26%) 55%, hsl(170 70% 20%));
+    color: hsl(var(--primary-foreground));
+  }
+
+  .store-kicker {
+    @apply text-xs font-bold uppercase tracking-[0.2em] text-accent;
+  }
+
   .product-card {
-    @apply border rounded-xl p-4 bg-white dark:bg-gray-900 hover:border-primary/30 transition-colors;
+    @apply flex flex-col rounded-2xl border border-border bg-card p-4 shadow-sm transition-all duration-200;
   }
+
+  .product-card:hover {
+    @apply -translate-y-1 border-primary/40 shadow-xl;
+  }
+
+  .product-media {
+    @apply relative mb-4 aspect-square w-full overflow-hidden rounded-xl bg-muted;
+  }
+
+  .product-media img {
+    @apply h-full w-full object-cover transition-transform duration-300;
+  }
+
+  .product-card:hover .product-media img {
+    @apply scale-105;
+  }
+
+  .price-tag {
+    @apply text-lg font-extrabold tracking-tight text-primary;
+  }
+
+  .category-chip {
+    @apply inline-flex items-center rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-secondary-foreground;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-foreground shadow-sm transition-transform hover:scale-[1.02];
+  }
+
+  .category-tile {
+    @apply flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-6 text-center transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg;
+  }
+
+  .trust-item {
+    @apply flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm;
+  }
+
   .cart-drawer {
-    @apply fixed right-0 top-0 h-full w-96 bg-white dark:bg-gray-900 shadow-2xl border-l border-border z-50 transform translate-x-full transition-transform duration-300;
+    @apply fixed right-0 top-0 h-full w-96 bg-card shadow-2xl border-l border-border z-50 transform translate-x-full transition-transform duration-300;
   }
+
   .cart-drawer.open {
     @apply translate-x-0;
   }
