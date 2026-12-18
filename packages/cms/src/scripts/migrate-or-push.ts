@@ -73,9 +73,19 @@ function getDatabaseUrl(): string {
 }
 
 /**
- * Builds the schema (dist/) so drizzle-kit can read it via drizzle.config.ts.
+ * Ensures the schema (dist/server/db/schema.js) is available so
+ * drizzle-kit can read it via drizzle.config.ts.
+ *
+ * In development (packages/cms) the dist/ may not exist yet, so we build it.
+ * When installed as a published package, dist/ ships with the tarball and the
+ * schema is already present, so we skip the (source-only) build entirely.
  */
 async function buildSchema(): Promise<void> {
+  const schemaPath = resolve(PACKAGE_ROOT, 'dist/server/db/schema.js');
+  if (existsSync(schemaPath)) {
+    console.log('✅ Schema already built (dist/server/db/schema.js)');
+    return;
+  }
   console.log('🔨 Building schema before migrating...');
   const { build: buildServer } = await import('../scripts/build');
   await buildServer();
