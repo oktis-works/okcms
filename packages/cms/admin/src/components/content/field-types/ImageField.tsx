@@ -127,6 +127,7 @@ export function ImageField({
               setPreviewUrl(null);
             }}
             disabled={disabled}
+            aria-label="Remove"
           >
             Remover
           </Button>

@@ -21,8 +21,9 @@ function extractGalleryIds(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value.map((item) => {
       if (typeof item === 'string') return item;
-      if (item && typeof item === 'object' && 'id' in item) {
-        return String((item as { id?: string }).id ?? '');
+      if (item && typeof item === 'object') {
+        if ('id' in item) return String((item as { id?: string }).id ?? '');
+        if ('url' in item) return String((item as { url?: string }).url ?? '');
       }
       return '';
     }).filter(Boolean);
