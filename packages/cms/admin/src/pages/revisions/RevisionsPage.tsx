@@ -57,38 +57,38 @@ export function RevisionsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['revisions', selected?.id] });
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('revisions.restored'));
+      toast.success(t('cms.revisions.restored'));
     },
-    onError: () => toast.error(t('revisions.failedToRestore')),
+    onError: () => toast.error(t('cms.revisions.failedToRestore')),
   });
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Revisions</h1>
-        <p className="text-muted-foreground">{t('revisions.description')}</p>
+        <p className="text-muted-foreground">{t('cms.revisions.description')}</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            {t('nav.content')}
+            {t('cms.nav.content')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.common.loading')}</p>
           ) : content.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('content.noResults')}.</p>
+            <p className="text-sm text-muted-foreground">{t('cms.content.noResults')}.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('common.title')}</TableHead>
+                  <TableHead>{t('cms.common.title')}</TableHead>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead>{t('cms.common.status')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -99,7 +99,7 @@ export function RevisionsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        {t('revisions.view')}
+                        {t('cms.revisions.view')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -115,20 +115,20 @@ export function RevisionsPage() {
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Revisions de “{selected.title}”</DialogTitle>
-            <DialogDescription>{t('revisions.newestFirst')}</DialogDescription>
+            <DialogDescription>{t('cms.revisions.newestFirst')}</DialogDescription>
           </DialogHeader>
 
           {!revisions || revisions.data.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('revisions.noneRecorded')}</p>
+              <p className="text-sm text-muted-foreground">{t('cms.revisions.noneRecorded')}</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Quando</TableHead>
-                    <TableHead>{t('common.author')}</TableHead>
+                    <TableHead>{t('cms.common.author')}</TableHead>
                     <TableHead>Excerpt</TableHead>
-                    <TableHead>{t('common.status')}</TableHead>
-                    <TableHead className="text-right">{t('common.actions')}</TableHead>
+                    <TableHead>{t('cms.common.status')}</TableHead>
+                    <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -144,8 +144,8 @@ export function RevisionsPage() {
                           size="sm"
                           onClick={() =>
                             confirm({
-                              title: t('revisions.restoreTitle'),
-                              description: t('revisions.restoreConfirm'),
+                              title: t('cms.revisions.restoreTitle'),
+                              description: t('cms.revisions.restoreConfirm'),
                               onConfirm: () => restoreMutation.mutate(revision.id),
                             })
                           }

@@ -88,7 +88,7 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const existing = await db.query.customerUsers.findFirst({ where: eq(customerUsers.email, email) });
     if (existing) return c.json({ error: 'Email already registered' }, 409);
     const passwordHash = await hashPassword(password);
-    const [user] = await db.insert(customerUsers).values({ email, passwordHash, name: name ?? null, locale: locale ?? 'pt-BR', timezone: timezone ?? 'UTC', status: 'ACTIVE' }).returning();
+    const [user] = await db.insert(customerUsers).values({ email, passwordHash, name: name ?? null, locale: locale ?? 'en', timezone: timezone ?? 'UTC', status: 'ACTIVE' }).returning();
     const accessToken = await signAccessToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const refreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);

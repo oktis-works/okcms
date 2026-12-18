@@ -271,7 +271,7 @@ export function Layout() {
           'fixed inset-y-0 left-0 z-40 hidden bg-card border-r transition-all duration-200 lg:block',
           collapsed ? 'w-16' : 'w-64'
         )}
-        aria-label={t('sidebar.mainNavigation')}
+        aria-label={t('cms.sidebar.mainNavigation')}
       >
         <SidebarContent
           items={visibleNavigation}
@@ -290,8 +290,8 @@ export function Layout() {
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="sr-only">
-            <SheetTitle>{t('sidebar.mainNavigation')}</SheetTitle>
-            <SheetDescription>{t('sidebar.mainNavigation')}</SheetDescription>
+            <SheetTitle>{t('cms.sidebar.mainNavigation')}</SheetTitle>
+            <SheetDescription>{t('cms.sidebar.mainNavigation')}</SheetDescription>
           </SheetHeader>
           <SidebarContent
             items={visibleNavigation}
@@ -345,14 +345,14 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
             size="icon"
             onClick={onToggleCollapsed}
             className={cn(collapsed && 'mx-auto')}
-            aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+            aria-label={collapsed ? t('cms.sidebar.expand') : t('cms.sidebar.collapse')}
           >
             {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </Button>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('sidebar.mainNavigation')}>
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('cms.sidebar.mainNavigation')}>
         {items.map((item) => (
           <NavItem key={`${item.name}-${item.href}`} item={item} location={location} collapsed={collapsed} t={t} />
         ))}
@@ -379,7 +379,7 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
               size="sm"
               onClick={() => setLocale(locale === 'pt-BR' ? 'en' : 'pt-BR')}
               className="text-xs"
-              title={t('header.language')}
+              title={t('cms.header.language')}
             >
               {locale === 'pt-BR' ? 'EN' : 'PT'}
             </Button>
@@ -387,7 +387,7 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
               variant="ghost"
               size="icon"
               onClick={logout}
-              title={t('header.logout')}
+              title={t('cms.header.logout')}
             >
               <LogOut className="h-5 w-5" />
             </Button>
@@ -518,7 +518,7 @@ function UserMenu({ user, onLogout, t }: { user: UserMenuUser | null; onLogout: 
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{user.name || t('common.unknown')}</p>
+        <p className="text-sm font-medium truncate">{user.name || t('cms.common.unknown')}</p>
         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
       </div>
       <Button
@@ -526,7 +526,7 @@ function UserMenu({ user, onLogout, t }: { user: UserMenuUser | null; onLogout: 
         size="icon"
         onClick={() => void onLogout()}
         className="h-8 w-8 text-muted-foreground"
-        title={t('header.logout')}
+        title={t('cms.header.logout')}
       >
         <LogOut className="h-4 w-4" />
       </Button>

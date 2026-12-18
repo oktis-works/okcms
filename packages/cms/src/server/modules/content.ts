@@ -74,7 +74,7 @@ const contentCreateSchema = z.object({
   seo: z.record(z.string(), z.unknown()).default({}),
   featuredImageId: z.string().uuid().optional(),
   parentId: z.string().uuid().optional(),
-  locale: z.string().default('pt-BR'),
+  locale: z.string().default('en'),
   meta: z.record(z.string(), z.unknown()).default({}),
   termIds: z.array(z.string().uuid()).optional(),
 });

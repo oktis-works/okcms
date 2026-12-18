@@ -156,7 +156,7 @@ function MenuItemRow({
             className="h-8 w-8 p-0"
             onClick={() => onMove(-1, item.id)}
             disabled={position === 0}
-            aria-label={t('menus.moveUp')}
+            aria-label={t('cms.menus.moveUp')}
           >
             <ArrowUp className="h-4 w-4" />
           </Button>
@@ -166,7 +166,7 @@ function MenuItemRow({
             className="h-8 w-8 p-0"
             onClick={() => onMove(1, item.id)}
             disabled={position === siblingsCount - 1}
-            aria-label={t('menus.moveDown')}
+            aria-label={t('cms.menus.moveDown')}
           >
             <ArrowDown className="h-4 w-4" />
           </Button>
@@ -179,11 +179,11 @@ function MenuItemRow({
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onEdit(item)}>
                 <Edit className="h-4 w-4 mr-2" />
-                {t('common.edit')}
+                {t('cms.common.edit')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onDelete(item)} className="text-destructive">
                 <Trash2 className="h-4 w-4 mr-2" />
-                {t('common.delete')}
+                {t('cms.common.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -268,10 +268,10 @@ export function MenusPage() {
       api.post('/api/v1/menus', data),
     onSuccess: () => {
       invalidateMenus();
-      toast.success(t('menus.created'));
+      toast.success(t('cms.menus.created'));
       closeMenuModal();
     },
-    onError: () => toast.error(t('common.failedToCreate')),
+    onError: () => toast.error(t('cms.common.failedToCreate')),
   });
 
   const updateMenuMutation = useMutation({
@@ -280,10 +280,10 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateMenus();
       invalidateItems();
-      toast.success(t('menus.updated'));
+      toast.success(t('cms.menus.updated'));
       closeMenuModal();
     },
-    onError: () => toast.error(t('common.failedToUpdate')),
+    onError: () => toast.error(t('cms.common.failedToUpdate')),
   });
 
   const deleteMenuMutation = useMutation({
@@ -291,9 +291,9 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateMenus();
       setSelectedMenu(null);
-      toast.success(t('menus.deleted'));
+      toast.success(t('cms.menus.deleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   const createItemMutation = useMutation({
@@ -301,10 +301,10 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateItems();
       invalidateMenus();
-      toast.success(t('menus.itemAdded'));
+      toast.success(t('cms.menus.itemAdded'));
       closeItemModal();
     },
-    onError: () => toast.error(t('menus.failedToAddItem')),
+    onError: () => toast.error(t('cms.menus.failedToAddItem')),
   });
 
   const updateItemMutation = useMutation({
@@ -312,10 +312,10 @@ export function MenusPage() {
       api.put(`/api/v1/menus/${selectedMenu}/items/${itemId}`, data),
     onSuccess: () => {
       invalidateItems();
-      toast.success(t('menus.itemUpdated'));
+      toast.success(t('cms.menus.itemUpdated'));
       closeItemModal();
     },
-    onError: () => toast.error(t('menus.failedToUpdateItem')),
+    onError: () => toast.error(t('cms.menus.failedToUpdateItem')),
   });
 
   const deleteItemMutation = useMutation({
@@ -323,9 +323,9 @@ export function MenusPage() {
     onSuccess: () => {
       invalidateItems();
       invalidateMenus();
-      toast.success(t('menus.itemRemoved'));
+      toast.success(t('cms.menus.itemRemoved'));
     },
-    onError: () => toast.error(t('menus.failedToRemoveItem')),
+    onError: () => toast.error(t('cms.menus.failedToRemoveItem')),
   });
 
   const reorderMutation = useMutation({
@@ -333,9 +333,9 @@ export function MenusPage() {
       api.post(`/api/v1/menus/${selectedMenu}/reorder`, { items: payload }),
     onSuccess: () => {
       invalidateItems();
-      toast.success(t('menus.orderUpdated'));
+      toast.success(t('cms.menus.orderUpdated'));
     },
-    onError: () => toast.error(t('menus.failedToReorder')),
+    onError: () => toast.error(t('cms.menus.failedToReorder')),
   });
 
   function openCreateMenu() {
@@ -418,8 +418,8 @@ export function MenusPage() {
 
   const handleDeleteItem = (item: MenuItem) => {
     confirm({
-      title: t('menus.removeItemTitle'),
-      description: t('menus.itemDeleteConfirm'),
+      title: t('cms.menus.removeItemTitle'),
+      description: t('cms.menus.itemDeleteConfirm'),
       variant: 'destructive',
       onConfirm: () => deleteItemMutation.mutate(item.id),
     });
@@ -446,11 +446,11 @@ export function MenusPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Menus</h1>
-          <p className="text-muted-foreground">{t('menus.manage')}</p>
+          <p className="text-muted-foreground">{t('cms.menus.manage')}</p>
         </div>
         <Button onClick={openCreateMenu} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {t('menus.newMenu')}
+          {t('cms.menus.newMenu')}
         </Button>
       </div>
 
@@ -463,7 +463,7 @@ export function MenusPage() {
                 <MenuIcon className="h-5 w-5" />
                 Menus ({menusData?.pagination.total || 0})
               </span>
-              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label={t('menus.newMenu')}>
+              <Button variant="ghost" size="sm" onClick={openCreateMenu} aria-label={t('cms.menus.newMenu')}>
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -471,7 +471,7 @@ export function MenusPage() {
           <CardContent className="p-0">
             <div className="p-4 border-b">
               <Input
-                placeholder={t('menus.searchPlaceholder')}
+                placeholder={t('cms.menus.searchPlaceholder')}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -522,21 +522,21 @@ export function MenusPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => openEditMenu(menu)}>
                               <Edit className="h-4 w-4 mr-2" />
-                              {t('common.edit')}
+                              {t('cms.common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive"
                               onClick={() =>
                                 confirm({
-                                  title: t('menus.deleteMenuTitle'),
-                                  description: t('menus.deleteConfirm'),
+                                  title: t('cms.menus.deleteMenuTitle'),
+                                  description: t('cms.menus.deleteConfirm'),
                                   variant: 'destructive',
                                   onConfirm: () => deleteMenuMutation.mutate(menu.id),
                                 })
                               }
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              {t('common.delete')}
+                              {t('cms.common.delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -545,7 +545,7 @@ export function MenusPage() {
                   </div>
                 ))
               ) : (
-                <p className="p-4 text-sm text-muted-foreground">{t('menus.noMenuCreated')}</p>
+                <p className="p-4 text-sm text-muted-foreground">{t('cms.menus.noMenuCreated')}</p>
               )}
             </div>
           </CardContent>
@@ -564,11 +564,11 @@ export function MenusPage() {
                   <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={() => selectedMenuData && openEditMenu(selectedMenuData)}>
                       <Edit className="h-4 w-4 mr-2" />
-                      {t('menus.edit')}
+                      {t('cms.menus.edit')}
                     </Button>
                     <Button onClick={() => openCreateItem()}>
                       <Plus className="h-4 w-4 mr-2" />
-                      {t('menus.addItem')}
+                      {t('cms.menus.addItem')}
                     </Button>
                   </div>
                 </div>
@@ -576,7 +576,7 @@ export function MenusPage() {
               <CardContent>
                 {items.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-6 text-center">
-                    {t('menus.noItemsYet')}
+                    {t('cms.menus.noItemsYet')}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -597,7 +597,7 @@ export function MenusPage() {
             </>
           ) : (
             <CardContent className="p-10 text-center text-muted-foreground">
-              {t('menus.selectMenu')}
+              {t('cms.menus.selectMenu')}
             </CardContent>
           )}
         </Card>
@@ -634,15 +634,15 @@ export function MenusPage() {
                   id="menu-location"
                   value={menuForm.location}
                   onChange={(event) => setMenuForm({ ...menuForm, location: event.target.value })}
-                  placeholder={t('menus.locations')}
+                  placeholder={t('cms.menus.locations')}
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={closeMenuModal}>
-                  {t('common.cancel')}
+                  {t('cms.common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createMenuMutation.isPending || updateMenuMutation.isPending}>
-                  {createMenuMutation.isPending || updateMenuMutation.isPending ? t('common.saving') : t('common.save')}
+                  {createMenuMutation.isPending || updateMenuMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
                 </Button>
               </div>
           </form>
@@ -653,8 +653,8 @@ export function MenusPage() {
       <Dialog open={itemModalOpen} onOpenChange={(open) => { if (!open) closeItemModal(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingItem ? t('menus.editItem') : t('menus.newItem')}</DialogTitle>
-            <DialogDescription>{t('menus.setLabelDestPos')}</DialogDescription>
+            <DialogTitle>{editingItem ? t('cms.menus.editItem') : t('cms.menus.newItem')}</DialogTitle>
+            <DialogDescription>{t('cms.menus.setLabelDestPos')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleItemSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -678,8 +678,8 @@ export function MenusPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="custom">{t('menus.customLink')}</SelectItem>
-                    <SelectItem value="home">{t('menus.homePage')}</SelectItem>
+                    <SelectItem value="custom">{t('cms.menus.customLink')}</SelectItem>
+                    <SelectItem value="home">{t('cms.menus.homePage')}</SelectItem>
                     <SelectItem value="page">Page</SelectItem>
                     <SelectItem value="post">Post</SelectItem>
                     <SelectItem value="content">Content</SelectItem>
@@ -697,7 +697,7 @@ export function MenusPage() {
                     onValueChange={(value) => setItemForm({ ...itemForm, contentId: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={t('menus.selectContent')} />
+                      <SelectValue placeholder={t('cms.menus.selectContent')} />
                     </SelectTrigger>
                     <SelectContent>
                       {contentOptions.map((option) => (
@@ -717,13 +717,13 @@ export function MenusPage() {
                     id="item-url"
                     value={itemForm.url}
                     onChange={(event) => setItemForm({ ...itemForm, url: event.target.value })}
-                    placeholder={t('menus.pathPlaceholder')}
+                    placeholder={t('cms.menus.pathPlaceholder')}
                   />
                 </div>
               ) : null}
 
               <div className="space-y-2">
-                <Label>{t('menus.parentItem')}</Label>
+                <Label>{t('cms.menus.parentItem')}</Label>
                 <Select
                   value={itemForm.parentId || 'root'}
                   onValueChange={(value) =>
@@ -746,10 +746,10 @@ export function MenusPage() {
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={closeItemModal}>
-                  {t('common.cancel')}
+                  {t('cms.common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createItemMutation.isPending || updateItemMutation.isPending}>
-                  {createItemMutation.isPending || updateItemMutation.isPending ? t('common.saving') : t('common.save')}
+                  {createItemMutation.isPending || updateItemMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
                 </Button>
               </div>
           </form>
@@ -760,7 +760,7 @@ export function MenusPage() {
       {menusData && menusData.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-            {t('common.previous')}
+            {t('cms.common.previous')}
           </Button>
           <Button
             variant="outline"
@@ -768,7 +768,7 @@ export function MenusPage() {
             onClick={() => setPage((p) => Math.min(menusData.pagination.totalPages, p + 1))}
             disabled={page === menusData.pagination.totalPages}
           >
-            {t('common.next')}
+            {t('cms.common.next')}
           </Button>
         </div>
       )}

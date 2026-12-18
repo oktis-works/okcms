@@ -121,7 +121,7 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
 
   try {
     // Determine locale from path
-    const locale = extractLocaleFromPath(path) || 'pt-BR';
+    const locale = extractLocaleFromPath(path) || 'en';
 
     // Get user if authenticated
     let user: TokenPayload | null = null;

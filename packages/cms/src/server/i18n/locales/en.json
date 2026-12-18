@@ -1,5 +1,5 @@
 {
-  "auth": {
+  "cms.auth": {
     "email": "Email",
     "forbidden": "Forbidden",
     "password": "Password",
@@ -66,7 +66,7 @@
     "strong": "Strong",
     "sendRecoveryLink": "Send recovery link"
   },
-  "collab": {
+  "cms.collab": {
     "title": "Collaborative Editing",
     "unavailable": "Collaborative editing not available",
     "you": "You",
@@ -119,7 +119,7 @@
     "started": "Started",
     "currentUser": "Current user"
   },
-  "comments": {
+  "cms.comments": {
     "approve": "Approve",
     "approved": "Approved",
     "author": "Author",
@@ -147,7 +147,7 @@
     "failedToMarkSpam": "Failed to mark as spam",
     "anonymous": "Anonymous"
   },
-  "common": {
+  "cms.common": {
     "actions": "Actions",
     "active": "Active",
     "apply": "Apply",
@@ -245,7 +245,7 @@
     "of": "of",
     "updated": "Updated"
   },
-  "content": {
+  "cms.content": {
     "author": "Author",
     "body": "Body",
     "categories": "Categories",
@@ -334,7 +334,7 @@
     "titleRequired": "Title is required",
     "newContent": "New content"
   },
-  "date": {
+  "cms.date": {
     "today": "Today",
     "tomorrow": "Tomorrow",
     "yesterday": "Yesterday",
@@ -345,7 +345,7 @@
     "monthsAgo": "{{count}} months ago",
     "weeksAgo": "{{count}} weeks ago"
   },
-  "email": {
+  "cms.email": {
     "body": "Body",
     "preview": "Preview",
     "subject": "Subject",
@@ -355,7 +355,7 @@
     "templateName": "Template Name",
     "testSent": "Test email sent"
   },
-  "header": {
+  "cms.header": {
     "language": "Language",
     "logout": "Logout",
     "notifications": "Notifications",
@@ -367,7 +367,7 @@
     "markAllRead": "Mark all as read",
     "noNotifications": "No notifications"
   },
-  "locale": {
+  "cms.locale": {
     "en": "en",
     "ar-SA": "العربية",
     "de-DE": "Deutsch",
@@ -383,7 +383,7 @@
     "ru-RU": "Русский",
     "zh-CN": "中文 (简体)"
   },
-  "media": {
+  "cms.media": {
     "archives": "Archives",
     "audio": "Audio",
     "caption": "Caption",
@@ -439,7 +439,7 @@
     "noMedia": "No media found",
     "uploadFirst": "Upload your first file"
   },
-  "menus": {
+  "cms.menus": {
     "edit": "Edit Menu",
     "items": "Menu Items",
     "location": "Location",
@@ -497,7 +497,7 @@
     "editItem": "Edit Item",
     "newItem": "New Item"
   },
-  "modal": {
+  "cms.modal": {
     "cancel": "Cancel",
     "confirm": "Confirm",
     "deleteConfirm": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
@@ -505,7 +505,7 @@
     "deleteTitle": "Delete {{item}}",
     "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
   },
-  "nav": {
+  "cms.nav": {
     "appearance": "Appearance",
     "comments": "Comments",
     "content": "Content",
@@ -527,7 +527,7 @@
     "contentTypeNew": "New Content Type",
     "taxonomyTypes": "Taxonomy Types"
   },
-  "dashboard": {
+  "cms.dashboard": {
     "stats": {
       "users": "Users",
       "posts": "Posts",
@@ -551,20 +551,20 @@
     "uploadMedia": "Upload Media",
     "newUser": "New User"
   },
-  "pagination": {
+  "cms.pagination": {
     "of": "of",
     "page": "Page",
     "showing": "Showing {{from}} to {{to}} of {{total}}",
     "perPage": "Per page"
   },
-  "permissions": {
+  "cms.permissions": {
     "action": "Action",
     "category": "Category",
     "description": "Description",
     "search": "Search permissions...",
     "title": "Permissions"
   },
-  "plugins": {
+  "cms.plugins": {
     "activate": "Activate",
     "active": "Active",
     "author": "Author",
@@ -614,7 +614,7 @@
     "reload": "Reload",
     "slots": "Slots"
   },
-  "revisions": {
+  "cms.revisions": {
     "added": "Added",
     "changed": "Changed",
     "compare": "Compare",
@@ -636,7 +636,7 @@
     "compareTitle": "Compare revisions",
     "diffUnavailable": "This endpoint is not available"
   },
-  "roles": {
+  "cms.roles": {
     "description": "Description",
     "edit": "Edit Role",
     "name": "Name",
@@ -670,7 +670,7 @@
     "action": "Action",
     "columnDescription": "Description"
   },
-  "scheduling": {
+  "cms.scheduling": {
     "action": "Action",
     "cancelled": "Cancelled",
     "completed": "Completed",
@@ -735,7 +735,7 @@
     "cancelledShort": "(cancelled)",
     "intervalLabel": "Every {count} {unit}"
   },
-  "settings": {
+  "cms.settings": {
     "advanced": "Advanced",
     "email": "Email",
     "general": "General",
@@ -841,7 +841,7 @@
     "tabSeo": "SEO",
     "tabSecurity": "Security"
   },
-  "sidebar": {
+  "cms.sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "toggleMenu": "Toggle menu",
@@ -851,7 +851,7 @@
     "typeSettings": "Type settings",
     "toggleSection": "Toggle {name} section"
   },
-  "taxonomies": {
+  "cms.taxonomies": {
     "category": "Category",
     "custom": "Custom",
     "description": "Description",
@@ -888,7 +888,7 @@
     "typesTitle": "Taxonomy Types",
     "updated": "Taxonomy updated"
   },
-  "themes": {
+  "cms.themes": {
     "activate": "Activate",
     "active": "Active",
     "author": "Author",
@@ -950,7 +950,7 @@
     "selectForHistory": "Select a theme to view its configuration history",
     "viewHistory": "View history"
   },
-  "toast": {
+  "cms.toast": {
     "copied": "Copied to clipboard",
     "created": "Created successfully",
     "deleted": "Deleted successfully",
@@ -977,7 +977,7 @@
     "themeActivated": "Theme activated",
     "pluginInstallError": "Failed to install plugin"
   },
-  "translations": {
+  "cms.translations": {
     "complete": "Complete",
     "content": "Content",
     "edit": "Edit Translation",
@@ -1016,7 +1016,7 @@
     "addNew": "New translation",
     "language": "Language (e.g., en, es)"
   },
-  "users": {
+  "cms.users": {
     "active": "Active",
     "avatar": "Avatar",
     "edit": "Edit User",
@@ -1067,7 +1067,7 @@
     "passwordChanged": "Password changed successfully",
     "failedToChangePassword": "Failed to change password"
   },
-  "validation": {
+  "cms.validation": {
     "email": "Invalid email address",
     "pattern": "Invalid format",
     "required": "This field is required",
@@ -1084,7 +1084,7 @@
     "titleRequired": "Title is required",
     "typeRequired": "Content type is required"
   },
-  "webhooks": {
+  "cms.webhooks": {
     "title": "Webhooks",
     "description": "Configure webhooks for external integrations",
     "addNew": "Add Webhook",
@@ -1131,7 +1131,7 @@
     "retryQueued": "Retry queued",
     "retryFailed": "Could not queue retry"
   },
-  "migration": {
+  "cms.migration": {
     "completed": "Migration completed",
     "cancelled": "Migration cancelled",
     "new": "New migration",
@@ -1168,7 +1168,7 @@
     "couldNotCheckStatus": "Could not check migration status",
     "queued": "Queued..."
   },
-  "preview": {
+  "cms.preview": {
     "content": "Content preview",
     "revoke": "Revogar",
     "tokenGenerated": "Preview token generated",
@@ -1187,7 +1187,7 @@
     "failedToRevoke": "Failed to revoke token",
     "generating": "Gerando…"
   },
-  "scheduler": {
+  "cms.scheduler": {
     "title": "Scheduled publishing",
     "configure": "Configurar",
     "mode": "Schedule mode",
@@ -1217,7 +1217,7 @@
     "notFound": "No schedules found.",
     "errorRetrying": "Error retrying"
   },
-  "storage": {
+  "cms.storage": {
     "saved": "Storage configuration saved",
     "save": "Save storage",
     "saving": "Saving...",
@@ -1231,7 +1231,7 @@
     "driverFailure": "Driver failure \"{{driver}}\": {{error}}",
     "secretPlaceholder": "•••••••"
   },
-  "apiKeys": {
+  "cms.apiKeys": {
     "addNew": "Create API Key",
     "copySuccess": "API key copied to clipboard",
     "expiresAt": "Expires At",
@@ -1270,7 +1270,7 @@
     "singleUse": "Single use",
     "copyPrefix": "Copy Prefix"
   },
-  "auditLogs": {
+  "cms.auditLogs": {
     "action": "Action",
     "details": "Details",
     "export": "Export Logs",
@@ -1311,12 +1311,12 @@
     "publishUnpublish": "Publish/Unpublish",
     "requestId": "Request ID"
   },
-  "empty": {
+  "cms.empty": {
     "getStarted": "Get started by creating your first {{item}}",
     "noData": "No data available",
     "noResults": "No results found"
   },
-  "fieldGroups": {
+  "cms.fieldGroups": {
     "addField": "Add Field",
     "addNew": "Add New Field Group",
     "contentTypes": "Content Types",
@@ -1419,57 +1419,57 @@
     "locationRulesSaved": "Location rules are saved with the group and evaluated when content is rendered.",
     "removeGroup": "Remove group"
   },
-  "Entrando": {
+  "cms.Entrando": {
     "": {
       "": {
         "": "Entrando..."
       }
     }
   },
-  "Enviando": {
+  "cms.Enviando": {
     "": {
       "": {
         "": "Sending..."
       }
     }
   },
-  "Loading": {
+  "cms.Loading": {
     "": {
       "": {
         "": "Loading..."
       }
     }
   },
-  "Obrig": {
+  "cms.Obrig": {
     "": "Obrig."
   },
-  "Redefinindo": {
+  "cms.Redefinindo": {
     "": {
       "": {
         "": "Resetting..."
       }
     }
   },
-  "Search": {
+  "cms.Search": {
     "": {
       "": {
         "": "Search..."
       }
     }
   },
-  "admin@okcms": {
+  "cms.admin@okcms": {
     "local": "admin@okcms.local"
   },
-  "https://example": {
+  "cms.https://example": {
     "com/webhook": "https://example.com/webhook"
   },
-  "https://meusite": {
+  "cms.https://meusite": {
     "com": "https://meusite.com"
   },
-  "seu@email": {
+  "cms.seu@email": {
     "com": "your@email.com"
   },
-  "notifications": {
+  "cms.notifications": {
     "contentPublished": "Content published: {title}",
     "commentApproved": "Comment approved: {title}",
     "commentPending": "New comment awaiting moderation: {title}",
@@ -1482,7 +1482,7 @@
     "pluginNotRegistered": "Component is not registered",
     "pluginRenderFailed": "Plugin component failed to render"
   },
-  "emailTemplates": {
+  "cms.emailTemplates": {
     "failedToLoad": "Failed to load email templates",
     "title": "Email Templates",
     "addNew": "New Template",
@@ -1495,7 +1495,7 @@
     "deleteConfirm": "Are you sure you want to delete the template \"{name}\"? The file will be removed from the theme.",
     "contentHandlebars": "Content (Handlebars)"
   },
-  "settingsHistory": {
+  "cms.settingsHistory": {
     "failedToLoad": "Failed to load settings history",
     "title": "Change history",
     "configuration": "Configuration:",
@@ -1505,7 +1505,7 @@
     "noChanges": "No changes recorded",
     "changesRecorded": "{count} change(s) recorded"
   },
-  "storageDriver": {
+  "cms.storageDriver": {
     "local": "Local (disk)",
     "s3": "Amazon S3",
     "r2": "Cloudflare R2",
@@ -1516,7 +1516,7 @@
     "gcs": "Google Cloud Storage",
     "azure": "Azure Blob Storage"
   },
-  "storageField": {
+  "cms.storageField": {
     "directory": "Directory",
     "publicUrl": "Public URL",
     "publicUrlCdn": "Public URL (CDN)",
@@ -1537,7 +1537,7 @@
     "accountKey": "Account Key",
     "container": "Container"
   },
-  "profile": {
+  "cms.profile": {
     "title": "Profile",
     "subtitle": "Your account details",
     "account": "Account",
@@ -1559,7 +1559,7 @@
     "passwordChanged": "Password changed",
     "passwordError": "Could not change the password"
   },
-  "core": {
+  "cms.core": {
     "nav.themes.list": "Themes",
     "nav.themes.configHistory": "Configuration History",
     "/admin": "/admin",

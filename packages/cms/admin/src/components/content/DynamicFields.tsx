@@ -811,7 +811,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
       return (
         <div key={fieldName} className="space-y-2">
           <Label htmlFor={inputId}>{label}</Label>
-          <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
+          <p className="text-xs text-muted-foreground">{t('cms.common.loading')}</p>
         </div>
       );
     }
@@ -823,7 +823,7 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
         {multiple ? (
           <div className="space-y-1">
             {terms.length === 0 ? (
-              <p className="text-xs text-muted-foreground">{t('taxonomies.noTerms')}</p>
+              <p className="text-xs text-muted-foreground">{t('cms.taxonomies.noTerms')}</p>
             ) : (
               terms.map((term) => (
                 <label

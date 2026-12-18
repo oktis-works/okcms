@@ -152,7 +152,7 @@ export function FileField({
         value={currentIds}
         onChange={handleSelect}
         multiple={true}
-        label={t('media.selectMultipleFiles')}
+        label={t('cms.media.selectMultipleFiles')}
         disabled={disabled}
       />
     </div>

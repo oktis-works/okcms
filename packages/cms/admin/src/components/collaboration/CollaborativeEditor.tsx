@@ -89,7 +89,7 @@ export function CollaborativeEditor({
     extensions: [
       StarterKit,
       Collaboration.configure({ document: docRef.current }),
-      Placeholder.configure({ placeholder: t('collab.startWriting') || 'Start writing...' }),
+      Placeholder.configure({ placeholder: t('cms.collab.startWriting') || 'Start writing...' }),
       Image.configure({ HTMLAttributes: { class: 'rounded-lg max-w-full h-auto' } }),
       Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-primary underline underline-offset-2 hover:text-primary/80' } }),
       Underline,
@@ -129,7 +129,7 @@ export function CollaborativeEditor({
   if (!enabled || !contentId) {
     return (
       <div className="h-96 border rounded-lg p-4 text-center text-muted-foreground">
-        <p>{t('collab.unavailable')}</p>
+        <p>{t('cms.collab.unavailable')}</p>
       </div>
     );
   }
@@ -139,14 +139,14 @@ export function CollaborativeEditor({
   }
 
   const addLink = useCallback(() => {
-    const url = prompt(t('collab.linkUrl') || 'URL do link:');
+    const url = prompt(t('cms.collab.linkUrl') || 'URL do link:');
     if (url && editor) {
       editor.chain().focus().setLink({ href: url }).run();
     }
   }, [editor, t]);
 
   const addImage = useCallback(() => {
-    const url = prompt(t('collab.imageUrl') || 'URL da imagem:');
+    const url = prompt(t('cms.collab.imageUrl') || 'URL da imagem:');
     if (url && editor) {
       editor.chain().focus().setImage({ src: url }).run();
     }
@@ -162,7 +162,7 @@ export function CollaborativeEditor({
       <div className="flex items-center justify-between px-2 py-1 bg-muted/50 rounded-lg text-xs">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-yellow-500'}`} />
-          <span className="font-medium">{isConnected ? t('collab.connected') : t('collab.connecting')}</span>
+          <span className="font-medium">{isConnected ? t('cms.collab.connected') : t('cms.collab.connecting')}</span>
           <span className="text-muted-foreground">
             {connectedUsers.length} outro{connectedUsers.length !== 1 ? 's' : ''} editando
           </span>
@@ -185,8 +185,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
             disabled={!editor?.can().toggleHeading({ level: 1 })}
-            aria-label={t('collab.heading1') || 'Heading 1'}
-            title={t('collab.heading1') || 'Heading 1'}
+            aria-label={t('cms.collab.heading1') || 'Heading 1'}
+            title={t('cms.collab.heading1') || 'Heading 1'}
           >
             <Heading1 className="h-4 w-4" />
           </Button>
@@ -196,8 +196,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
             disabled={!editor?.can().toggleHeading({ level: 2 })}
-            aria-label={t('collab.heading2') || 'Heading 2'}
-            title={t('collab.heading2') || 'Heading 2'}
+            aria-label={t('cms.collab.heading2') || 'Heading 2'}
+            title={t('cms.collab.heading2') || 'Heading 2'}
           >
             <Heading2 className="h-4 w-4" />
           </Button>
@@ -207,8 +207,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
             disabled={!editor?.can().toggleHeading({ level: 3 })}
-            aria-label={t('collab.heading3') || 'Heading 3'}
-            title={t('collab.heading3') || 'Heading 3'}
+            aria-label={t('cms.collab.heading3') || 'Heading 3'}
+            title={t('cms.collab.heading3') || 'Heading 3'}
           >
             <Heading3 className="h-4 w-4" />
           </Button>
@@ -223,8 +223,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleBold().run()}
             disabled={!editor?.can().toggleBold()}
-            aria-label={t('collab.bold') || 'Bold'}
-            title={t('collab.bold') || 'Bold'}
+            aria-label={t('cms.collab.bold') || 'Bold'}
+            title={t('cms.collab.bold') || 'Bold'}
           >
             <Bold className="h-4 w-4" />
           </Button>
@@ -234,8 +234,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleItalic().run()}
             disabled={!editor?.can().toggleItalic()}
-            aria-label={t('collab.italic') || 'Italic'}
-            title={t('collab.italic') || 'Italic'}
+            aria-label={t('cms.collab.italic') || 'Italic'}
+            title={t('cms.collab.italic') || 'Italic'}
           >
             <Italic className="h-4 w-4" />
           </Button>
@@ -245,8 +245,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleStrike().run()}
             disabled={!editor?.can().toggleStrike()}
-            aria-label={t('collab.strike') || 'Strikethrough'}
-            title={t('collab.strike') || 'Strikethrough'}
+            aria-label={t('cms.collab.strike') || 'Strikethrough'}
+            title={t('cms.collab.strike') || 'Strikethrough'}
           >
             <Strikethrough className="h-4 w-4" />
           </Button>
@@ -256,8 +256,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleUnderline().run()}
             disabled={!editor?.can().toggleUnderline()}
-            aria-label={t('collab.underline') || 'Underline'}
-            title={t('collab.underline') || 'Underline'}
+            aria-label={t('cms.collab.underline') || 'Underline'}
+            title={t('cms.collab.underline') || 'Underline'}
           >
             <UnderlineIcon className="h-4 w-4" />
           </Button>
@@ -267,8 +267,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleHighlight().run()}
             disabled={!editor?.can().toggleHighlight()}
-            aria-label={t('collab.highlight') || 'Highlight'}
-            title={t('collab.highlight') || 'Highlight'}
+            aria-label={t('cms.collab.highlight') || 'Highlight'}
+            title={t('cms.collab.highlight') || 'Highlight'}
           >
             <Highlighter className="h-4 w-4" />
           </Button>
@@ -278,8 +278,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleCode().run()}
             disabled={!editor?.can().toggleCode()}
-            aria-label={t('collab.code') || 'Inline Code'}
-            title={t('collab.code') || 'Inline Code'}
+            aria-label={t('cms.collab.code') || 'Inline Code'}
+            title={t('cms.collab.code') || 'Inline Code'}
           >
             <Code className="h-4 w-4" />
           </Button>
@@ -294,8 +294,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
             disabled={!editor?.can().toggleBulletList()}
-            aria-label={t('collab.bulletList') || 'Bullet List'}
-            title={t('collab.bulletList') || 'Bullet List'}
+            aria-label={t('cms.collab.bulletList') || 'Bullet List'}
+            title={t('cms.collab.bulletList') || 'Bullet List'}
           >
             <List className="h-4 w-4" />
           </Button>
@@ -305,8 +305,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
             disabled={!editor?.can().toggleOrderedList()}
-            aria-label={t('collab.orderedList') || 'Ordered List'}
-            title={t('collab.orderedList') || 'Ordered List'}
+            aria-label={t('cms.collab.orderedList') || 'Ordered List'}
+            title={t('cms.collab.orderedList') || 'Ordered List'}
           >
             <ListOrdered className="h-4 w-4" />
           </Button>
@@ -316,8 +316,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().toggleBlockquote().run()}
             disabled={!editor?.can().toggleBlockquote()}
-            aria-label={t('collab.quote') || 'Quote'}
-            title={t('collab.quote') || 'Quote'}
+            aria-label={t('cms.collab.quote') || 'Quote'}
+            title={t('cms.collab.quote') || 'Quote'}
           >
             <Quote className="h-4 w-4" />
           </Button>
@@ -327,8 +327,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={addLink}
             disabled={!editor?.can().setLink({ href: '' })}
-            aria-label={t('collab.link') || 'Add Link'}
-            title={t('collab.link') || 'Add Link'}
+            aria-label={t('cms.collab.link') || 'Add Link'}
+            title={t('cms.collab.link') || 'Add Link'}
           >
             <LinkIcon className="h-4 w-4" />
           </Button>
@@ -338,8 +338,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={addImage}
             disabled={!editor?.can().setImage({ src: '' })}
-            aria-label={t('collab.image') || 'Add Image'}
-            title={t('collab.image') || 'Add Image'}
+            aria-label={t('cms.collab.image') || 'Add Image'}
+            title={t('cms.collab.image') || 'Add Image'}
           >
             <ImageIcon className="h-4 w-4" />
           </Button>
@@ -354,8 +354,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => setAlign('left')}
             disabled={!editor?.can().setTextAlign('left')}
-            aria-label={t('collab.alignLeft') || 'Align Left'}
-            title={t('collab.alignLeft') || 'Align Left'}
+            aria-label={t('cms.collab.alignLeft') || 'Align Left'}
+            title={t('cms.collab.alignLeft') || 'Align Left'}
           >
             <AlignLeft className="h-4 w-4" />
           </Button>
@@ -365,8 +365,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => setAlign('center')}
             disabled={!editor?.can().setTextAlign('center')}
-            aria-label={t('collab.alignCenter') || 'Align Center'}
-            title={t('collab.alignCenter') || 'Align Center'}
+            aria-label={t('cms.collab.alignCenter') || 'Align Center'}
+            title={t('cms.collab.alignCenter') || 'Align Center'}
           >
             <AlignCenter className="h-4 w-4" />
           </Button>
@@ -376,8 +376,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => setAlign('right')}
             disabled={!editor?.can().setTextAlign('right')}
-            aria-label={t('collab.alignRight') || 'Align Right'}
-            title={t('collab.alignRight') || 'Align Right'}
+            aria-label={t('cms.collab.alignRight') || 'Align Right'}
+            title={t('cms.collab.alignRight') || 'Align Right'}
           >
             <AlignRight className="h-4 w-4" />
           </Button>
@@ -387,8 +387,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => setAlign('justify')}
             disabled={!editor?.can().setTextAlign('justify')}
-            aria-label={t('collab.alignJustify') || 'Align Justify'}
-            title={t('collab.alignJustify') || 'Align Justify'}
+            aria-label={t('cms.collab.alignJustify') || 'Align Justify'}
+            title={t('cms.collab.alignJustify') || 'Align Justify'}
           >
             <AlignJustify className="h-4 w-4" />
           </Button>
@@ -403,8 +403,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().undo().run()}
             disabled={!editor?.can().undo()}
-            aria-label={t('collab.undo') || 'Undo'}
-            title={t('collab.undo') || 'Undo'}
+            aria-label={t('cms.collab.undo') || 'Undo'}
+            title={t('cms.collab.undo') || 'Undo'}
           >
             <Undo className="h-4 w-4" />
           </Button>
@@ -414,8 +414,8 @@ export function CollaborativeEditor({
             size="icon"
             onClick={() => editor?.chain().focus().redo().run()}
             disabled={!editor?.can().redo()}
-            aria-label={t('collab.redo') || 'Redo'}
-            title={t('collab.redo') || 'Redo'}
+            aria-label={t('cms.collab.redo') || 'Redo'}
+            title={t('cms.collab.redo') || 'Redo'}
           >
             <Redo className="h-4 w-4" />
           </Button>
@@ -430,7 +430,7 @@ export function CollaborativeEditor({
       {/* Connected users */}
       {connectedUsers.length > 0 && (
         <div className="flex items-center gap-2 px-2 py-1 bg-primary/10 rounded-lg text-xs">
-          <span className="font-medium">{t('collab.editingTogether')}</span>
+          <span className="font-medium">{t('cms.collab.editingTogether')}</span>
           {connectedUsers.map((u) => (
             <span key={u.id} className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: u.color }} />

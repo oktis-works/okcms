@@ -33,7 +33,7 @@ export function ThemeConfigHistoryListPage() {
       const response = await api.get('/api/v1/themes');
       setThemes(response.data.data);
     } catch (err) {
-      setError(t('themes.failedToLoad'));
+      setError(t('cms.themes.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -56,7 +56,7 @@ export function ThemeConfigHistoryListPage() {
             <History className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate('/themes')} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
+              <ArrowLeft className="h-4 w-4 mr-2" /> {t('cms.common.back')}
             </Button>
           </CardContent>
         </Card>
@@ -68,14 +68,14 @@ export function ThemeConfigHistoryListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <CardHeader>
-          <CardTitle>{t('themes.configHistory')}</CardTitle>
-          <CardDescription>{t('themes.selectForHistory')}</CardDescription>
+          <CardTitle>{t('cms.themes.configHistory')}</CardTitle>
+          <CardDescription>{t('cms.themes.selectForHistory')}</CardDescription>
         </CardHeader>
         <Button
           onClick={() => navigate('/themes')}
           variant="outline"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" /> {t('themes.backToThemes')}
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t('cms.themes.backToThemes')}
         </Button>
       </div>
 
@@ -91,17 +91,17 @@ export function ThemeConfigHistoryListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('themes.theme')}</TableHead>
-                  <TableHead>{t('themes.slug')}</TableHead>
-                  <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead>{t('cms.themes.theme')}</TableHead>
+                  <TableHead>{t('cms.themes.slug')}</TableHead>
+                  <TableHead>{t('cms.common.status')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {themes.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      {t('themes.noneFound')}
+                      {t('cms.themes.noneFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -127,7 +127,7 @@ export function ThemeConfigHistoryListPage() {
                           variant="ghost"
                           size="sm"
                         >
-                          {t('themes.viewHistory')}
+                          {t('cms.themes.viewHistory')}
                         </Button>
                       </TableCell>
                     </TableRow>

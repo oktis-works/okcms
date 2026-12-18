@@ -166,8 +166,8 @@ export function AuditLogsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('auditLogs.title')}</h1>
-          <p className="text-muted-foreground">{t('auditLogs.description')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.auditLogs.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.auditLogs.description')}</p>
         </div>
       </div>
 
@@ -176,7 +176,7 @@ export function AuditLogsPage() {
           <CardContent className="p-6">
             <div className="flex items-center gap-3 text-destructive">
               <AlertTriangle className="h-5 w-5" />
-              <p className="text-sm">{t('auditLogs.errorLoading')}</p>
+              <p className="text-sm">{t('cms.auditLogs.errorLoading')}</p>
             </div>
           </CardContent>
         </Card>
@@ -187,11 +187,11 @@ export function AuditLogsPage() {
             <TabsList>
               <TabsTrigger value="stats">
                 <BarChart2 className="h-4 w-4 mr-2" />
-                {t('auditLogs.statistics')}
+                {t('cms.auditLogs.statistics')}
               </TabsTrigger>
               <TabsTrigger value="logs">
                 <Shield className="h-4 w-4 mr-2" />
-                {t('auditLogs.logs')}
+                {t('cms.auditLogs.logs')}
               </TabsTrigger>
             </TabsList>
 
@@ -200,24 +200,24 @@ export function AuditLogsPage() {
               {!statsData ? (
                 <Card>
                   <CardContent className="p-6 text-center">
-                    <p className="text-muted-foreground">{t('auditLogs.statsEmpty')}</p>
+                    <p className="text-muted-foreground">{t('cms.auditLogs.statsEmpty')}</p>
                   </CardContent>
                 </Card>
               ) : (
                 <>
                   {/* Summary Cards */}
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <StatCard title={t('auditLogs.total')} value={(statsData.total ?? 0).toLocaleString()} icon={Shield} color="blue" />
-                    <StatCard title={t('auditLogs.last24h')} value={(statsData.last24h ?? 0).toLocaleString()} icon={Clock} color="green" />
-                    <StatCard title={t('auditLogs.lastWeek')} value={(statsData.lastWeek ?? 0).toLocaleString()} icon={Calendar} color="purple" />
-                    <StatCard title={t('auditLogs.lastMonth')} value={(statsData.lastMonth ?? 0).toLocaleString()} icon={TrendingUp} color="orange" />
+                    <StatCard title={t('cms.auditLogs.total')} value={(statsData.total ?? 0).toLocaleString()} icon={Shield} color="blue" />
+                    <StatCard title={t('cms.auditLogs.last24h')} value={(statsData.last24h ?? 0).toLocaleString()} icon={Clock} color="green" />
+                    <StatCard title={t('cms.auditLogs.lastWeek')} value={(statsData.lastWeek ?? 0).toLocaleString()} icon={Calendar} color="purple" />
+                    <StatCard title={t('cms.auditLogs.lastMonth')} value={(statsData.lastMonth ?? 0).toLocaleString()} icon={TrendingUp} color="orange" />
                   </div>
 
                   {/* Charts */}
                   <div className="grid gap-6 lg:grid-cols-2">
                     <Card>
                       <CardHeader>
-                        <CardTitle>{t('auditLogs.mostFrequentActions')}</CardTitle>
+                        <CardTitle>{t('cms.auditLogs.mostFrequentActions')}</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
@@ -241,7 +241,7 @@ export function AuditLogsPage() {
 
                     <Card>
                       <CardHeader>
-                        <CardTitle>{t('auditLogs.mostAffectedEntities')}</CardTitle>
+                        <CardTitle>{t('cms.auditLogs.mostAffectedEntities')}</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
@@ -265,7 +265,7 @@ export function AuditLogsPage() {
 
                     <Card>
                       <CardHeader>
-                        <CardTitle>{t('auditLogs.mostActiveUsers')}</CardTitle>
+                        <CardTitle>{t('cms.auditLogs.mostActiveUsers')}</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
@@ -274,7 +274,7 @@ export function AuditLogsPage() {
                               <div className="flex items-center gap-3">
                                 <span className="text-sm font-medium text-muted-foreground w-8">{index + 1}.</span>
                                 <div>
-                                  <p className="text-sm font-medium">{item.user?.name || item.user?.email || t('auditLogs.system')}</p>
+                                  <p className="text-sm font-medium">{item.user?.name || item.user?.email || t('cms.auditLogs.system')}</p>
                                   <p className="text-xs text-muted-foreground">{item.user?.email}</p>
                                 </div>
                               </div>
@@ -298,7 +298,7 @@ export function AuditLogsPage() {
                     <div className="relative flex-1 min-w-[250px]">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        placeholder={t('auditLogs.searchPlaceholder')}
+                        placeholder={t('cms.auditLogs.searchPlaceholder')}
                         value={search}
                         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                         onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -307,36 +307,36 @@ export function AuditLogsPage() {
                     </div>
                     <Select value={entityType} onValueChange={setEntityType}>
                       <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder={t('auditLogs.entity')} />
+                        <SelectValue placeholder={t('cms.auditLogs.entity')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">{t('auditLogs.all')}</SelectItem>
-                        <SelectItem value="content">{t('nav.content')}</SelectItem>
-                        <SelectItem value="user">{t('auditLogs.user')}</SelectItem>
-                        <SelectItem value="media">{t('auditLogs.media')}</SelectItem>
-                        <SelectItem value="settings">{t('auditLogs.settings')}</SelectItem>
-                        <SelectItem value="theme">{t('auditLogs.themes')}</SelectItem>
-                        <SelectItem value="plugin">{t('auditLogs.plugins')}</SelectItem>
+                        <SelectItem value="">{t('cms.auditLogs.all')}</SelectItem>
+                        <SelectItem value="content">{t('cms.nav.content')}</SelectItem>
+                        <SelectItem value="user">{t('cms.auditLogs.user')}</SelectItem>
+                        <SelectItem value="media">{t('cms.auditLogs.media')}</SelectItem>
+                        <SelectItem value="settings">{t('cms.auditLogs.settings')}</SelectItem>
+                        <SelectItem value="theme">{t('cms.auditLogs.themes')}</SelectItem>
+                        <SelectItem value="plugin">{t('cms.auditLogs.plugins')}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Select value={action} onValueChange={setAction}>
                       <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder={t('auditLogs.action')} />
+                        <SelectValue placeholder={t('cms.auditLogs.action')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">{t('auditLogs.all')}</SelectItem>
-                        <SelectItem value="POST">{t('common.actions')} — Create</SelectItem>
-                        <SelectItem value="PUT">{t('common.actions')} — Update</SelectItem>
-                        <SelectItem value="DELETE">{t('common.delete')}</SelectItem>
-                        <SelectItem value="PATCH">{t('auditLogs.publishUnpublish')}</SelectItem>
+                        <SelectItem value="">{t('cms.auditLogs.all')}</SelectItem>
+                        <SelectItem value="POST">{t('cms.common.actions')} — Create</SelectItem>
+                        <SelectItem value="PUT">{t('cms.common.actions')} — Update</SelectItem>
+                        <SelectItem value="DELETE">{t('cms.common.delete')}</SelectItem>
+                        <SelectItem value="PATCH">{t('cms.auditLogs.publishUnpublish')}</SelectItem>
                       </SelectContent>
                     </Select>
                     <div className="flex gap-2">
-                      <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} placeholder={t('common.publishedAt')} className="w-[160px]" />
-                      <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} placeholder={t('common.publishedAt')} className="w-[160px]" />
+                      <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} placeholder={t('cms.common.publishedAt')} className="w-[160px]" />
+                      <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} placeholder={t('cms.common.publishedAt')} className="w-[160px]" />
                       <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting} className="ml-2">
                         <Download className="h-4 w-4 mr-2" />
-                        {t('auditLogs.export')}
+                        {t('cms.auditLogs.export')}
                       </Button>
                     </div>
                   </div>
@@ -349,7 +349,7 @@ export function AuditLogsPage() {
                   <CardContent className="p-0">
                     <div className="p-8 text-center">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-                      <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
+                      <p className="mt-4 text-muted-foreground">{t('cms.common.loading')}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -357,7 +357,7 @@ export function AuditLogsPage() {
                 <Card>
                   <CardContent className="p-8 text-center">
                     <Circle className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground">{t('auditLogs.noResults')}</p>
+                    <p className="text-muted-foreground">{t('cms.auditLogs.noResults')}</p>
                   </CardContent>
                 </Card>
               ) : (
@@ -367,14 +367,14 @@ export function AuditLogsPage() {
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="w-[50px]">{t('common.number')}</TableHead>
-                            <TableHead>{t('auditLogs.action')}</TableHead>
-                            <TableHead>{t('auditLogs.entity')}</TableHead>
-                            <TableHead className="hidden md:table-cell">{t('common.id')}</TableHead>
-                            <TableHead>{t('auditLogs.user')}</TableHead>
-                            <TableHead className="hidden lg:table-cell">{t('auditLogs.ip')}</TableHead>
-                            <TableHead>{t('common.publishedAt')}</TableHead>
-                            <TableHead className="w-[100px]">{t('auditLogs.details')}</TableHead>
+                            <TableHead className="w-[50px]">{t('cms.common.number')}</TableHead>
+                            <TableHead>{t('cms.auditLogs.action')}</TableHead>
+                            <TableHead>{t('cms.auditLogs.entity')}</TableHead>
+                            <TableHead className="hidden md:table-cell">{t('cms.common.id')}</TableHead>
+                            <TableHead>{t('cms.auditLogs.user')}</TableHead>
+                            <TableHead className="hidden lg:table-cell">{t('cms.auditLogs.ip')}</TableHead>
+                            <TableHead>{t('cms.common.publishedAt')}</TableHead>
+                            <TableHead className="w-[100px]">{t('cms.auditLogs.details')}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -410,7 +410,7 @@ export function AuditLogsPage() {
                                     <p className="text-xs text-muted-foreground">{log.user.email}</p>
                                   </div>
                                 ) : (
-                                  <span className="text-muted-foreground">{t('auditLogs.system')}</span>
+                                  <span className="text-muted-foreground">{t('cms.auditLogs.system')}</span>
                                 )}
                               </TableCell>
                               <TableCell className="hidden lg:table-cell text-muted-foreground font-mono text-xs">
@@ -433,7 +433,7 @@ export function AuditLogsPage() {
                                   <DropdownMenuContent align="end">
                                     <DropdownMenuItem onClick={() => setSelectedLog(log)}>
                                       <Eye className="h-4 w-4 mr-2" />
-                                      {t('common.view')}
+                                      {t('cms.common.view')}
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
                                 </DropdownMenu>
@@ -454,10 +454,10 @@ export function AuditLogsPage() {
                         </p>
                         <div className="flex gap-2">
                           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                            {t('common.previous')}
+                            {t('cms.common.previous')}
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                            {t('common.next')}
+                            {t('cms.common.next')}
                           </Button>
                         </div>
                       </div>
@@ -472,51 +472,51 @@ export function AuditLogsPage() {
             {selectedLog && (
             <DialogContent className="max-w-3xl">
               <DialogHeader>
-                <DialogTitle>{t('auditLogs.viewLog')}</DialogTitle>
+                <DialogTitle>{t('cms.auditLogs.viewLog')}</DialogTitle>
                 <DialogDescription>ID: {selectedLog.id}</DialogDescription>
               </DialogHeader>
 
               <div className="space-y-6">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">{t('common.action')}</label>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.common.action')}</label>
                       <p className="font-mono text-sm">{selectedLog.action}</p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">{t('common.entityType')}</label>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.common.entityType')}</label>
                       <p className="font-mono text-sm">{selectedLog.entityType}</p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">{t('common.entityId')}</label>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.common.entityId')}</label>
                       <p className="font-mono text-sm">{selectedLog.entityId || '—'}</p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">{t('common.user')}</label>
-                      <p>{selectedLog.user?.name || selectedLog.user?.email || t('auditLogs.system')}</p>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.common.user')}</label>
+                      <p>{selectedLog.user?.name || selectedLog.user?.email || t('cms.auditLogs.system')}</p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">{t('auditLogs.ip')}</label>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.auditLogs.ip')}</label>
                       <p className="font-mono text-sm">{selectedLog.ipAddress || '—'}</p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">{t('common.createdAt')}</label>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.common.createdAt')}</label>
                       <p>{formatDate(selectedLog.createdAt)}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <label className="text-sm font-medium text-muted-foreground">{t('auditLogs.requestId')}</label>
+                      <label className="text-sm font-medium text-muted-foreground">{t('cms.auditLogs.requestId')}</label>
                       <p className="font-mono text-xs break-all">{selectedLog.requestId || '—'}</p>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-sm font-medium text-muted-foreground">{t('auditLogs.metadata')}</label>
+                    <label className="text-sm font-medium text-muted-foreground">{t('cms.auditLogs.metadata')}</label>
                     <pre className="mt-2 p-4 bg-muted/50 rounded-lg text-xs overflow-auto max-h-64">
                       {JSON.stringify(selectedLog.metadata, null, 2) || '{}'}
                     </pre>
                   </div>
 
                   <div>
-                    <label className="text-sm font-medium text-muted-foreground">{t('auditLogs.userAgent')}</label>
+                    <label className="text-sm font-medium text-muted-foreground">{t('cms.auditLogs.userAgent')}</label>
                     <pre className="mt-2 p-4 bg-muted/50 rounded-lg text-xs overflow-auto max-h-32">
                       {selectedLog.userAgent || '—'}
                     </pre>
@@ -525,7 +525,7 @@ export function AuditLogsPage() {
 
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setSelectedLog(null)}>
-                    {t('common.close')}
+                    {t('cms.common.close')}
                   </Button>
                 </DialogFooter>
             </DialogContent>

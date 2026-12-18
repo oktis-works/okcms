@@ -417,7 +417,7 @@ export default function FieldGroupEditor() {
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
       if (isNew) {
-        toast.success(t('fieldGroups.created'));
+        toast.success(t('cms.fieldGroups.created'));
         const createdId = (result as { data?: { id?: string } } | undefined)?.data?.id;
         if (createdId) {
           queryClient.invalidateQueries({ queryKey: ['field-group', createdId] });
@@ -428,9 +428,9 @@ export default function FieldGroupEditor() {
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['field-group', id] });
-      toast.success(t('fieldGroups.updated'));
+      toast.success(t('cms.fieldGroups.updated'));
     },
-    onError: () => toast.error(isNew ? t('common.failedToCreate') : t('common.failedToUpdate')),
+    onError: () => toast.error(isNew ? t('cms.common.failedToCreate') : t('cms.common.failedToUpdate')),
   });
 
 
@@ -597,9 +597,9 @@ export default function FieldGroupEditor() {
   if (!isNew && !group) {
     return (
       <div className="container mx-auto px-4 py-6 text-center">
-        <p className="text-muted-foreground">{t('fieldGroups.noResults')}</p>
+        <p className="text-muted-foreground">{t('cms.fieldGroups.noResults')}</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate('/field-groups')}>
-          {t('fieldGroups.backToList')}
+          {t('cms.fieldGroups.backToList')}
         </Button>
       </div>
     );
@@ -611,8 +611,8 @@ export default function FieldGroupEditor() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{isNew ? t('fieldGroups.addNew') : group?.name}</h1>
-          <p className="text-muted-foreground">{isNew ? t('fieldGroups.description') : `${group?.slug} · ${group?.key}`}</p>
+          <h1 className="text-3xl font-bold">{isNew ? t('cms.fieldGroups.addNew') : group?.name}</h1>
+          <p className="text-muted-foreground">{isNew ? t('cms.fieldGroups.description') : `${group?.slug} · ${group?.key}`}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -621,10 +621,10 @@ export default function FieldGroupEditor() {
             className="btn-primary"
           >
             <Save className="h-4 w-4 mr-2" />
-            {saveMutation.isPending ? t('common.saving') : isNew ? t('common.save') : dirty ? t('fieldGroups.save') : t('fieldGroups.saved')}
+            {saveMutation.isPending ? t('cms.common.saving') : isNew ? t('cms.common.save') : dirty ? t('cms.fieldGroups.save') : t('cms.fieldGroups.saved')}
           </Button>
           <Button variant="outline" onClick={() => navigate('/field-groups')}>
-            {t('fieldGroups.backToList')}
+            {t('cms.fieldGroups.backToList')}
           </Button>
         </div>
       </div>
@@ -634,7 +634,7 @@ export default function FieldGroupEditor() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-warning" />
-              <span className="text-sm">{t('fieldGroups.unsavedChanges')}</span>
+              <span className="text-sm">{t('cms.fieldGroups.unsavedChanges')}</span>
             </div>
           </CardContent>
         </Card>
@@ -643,29 +643,29 @@ export default function FieldGroupEditor() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="w-full border-b">
           <TabsTrigger value="fields" className="flex-1 px-3 py-2 text-sm font-medium">
-            {t('fieldGroups.fields')}
+            {t('cms.fieldGroups.fields')}
           </TabsTrigger>
           <TabsTrigger value="settings" className="flex-1 px-3 py-2 text-sm font-medium">
-            {t('fieldGroups.settings')}
+            {t('cms.fieldGroups.settings')}
           </TabsTrigger>
           <TabsTrigger value="location" className="flex-1 px-3 py-2 text-sm font-medium">
-            {t('fieldGroups.locationRules')}
+            {t('cms.fieldGroups.locationRules')}
           </TabsTrigger>
         </TabsList>
 
         {/* Fields */}
         <TabsContent value="fields" className="p-0 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{t('fieldGroups.fieldBuilder')}</h2>
+            <h2 className="text-lg font-semibold">{t('cms.fieldGroups.fieldBuilder')}</h2>
             <Button type="button" onClick={() => { setPendingTarget(null); setShowTypeSelector(true); }}>
-              <Plus className="h-4 w-4 mr-2" /> {t('fieldGroups.addField')}
+              <Plus className="h-4 w-4 mr-2" /> {t('cms.fieldGroups.addField')}
             </Button>
           </div>
 
           {fields.length === 0 && (
             <Card className="border-dashed">
               <CardContent className="p-8 text-center">
-                <p className="text-muted-foreground">{t('fieldGroups.noFieldsYet')}</p>
+                <p className="text-muted-foreground">{t('cms.fieldGroups.noFieldsYet')}</p>
               </CardContent>
             </Card>
           )}
@@ -705,10 +705,10 @@ export default function FieldGroupEditor() {
         {/* Settings */}
         <TabsContent value="settings" className="p-6 space-y-4">
           <Card>
-            <CardHeader><CardTitle>{t('fieldGroups.general')}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('cms.fieldGroups.general')}</CardTitle></CardHeader>
             <CardContent className="space-y-3 grid sm:grid-cols-2 gap-4">
               <div className="col-span-2">
-                <Label>{t('fieldGroups.groupName')}</Label>
+                <Label>{t('cms.fieldGroups.groupName')}</Label>
                 <Input
                   value={draft.name}
                   onChange={(e) => {
@@ -718,7 +718,7 @@ export default function FieldGroupEditor() {
                 />
               </div>
               <div className="col-span-2">
-                <Label>{t('common.slug')}</Label>
+                <Label>{t('cms.common.slug')}</Label>
                 <Input
                   value={draft.slug}
                   onChange={(e) => {
@@ -728,10 +728,10 @@ export default function FieldGroupEditor() {
                 />
               </div>
               <div className="col-span-2">
-                <Label>{t('fieldGroups.groupKey')}</Label>
+                <Label>{t('cms.fieldGroups.groupKey')}</Label>
                 <Input
                   value={draft.key}
-                  placeholder={t('fieldGroups.keyExample')}
+                  placeholder={t('cms.fieldGroups.keyExample')}
                   onChange={(e) => {
                     setDraft((prev) => ({ ...prev, key: e.target.value }));
                     markDirty();
@@ -739,7 +739,7 @@ export default function FieldGroupEditor() {
                 />
               </div>
               <div>
-                <Label>{t('fieldGroups.position')}</Label>
+                <Label>{t('cms.fieldGroups.position')}</Label>
                 <Select
                   value={draft.position}
                   onValueChange={(v) => {
@@ -749,14 +749,14 @@ export default function FieldGroupEditor() {
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="normal">{t('fieldGroups.position.normal')}</SelectItem>
-                    <SelectItem value="side">{t('fieldGroups.position.side')}</SelectItem>
-                    <SelectItem value="after_title">{t('fieldGroups.position.after_title')}</SelectItem>
+                    <SelectItem value="normal">{t('cms.fieldGroups.position.normal')}</SelectItem>
+                    <SelectItem value="side">{t('cms.fieldGroups.position.side')}</SelectItem>
+                    <SelectItem value="after_title">{t('cms.fieldGroups.position.after_title')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>{t('fieldGroups.style')}</Label>
+                <Label>{t('cms.fieldGroups.style')}</Label>
                 <Select
                   value={draft.style}
                   onValueChange={(v) => {
@@ -766,9 +766,9 @@ export default function FieldGroupEditor() {
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="standard">{t('fieldGroups.style.standard')}</SelectItem>
-                    <SelectItem value="seamless">{t('fieldGroups.style.seamless')}</SelectItem>
-                    <SelectItem value="grouped">{t('fieldGroups.style.grouped')}</SelectItem>
+                    <SelectItem value="standard">{t('cms.fieldGroups.style.standard')}</SelectItem>
+                    <SelectItem value="seamless">{t('cms.fieldGroups.style.seamless')}</SelectItem>
+                    <SelectItem value="grouped">{t('cms.fieldGroups.style.grouped')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -780,15 +780,15 @@ export default function FieldGroupEditor() {
                     markDirty();
                   }}
                 />
-                {t('common.active')}
+                {t('cms.common.active')}
               </label>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>{t('fieldGroups.presentation')}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('cms.fieldGroups.presentation')}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <Label>{t('common.description')}</Label>
+              <Label>{t('cms.common.description')}</Label>
               <Textarea
                 value={draft.description}
                 onChange={(e) => {
@@ -802,12 +802,12 @@ export default function FieldGroupEditor() {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t('fieldGroups.hideDefaultFields')}</CardTitle>
-              <p className="text-xs text-muted-foreground">{t('fieldGroups.hideDefaultFieldsDescription')}</p>
+              <CardTitle>{t('cms.fieldGroups.hideDefaultFields')}</CardTitle>
+              <p className="text-xs text-muted-foreground">{t('cms.fieldGroups.hideDefaultFieldsDescription')}</p>
             </CardHeader>
             <CardContent className="space-y-3">
               {hidableDefaultFields.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{t('fieldGroups.noHidableFields')}</p>
+                <p className="text-xs text-muted-foreground">{t('cms.fieldGroups.noHidableFields')}</p>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   {hidableDefaultFields.map((field) => {
@@ -852,9 +852,9 @@ export default function FieldGroupEditor() {
 
         {/* Location Rules */}
         <TabsContent value="location" className="p-6 space-y-4">
-          <h2 className="text-lg font-semibold">{t('fieldGroups.locationRules')}</h2>
+          <h2 className="text-lg font-semibold">{t('cms.fieldGroups.locationRules')}</h2>
           <p className="text-sm text-muted-foreground">
-            {t('fieldGroups.ruleGroupsAreAnd')}
+            {t('cms.fieldGroups.ruleGroupsAreAnd')}
           </p>
           <div className="space-y-3">
             {locationRules.map((ruleGroup, gi) => (
@@ -869,7 +869,7 @@ export default function FieldGroupEditor() {
                     variant="destructive"
                     onClick={() => removeRuleGroup(gi)}
                   >
-                    <Trash2 className="h-4 w-4" /> {t('fieldGroups.removeGroup')}
+                    <Trash2 className="h-4 w-4" /> {t('cms.fieldGroups.removeGroup')}
                   </Button>
                 </div>
                 {ruleGroup.map((rule, ri) => (
@@ -902,7 +902,7 @@ export default function FieldGroupEditor() {
                     <Input
                       value={rule.value}
                       onChange={(e) => updateRule(gi, ri, 'value', e.target.value)}
-                      placeholder={t('fieldGroups.value')}
+                      placeholder={t('cms.fieldGroups.value')}
                       className="flex-1"
                     />
                     <Button
@@ -921,7 +921,7 @@ export default function FieldGroupEditor() {
                   variant="outline"
                   onClick={() => addRule(gi)}
                 >
-                  <Plus className="h-3 w-3 mr-1" /> {t('fieldGroups.addRule')}
+                  <Plus className="h-3 w-3 mr-1" /> {t('cms.fieldGroups.addRule')}
                 </Button>
               </div>
             ))}
@@ -931,11 +931,11 @@ export default function FieldGroupEditor() {
               size="sm"
               onClick={addRuleGroup}
             >
-              <Plus className="h-3 w-3 mr-1" /> {t('fieldGroups.addGroup')}
+              <Plus className="h-3 w-3 mr-1" /> {t('cms.fieldGroups.addGroup')}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {t('fieldGroups.locationRulesSaved')}
+            {t('cms.fieldGroups.locationRulesSaved')}
           </p>
         </TabsContent>
       </Tabs>

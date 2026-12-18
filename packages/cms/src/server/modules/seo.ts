@@ -159,7 +159,7 @@ export async function generateSitemaps() {
     columns: { code: true },
   });
   const localeCodes = activeLocales.map(l => l.code);
-  const defaultLocale = localeCodes[0] || 'pt-BR';
+  const defaultLocale = localeCodes[0] || 'en';
 
   // Build URLs
   const urls: Array<{ url: string; lastmod: string; changefreq: string; priority: number; alternates: Record<string, string> }> = [];

@@ -138,9 +138,9 @@ export function StorageSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['storage-config'] });
       queryClient.invalidateQueries({ queryKey: ['storage-drivers'] });
-      toast.success(t('storage.saved'));
+      toast.success(t('cms.storage.saved'));
     },
-    onError: () => toast.error(t('storage.failedToSave')),
+    onError: () => toast.error(t('cms.storage.failedToSave')),
   });
 
   const testMutation = useMutation({
@@ -152,7 +152,7 @@ export function StorageSettings() {
       if (result.success) toast.success(t('storage.driverConnected', { driver: config.driver }));
         else toast.error(t('storage.driverFailure', { driver: config.driver, error: result.error ?? 'unknown error' }));
     },
-    onError: () => toast.error(t('storage.couldNotTestDriver')),
+    onError: () => toast.error(t('cms.storage.couldNotTestDriver')),
   });
 
   return (
@@ -160,12 +160,12 @@ export function StorageSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Image className="h-4 w-4" />
-          {t('storage.mediaStorage')}
+          {t('cms.storage.mediaStorage')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <Label>{t('storage.activeDriver')}</Label>
+          <Label>{t('cms.storage.activeDriver')}</Label>
           <Select
             value={config.driver}
             onValueChange={(value) => setConfig((prev) => ({ ...prev, driver: value as DriverName }))}
@@ -194,7 +194,7 @@ export function StorageSettings() {
                 type={field.secret ? 'password' : 'text'}
                 value={current[field.key] ?? ''}
                 onChange={(event) => updateField(field.key, event.target.value)}
-                placeholder={field.secret ? t('storage.secretPlaceholder') : undefined}
+                placeholder={field.secret ? t('cms.storage.secretPlaceholder') : undefined}
               />
             </div>
           ))}
@@ -203,11 +203,11 @@ export function StorageSettings() {
         <div className="flex items-center gap-2 pt-2">
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || isLoading}>
             <Save className="h-4 w-4 mr-2" />
-            {saveMutation.isPending ? t('storage.saving') : t('storage.save')}
+            {saveMutation.isPending ? t('cms.storage.saving') : t('cms.storage.save')}
           </Button>
           <Button variant="outline" onClick={() => testMutation.mutate()} disabled={testMutation.isPending}>
             <Plug className="h-4 w-4 mr-2" />
-            {testMutation.isPending ? t('storage.testing') : t('storage.testConnection')}
+            {testMutation.isPending ? t('cms.storage.testing') : t('cms.storage.testConnection')}
           </Button>
         </div>
       </CardContent>

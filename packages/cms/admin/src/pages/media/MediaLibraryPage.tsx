@@ -79,18 +79,18 @@ export function MediaLibraryPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['media'] });
-      toast.success(t('media.uploadCompleted'));
+      toast.success(t('cms.media.uploadCompleted'));
     },
-    onError: () => toast.error(t('media.uploadError')),
+    onError: () => toast.error(t('cms.media.uploadError')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/media/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['media'] });
-      toast.success(t('media.deleted'));
+      toast.success(t('cms.media.deleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   const bulkDeleteMutation = useMutation({
@@ -98,9 +98,9 @@ export function MediaLibraryPage() {
     onSuccess: () => {
       setSelectedIds([]);
       queryClient.invalidateQueries({ queryKey: ['media'] });
-      toast.success(t('media.bulkDelete'));
+      toast.success(t('cms.media.bulkDelete'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   const toggleSelected = (id: string, checked: boolean) => {
@@ -135,13 +135,13 @@ export function MediaLibraryPage() {
     >
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('media.library')}</h1>
-          <p className="text-muted-foreground">{t('media.description')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.media.library')}</h1>
+          <p className="text-muted-foreground">{t('cms.media.description')}</p>
         </div>
         <div className="flex items-center gap-2">
           <label className="btn btn-outline cursor-pointer">
             <Upload className="h-4 w-4 mr-2" />
-            {t('media.addFiles')}
+            {t('cms.media.addFiles')}
             <input type="file" multiple onChange={handleFileSelect} className="hidden" accept="image/*,video/*,audio/*,application/pdf" />
           </label>
         </div>
@@ -158,10 +158,10 @@ export function MediaLibraryPage() {
       >
         <input type="file" multiple onChange={handleFileSelect} className="hidden" id="file-upload" accept="image/*,video/*,audio/*,application/pdf" />
         <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-        <p className="text-lg font-medium mb-2">{t('media.dragDrop')}</p>
-        <p className="text-sm text-muted-foreground">{t('media.supports')}</p>
+        <p className="text-lg font-medium mb-2">{t('cms.media.dragDrop')}</p>
+        <p className="text-sm text-muted-foreground">{t('cms.media.supports')}</p>
         <Button variant="outline" className="mt-4" onClick={() => document.getElementById('file-upload')?.click()}>
-          {t('media.selectFiles')}
+          {t('cms.media.selectFiles')}
         </Button>
         {uploadMutation.isPending && (
           <div className="mt-4 text-sm text-primary">{t('media.uploading', { count: Array.isArray(uploadMutation.variables) ? uploadMutation.variables.length : 1 })}</div>
@@ -175,7 +175,7 @@ export function MediaLibraryPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('media.searchPlaceholder')}
+                placeholder={t('cms.media.searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -184,22 +184,22 @@ export function MediaLibraryPage() {
             </div>
             <Select value={mimeType} onValueChange={setMimeType}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder={t('common.type')} />
+                <SelectValue placeholder={t('cms.common.type')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">{t('common.selectAll')}</SelectItem>
+                <SelectItem value="">{t('cms.common.selectAll')}</SelectItem>
                 <SelectItem value="image/">Images</SelectItem>
                 <SelectItem value="video/">Videos</SelectItem>
-                <SelectItem value="audio/">{t('media.audio')}</SelectItem>
+                <SelectItem value="audio/">{t('cms.media.audio')}</SelectItem>
                 <SelectItem value="application/pdf">PDFs</SelectItem>
               </SelectContent>
             </Select>
             <Select value={sortBy} onValueChange={(value) => { setSortBy(value); setPage(1); }}>
-              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('common.sort')} /></SelectTrigger>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('cms.common.sort')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="createdAt">{t('common.date')}</SelectItem>
-                <SelectItem value="filename">{t('common.name')}</SelectItem>
-                <SelectItem value="sizeBytes">{t('common.size')}</SelectItem>
+                <SelectItem value="createdAt">{t('cms.common.date')}</SelectItem>
+                <SelectItem value="filename">{t('cms.common.name')}</SelectItem>
+                <SelectItem value="sizeBytes">{t('cms.common.size')}</SelectItem>
               </SelectContent>
             </Select>
             <div className="flex items-center gap-2">
@@ -219,9 +219,9 @@ export function MediaLibraryPage() {
           <CardContent className="py-3 flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{selectedIds.length}</span>
             <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selectedIds)} disabled={bulkDeleteMutation.isPending}>
-              <Trash2 className="h-4 w-4 mr-2" />{t('media.bulkDelete')}
+              <Trash2 className="h-4 w-4 mr-2" />{t('cms.media.bulkDelete')}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>{t('common.clear')}</Button>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>{t('cms.common.clear')}</Button>
           </CardContent>
         </Card>
       )}
@@ -232,16 +232,16 @@ export function MediaLibraryPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
+              <p className="mt-4 text-muted-foreground">{t('cms.common.loading')}</p>
             </div>
           ) : data?.data.length === 0 ? (
             <div className="py-16 text-center">
               <Image className="mx-auto h-16 w-16 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">{t('media.noMedia')}</h3>
-              <p className="text-muted-foreground mb-4">{t('media.uploadFirst')}</p>
+              <h3 className="text-lg font-medium mb-2">{t('cms.media.noMedia')}</h3>
+              <p className="text-muted-foreground mb-4">{t('cms.media.uploadFirst')}</p>
               <Button onClick={() => document.getElementById('file-upload')?.click()}>
                 <Upload className="h-4 w-4 mr-2" />
-                {t('media.upload')}
+                {t('cms.media.upload')}
               </Button>
             </div>
           ) : (
@@ -257,12 +257,12 @@ export function MediaLibraryPage() {
                   <Table className="w-full">
                     <TableHeader>
                       <TableRow className="border-b border-border">
-                        <TableHead className="w-[50px]"><Checkbox checked={data!.data.length > 0 && data!.data.every((item) => selectedIds.includes(item.id))} onCheckedChange={(checked) => data?.data.forEach((item) => toggleSelected(item.id, checked === true))} aria-label={t('common.selectAll')} /></TableHead>
+                        <TableHead className="w-[50px]"><Checkbox checked={data!.data.length > 0 && data!.data.every((item) => selectedIds.includes(item.id))} onCheckedChange={(checked) => data?.data.forEach((item) => toggleSelected(item.id, checked === true))} aria-label={t('cms.common.selectAll')} /></TableHead>
                         <TableHead className="text-left p-4 font-medium text-muted-foreground">File</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.type')}</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.size')}</TableHead>
-                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.publishedAt')}</TableHead>
-                        <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('cms.common.type')}</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('cms.common.size')}</TableHead>
+                        <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('cms.common.publishedAt')}</TableHead>
+                        <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('cms.common.actions')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -309,10 +309,10 @@ export function MediaLibraryPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      {t('common.previous')}
+                      {t('cms.common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      {t('common.next')}
+                      {t('cms.common.next')}
                     </Button>
                   </div>
                 </div>
@@ -355,11 +355,11 @@ function MediaGridItem({ item, selected, onToggle, onDelete }: { item: MediaItem
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => navigator.clipboard.writeText(item.url)}>
                 <Copy className="h-4 w-4 mr-2" />
-                {t('common.copy')}
+                {t('cms.common.copy')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { void (async () => { if (await confirm({ title: t('common.delete'), description: t('modal.deleteConfirm', { name: item.originalFilename }), variant: 'destructive' })) onDelete(item.id); })(); }} className="text-destructive">
+              <DropdownMenuItem onClick={() => { void (async () => { if (await confirm({ title: t('cms.common.delete'), description: t('modal.deleteConfirm', { name: item.originalFilename }), variant: 'destructive' })) onDelete(item.id); })(); }} className="text-destructive">
                 <Trash2 className="h-4 w-4 mr-2" />
-                {t('common.delete')}
+                {t('cms.common.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -386,15 +386,15 @@ function MediaActions({ item, onDelete }: { item: MediaItem; onDelete: (id: stri
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => navigator.clipboard.writeText(item.url)}>
           <Copy className="h-4 w-4 mr-2" />
-          {t('common.copy')}
+          {t('cms.common.copy')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => window.open(item.url, '_blank')}>
           <Download className="h-4 w-4 mr-2" />
-          {t('common.download')}
+          {t('cms.common.download')}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => { void (async () => { if (await confirm({ title: t('common.delete'), description: t('modal.deleteConfirm', { name: 'this file' }), variant: 'destructive' })) onDelete(item.id); })(); }} className="text-destructive">
+        <DropdownMenuItem onClick={() => { void (async () => { if (await confirm({ title: t('cms.common.delete'), description: t('modal.deleteConfirm', { name: 'this file' }), variant: 'destructive' })) onDelete(item.id); })(); }} className="text-destructive">
           <Trash2 className="h-4 w-4 mr-2" />
-          {t('common.delete')}
+          {t('cms.common.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

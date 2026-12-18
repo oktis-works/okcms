@@ -204,7 +204,7 @@ async function seed(ifEmpty?: boolean, template?: string) {
         passwordHash,
         name: 'Admin User',
         status: 'ACTIVE',
-        locale: 'pt-BR',
+        locale: 'en',
         timezone: 'UTC',
       }).onConflictDoNothing();
       adminUser = await tx.query.users.findFirst({
@@ -330,8 +330,8 @@ async function seed(ifEmpty?: boolean, template?: string) {
       { optionKey: 'site_tagline', optionValue: 'Headless CMS with Admin SPA, SSR Themes, Plugins, i18n', group: 'general', type: 'string', visibility: 'public' },
       { optionKey: 'site_url', optionValue: process.env.APP_URL || 'http://localhost:3000', group: 'general', type: 'string', visibility: 'public' },
       { optionKey: 'admin_url', optionValue: '/admin', group: 'general', type: 'string', visibility: 'admin' },
-      { optionKey: 'default_locale', optionValue: 'pt-BR', group: 'i18n', type: 'string', visibility: 'admin' },
-      { optionKey: 'active_locales', optionValue: ['pt-BR', 'en'], group: 'i18n', type: 'json', visibility: 'admin' },
+      { optionKey: 'default_locale', optionValue: 'en', group: 'i18n', type: 'string', visibility: 'admin' },
+      { optionKey: 'active_locales', optionValue: ['en'], group: 'i18n', type: 'json', visibility: 'admin' },
       { optionKey: 'locale_in_url', optionValue: true, group: 'i18n', type: 'boolean', visibility: 'admin' },
       { optionKey: 'timezone', optionValue: 'UTC', group: 'general', type: 'string', visibility: 'admin' },
       { optionKey: 'date_format', optionValue: 'DD/MM/YYYY', group: 'general', type: 'string', visibility: 'admin' },
@@ -418,7 +418,7 @@ async function seed(ifEmpty?: boolean, template?: string) {
     console.log(`  Seeding ${templateName} content...`);
     const seededHome = await seedTemplateContent(tx, templateName, {
       adminUserId: adminUser.id,
-      defaultLocale: adminUser.locale || 'pt-BR',
+      defaultLocale: adminUser.locale || 'en',
       postType,
       pageType,
     });

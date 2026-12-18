@@ -66,12 +66,12 @@ export function TranslationsTab({
 
   const getStatusBadge = (locale: TranslationStatus) => {
     if (locale.locale === currentLocale) {
-      return <Badge className="bg-green-100 text-green-800">{t('translations.original')}</Badge>;
+      return <Badge className="bg-green-100 text-green-800">{t('cms.translations.original')}</Badge>;
     }
     if (locale.exists) {
-      return <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">{t('translations.translated')}</Badge>;
+      return <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">{t('cms.translations.translated')}</Badge>;
     }
-    return <Badge variant="outline" className="text-muted-foreground">{t('translations.untranslated')}</Badge>;
+    return <Badge variant="outline" className="text-muted-foreground">{t('cms.translations.untranslated')}</Badge>;
   };
 
   const activeLocales = SUPPORTED_LOCALES.filter(l => translations.some(t => t.locale === l.code) || l.code === currentLocale);
@@ -94,7 +94,7 @@ export function TranslationsTab({
         });
       })
       .catch(() => {
-        if (mounted) toast.error(t('common.error'));
+        if (mounted) toast.error(t('cms.common.error'));
       })
       .finally(() => {
         if (mounted) setIsLoadingFields(false);
@@ -107,9 +107,9 @@ export function TranslationsTab({
     setIsSavingField(true);
     try {
       await api.put(`/api/v1/i18n/content/${contentId}/translations/${fieldLocale}/fields`, { field, value });
-      toast.success(t('settings.saved'));
+      toast.success(t('cms.settings.saved'));
     } catch {
-      toast.error(t('common.error'));
+      toast.error(t('cms.common.error'));
     } finally {
       setIsSavingField(false);
     }
@@ -119,7 +119,7 @@ export function TranslationsTab({
     try {
       void saveField(field, JSON.parse(value));
     } catch {
-      toast.error(t('common.invalidJson'));
+      toast.error(t('cms.common.invalidJson'));
     }
   };
 
@@ -128,7 +128,7 @@ export function TranslationsTab({
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2">
           <Globe className="h-5 w-5" />
-          {t('content.translations')}
+          {t('cms.content.translations')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -136,7 +136,7 @@ export function TranslationsTab({
           {/* Current locale indicator */}
           <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
             <Flag className="h-5 w-5" />
-            <span className="font-medium">{t('translations.currentLanguage')}</span>
+            <span className="font-medium">{t('cms.translations.currentLanguage')}</span>
             <Badge className="bg-primary text-primary-foreground">
               {SUPPORTED_LOCALES.find(l => l.code === currentLocale)?.nativeName || currentLocale}
             </Badge>
@@ -150,7 +150,7 @@ export function TranslationsTab({
                 checked={copyContent}
                 onCheckedChange={(checked) => setCopyContent(checked === true)}
               />
-              <span>{t('translations.copyFromOriginal')}</span>
+              <span>{t('cms.translations.copyFromOriginal')}</span>
             </label>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
@@ -164,12 +164,12 @@ export function TranslationsTab({
           {translationLocales.length > 0 && (
             <div className="space-y-4 rounded-lg border p-4">
               <div>
-                <h3 className="font-medium">{t('content.translations')}</h3>
-                <p className="text-sm text-muted-foreground">{t('translations.edit')}</p>
+                <h3 className="font-medium">{t('cms.content.translations')}</h3>
+                <p className="text-sm text-muted-foreground">{t('cms.translations.edit')}</p>
               </div>
               <Select value={fieldLocale} onValueChange={setFieldLocale}>
                 <SelectTrigger>
-                  <SelectValue placeholder={t('translations.language')} />
+                  <SelectValue placeholder={t('cms.translations.language')} />
                 </SelectTrigger>
                 <SelectContent>
                   {translationLocales.map((translation) => (
@@ -182,7 +182,7 @@ export function TranslationsTab({
               {fieldLocale && !isLoadingFields && (
                 <div className="space-y-3">
                   <div className="space-y-2">
-                    <label htmlFor="translation-field-title" className="text-sm font-medium">{t('common.title')}</label>
+                    <label htmlFor="translation-field-title" className="text-sm font-medium">{t('cms.common.title')}</label>
                     <Input
                       id="translation-field-title"
                       value={fieldValues.title}
@@ -192,7 +192,7 @@ export function TranslationsTab({
                     />
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor="translation-field-excerpt" className="text-sm font-medium">{t('content.excerpt')}</label>
+                    <label htmlFor="translation-field-excerpt" className="text-sm font-medium">{t('cms.content.excerpt')}</label>
                     <Textarea
                       id="translation-field-excerpt"
                       value={fieldValues.excerpt}
@@ -250,14 +250,14 @@ export function TranslationsTab({
                     {getStatusBadge(translation || { locale: locale.code, exists: isCurrent, content: null })}
 
                     {isCurrent ? (
-                      <Badge variant="secondary" className="text-xs">{t('translations.editing')}</Badge>
+                      <Badge variant="secondary" className="text-xs">{t('cms.translations.editing')}</Badge>
                     ) : exists ? (
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => onNavigateToTranslation?.(locale.code)}
-                          title={t('translations.edit')}
+                          title={t('cms.translations.edit')}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -276,7 +276,7 @@ export function TranslationsTab({
                         className="gap-1"
                       >
                         <Copy className="h-4 w-4" />
-                        {t('translations.create')}
+                        {t('cms.translations.create')}
                       </Button>
                     )}
                   </div>
@@ -306,13 +306,13 @@ export function TranslationsTab({
 
           {/* Help text */}
           <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-            <p className="font-medium mb-1">{t('translations.howItWorks')}</p>
+            <p className="font-medium mb-1">{t('cms.translations.howItWorks')}</p>
             <ul className="list-disc list-inside space-y-1">
               <li>The original language ({currentLocale}) is the source of truth</li>
-              <li>{t('translations.autoCopy')}</li>
+              <li>{t('cms.translations.autoCopy')}</li>
               <li>Non-translatable fields (featured image, slug, technical SEO) can be synced</li>
               <li>Each translation has its own lifecycle (draft, published, etc.)</li>
-              <li>{t('translations.urlsIncludeLocale')} <code>{'/{locale}/{slug}'}</code></li>
+              <li>{t('cms.translations.urlsIncludeLocale')} <code>{'/{locale}/{slug}'}</code></li>
             </ul>
           </div>
         </div>

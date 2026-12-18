@@ -89,7 +89,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
       resetUrl,
       siteName: process.env.APP_NAME || 'OkCMS',
       siteUrl: process.env.APP_URL || 'http://localhost:3000',
-      lang: 'pt-BR',
+      lang: 'en',
       ttlMinutes: 60,
     },
     text: `You requested a password reset. Acesse: ${resetUrl} (valid for 60 minutes). If this was not you, ignore this email.`,

@@ -79,9 +79,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(t('scheduler.created'));
+      toast.success(t('cms.scheduler.created'));
     },
-    onError: () => { toast.error(t('scheduler.failedToCreate')); },
+    onError: () => { toast.error(t('cms.scheduler.failedToCreate')); },
   });
 
   const updateMutation = useMutation({
@@ -90,9 +90,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(t('scheduler.updated'));
+      toast.success(t('cms.scheduler.updated'));
     },
-    onError: () => { toast.error(t('scheduler.failedToUpdate')); },
+    onError: () => { toast.error(t('cms.scheduler.failedToUpdate')); },
   });
 
   const cancelMutation = useMutation({
@@ -100,9 +100,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(t('scheduler.cancelled'));
+      toast.success(t('cms.scheduler.cancelled'));
     },
-    onError: () => { toast.error(t('scheduler.failedToCancel')); },
+    onError: () => { toast.error(t('cms.scheduler.failedToCancel')); },
   });
 
   const retryMutation = useMutation({
@@ -110,9 +110,9 @@ export function useScheduling(contentId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scheduling', contentId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-stats'] });
-      toast.success(t('scheduler.queued'));
+      toast.success(t('cms.scheduler.queued'));
     },
-    onError: () => { toast.error(t('scheduler.failedToResend')); },
+    onError: () => { toast.error(t('cms.scheduler.failedToResend')); },
   });
 
   const createSchedule = (config: ScheduleConfig, contentId: string) => {

@@ -98,20 +98,20 @@ export function ContentTypeFormPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
-      toast.success(type ? t('content.typeUpdated') : t('content.typeCreated'));
+      toast.success(type ? t('cms.content.typeUpdated') : t('cms.content.typeCreated'));
       navigate(form.slug ? `/content/type/${form.slug}` : '/');
     },
-    onError: () => toast.error(t('content.saveError')),
+    onError: () => toast.error(t('cms.content.saveError')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (typeId: string) => api.delete(`/api/v1/content/types/${typeId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
-      toast.success(t('content.typeDeleted'));
+      toast.success(t('cms.content.typeDeleted'));
       navigate('/');
     },
-    onError: () => toast.error(t('content.deleteError')),
+    onError: () => toast.error(t('cms.content.deleteError')),
   });
 
   const attachMutation = useMutation({
@@ -122,7 +122,7 @@ export function ContentTypeFormPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
     },
-    onError: () => toast.error(t('common.error')),
+    onError: () => toast.error(t('cms.common.error')),
   });
 
   const attachedIds = new Set((type?.taxonomies ?? []).map((taxonomy) => taxonomy.id));
@@ -141,9 +141,9 @@ export function ContentTypeFormPage() {
       <div className="container mx-auto px-4 py-6">
         <Card>
           <CardContent className="p-8 text-center space-y-4">
-            <p className="text-muted-foreground">{t('content.typeNotFound')}</p>
+            <p className="text-muted-foreground">{t('cms.content.typeNotFound')}</p>
             <Button asChild>
-              <Link to="/content-types/new">{t('nav.contentTypeNew')}</Link>
+              <Link to="/content-types/new">{t('cms.nav.contentTypeNew')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -155,7 +155,7 @@ export function ContentTypeFormPage() {
     <div className="space-y-6">
       <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
-        {t('common.back')}
+        {t('cms.common.back')}
       </Link>
 
       <div className="flex items-center justify-between">
@@ -163,9 +163,9 @@ export function ContentTypeFormPage() {
           <FileStack className="h-6 w-6 text-primary" />
           <div>
             <h1 className="text-2xl font-bold">
-              {type ? t('content.editTypeTitle', { name: pluralLabelOf(type) }) : t('content.newType')}
+              {type ? t('content.editTypeTitle', { name: pluralLabelOf(type) }) : t('cms.content.newType')}
             </h1>
-            <p className="text-muted-foreground">{t('content.typesDescription')}</p>
+            <p className="text-muted-foreground">{t('cms.content.typesDescription')}</p>
           </div>
         </div>
         {type && (
@@ -174,7 +174,7 @@ export function ContentTypeFormPage() {
             className="text-destructive"
             onClick={() =>
               confirm({
-                title: t('content.deleteTypeTitle'),
+                title: t('cms.content.deleteTypeTitle'),
                 description: t('content.deleteTypeConfirm', { name: type.name }),
                 variant: 'destructive',
                 onConfirm: () => deleteMutation.mutate(type.id),
@@ -182,7 +182,7 @@ export function ContentTypeFormPage() {
             }
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            {t('common.delete')}
+            {t('cms.common.delete')}
           </Button>
         )}
       </div>
@@ -197,18 +197,18 @@ export function ContentTypeFormPage() {
         <div className="flex justify-end">
           <Button type="submit" disabled={saveMutation.isPending}>
             <Save className="h-4 w-4 mr-2" />
-            {saveMutation.isPending ? t('common.saving') : t('common.save')}
+            {saveMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
           </Button>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>{t('content.type')}</CardTitle>
+            <CardTitle>{t('cms.content.type')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="ct-name">{t('common.name')}</Label>
+                <Label htmlFor="ct-name">{t('cms.common.name')}</Label>
                 <Input
                   id="ct-name"
                   value={form.name}
@@ -224,18 +224,18 @@ export function ContentTypeFormPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ct-slug">{t('common.slug')}</Label>
+                <Label htmlFor="ct-slug">{t('cms.common.slug')}</Label>
                 <Input
                   id="ct-slug"
                   value={form.slug}
                   onChange={(event) => setForm({ ...form, slug: event.target.value })}
                   required
                   pattern="^[a-z0-9-]+$"
-                  title={t('content.slugPattern')}
+                  title={t('cms.content.slugPattern')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ct-singular">{t('content.singularLabel')}</Label>
+                <Label htmlFor="ct-singular">{t('cms.content.singularLabel')}</Label>
                 <Input
                   id="ct-singular"
                   value={form.singularLabel}
@@ -243,7 +243,7 @@ export function ContentTypeFormPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ct-plural">{t('content.pluralLabel')}</Label>
+                <Label htmlFor="ct-plural">{t('cms.content.pluralLabel')}</Label>
                 <Input
                   id="ct-plural"
                   value={form.pluralLabel}
@@ -258,14 +258,14 @@ export function ContentTypeFormPage() {
                   checked={form.hasArchive}
                   onCheckedChange={(checked) => setForm({ ...form, hasArchive: checked })}
                 />
-                {t('content.hasArchive')}
+                {t('cms.content.hasArchive')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Switch
                   checked={form.singleton}
                   onCheckedChange={(checked) => setForm({ ...form, singleton: checked })}
                 />
-                {t('content.isSingleton')}
+                {t('cms.content.isSingleton')}
               </label>
             </div>
           </CardContent>
@@ -275,12 +275,12 @@ export function ContentTypeFormPage() {
       {type && (
         <Card>
           <CardHeader>
-            <CardTitle>{t('taxonomies.title')}</CardTitle>
+            <CardTitle>{t('cms.taxonomies.title')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t('content.typeTaxonomiesDescription')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.content.typeTaxonomiesDescription')}</p>
             {allTaxonomies.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('taxonomies.noResults')}</p>
+              <p className="text-sm text-muted-foreground">{t('cms.taxonomies.noResults')}</p>
             ) : (
               allTaxonomies.map((taxonomy) => {
                 const attached = attachedIds.has(taxonomy.id);
@@ -300,12 +300,12 @@ export function ContentTypeFormPage() {
                       </span>
                     </span>
                     <span className="flex items-center gap-2">
-                      {taxonomy.hierarchical && <Badge variant="secondary">{t('taxonomies.hierarchical')}</Badge>}
+                      {taxonomy.hierarchical && <Badge variant="secondary">{t('cms.taxonomies.hierarchical')}</Badge>}
                       {attached && (
                         <Button variant="ghost" size="sm" asChild>
                           <Link to={`/content/type/${type.slug}/taxonomy/${taxonomy.slug}`}>
                             <Plus className="h-4 w-4 mr-1" />
-                            {t('taxonomies.terms')}
+                            {t('cms.taxonomies.terms')}
                           </Link>
                         </Button>
                       )}

@@ -76,7 +76,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             size="icon"
             onClick={onMenuClick}
             className="lg:hidden"
-            aria-label={t('sidebar.toggleMenu')}
+            aria-label={t('cms.sidebar.toggleMenu')}
           >
             <Menu className="h-6 w-6" />
           </Button>
@@ -101,11 +101,11 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <Input
               type="search"
-              placeholder={t('header.search')}
+              placeholder={t('cms.header.search')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-64 pl-10"
-              aria-label={t('header.search')}
+              aria-label={t('cms.header.search')}
             />
           </form>
 
@@ -113,13 +113,13 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             variant="ghost"
             size="icon"
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            aria-label={resolvedTheme === 'dark' ? t('header.lightMode') : t('header.darkMode')}
+            aria-label={resolvedTheme === 'dark' ? t('cms.header.lightMode') : t('cms.header.darkMode')}
           >
             {resolvedTheme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </Button>
 
           <Select value={locale} onValueChange={(value) => void setLocale(value)}>
-            <SelectTrigger className="hidden sm:flex w-[150px] h-9" aria-label={t('header.language')}>
+            <SelectTrigger className="hidden sm:flex w-[150px] h-9" aria-label={t('cms.header.language')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -137,7 +137,7 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
                 variant="ghost"
                 size="icon"
                 className="relative"
-                aria-label={t('header.notifications')}
+                aria-label={t('cms.header.notifications')}
               >
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
@@ -149,19 +149,19 @@ export function Header({ onMenuClick, collapsed }: HeaderProps) {
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80 p-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium">{t('header.notifications')}</h3>
+                <h3 className="font-medium">{t('cms.header.notifications')}</h3>
                 <Button
                   variant="link"
                   size="sm"
                   className="h-auto p-0 text-xs"
                   onClick={() => void markAllRead()}
                 >
-                  {t('header.markAllRead')}
+                  {t('cms.header.markAllRead')}
                 </Button>
               </div>
               <div className="space-y-2">
                 {notifications.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t('header.noNotifications')}</p>
+                  <p className="text-sm text-muted-foreground">{t('cms.header.noNotifications')}</p>
                 ) : (
                   notifications.map((notification) => (
                     <NotificationItem
@@ -241,19 +241,19 @@ function UserMenu({ user }: { user: HeaderUserMenuUser | null }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
-          <p className="text-sm font-medium">{user.name || t('common.unknown')}</p>
+          <p className="text-sm font-medium">{user.name || t('cms.common.unknown')}</p>
           <p className="text-xs text-muted-foreground truncate font-normal">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => navigate('/profile')}>
-          {t('header.profile')}
+          {t('cms.header.profile')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate('/settings')}>
-          {t('header.settings')}
+          {t('cms.header.settings')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void handleLogout()} className="text-destructive">
-          {t('header.logout')}
+          {t('cms.header.logout')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

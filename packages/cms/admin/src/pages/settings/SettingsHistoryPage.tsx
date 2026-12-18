@@ -57,7 +57,7 @@ export function SettingsHistoryPage() {
       const historyResp = await api.get(`/api/v1/settings/history/${optionKey}`);
       setHistory(historyResp.data.data);
     } catch (err) {
-      setError(t('settingsHistory.failedToLoad'));
+      setError(t('cms.settingsHistory.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -86,7 +86,7 @@ export function SettingsHistoryPage() {
             <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error || 'Configuration not found'}</CardTitle>
             <Button onClick={() => navigate(-1)} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
+              <ArrowLeft className="h-4 w-4 mr-2" /> {t('cms.common.back')}
             </Button>
           </CardContent>
         </Card>
@@ -99,9 +99,9 @@ export function SettingsHistoryPage() {
       <div className="flex items-center justify-between">
         <div>
           <CardHeader>
-            <CardTitle>{t('settingsHistory.title')}</CardTitle>
+            <CardTitle>{t('cms.settingsHistory.title')}</CardTitle>
             <CardDescription>
-              {t('settingsHistory.configuration')} <span className="font-mono text-sm">{option.optionKey}</span>
+              {t('cms.settingsHistory.configuration')} <span className="font-mono text-sm">{option.optionKey}</span>
             </CardDescription>
           </CardHeader>
         </div>
@@ -110,7 +110,7 @@ export function SettingsHistoryPage() {
             onClick={() => navigate('/settings')}
             variant="outline"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" /> {t('settingsHistory.backToSettings')}
+            <ArrowLeft className="h-4 w-4 mr-2" /> {t('cms.settingsHistory.backToSettings')}
           </Button>
         </div>
       </div>
@@ -127,17 +127,17 @@ export function SettingsHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('settingsHistory.changedAt')}</TableHead>
+                  <TableHead>{t('cms.settingsHistory.changedAt')}</TableHead>
                   <TableHead>User</TableHead>
-                  <TableHead>Valor {t('common.previous')}</TableHead>
-                  <TableHead>{t('settingsHistory.newValue')}</TableHead>
+                  <TableHead>Valor {t('cms.common.previous')}</TableHead>
+                  <TableHead>{t('cms.settingsHistory.newValue')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      {t('settingsHistory.noChanges')}
+                      {t('cms.settingsHistory.noChanges')}
                     </TableCell>
                   </TableRow>
                 ) : (

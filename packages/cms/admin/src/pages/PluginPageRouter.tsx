@@ -112,7 +112,7 @@ export function PluginPageRouter() {
               {t('plugin.pageNotFoundDesc', { page: pageSlug, plugin: slug })}
             </p>
             <Button variant="outline" onClick={() => navigate(-1)}>
-              {t('common.back')}
+              {t('cms.common.back')}
             </Button>
           </CardContent>
         </Card>

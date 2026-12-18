@@ -62,40 +62,40 @@ export function TranslationsPage() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', selected?.id] });
-      toast.success(t('translations.createdAsDraft'));
+      toast.success(t('cms.translations.createdAsDraft'));
       setLocale('');
       setTitle('');
     },
-    onError: () => toast.error(t('translations.failedToCreateCheckLocale')),
+    onError: () => toast.error(t('cms.translations.failedToCreateCheckLocale')),
   });
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Translations</h1>
-        <p className="text-muted-foreground">{t('translations.manageVersions')}</p>
+        <p className="text-muted-foreground">{t('cms.translations.manageVersions')}</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Languages className="h-5 w-5" />
-            {t('nav.content')}
+            {t('cms.nav.content')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.common.loading')}</p>
           ) : content.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('content.noResults')}.</p>
+            <p className="text-sm text-muted-foreground">{t('cms.content.noResults')}.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('common.title')}</TableHead>
+                  <TableHead>{t('cms.common.title')}</TableHead>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead>{t('cms.common.status')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -106,7 +106,7 @@ export function TranslationsPage() {
                     <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
-                        {t('content.translations')}
+                        {t('cms.content.translations')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -129,8 +129,8 @@ export function TranslationsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Idioma</TableHead>
-                  <TableHead>{t('common.title')}</TableHead>
-                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead>{t('cms.common.title')}</TableHead>
+                  <TableHead>{t('cms.common.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -152,27 +152,27 @@ export function TranslationsPage() {
               }}
             >
               <div className="space-y-2">
-                <Label htmlFor="tr-locale">{t('translations.language')}</Label>
+                <Label htmlFor="tr-locale">{t('cms.translations.language')}</Label>
                 <Input
                   id="tr-locale"
                   value={locale}
                   onChange={(e) => setLocale(e.target.value)}
-                  placeholder={t('translations.defaultLocale')}
+                  placeholder={t('cms.translations.defaultLocale')}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tr-title">{t('common.title')} (opcional)</Label>
+                <Label htmlFor="tr-title">{t('cms.common.title')} (opcional)</Label>
                 <Input
                   id="tr-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={t('translations.leaveEmptyToCopy')}
+                  placeholder={t('cms.translations.leaveEmptyToCopy')}
                 />
               </div>
               <Button type="submit" disabled={createMutation.isPending || !locale}>
                 <Plus className="h-4 w-4 mr-2" />
-                {t('translations.addNew')}
+                {t('cms.translations.addNew')}
               </Button>
             </form>
         </DialogContent>

@@ -131,7 +131,7 @@ function simpleRenderer(): ThemeRenderer {
       const siteTitle = data.site?.title ?? 'Site';
       const body = data.page?.title ?? templateKey;
       return `<!DOCTYPE html>
-<html lang="${data.locale ?? 'pt-BR'}">
+<html lang="${data.locale ?? 'en'}">
 <head>
   <meta charSet="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />

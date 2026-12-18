@@ -91,12 +91,12 @@ export function PluginsPage() {
     setIsInstalling(true);
     try {
       await installMutation.mutateAsync({ source: installSource, version: installVersion || undefined });
-      toast.success(t('toast.pluginInstalled'));
+      toast.success(t('cms.toast.pluginInstalled'));
       setShowInstallModal(false);
       setInstallSource('');
       setInstallVersion('');
     } catch {
-      toast.error(t('toast.pluginInstallError'));
+      toast.error(t('cms.toast.pluginInstallError'));
     } finally {
       setIsInstalling(false);
     }
@@ -115,45 +115,45 @@ export function PluginsPage() {
     mutationFn: (params: { source: string; version?: string }) => api.post('/api/v1/plugins/install', params),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(t('toast.pluginInstalled'));
+      toast.success(t('cms.toast.pluginInstalled'));
     },
-    onError: () => toast.error(t('toast.pluginInstallError')),
+    onError: () => toast.error(t('cms.toast.pluginInstallError')),
   });
 
   const activateMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/activate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(t('plugins.activated'));
+      toast.success(t('cms.plugins.activated'));
     },
-    onError: () => toast.error(t('plugins.errorActivating')),
+    onError: () => toast.error(t('cms.plugins.errorActivating')),
   });
 
   const deactivateMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/deactivate`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(t('plugins.deactivated'));
+      toast.success(t('cms.plugins.deactivated'));
     },
-    onError: () => toast.error(t('plugins.errorDeactivating')),
+    onError: () => toast.error(t('cms.plugins.errorDeactivating')),
   });
 
   const uninstallMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/plugins/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(t('plugins.uninstalled'));
+      toast.success(t('cms.plugins.uninstalled'));
     },
-    onError: () => toast.error(t('plugins.errorUninstalling')),
+    onError: () => toast.error(t('cms.plugins.errorUninstalling')),
   });
 
   const buildMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/plugins/${id}/build`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['plugins'] });
-      toast.success(t('plugins.buildStarted'));
+      toast.success(t('cms.plugins.buildStarted'));
     },
-    onError: () => toast.error(t('plugins.buildError')),
+    onError: () => toast.error(t('cms.plugins.buildError')),
   });
 
   return (
@@ -161,12 +161,12 @@ export function PluginsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Plugins</h1>
-          <p className="text-muted-foreground">{t('plugins.manage')}</p>
+          <p className="text-muted-foreground">{t('cms.plugins.manage')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={() => setShowInstallModal(true)} className="btn btn-primary">
             <Plus className="h-4 w-4 mr-2" />
-            {t('plugins.install')}
+            {t('cms.plugins.install')}
           </Button>
         </div>
       </div>
@@ -182,7 +182,7 @@ export function PluginsPage() {
             onActivate={() => activateMutation.mutate(plugin.id)}
             onDeactivate={() => deactivateMutation.mutate(plugin.id)}
             onUninstall={() => confirm({
-              title: t('plugins.uninstallConfirmTitle'),
+              title: t('cms.plugins.uninstallConfirmTitle'),
               description: t('plugins.uninstallConfirm', { name: plugin.name }),
               variant: 'destructive',
               onConfirm: () => uninstallMutation.mutate(plugin.id),
@@ -196,10 +196,10 @@ export function PluginsPage() {
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            {t('common.previous')}
+            {t('cms.common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            {t('common.next')}
+            {t('cms.common.next')}
           </Button>
         </div>
       )}
@@ -208,41 +208,41 @@ export function PluginsPage() {
       <Dialog open={showInstallModal} onOpenChange={setShowInstallModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{t('plugins.install')}</DialogTitle>
+            <DialogTitle>{t('cms.plugins.install')}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
               <div>
-                <Label htmlFor="source">{t('plugins.installSource')}</Label>
+                <Label htmlFor="source">{t('cms.plugins.installSource')}</Label>
                 <Input
                   id="source"
                   value={installSource}
                   onChange={e => setInstallSource(e.target.value)}
-                  placeholder={t('plugins.examplePath')}
+                  placeholder={t('cms.plugins.examplePath')}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t('plugins.installSourceHint')}
+                  {t('cms.plugins.installSourceHint')}
                 </p>
               </div>
               
               <div>
-                <Label htmlFor="version">{t('plugins.installVersion')}</Label>
+                <Label htmlFor="version">{t('cms.plugins.installVersion')}</Label>
                 <Input
                   id="version"
                   value={installVersion}
                   onChange={e => setInstallVersion(e.target.value)}
-                  placeholder={t('plugins.optionalVersion')}
+                  placeholder={t('cms.plugins.optionalVersion')}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t('plugins.installVersionHint')}
+                  {t('cms.plugins.installVersionHint')}
                 </p>
               </div>
               
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="outline" onClick={() => setShowInstallModal(false)}>
-                  {t('common.cancel')}
+                  {t('cms.common.cancel')}
                 </Button>
                 <Button 
                   onClick={handleInstall} 
@@ -251,10 +251,10 @@ export function PluginsPage() {
                   {isInstalling ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      {t('common.loading')}
+                      {t('cms.common.loading')}
                     </>
                   ) : (
-                    t('plugins.install')
+                    t('cms.plugins.install')
                   )}
                 </Button>
               </div>
@@ -287,14 +287,14 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{plugin.name}</h3>
                 <Badge variant={plugin.enabled ? 'default' : 'secondary'}>
-                  {plugin.enabled ? t('common.active') : t('common.inactive')}
+                  {plugin.enabled ? t('cms.common.active') : t('cms.common.inactive')}
                 </Badge>
-                {plugin.isSystem && <Badge variant="secondary">{t('plugins.system')}</Badge>}
+                {plugin.isSystem && <Badge variant="secondary">{t('cms.plugins.system')}</Badge>}
               </div>
-              <p className="text-sm text-muted-foreground">{plugin.description || t('plugins.noDescription')}</p>
+              <p className="text-sm text-muted-foreground">{plugin.description || t('cms.plugins.noDescription')}</p>
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
                 <span>v{plugin.version}</span>
-                <span>{t('plugins.by', { author: String(plugin.manifest?.author || t('common.unknown')) })}</span>
+                <span>{t('plugins.by', { author: String(plugin.manifest?.author || t('cms.common.unknown')) })}</span>
               </div>
             </div>
           </div>
@@ -309,22 +309,22 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
                 {plugin.enabled ? (
                   <DropdownMenuItem onClick={onDeactivate}>
                     <Plug className="h-4 w-4 mr-2" />
-                    {t('plugins.deactivate')}
+                    {t('cms.plugins.deactivate')}
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem onClick={onActivate}>
                     <Check className="h-4 w-4 mr-2" />
-                    {t('plugins.activate')}
+                    {t('cms.plugins.activate')}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={onBuild}>
                   <Zap className="h-4 w-4 mr-2" />
-                  {t('plugins.buildAdmin')}
+                  {t('cms.plugins.buildAdmin')}
                 </DropdownMenuItem>
                 {!plugin.isSystem && (
                   <DropdownMenuItem onClick={onUninstall} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {t('plugins.uninstall')}
+                    {t('cms.plugins.uninstall')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -335,19 +335,19 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         {/* Details */}
         <div className="mt-4 pt-4 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div>
-            <p className="text-muted-foreground">{t('common.status')}</p>
+            <p className="text-muted-foreground">{t('cms.common.status')}</p>
             <p className="font-medium">{plugin.status}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">{t('plugins.dependencies')}</p>
+            <p className="text-muted-foreground">{t('cms.plugins.dependencies')}</p>
             <p className="font-medium">{plugin.dependencies?.length || 0}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">{t('plugins.slots')}</p>
+            <p className="text-muted-foreground">{t('cms.plugins.slots')}</p>
             <p className="font-medium">{plugin.slots?.length || 0}</p>
           </div>
           <div>
-            <p className="text-muted-foreground">{t('common.updated')}</p>
+            <p className="text-muted-foreground">{t('cms.common.updated')}</p>
             <p className="font-medium">{new Date(plugin.updatedAt).toLocaleDateString()}</p>
           </div>
         </div>
@@ -356,7 +356,7 @@ function PluginCard({ plugin, onActivate, onDeactivate, onUninstall, onBuild }: 
         {Boolean(plugin.compatibility?.cms) && (
           <Alert variant="warning" className="mt-4">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>{t('plugins.compatibility')}</AlertTitle>
+            <AlertTitle>{t('cms.plugins.compatibility')}</AlertTitle>
             <AlertDescription>{String(plugin.compatibility.cms)}</AlertDescription>
           </Alert>
         )}

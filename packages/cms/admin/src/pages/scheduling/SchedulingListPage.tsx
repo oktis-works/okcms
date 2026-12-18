@@ -72,7 +72,7 @@ export function SchedulingListPage() {
       setSchedules(response.data.data);
       setTotal(response.data.pagination.total);
     } catch (err) {
-      setError(t('scheduling.failedToLoad'));
+      setError(t('cms.scheduling.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -81,8 +81,8 @@ export function SchedulingListPage() {
 
   const cancelSchedule = async (id: string) => {
     const confirmed = await confirm({
-      title: t('scheduling.cancelConfirm'),
-      description: t('scheduling.cancelDescription'),
+      title: t('cms.scheduling.cancelConfirm'),
+      description: t('cms.scheduling.cancelDescription'),
       variant: 'destructive',
     });
     if (!confirmed) return;
@@ -90,7 +90,7 @@ export function SchedulingListPage() {
       await api.post(`/api/v1/scheduling/${id}/cancel`);
       await loadSchedules();
     } catch (err) {
-      setError(t('scheduler.failedToCancel'));
+      setError(t('cms.scheduler.failedToCancel'));
       console.error(err);
     }
   };
@@ -100,7 +100,7 @@ export function SchedulingListPage() {
       await api.post(`/api/v1/scheduling/${id}/retry`);
       await loadSchedules();
     } catch (err) {
-      setError(t('scheduler.errorRetrying'));
+      setError(t('cms.scheduler.errorRetrying'));
       console.error(err);
     }
   };
@@ -155,7 +155,7 @@ export function SchedulingListPage() {
             <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate('/scheduling')} variant="outline">
-              {t('common.retry')}
+              {t('cms.common.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -167,14 +167,14 @@ export function SchedulingListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{t('scheduling.title')}</h1>
-          <p className="text-muted-foreground">{t('scheduler.description')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.scheduling.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.scheduler.description')}</p>
         </div>
         <Button
           onClick={() => navigate('/content/create')}
           variant="outline"
         >
-          <Calendar className="h-4 w-4 mr-2" /> {t('scheduling.addNew')}
+          <Calendar className="h-4 w-4 mr-2" /> {t('cms.scheduling.addNew')}
         </Button>
       </div>
 
@@ -187,7 +187,7 @@ export function SchedulingListPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4 bg-muted/50 p-4 rounded-lg">
         <Label htmlFor="statusFilter" className="text-xs font-medium text-muted-foreground">
-          {t('common.status')}
+          {t('cms.common.status')}
         </Label>
         <Select
           value={statusFilter}
@@ -199,20 +199,20 @@ export function SchedulingListPage() {
           }}
         >
           <SelectTrigger id="statusFilter">
-            <SelectValue placeholder={t('common.selectAll')} />
+            <SelectValue placeholder={t('cms.common.selectAll')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">{t('scheduling.status.all')}</SelectItem>
-            <SelectItem value="pending">{t('scheduling.status.pending')}</SelectItem>
-            <SelectItem value="processing">{t('scheduling.status.processing')}</SelectItem>
-            <SelectItem value="completed">{t('scheduling.status.completed')}</SelectItem>
-            <SelectItem value="failed">{t('scheduling.status.failed')}</SelectItem>
-            <SelectItem value="cancelled">{t('scheduling.status.cancelled')}</SelectItem>
+            <SelectItem value="">{t('cms.scheduling.status.all')}</SelectItem>
+            <SelectItem value="pending">{t('cms.scheduling.status.pending')}</SelectItem>
+            <SelectItem value="processing">{t('cms.scheduling.status.processing')}</SelectItem>
+            <SelectItem value="completed">{t('cms.scheduling.status.completed')}</SelectItem>
+            <SelectItem value="failed">{t('cms.scheduling.status.failed')}</SelectItem>
+            <SelectItem value="cancelled">{t('cms.scheduling.status.cancelled')}</SelectItem>
           </SelectContent>
         </Select>
 
         <Label htmlFor="actionFilter" className="text-xs font-medium text-muted-foreground mx-4">
-          {t('auditLogs.action')}
+          {t('cms.auditLogs.action')}
         </Label>
         <Select
           value={actionFilter}
@@ -224,12 +224,12 @@ export function SchedulingListPage() {
           }}
         >
           <SelectTrigger id="actionFilter">
-            <SelectValue placeholder={t('scheduling.status.all')} />
+            <SelectValue placeholder={t('cms.scheduling.status.all')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">{t('scheduling.status.all')}</SelectItem>
-            <SelectItem value="publish">{t('common.publish')}</SelectItem>
-            <SelectItem value="unpublish">{t('common.unpublish')}</SelectItem>
+            <SelectItem value="">{t('cms.scheduling.status.all')}</SelectItem>
+            <SelectItem value="publish">{t('cms.common.publish')}</SelectItem>
+            <SelectItem value="unpublish">{t('cms.common.unpublish')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -240,7 +240,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.pending')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('cms.scheduling.status.pending')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'pending').length}</p>
               </div>
               <Calendar className="h-6 w-6 text-muted-foreground" />
@@ -251,7 +251,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.completed')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('cms.scheduling.status.completed')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'completed').length}</p>
               </div>
               <CheckCircle className="h-6 w-6 text-green-600" />
@@ -262,7 +262,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.failed')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('cms.scheduling.status.failed')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'failed').length}</p>
               </div>
               <AlertCircle className="h-6 w-6 text-red-600" />
@@ -273,7 +273,7 @@ export function SchedulingListPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{t('scheduling.status.cancelled')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('cms.scheduling.status.cancelled')}</p>
                 <p className="text-2xl font-bold">{schedules.filter(s => s.status === 'cancelled').length}</p>
               </div>
               <Trash2 className="h-6 w-6 text-muted-foreground" />
@@ -289,19 +289,19 @@ export function SchedulingListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('nav.content')}</TableHead>
-                  <TableHead className="text-center">{t('scheduling.action')}</TableHead>
-                  <TableHead className="text-center">{t('scheduling.scheduledAt')}</TableHead>
-                  <TableHead className="text-center">{t('common.status')}</TableHead>
-                  <TableHead className="text-center">{t('scheduling.attempts')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead>{t('cms.nav.content')}</TableHead>
+                  <TableHead className="text-center">{t('cms.scheduling.action')}</TableHead>
+                  <TableHead className="text-center">{t('cms.scheduling.scheduledAt')}</TableHead>
+                  <TableHead className="text-center">{t('cms.common.status')}</TableHead>
+                  <TableHead className="text-center">{t('cms.scheduling.attempts')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {schedules.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      {t('scheduler.notFound')}
+                      {t('cms.scheduler.notFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -310,7 +310,7 @@ export function SchedulingListPage() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <div className="flex flex-col">
-                            <p className="font-medium">{schedule.content?.title || t('scheduling.contentDeleted')}</p>
+                            <p className="font-medium">{schedule.content?.title || t('cms.scheduling.contentDeleted')}</p>
                             <p className="text-xs text-muted-foreground">/{schedule.content?.slug || '-'}</p>
                           </div>
                         </div>
@@ -318,13 +318,13 @@ export function SchedulingListPage() {
                       <TableCell className="text-center">
                         {getActionIcon(schedule.action)}
                         <span className="text-xs font-medium ml-1">
-                          {schedule.action === 'publish' ? t('scheduling.action.publish') : t('scheduling.action.unpublish')}
+                          {schedule.action === 'publish' ? t('cms.scheduling.action.publish') : t('cms.scheduling.action.unpublish')}
                         </span>
                       </TableCell>
                       <TableCell className="text-center">
                         <p className="text-sm font-medium">{formatScheduledAt(schedule.scheduledAt)}</p>
                         {(schedule.recurrence as unknown as Record<string, unknown>) && (
-                          <p className="text-xs text-muted-foreground">{t('scheduling.recurring')}</p>
+                          <p className="text-xs text-muted-foreground">{t('cms.scheduling.recurring')}</p>
                         )}
                       </TableCell>
                       <TableCell className="text-center">
@@ -341,7 +341,7 @@ export function SchedulingListPage() {
                               size="icon"
                               onClick={() => retrySchedule(schedule.id)}
                               className="text-primary hover:text-primary/80"
-                              title={t('common.retry')}
+                              title={t('cms.common.retry')}
                             >
                               <RefreshCw className="h-4 w-4" />
                             </Button>
@@ -351,7 +351,7 @@ export function SchedulingListPage() {
                             size="icon"
                             onClick={() => cancelSchedule(schedule.id)}
                             className="text-red-600 hover:text-red-700"
-                            title={t('common.cancel')}
+                            title={t('cms.common.cancel')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -375,7 +375,7 @@ export function SchedulingListPage() {
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1}
           >
-            {t('common.previous')}
+            {t('cms.common.previous')}
           </Button>
           <span className="text-sm text-muted-foreground">
             {t('scheduling.pageOf', { page, totalPages: Math.ceil(total / 20) })}
@@ -386,7 +386,7 @@ export function SchedulingListPage() {
             onClick={() => setPage(p => Math.min(Math.ceil(total / 20), p + 1))}
             disabled={page === Math.ceil(total / 20)}
           >
-            {t('common.next')}
+            {t('cms.common.next')}
           </Button>
         </div>
       )}

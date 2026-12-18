@@ -111,7 +111,7 @@ export function ContentEditPage() {
       if (!mounted) return;
       if (error?.response?.status === 409) {
         setLockUnavailable(true);
-        toast.error(t('common.error'));
+        toast.error(t('cms.common.error'));
       }
     });
 
@@ -172,7 +172,7 @@ export function ContentEditPage() {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setFieldErrors(prev => ({ ...prev, [name]: error.issues[0]?.message || t('common.error') }));
+        setFieldErrors(prev => ({ ...prev, [name]: error.issues[0]?.message || t('cms.common.error') }));
       }
     }
   };
@@ -305,7 +305,7 @@ export function ContentEditPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(isEditing ? t('toast.updated') : t('toast.created'));
+      toast.success(isEditing ? t('cms.toast.updated') : t('cms.toast.created'));
       navigate(currentType ? `/content/type/${currentType.slug}` : '/content');
     },
     onError: (error: { response?: { data?: { errors?: Record<string, string>; message?: string } } }) => {
@@ -313,9 +313,9 @@ export function ContentEditPage() {
       if (responseData?.errors) {
         // Backend returned field-level validation errors
         setFieldErrors(responseData.errors);
-        toast.error(t('validation.fixErrors'));
+        toast.error(t('cms.validation.fixErrors'));
       } else {
-        toast.error(responseData?.message || t('common.error'));
+        toast.error(responseData?.message || t('cms.common.error'));
       }
     },
   });
@@ -324,18 +324,18 @@ export function ContentEditPage() {
     mutationFn: (contentId: string) => api.post(`/api/v1/content/${contentId}/publish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('toast.published'));
+      toast.success(t('cms.toast.published'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const unpublishMutation = useMutation({
     mutationFn: (contentId: string) => api.post(`/api/v1/content/${contentId}/unpublish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('toast.unpublished'));
+      toast.success(t('cms.toast.unpublished'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -343,7 +343,7 @@ export function ContentEditPage() {
     if (validateForm(formData)) {
       saveMutation.mutate(formData);
     } else {
-      toast.error(t('validation.fixErrors'));
+      toast.error(t('cms.validation.fixErrors'));
     }
   };
 
@@ -372,7 +372,7 @@ export function ContentEditPage() {
   };
 
   const backHref = currentType ? `/content/type/${currentType.slug}` : '/content';
-  const typeItemLabel = currentType ? singularLabelOf(currentType) : t('nav.content');
+  const typeItemLabel = currentType ? singularLabelOf(currentType) : t('cms.nav.content');
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -380,7 +380,7 @@ export function ContentEditPage() {
       <div className="mb-6">
         <Link to={backHref} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4">
           <ArrowLeft className="h-4 w-4" />
-          {t('common.back')}
+          {t('cms.common.back')}
         </Link>
         <div className="flex items-center justify-between">
           <div>
@@ -389,13 +389,13 @@ export function ContentEditPage() {
                 ? t('content.editItem', { name: typeItemLabel })
                 : t('sidebar.newOf', { name: typeItemLabel })}
             </h1>
-            <p className="text-muted-foreground">{isEditing ? t('content.editDescription') : t('content.createDescription')}</p>
+            <p className="text-muted-foreground">{isEditing ? t('cms.content.editDescription') : t('cms.content.createDescription')}</p>
           </div>
           <div className="flex items-center gap-2">
             {isEditing && formData.status === 'PUBLISHED' && (
               <Link to={`/${formData.slug}`} target="_blank" className="btn btn-outline">
                 <Eye className="h-4 w-4 mr-2" />
-                {t('common.preview')}
+                {t('cms.common.preview')}
               </Link>
             )}
             {isEditing && (
@@ -405,12 +405,12 @@ export function ContentEditPage() {
                 className="gap-2"
               >
                 <ExternalLink className="h-4 w-4" />
-                {t('common.preview')}
+                {t('cms.common.preview')}
               </Button>
             )}
             <Button type="submit" form="content-form" disabled={saveMutation.isPending || lockUnavailable || !formData.contentTypeId} className="btn btn-primary">
               <Save className="h-4 w-4 mr-2" />
-              {saveMutation.isPending ? t('common.saving') : t('common.save')}
+              {saveMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
             </Button>
           </div>
         </div>
@@ -426,7 +426,7 @@ export function ContentEditPage() {
                 <div className="space-y-4">
                   {!isEditing && (
                     <div>
-                      <label className="block text-sm font-medium mb-1">{t('content.type')}</label>
+                      <label className="block text-sm font-medium mb-1">{t('cms.content.type')}</label>
                       {currentType ? (
                         <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-muted/40 px-3">
                           <Badge variant="secondary">{pluralLabelOf(currentType)}</Badge>
@@ -441,7 +441,7 @@ export function ContentEditPage() {
                           }}
                         >
                           <SelectTrigger className={fieldErrors.contentTypeId ? 'border-red-500' : ''}>
-                            <SelectValue placeholder={t('content.selectType')} />
+                            <SelectValue placeholder={t('cms.content.selectType')} />
                           </SelectTrigger>
                           <SelectContent>
                             {contentTypes.map((type) => (
@@ -456,14 +456,14 @@ export function ContentEditPage() {
                     </div>
                   )}
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('common.title')} *</label>
+                    <label className="block text-sm font-medium mb-1">{t('cms.common.title')} *</label>
                     <Input
                       value={formData.title}
                       onChange={(e) => {
                         setFormData(prev => ({ ...prev, title: e.target.value }));
                         validateField('title', e.target.value);
                       }}
-                      placeholder={t('content.enterTitle')}
+                      placeholder={t('cms.content.enterTitle')}
                       required
                       className={`text-xl ${fieldErrors.title ? 'border-red-500' : ''}`}
                       aria-invalid={fieldErrors.title ? 'true' : 'false'}
@@ -482,7 +482,7 @@ export function ContentEditPage() {
                           setFormData(prev => ({ ...prev, slug }));
                           validateField('slug', slug);
                         }}
-                        placeholder={t('content.slugAuto')}
+                        placeholder={t('cms.content.slugAuto')}
                         className={`flex-1 ${fieldErrors.slug ? 'border-red-500' : ''}`}
                         aria-invalid={fieldErrors.slug ? 'true' : 'false'}
                         aria-describedby={fieldErrors.slug ? 'slug-error' : undefined}
@@ -492,7 +492,7 @@ export function ContentEditPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => setFormData(prev => ({ ...prev, slug: slugify(prev.title) }))}
-                        aria-label={t('content.regenerateSlug')}
+                        aria-label={t('cms.content.regenerateSlug')}
                         disabled={!formData.title}
                       >
                         <RotateCcw className="h-4 w-4" />
@@ -513,7 +513,7 @@ export function ContentEditPage() {
                 <Textarea
                   value={formData.excerpt}
                   onChange={(e) => setFormData(prev => ({ ...prev, excerpt: e.target.value }))}
-                  placeholder={t('content.excerptPlaceholder')}
+                  placeholder={t('cms.content.excerptPlaceholder')}
                   rows={3}
                 />
               </CardContent>
@@ -524,7 +524,7 @@ export function ContentEditPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Globe className="h-4 w-4" />
-                  {t('nav.content')} (Collaborative editing)
+                  {t('cms.nav.content')} (Collaborative editing)
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
@@ -534,7 +534,7 @@ export function ContentEditPage() {
                   onChange={(body) => setFormData((prev) => ({ ...prev, body }))}
                   user={{
                     id: user?.id ?? 'current-user',
-                    name: user?.name || user?.email || t('collab.currentUser'),
+                    name: user?.name || user?.email || t('cms.collab.currentUser'),
                     color: '#2563eb',
                   }}
                   enabled={supports.richText && (collaborationConfig?.enabled ?? true)}
@@ -556,15 +556,15 @@ export function ContentEditPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Megaphone className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  {t('common.publish')}
+                  {t('cms.common.publish')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium">{t('common.status')}</p>
+                    <p className="font-medium">{t('cms.common.status')}</p>
                     <p className="text-sm text-muted-foreground">
-                      {formData.status === 'PUBLISHED' ? t('common.published') : formData.status === 'DRAFT' ? t('common.draft') : t('common.trashed')}
+                      {formData.status === 'PUBLISHED' ? t('cms.common.published') : formData.status === 'DRAFT' ? t('cms.common.draft') : t('cms.common.trashed')}
                     </p>
                   </div>
                   <Badge className={cn(
@@ -572,7 +572,7 @@ export function ContentEditPage() {
                     formData.status === 'DRAFT' && 'bg-yellow-100 text-yellow-800',
                     formData.status === 'TRASHED' && 'bg-red-100 text-red-800'
                   )}>
-                    {formData.status === 'PUBLISHED' ? t('common.published') : formData.status === 'DRAFT' ? t('common.draft') : t('common.trashed')}
+                    {formData.status === 'PUBLISHED' ? t('cms.common.published') : formData.status === 'DRAFT' ? t('cms.common.draft') : t('cms.common.trashed')}
                   </Badge>
                 </div>
 
@@ -582,11 +582,11 @@ export function ContentEditPage() {
                   <>
                     {formData.status === 'PUBLISHED' ? (
                       <Button variant="outline" onClick={handleUnpublish} disabled={unpublishMutation.isPending} className="w-full">
-                        {t('common.unpublish')}
+                        {t('cms.common.unpublish')}
                       </Button>
                     ) : (
                       <Button onClick={handlePublish} disabled={publishMutation.isPending} className="w-full">
-                        {t('common.publish')}
+                        {t('cms.common.publish')}
                       </Button>
                     )}
                   </>
@@ -608,35 +608,35 @@ export function ContentEditPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Globe className="h-4 w-4" />
-                    {t('content.seo')}
+                    {t('cms.content.seo')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('common.title')} SEO</label>
+                    <label className="block text-sm font-medium mb-1">{t('cms.common.title')} SEO</label>
                     <Input
                       value={formData.seo.title}
                       onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, title: e.target.value } }))}
-                      placeholder={t('common.title')}
+                      placeholder={t('cms.common.title')}
                       maxLength={60}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('content.seoDescription')}</label>
+                    <label className="block text-sm font-medium mb-1">{t('cms.content.seoDescription')}</label>
                     <Textarea
                       value={formData.seo.description}
                       onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, description: e.target.value } }))}
-                      placeholder={t('content.seoDescPlaceholder')}
+                      placeholder={t('cms.content.seoDescPlaceholder')}
                       maxLength={160}
                       rows={3}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('content.ogImage')}</label>
+                    <label className="block text-sm font-medium mb-1">{t('cms.content.ogImage')}</label>
                     <Input
                       value={formData.seo.ogImage}
                       onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, ogImage: e.target.value } }))}
-                      placeholder={t('content.ogImagePlaceholder')}
+                      placeholder={t('cms.content.ogImagePlaceholder')}
                     />
                   </div>
                 </CardContent>
@@ -648,7 +648,7 @@ export function ContentEditPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Image className="h-4 w-4" />
-                  {t('content.featuredImage')}
+                  {t('cms.content.featuredImage')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -656,12 +656,12 @@ export function ContentEditPage() {
                   <div className="space-y-2">
                     <img
                       src={featuredImageUrl}
-                      alt={t('content.featuredImage')}
+                      alt={t('cms.content.featuredImage')}
                       className="w-full aspect-video object-cover rounded-lg border"
                     />
                     <div className="flex gap-2">
                       <Button type="button" variant="outline" size="sm" onClick={() => setShowMediaPicker(true)}>
-                        {t('content.changeImage')}
+                        {t('cms.content.changeImage')}
                       </Button>
                       <Button
                         type="button"
@@ -672,7 +672,7 @@ export function ContentEditPage() {
                           setFeaturedImageUrl('');
                         }}
                       >
-                        {t('common.remove')}
+                        {t('cms.common.remove')}
                       </Button>
                     </div>
                   </div>
@@ -683,9 +683,9 @@ export function ContentEditPage() {
                     className="w-full border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors"
                   >
                     <Image className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <span className="block text-muted-foreground">{t('content.clickToChooseImage')}</span>
+                    <span className="block text-muted-foreground">{t('cms.content.clickToChooseImage')}</span>
                     <span className="mt-2 inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium">
-                      {t('content.selectFromLibrary')}
+                      {t('cms.content.selectFromLibrary')}
                     </span>
                   </button>
                 )}
@@ -697,12 +697,12 @@ export function ContentEditPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Tag className="h-4 w-4" />
-                  {t('content.categoriesAndTags')}
+                  {t('cms.content.categoriesAndTags')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {taxonomies.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t('taxonomies.noResults')}</p>
+                  <p className="text-sm text-muted-foreground">{t('cms.taxonomies.noResults')}</p>
                 ) : (
                   taxonomies.map((taxonomy, index) => {
                     const terms = termQueries[index]?.data ?? [];
@@ -710,7 +710,7 @@ export function ContentEditPage() {
                       <div key={taxonomy.id} className="space-y-2">
                         <p className="text-sm font-medium">{taxonomy.name}</p>
                         {terms.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">{t('taxonomies.noTerms')}</p>
+                          <p className="text-xs text-muted-foreground">{t('cms.taxonomies.noTerms')}</p>
                         ) : (
                           <div className="space-y-1.5">
                             {terms.map((term) => (
@@ -750,18 +750,18 @@ export function ContentEditPage() {
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="translations">
                 <Languages className="h-4 w-4 mr-2" />
-                {t('translations.title')}
+                {t('cms.translations.title')}
               </TabsTrigger>
               {supports.revisions && (
                 <TabsTrigger value="revisions">
                   <RotateCcw className="h-4 w-4 mr-2" />
-                  {t('revisions.title')}
+                  {t('cms.revisions.title')}
                 </TabsTrigger>
               )}
               {supports.comments && (
                 <TabsTrigger value="comments">
                   <AlertTriangle className="h-4 w-4 mr-2" />
-                  {t('comments.title')}
+                  {t('cms.comments.title')}
                 </TabsTrigger>
               )}
             </TabsList>
@@ -776,7 +776,7 @@ export function ContentEditPage() {
                   if (translationId && translationId !== id) {
                     navigate(`/content/edit/${translationId}`);
                   } else {
-                    toast.info(t('translations.translationCreated'));
+                    toast.info(t('cms.translations.translationCreated'));
                   }
                 }}
               />
@@ -799,13 +799,13 @@ export function ContentEditPage() {
       <Dialog open={showMediaPicker} onOpenChange={setShowMediaPicker}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle>{t('media.selectImage')}</DialogTitle>
+            <DialogTitle>{t('cms.media.selectImage')}</DialogTitle>
           </DialogHeader>
           {isMediaLoading ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">{t('media.loadingImages')}</p>
+            <p className="text-sm text-muted-foreground py-8 text-center">{t('cms.media.loadingImages')}</p>
           ) : imageItems.length === 0 ? (
             <p className="text-sm text-muted-foreground py-8 text-center">
-              {t('media.noImagesFound')}
+              {t('cms.media.noImagesFound')}
             </p>
           ) : (
             <>
@@ -837,8 +837,8 @@ export function ContentEditPage() {
               {mediaPagination && mediaPagination.totalPages > 1 && (
                 <div className="flex items-center justify-between mt-4 pt-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    {t('media.page')} {mediaPagination.page} {t('common.of')} {mediaPagination.totalPages}
-                    ({mediaPagination.total} {t('media.total')})
+                    {t('cms.media.page')} {mediaPagination.page} {t('cms.common.of')} {mediaPagination.totalPages}
+                    ({mediaPagination.total} {t('cms.media.total')})
                   </p>
                   <div className="flex gap-2">
                     <Button
@@ -847,7 +847,7 @@ export function ContentEditPage() {
                       onClick={() => setMediaPage(p => Math.max(1, p - 1))}
                       disabled={mediaPagination.page <= 1}
                     >
-                      {t('common.previous')}
+                      {t('cms.common.previous')}
                     </Button>
                     <Button
                       variant="outline"
@@ -855,7 +855,7 @@ export function ContentEditPage() {
                       onClick={() => setMediaPage(p => Math.min(mediaPagination.totalPages, p + 1))}
                       disabled={mediaPagination.page >= mediaPagination.totalPages}
                     >
-                      {t('common.next')}
+                      {t('cms.common.next')}
                     </Button>
                   </div>
                 </div>
@@ -868,7 +868,7 @@ export function ContentEditPage() {
       {/* Preview Token Modal */}
       <PreviewTokenModal
         contentId={id!}
-        contentTitle={formData.title || t('content.newContent')}
+        contentTitle={formData.title || t('cms.content.newContent')}
         isOpen={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
         onOpenPreview={handleOpenPreview}
@@ -906,19 +906,19 @@ function ContentRevisionsTab({ contentId }: { contentId: string }) {
       api.post(`/api/v1/revisions/content/${contentId}/revisions/${revisionId}/restore`, { revisionId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content-revisions', contentId] });
-      toast.success(t('revisions.restored'));
+      toast.success(t('cms.revisions.restored'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const revisions = data?.data ?? [];
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">{t('revisions.loading')}</p>;
+    return <p className="text-sm text-muted-foreground">{t('cms.revisions.loading')}</p>;
   }
 
   if (revisions.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('revisions.noRevisions')}</p>;
+    return <p className="text-sm text-muted-foreground">{t('cms.revisions.noRevisions')}</p>;
   }
 
   return (
@@ -931,7 +931,7 @@ function ContentRevisionsTab({ contentId }: { contentId: string }) {
               <span className="text-sm font-medium truncate">{revision.title || 'Untitled'}</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {formatDate(revision.createdAt)} · {revision.author?.name || revision.author?.email || t('common.unknown')}
+              {formatDate(revision.createdAt)} · {revision.author?.name || revision.author?.email || t('cms.common.unknown')}
               {revision.changeSummary ? ` · ${revision.changeSummary}` : ''}
             </p>
           </div>
@@ -941,14 +941,14 @@ function ContentRevisionsTab({ contentId }: { contentId: string }) {
             disabled={restoreMutation.isPending}
             onClick={() =>
               confirm({
-                title: t('content.restoreRevisionTitle'),
-                description: t('content.restoreRevisionConfirm'),
+                title: t('cms.content.restoreRevisionTitle'),
+                description: t('cms.content.restoreRevisionConfirm'),
                 onConfirm: () => restoreMutation.mutate(revision.id),
               })
             }
           >
             <RotateCcw className="h-4 w-4 mr-1" />
-            {t('revisions.restore')}
+            {t('cms.revisions.restore')}
           </Button>
         </div>
       ))}
@@ -986,28 +986,28 @@ function ContentCommentsTab({ contentId }: { contentId: string }) {
     mutationFn: (commentId: string) => api.post(`/api/v1/comments/${commentId}/approve`),
     onSuccess: () => {
       invalidate();
-      toast.success(t('comments.approved'));
+      toast.success(t('cms.comments.approved'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const spamMutation = useMutation({
     mutationFn: (commentId: string) => api.post(`/api/v1/comments/${commentId}/spam`),
     onSuccess: () => {
       invalidate();
-      toast.success(t('comments.markedAsSpam'));
+      toast.success(t('cms.comments.markedAsSpam'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const comments = data?.data ?? [];
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">{t('comments.loading')}</p>;
+    return <p className="text-sm text-muted-foreground">{t('cms.comments.loading')}</p>;
   }
 
   if (comments.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('comments.noComments')}</p>;
+    return <p className="text-sm text-muted-foreground">{t('cms.comments.noComments')}</p>;
   }
 
   const statusVariant = (status: ContentComment['status']) => {
@@ -1035,13 +1035,13 @@ function ContentCommentsTab({ contentId }: { contentId: string }) {
             {comment.status !== 'APPROVED' && (
               <Button size="sm" variant="outline" onClick={() => approveMutation.mutate(comment.id)} disabled={approveMutation.isPending}>
                 <Check className="h-4 w-4 mr-1" />
-                {t('comments.approve')}
+                {t('cms.comments.approve')}
               </Button>
             )}
             {comment.status !== 'SPAM' && (
               <Button size="sm" variant="outline" onClick={() => spamMutation.mutate(comment.id)} disabled={spamMutation.isPending}>
                 <AlertTriangle className="h-4 w-4 mr-1" />
-                {t('comments.spam')}
+                {t('cms.comments.spam')}
               </Button>
             )}
           </div>

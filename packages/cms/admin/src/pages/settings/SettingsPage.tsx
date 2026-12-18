@@ -116,9 +116,9 @@ export function SettingsPage() {
     onSuccess: (data) => {
       setSettings(prev => ({ ...prev, ...data }));
       queryClient.invalidateQueries({ queryKey: ['settings'] });
-      toast.success(t('settings.saved'));
+      toast.success(t('cms.settings.saved'));
     },
-    onError: () => toast.error(t('common.failedToSave')),
+    onError: () => toast.error(t('cms.common.failedToSave')),
   });
 
   const handleSave = () => {
@@ -143,12 +143,12 @@ export function SettingsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('settings.title')}</h1>
-          <p className="text-muted-foreground">{t('settings.manage')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.settings.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.settings.manage')}</p>
         </div>
         <Button onClick={handleSave} disabled={saveMutation.isPending} className="btn btn-primary">
           <Save className="h-4 w-4 mr-2" />
-          {saveMutation.isPending ? t('settings.saving') : t('settings.saveChanges')}
+          {saveMutation.isPending ? t('cms.settings.saving') : t('cms.settings.saveChanges')}
         </Button>
       </div>
 
@@ -168,46 +168,46 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Globe className="h-4 w-4" />
-                {t('settings.siteInfo')}
+                {t('cms.settings.siteInfo')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="site_title">{t('settings.siteTitle')}</Label>
+                  <Label htmlFor="site_title">{t('cms.settings.siteTitle')}</Label>
                   <Input
                     id="site_title"
                     value={settings.site_title || ''}
                     onChange={e => handleChange('site_title', e.target.value)}
-                    placeholder={t('settings.mySite')}
+                    placeholder={t('cms.settings.mySite')}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="site_url">{t('settings.siteUrl')}</Label>
+                  <Label htmlFor="site_url">{t('cms.settings.siteUrl')}</Label>
                   <Input
                     id="site_url"
                     type="url"
                     value={settings.site_url || ''}
                     onChange={e => handleChange('site_url', e.target.value)}
-                    placeholder={t('settings.siteUrlPlaceholder')}
+                    placeholder={t('cms.settings.siteUrlPlaceholder')}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="site_tagline">{t('settings.tagline')}</Label>
+                  <Label htmlFor="site_tagline">{t('cms.settings.tagline')}</Label>
                   <Input
                     id="site_tagline"
                     value={settings.site_tagline || ''}
                     onChange={e => handleChange('site_tagline', e.target.value)}
-                    placeholder={t('settings.taglinePlaceholder')}
+                    placeholder={t('cms.settings.taglinePlaceholder')}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="admin_url">{t('settings.adminUrl')}</Label>
+                  <Label htmlFor="admin_url">{t('cms.settings.adminUrl')}</Label>
                   <Input
                     id="admin_url"
                     value={settings.admin_url || '/admin'}
                     onChange={e => handleChange('admin_url', e.target.value)}
-                    placeholder={t('settings.adminUrlPlaceholder')}
+                    placeholder={t('cms.settings.adminUrlPlaceholder')}
                   />
                 </div>
               </div>
@@ -218,16 +218,16 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Shield className="h-4 w-4" />
-                {t('settings.security')}
+                {t('cms.settings.security')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="timezone">{t('settings.timezone')}</Label>
+                  <Label htmlFor="timezone">{t('cms.settings.timezone')}</Label>
                   <Select value={settings.timezone || 'UTC'} onValueChange={v => handleChange('timezone', v)}>
                     <SelectTrigger>
-                      <SelectValue placeholder={t('settings.utc')} />
+                      <SelectValue placeholder={t('cms.settings.utc')} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="UTC">UTC</SelectItem>
@@ -238,32 +238,32 @@ export function SettingsPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="date_format">{t('settings.dateFormat')}</Label>
+                  <Label htmlFor="date_format">{t('cms.settings.dateFormat')}</Label>
                   <Select value={settings.date_format || 'DD/MM/YYYY'} onValueChange={v => handleChange('date_format', v)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="DD/MM/YYYY">{t('settings.dateFormatDDMMYYYY')}</SelectItem>
-                      <SelectItem value="MM/DD/YYYY">{t('settings.dateFormatMMDDYYYY')}</SelectItem>
-                      <SelectItem value="YYYY-MM-DD">{t('settings.dateFormatYYYYMMDD')}</SelectItem>
+                      <SelectItem value="DD/MM/YYYY">{t('cms.settings.dateFormatDDMMYYYY')}</SelectItem>
+                      <SelectItem value="MM/DD/YYYY">{t('cms.settings.dateFormatMMDDYYYY')}</SelectItem>
+                      <SelectItem value="YYYY-MM-DD">{t('cms.settings.dateFormatYYYYMMDD')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="time_format">{t('settings.timeFormat')}</Label>
+                  <Label htmlFor="time_format">{t('cms.settings.timeFormat')}</Label>
                   <Select value={settings.time_format || 'HH:mm'} onValueChange={v => handleChange('time_format', v)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="HH:mm">{t('settings.timeFormat24h')}</SelectItem>
-                      <SelectItem value="hh:mm a">{t('settings.timeFormat12h')}</SelectItem>
+                      <SelectItem value="HH:mm">{t('cms.settings.timeFormat24h')}</SelectItem>
+                      <SelectItem value="hh:mm a">{t('cms.settings.timeFormat12h')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="posts_per_page">{t('settings.itemsPerPage')}</Label>
+                  <Label htmlFor="posts_per_page">{t('cms.settings.itemsPerPage')}</Label>
                   <Input
                     id="posts_per_page"
                     type="number"
@@ -284,29 +284,29 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BookOpen className="h-4 w-4" />
-                {t('settings.reading')}
+                {t('cms.settings.reading')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="home_page_id">{t('settings.homePage')}</Label>
+                <Label htmlFor="home_page_id">{t('cms.settings.homePage')}</Label>
                 <Select>
                   <SelectTrigger>
-                    <SelectValue placeholder={t('settings.selectPage')} />
+                    <SelectValue placeholder={t('cms.settings.selectPage')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">{t('settings.latestPosts')}</SelectItem>
-                    <SelectItem value="page-1">{t('settings.examplePage')}</SelectItem>
+                    <SelectItem value="">{t('cms.settings.latestPosts')}</SelectItem>
+                    <SelectItem value="page-1">{t('cms.settings.examplePage')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label htmlFor="posts_per_page_feed">{t('settings.feedPosts')}</Label>
+                <Label htmlFor="posts_per_page_feed">{t('cms.settings.feedPosts')}</Label>
                 <Input type="number" min={1} max={50} value={10} onChange={e => handleChange('posts_per_page_feed', parseInt(e.target.value))} />
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="full_feed" checked={true} onCheckedChange={v => handleChange('full_feed', v)} />
-                <Label htmlFor="full_feed">{t('settings.feedFullContent')}</Label>
+                <Label htmlFor="full_feed">{t('cms.settings.feedFullContent')}</Label>
               </div>
             </CardContent>
           </Card>
@@ -318,29 +318,29 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Edit className="h-4 w-4" />
-                {t('settings.writing')}
+                {t('cms.settings.writing')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="default_editor">{t('settings.defaultEditor')}</Label>
+                <Label htmlFor="default_editor">{t('cms.settings.defaultEditor')}</Label>
                 <Select value="tipTap" onValueChange={v => handleChange('default_editor', v)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tipTap">{t('settings.editorTipTap')}</SelectItem>
-                    <SelectItem value="markdown">{t('settings.editorMarkdown')}</SelectItem>
+                    <SelectItem value="tipTap">{t('cms.settings.editorTipTap')}</SelectItem>
+                    <SelectItem value="markdown">{t('cms.settings.editorMarkdown')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="auto_save" checked={true} onCheckedChange={v => handleChange('auto_save', v)} />
-                <Label htmlFor="auto_save">{t('settings.autosave')}</Label>
+                <Label htmlFor="auto_save">{t('cms.settings.autosave')}</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="revisions" checked={true} onCheckedChange={v => handleChange('revisions', v)} />
-                <Label htmlFor="revisions">{t('settings.enableRevisions')}</Label>
+                <Label htmlFor="revisions">{t('cms.settings.enableRevisions')}</Label>
               </div>
             </CardContent>
           </Card>
@@ -353,17 +353,17 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Image className="h-4 w-4" />
-                {t('settings.media')}
+                {t('cms.settings.media')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="max_file_size">{t('settings.maxFileSize')}</Label>
+                <Label htmlFor="max_file_size">{t('cms.settings.maxFileSize')}</Label>
                 <Input type="number" min={1} max={500} value={settings.max_file_size ?? 50} onChange={e => handleChange('max_file_size', parseInt(e.target.value))} />
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="image_optimization" checked={settings.image_optimization ?? true} onCheckedChange={v => handleChange('image_optimization', v)} />
-                <Label htmlFor="image_optimization">{t('settings.optimizeImages')}</Label>
+                <Label htmlFor="image_optimization">{t('cms.settings.optimizeImages')}</Label>
               </div>
             </CardContent>
           </Card>
@@ -377,26 +377,26 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Languages className="h-4 w-4" />
-                {t('settings.i18n')}
+                {t('cms.settings.i18n')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-3">
                 <div>
-                  <Label htmlFor="default_locale">{t('settings.defaultLocale')}</Label>
+                  <Label htmlFor="default_locale">{t('cms.settings.defaultLocale')}</Label>
                   <Select value={settings.default_locale || 'pt-BR'} onValueChange={v => handleChange('default_locale', v)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pt-BR">{t('settings.localePtBR')}</SelectItem>
-                      <SelectItem value="en">{t('settings.localeEn')}</SelectItem>
-                      <SelectItem value="es-ES">{t('settings.spanish')}</SelectItem>
+                      <SelectItem value="pt-BR">{t('cms.settings.localePtBR')}</SelectItem>
+                      <SelectItem value="en">{t('cms.settings.localeEn')}</SelectItem>
+                      <SelectItem value="es-ES">{t('cms.settings.spanish')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label>{t('settings.activeLocales')}</Label>
+                  <Label>{t('cms.settings.activeLocales')}</Label>
                   <div className="mt-2 grid max-h-40 gap-2 overflow-y-auto rounded-md border p-3 md:grid-cols-2">
                     {['pt-BR', 'en', 'es-ES', 'fr-FR', 'de-DE', 'it-IT', 'pt-PT', 'ru-RU', 'zh-CN', 'ja-JP', 'ko-KR', 'ar-SA', 'he-IL', 'fa-IR'].map((code) => {
                       const active = Array.isArray(settings.active_locales) ? settings.active_locales : ['pt-BR', 'en'];
@@ -419,7 +419,7 @@ export function SettingsPage() {
                 </div>
                 <div className="flex items-center pt-6 gap-2">
                   <Switch id="locale_in_url" checked={settings.locale_in_url ?? true} onCheckedChange={v => handleChange('locale_in_url', v)} />
-                  <Label htmlFor="locale_in_url">{t('settings.localeInUrl')}</Label>
+                  <Label htmlFor="locale_in_url">{t('cms.settings.localeInUrl')}</Label>
                 </div>
               </div>
             </CardContent>
@@ -432,40 +432,40 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Search className="h-4 w-4" />
-                {t('settings.seo')}
+                {t('cms.settings.seo')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-2">
                 <Switch id="seo_enabled" checked={settings.seo?.enabled ?? true} onCheckedChange={v => handleChange('seo.enabled', v)} />
-                <Label htmlFor="seo_enabled">{t('settings.enableAutoSeo')}</Label>
+                <Label htmlFor="seo_enabled">{t('cms.settings.enableAutoSeo')}</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="locale_in_url_seo" checked={settings.seo?.includeLocaleInUrl ?? true} onCheckedChange={v => handleChange('seo.includeLocaleInUrl', v)} />
-                <Label htmlFor="locale_in_url_seo">{t('settings.localeInSitemapUrls')}</Label>
+                <Label htmlFor="locale_in_url_seo">{t('cms.settings.localeInSitemapUrls')}</Label>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="default_changefreq">{t('settings.changefreqDefault')}</Label>
+                  <Label htmlFor="default_changefreq">{t('cms.settings.changefreqDefault')}</Label>
                   <Select value="weekly" onValueChange={v => handleChange('seo.defaultChangefreq', v)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="always">{t('settings.changefreqAlways')}</SelectItem>
-                      <SelectItem value="daily">{t('settings.changefreqDaily')}</SelectItem>
-                      <SelectItem value="weekly">{t('settings.changefreqWeekly')}</SelectItem>
-                      <SelectItem value="monthly">{t('settings.changefreqMonthly')}</SelectItem>
+                      <SelectItem value="always">{t('cms.settings.changefreqAlways')}</SelectItem>
+                      <SelectItem value="daily">{t('cms.settings.changefreqDaily')}</SelectItem>
+                      <SelectItem value="weekly">{t('cms.settings.changefreqWeekly')}</SelectItem>
+                      <SelectItem value="monthly">{t('cms.settings.changefreqMonthly')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="default_priority">{t('settings.priorityDefault')}</Label>
+                  <Label htmlFor="default_priority">{t('cms.settings.priorityDefault')}</Label>
                   <Input type="number" step="0.1" min={0} max={1} value={0.5} onChange={e => handleChange('seo.defaultPriority', parseFloat(e.target.value))} />
                 </div>
               </div>
               <div>
-                <Label htmlFor="ping_search_engines">{t('settings.pingSearchEngines')}</Label>
+                <Label htmlFor="ping_search_engines">{t('cms.settings.pingSearchEngines')}</Label>
                 <Switch id="ping_search_engines" checked={settings.seo?.pingSearchEngines ?? true} onCheckedChange={v => handleChange('seo.pingSearchEngines', v)} />
               </div>
             </CardContent>
@@ -478,20 +478,20 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Shield className="h-4 w-4" />
-                {t('settings.advancedSecurity')}
+                {t('cms.settings.advancedSecurity')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-2">
                 <Switch id="two_factor" checked={settings.two_factor ?? false} onCheckedChange={v => handleChange('two_factor', v)} />
-                <Label htmlFor="two_factor">{t('settings.twoFactorAuth')}</Label>
+                <Label htmlFor="two_factor">{t('cms.settings.twoFactorAuth')}</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="login_notifications" checked={true} onCheckedChange={v => handleChange('login_notifications', v)} />
-                <Label htmlFor="login_notifications">{t('settings.loginNotifications')}</Label>
+                <Label htmlFor="login_notifications">{t('cms.settings.loginNotifications')}</Label>
               </div>
               <div>
-                <Label htmlFor="session_timeout">{t('settings.sessionTimeout')}</Label>
+                <Label htmlFor="session_timeout">{t('cms.settings.sessionTimeout')}</Label>
                 <Input type="number" min={5} max={1440} value={60} onChange={e => handleChange('session_timeout', parseInt(e.target.value))} />
               </div>
             </CardContent>

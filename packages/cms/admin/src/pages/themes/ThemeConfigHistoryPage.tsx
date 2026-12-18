@@ -45,7 +45,7 @@ export function ThemeConfigHistoryPage() {
       const response = await api.get(`/api/v1/themes/${id}/config/history`);
       setHistory(response.data.data);
     } catch (err) {
-      setError(t('themes.failedToLoadHistory'));
+      setError(t('cms.themes.failedToLoadHistory'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -74,7 +74,7 @@ export function ThemeConfigHistoryPage() {
             <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
             <CardTitle>{error}</CardTitle>
             <Button onClick={() => navigate(-1)} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
+              <ArrowLeft className="h-4 w-4 mr-2" /> {t('cms.common.back')}
             </Button>
           </CardContent>
         </Card>
@@ -86,14 +86,14 @@ export function ThemeConfigHistoryPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <CardHeader>
-          <CardTitle>{t('themes.configHistory')}</CardTitle>
-          <CardDescription>{t('themes.configChanges')}</CardDescription>
+          <CardTitle>{t('cms.themes.configHistory')}</CardTitle>
+          <CardDescription>{t('cms.themes.configChanges')}</CardDescription>
         </CardHeader>
         <Button
           onClick={() => navigate('/themes')}
           variant="outline"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" /> {t('themes.backToThemes')}
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t('cms.themes.backToThemes')}
         </Button>
       </div>
 
@@ -109,17 +109,17 @@ export function ThemeConfigHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('settingsHistory.changedAt')}</TableHead>
+                  <TableHead>{t('cms.settingsHistory.changedAt')}</TableHead>
                   <TableHead>User</TableHead>
                   <TableHead>Excerpt</TableHead>
-                  <TableHead>Configuration {t('common.previous')}</TableHead>
+                  <TableHead>Configuration {t('cms.common.previous')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      {t('settingsHistory.noChanges')}
+                      {t('cms.settingsHistory.noChanges')}
                     </TableCell>
                   </TableRow>
                 ) : (

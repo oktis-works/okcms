@@ -36,9 +36,9 @@ export function usePreview(contentId?: string) {
       api.post(`/api/v1/content/${contentId}/preview-token`, { ttlMinutes, isMultiUse }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-tokens', contentId] });
-      toast.success(t('preview.tokenGenerated'));
+      toast.success(t('cms.preview.tokenGenerated'));
     },
-    onError: () => toast.error(t('preview.failedToGenerate')),
+    onError: () => toast.error(t('cms.preview.failedToGenerate')),
   });
 
   const revokeMutation = useMutation({
@@ -46,9 +46,9 @@ export function usePreview(contentId?: string) {
     mutationFn: (tokenId: string) => api.delete(`/api/v1/content/preview-tokens/${tokenId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-tokens', contentId] });
-      toast.success(t('preview.tokenRevoked'));
+      toast.success(t('cms.preview.tokenRevoked'));
     },
-    onError: () => toast.error(t('preview.failedToRevoke')),
+    onError: () => toast.error(t('cms.preview.failedToRevoke')),
   });
 
   return {

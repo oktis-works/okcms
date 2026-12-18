@@ -101,15 +101,15 @@ export function MediaPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl">
         <DialogHeader>
-          <DialogTitle>{label ?? t('media.selectMedia')}</DialogTitle>
+          <DialogTitle>{label ?? t('cms.media.selectMedia')}</DialogTitle>
           <DialogDescription>
-            {multiple ? t('media.selectMultiple') : t('media.selectOne')}
+            {multiple ? t('cms.media.selectMultiple') : t('cms.media.selectOne')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
             <Input
-              placeholder={t('media.searchMedia')}
+              placeholder={t('cms.media.searchMedia')}
               className="w-full max-w-md"
               disabled={disabled}
             />
@@ -122,7 +122,7 @@ export function MediaPicker({
               }}
               disabled={disabled || selectedIds.size === 0}
             >
-              {t('media.clearSelection')}
+              {t('cms.media.clearSelection')}
             </Button>
           </div>
 
@@ -132,7 +132,7 @@ export function MediaPicker({
             </div>
           ) : filteredItems.length === 0 ? (
             <p className="text-sm text-muted-foreground py-12 text-center">
-              {t('media.noMediaFound')}
+              {t('cms.media.noMediaFound')}
             </p>
           ) : (
             <>
@@ -176,8 +176,8 @@ export function MediaPicker({
               {mediaPagination && mediaPagination.totalPages > 1 && (
                 <div className="flex items-center justify-between mt-3 pt-3 border-t">
                   <p className="text-sm text-muted-foreground">
-                    {t('media.page')} {mediaPagination.page} {t('common.of')} {mediaPagination.totalPages}
-                    ({mediaPagination.total} {t('media.total')})
+                    {t('cms.media.page')} {mediaPagination.page} {t('cms.common.of')} {mediaPagination.totalPages}
+                    ({mediaPagination.total} {t('cms.media.total')})
                   </p>
                   <div className="flex gap-2">
                     <Button
@@ -186,7 +186,7 @@ export function MediaPicker({
                       onClick={() => setMediaPage((p) => Math.max(1, p - 1))}
                       disabled={mediaPagination.page <= 1}
                     >
-                      {t('common.previous')}
+                      {t('cms.common.previous')}
                     </Button>
                     <Button
                       variant="outline"
@@ -194,7 +194,7 @@ export function MediaPicker({
                       onClick={() => setMediaPage((p) => Math.min(mediaPagination.totalPages, p + 1))}
                       disabled={mediaPagination.page >= mediaPagination.totalPages}
                     >
-                      {t('common.next')}
+                      {t('cms.common.next')}
                     </Button>
                   </div>
                 </div>
@@ -208,13 +208,13 @@ export function MediaPicker({
               onClick={() => onOpenChange(false)}
               disabled={disabled}
             >
-              {t('common.cancel')}
+              {t('cms.common.cancel')}
             </Button>
             <Button
               onClick={confirmSelection}
               disabled={disabled || selectedIds.size === 0}
             >
-              {multiple ? t('media.confirmSelection') : t('media.confirmSelection')}
+              {multiple ? t('cms.media.confirmSelection') : t('cms.media.confirmSelection')}
             </Button>
           </div>
         </div>

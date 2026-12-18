@@ -56,20 +56,20 @@ export function APIKeysPage() {
     mutationFn: (data: { name: string; expiresAt?: string; oneTime?: boolean }) => api.post('/api/v1/api-keys', data),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
-      toast.success(t('apiKeys.created'));
+      toast.success(t('cms.apiKeys.created'));
       setCreatedKey(response.data.key);
       setShowKeyDialog(true);
     },
-    onError: () => { toast.error(t('common.failedToCreate')); },
+    onError: () => { toast.error(t('cms.common.failedToCreate')); },
   });
 
   const revokeMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/api-keys/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] });
-      toast.success(t('apiKeys.revoked'));
+      toast.success(t('cms.apiKeys.revoked'));
     },
-    onError: () => { toast.error(t('common.failedToRevoke')); },
+    onError: () => { toast.error(t('cms.common.failedToRevoke')); },
   });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -98,19 +98,19 @@ export function APIKeysPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('apiKeys.title')}</h1>
-          <p className="text-muted-foreground">{t('apiKeys.description')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.apiKeys.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.apiKeys.description')}</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {t('apiKeys.addNew')}
+          {t('cms.apiKeys.addNew')}
         </Button>
       </div>
 
       <div className="relative max-w-sm mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder={t('apiKeys.searchPlaceholder')}
+          placeholder={t('cms.apiKeys.searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="pl-10"
@@ -121,20 +121,20 @@ export function APIKeysPage() {
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-md p-0 gap-0">
           <DialogHeader className="p-6 border-b">
-            <DialogTitle>{t('apiKeys.createNew')}</DialogTitle>
+            <DialogTitle>{t('cms.apiKeys.createNew')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
+                <label className="block text-sm font-medium mb-1">{t('cms.common.name')}</label>
                 <Input
                   value={formData.name}
                   onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={t('apiKeys.exampleName')}
+                  placeholder={t('cms.apiKeys.exampleName')}
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">{t('apiKeys.expiresAtLabel')}</label>
+                <label className="block text-sm font-medium mb-1">{t('cms.apiKeys.expiresAtLabel')}</label>
                 <Input
                   type="datetime-local"
                   value={formData.expiresAt}
@@ -147,12 +147,12 @@ export function APIKeysPage() {
                   checked={formData.oneTime}
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, oneTime: checked === true }))}
                 />
-                <label htmlFor="oneTime" className="text-sm">{t('apiKeys.singleUseLabel')}</label>
+                <label htmlFor="oneTime" className="text-sm">{t('cms.apiKeys.singleUseLabel')}</label>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
+                <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>{t('cms.common.cancel')}</Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? t('apiKeys.creating') : 'Create API Key'}
+                  {createMutation.isPending ? t('cms.apiKeys.creating') : 'Create API Key'}
                 </Button>
               </div>
           </form>
@@ -163,23 +163,23 @@ export function APIKeysPage() {
       <Dialog open={showKeyDialog} onOpenChange={setShowKeyDialog}>
         <DialogContent className="max-w-md p-0 gap-0">
           <DialogHeader className="p-6 border-b">
-            <DialogTitle>{t('apiKeys.keyShownOnce')}</DialogTitle>
+            <DialogTitle>{t('cms.apiKeys.keyShownOnce')}</DialogTitle>
           </DialogHeader>
           <DialogDescription>
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">{t('apiKeys.keyCopiedWarning')}</p>
+              <p className="text-sm text-muted-foreground">{t('cms.apiKeys.keyCopiedWarning')}</p>
               <div className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border">
                 <span className="font-mono text-sm">{createdKey}</span>
                 <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(createdKey)}>
                   <Copy className="h-4 w-4 mr-2" />
-                  {t('apiKeys.copyKey')}
+                  {t('cms.apiKeys.copyKey')}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">{t('apiKeys.keyNotShownAgain')}</p>
+              <p className="text-xs text-muted-foreground">{t('cms.apiKeys.keyNotShownAgain')}</p>
             </div>
           </DialogDescription>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowKeyDialog(false)}>{t('common.close')}</Button>
+            <Button variant="outline" onClick={() => setShowKeyDialog(false)}>{t('cms.common.close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -192,9 +192,9 @@ export function APIKeysPage() {
           <ApiKeyCard
             key={key.id}
             keyData={key}
-            onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success(t('apiKeys.prefixCopied')); }}
+            onCopy={() => { navigator.clipboard.writeText(key.keyPrefix); toast.success(t('cms.apiKeys.prefixCopied')); }}
             onRevoke={() => confirm({
-              title: t('apiKeys.revokeTitle'),
+              title: t('cms.apiKeys.revokeTitle'),
               description: t('apiKeys.revokeConfirmWithName', { name: key.name }),
               variant: 'destructive',
               onConfirm: () => revokeMutation.mutate(key.id),
@@ -207,10 +207,10 @@ export function APIKeysPage() {
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            {t('common.previous')}
+            {t('cms.common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            {t('common.next')}
+            {t('cms.common.next')}
           </Button>
         </div>
       )}
@@ -239,28 +239,28 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{keyData.name}</h3>
                 <Badge variant={isRevoked ? 'destructive' : isExpired ? 'secondary' : 'default'}>
-                  {isRevoked ? t('apiKeys.statusRevoked') : isExpired ? t('apiKeys.statusExpired') : t('apiKeys.statusActive')}
+                  {isRevoked ? t('cms.apiKeys.statusRevoked') : isExpired ? t('cms.apiKeys.statusExpired') : t('cms.apiKeys.statusActive')}
                 </Badge>
-                {keyData.oneTime && <Badge variant="secondary">{t('apiKeys.singleUse')}</Badge>}
+                {keyData.oneTime && <Badge variant="secondary">{t('cms.apiKeys.singleUse')}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground font-mono">{keyData.keyPrefix}••••••••</p>
-              <p className="text-xs text-muted-foreground">{t('apiKeys.createdBy')} {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
+              <p className="text-xs text-muted-foreground">{t('cms.apiKeys.createdBy')} {keyData.user.name || keyData.user.email} • {formatRelativeTime(keyData.createdAt)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>{t('apiKeys.uses')}: {keyData.useCount}</span>
+              <span>{t('cms.apiKeys.uses')}: {keyData.useCount}</span>
               {keyData.lastUsedAt && (
                 <>
                   <span>•</span>
-                  {t('apiKeys.lastUsedLabel')} {formatRelativeTime(keyData.lastUsedAt)}
+                  {t('cms.apiKeys.lastUsedLabel')} {formatRelativeTime(keyData.lastUsedAt)}
                 </>
               )}
               {keyData.expiresAt && (
                 <>
                   <span>•</span>
                   <span className={isExpired ? 'text-destructive' : ''}>
-                    {t('apiKeys.expiresLabel')} {formatDate(keyData.expiresAt)}
+                    {t('cms.apiKeys.expiresLabel')} {formatDate(keyData.expiresAt)}
                   </span>
                 </>
               )}
@@ -274,12 +274,12 @@ function ApiKeyCard({ keyData, onCopy, onRevoke }: {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onCopy}>
                   <Copy className="h-4 w-4 mr-2" />
-                  {t('apiKeys.copyPrefix')}
+                  {t('cms.apiKeys.copyPrefix')}
                 </DropdownMenuItem>
                 {!isRevoked && (
                   <DropdownMenuItem onClick={onRevoke} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {t('apiKeys.revoke')}
+                    {t('cms.apiKeys.revoke')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

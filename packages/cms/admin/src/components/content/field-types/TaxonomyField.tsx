@@ -71,7 +71,7 @@ export function TaxonomyField({
         <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
           {label}{required && ' <span style="color:red">*</span>'}
         </Label>
-        <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
+        <p className="text-xs text-muted-foreground">{t('cms.common.loading')}</p>
       </div>
     );
   }
@@ -85,7 +85,7 @@ export function TaxonomyField({
       {multiple ? (
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
           {terms.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t('fieldGroups.noTerms')}</p>
+            <p className="text-xs text-muted-foreground">{t('cms.fieldGroups.noTerms')}</p>
           ) : (
             terms.map((term) => (
               <label
@@ -128,7 +128,7 @@ export function TaxonomyField({
             }}
             className="w-full border rounded p-2 text-sm"
           >
-            <option value="">{placeholder ?? t('fieldGroups.value')}</option>
+            <option value="">{placeholder ?? t('cms.fieldGroups.value')}</option>
             {terms.map((term) => (
               <option key={term.id} value={term.id}>
                 {term.name}
@@ -140,8 +140,8 @@ export function TaxonomyField({
 
       <p className="text-xs text-muted-foreground">
         {multiple
-          ? t('fieldGroups.taxonomyMultipleHint')
-          : t('fieldGroups.taxonomySingleHint')}
+          ? t('cms.fieldGroups.taxonomyMultipleHint')
+          : t('cms.fieldGroups.taxonomySingleHint')}
       </p>
     </div>
   );

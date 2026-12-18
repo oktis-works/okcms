@@ -149,7 +149,7 @@ export function ImageField({
         onChange={handleSelect}
         multiple={false}
         accept="image/*"
-        label={t('media.selectImage')}
+        label={t('cms.media.selectImage')}
         disabled={disabled}
       />
     </div>

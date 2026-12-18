@@ -43,9 +43,9 @@ export function useTranslations(contentId?: string) {
       api.post(`/api/v1/i18n/content/${contentId}/translate`, { locale, copyContent, syncNonTranslatable }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success(t('translations.created'));
+      toast.success(t('cms.translations.created'));
     },
-    onError: () => { toast.error(t('translations.failedToCreate')); },
+    onError: () => { toast.error(t('cms.translations.failedToCreate')); },
   });
 
   const updateMutation = useMutation({
@@ -53,9 +53,9 @@ export function useTranslations(contentId?: string) {
       api.put(`/api/v1/i18n/content/${contentId}/translations/${locale}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success(t('translations.updated'));
+      toast.success(t('cms.translations.updated'));
     },
-    onError: () => { toast.error(t('translations.failedToUpdate')); },
+    onError: () => { toast.error(t('cms.translations.failedToUpdate')); },
   });
 
   const deleteMutation = useMutation({
@@ -63,9 +63,9 @@ export function useTranslations(contentId?: string) {
       api.delete(`/api/v1/i18n/content/${contentId}/translations/${locale}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['translations', contentId] });
-      toast.success(t('translations.removed'));
+      toast.success(t('cms.translations.removed'));
     },
-    onError: () => { toast.error(t('translations.failedToRemove')); },
+    onError: () => { toast.error(t('cms.translations.failedToRemove')); },
   });
 
   return {

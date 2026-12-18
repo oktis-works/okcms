@@ -53,7 +53,7 @@ export function EmailTemplatesPage() {
       const response = await api.get('/api/v1/email-templates');
       setTemplates(response.data.data);
     } catch (err) {
-      setError(t('emailTemplates.failedToLoad'));
+      setError(t('cms.emailTemplates.failedToLoad'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -94,7 +94,7 @@ export function EmailTemplatesPage() {
 
   const deleteTemplate = (name: string) => {
     confirm({
-      title: t('emailTemplates.deleteTitle'),
+      title: t('cms.emailTemplates.deleteTitle'),
       description: t('emailTemplates.deleteConfirm', { name }),
       variant: 'destructive',
       onConfirm: () => {
@@ -128,7 +128,7 @@ export function EmailTemplatesPage() {
             <FileText className="h-8 w-8 text-muted-foreground mx-auto" />
             <CardTitle>{error}</CardTitle>
             <Button variant="outline" onClick={() => void loadTemplates()}>
-              {t('common.retry')}
+              {t('cms.common.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -140,14 +140,14 @@ export function EmailTemplatesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{t('emailTemplates.title')}</h1>
+          <h1 className="text-3xl font-bold">{t('cms.emailTemplates.title')}</h1>
           <p className="text-muted-foreground">
             Manage transactional email templates (password reset, welcome, notifications)
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={openNewTemplate}>
           <Plus className="h-4 w-4 mr-1" />
-          {t('emailTemplates.addNew')}
+          {t('cms.emailTemplates.addNew')}
         </Button>
       </div>
 
@@ -160,7 +160,7 @@ export function EmailTemplatesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('emailTemplates.available')}</CardTitle>
+          <CardTitle>{t('cms.emailTemplates.available')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -169,14 +169,14 @@ export function EmailTemplatesPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>File</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {templates.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                      {t('emailTemplates.noneFound')}
+                      {t('cms.emailTemplates.noneFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -198,7 +198,7 @@ export function EmailTemplatesPage() {
                             size="icon"
                             onClick={() => void openTemplate(template.name)}
                             className="text-primary"
-                            title={t('common.edit')}
+                            title={t('cms.common.edit')}
                           >
                             <Edit2 className="h-4 w-4" />
                           </Button>
@@ -207,7 +207,7 @@ export function EmailTemplatesPage() {
                             size="icon"
                             onClick={() => deleteTemplate(template.name)}
                             className="text-destructive"
-                            title={t('common.delete')}
+                            title={t('cms.common.delete')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -231,20 +231,20 @@ export function EmailTemplatesPage() {
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="template-name">{t('emailTemplates.fileName')}</Label>
+                <Label htmlFor="template-name">{t('cms.emailTemplates.fileName')}</Label>
                 <Input
                   id="template-name"
                   value={editor.name}
                   disabled={!editor.isNew}
-                  placeholder={t('emailTemplates.exampleName')}
+                  placeholder={t('cms.emailTemplates.exampleName')}
                   onChange={(event) => setEditor({ ...editor, name: event.target.value })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  {t('emailTemplates.savedAs')} <code>{editor.name || 'nome'}.hbs</code>
+                  {t('cms.emailTemplates.savedAs')} <code>{editor.name || 'nome'}.hbs</code>
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="template-source">{t('emailTemplates.contentHandlebars')}</Label>
+                <Label htmlFor="template-source">{t('cms.emailTemplates.contentHandlebars')}</Label>
                 <Textarea
                   id="template-source"
                   value={editor.source}
@@ -258,13 +258,13 @@ export function EmailTemplatesPage() {
 
             <DialogFooter>
               <Button variant="outline" onClick={() => setEditor(null)} disabled={isSaving}>
-                {t('common.cancel')}
+                {t('cms.common.cancel')}
               </Button>
               <Button
                 onClick={() => void saveTemplate()}
                 disabled={isSaving || !editor.name.trim() || !editor.source.trim()}
               >
-                {isSaving ? t('common.saving') : t('common.save')}
+                {isSaving ? t('cms.common.saving') : t('cms.common.save')}
               </Button>
             </DialogFooter>
           </DialogContent>

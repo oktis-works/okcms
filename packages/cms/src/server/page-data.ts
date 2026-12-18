@@ -170,7 +170,7 @@ export async function buildPageData(
   path: string,
   user: UserData | null,
   customer: CustomerUser | null,
-  locale: string = 'pt-BR',
+  locale: string = 'en',
   previewToken?: string,
   searchParams?: URLSearchParams
 ): Promise<PageData> {
@@ -990,8 +990,8 @@ async function getSiteSettings(): Promise<SiteSettings> {
     adminUrl: (settingsMap.get('admin_url') as string) || '/admin',
     theme: (settingsMap.get('active_theme') as string) || 'default',
     themeConfig: (settingsMap.get('theme_config') as Record<string, unknown>) || {},
-    defaultLocale: (settingsMap.get('default_locale') as string) || 'pt-BR',
-    activeLocales: (settingsMap.get('active_locales') as string[]) || ['pt-BR'],
+    defaultLocale: (settingsMap.get('default_locale') as string) || 'en',
+    activeLocales: (settingsMap.get('active_locales') as string[]) || ['en'],
     localeInUrl: (settingsMap.get('locale_in_url') as boolean) ?? true,
     timezone: (settingsMap.get('timezone') as string) || 'UTC',
     dateFormat: (settingsMap.get('date_format') as string) || 'DD/MM/YYYY',

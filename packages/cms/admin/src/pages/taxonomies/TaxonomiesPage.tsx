@@ -67,10 +67,10 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
       queryClient.invalidateQueries({ queryKey: ['content-types-list'] });
-      toast.success(editing ? t('taxonomies.updated') : t('taxonomies.created'));
+      toast.success(editing ? t('cms.taxonomies.updated') : t('cms.taxonomies.created'));
       closeForm();
     },
-    onError: () => toast.error(editing ? t('common.failedToUpdate') : t('common.failedToCreate')),
+    onError: () => toast.error(editing ? t('cms.common.failedToUpdate') : t('cms.common.failedToCreate')),
   });
 
   const deleteMutation = useMutation({
@@ -78,9 +78,9 @@ export function TaxonomiesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['taxonomies'] });
       queryClient.invalidateQueries({ queryKey: ['content-types-list'] });
-      toast.success(t('taxonomies.deleted'));
+      toast.success(t('cms.taxonomies.deleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   function openCreate() {
@@ -118,23 +118,23 @@ export function TaxonomiesPage() {
         <div className="flex items-center gap-3">
           <Tag className="h-6 w-6 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold">{t('taxonomies.typesTitle')}</h1>
-            <p className="text-muted-foreground">{t('taxonomies.typesDescription')}</p>
+            <h1 className="text-2xl font-bold">{t('cms.taxonomies.typesTitle')}</h1>
+            <p className="text-muted-foreground">{t('cms.taxonomies.typesDescription')}</p>
           </div>
         </div>
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4 mr-2" />
-          {t('taxonomies.addNew')}
+          {t('cms.taxonomies.addNew')}
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>{taxonomiesData?.pagination.total ?? 0} {t('taxonomies.title')}</CardTitle>
+          <CardTitle>{taxonomiesData?.pagination.total ?? 0} {t('cms.taxonomies.title')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <Input
-            placeholder={t('taxonomies.searchPlaceholder')}
+            placeholder={t('cms.taxonomies.searchPlaceholder')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -150,16 +150,16 @@ export function TaxonomiesPage() {
               <Skeleton className="h-10 w-full" />
             </div>
           ) : (taxonomiesData?.data.length ?? 0) === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">{t('taxonomies.noResults')}</p>
+            <p className="p-4 text-sm text-muted-foreground">{t('cms.taxonomies.noResults')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('taxonomies.name')}</TableHead>
-                  <TableHead>{t('taxonomies.slug')}</TableHead>
-                  <TableHead>{t('taxonomies.hierarchical')}</TableHead>
-                  <TableHead>{t('taxonomies.terms')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead>{t('cms.taxonomies.name')}</TableHead>
+                  <TableHead>{t('cms.taxonomies.slug')}</TableHead>
+                  <TableHead>{t('cms.taxonomies.hierarchical')}</TableHead>
+                  <TableHead>{t('cms.taxonomies.terms')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -169,7 +169,7 @@ export function TaxonomiesPage() {
                     <TableCell><code className="text-xs">{taxonomy.slug}</code></TableCell>
                     <TableCell>
                       <Badge variant={taxonomy.hierarchical ? 'default' : 'secondary'}>
-                        {taxonomy.hierarchical ? t('common.yes') : t('common.no')}
+                        {taxonomy.hierarchical ? t('cms.common.yes') : t('cms.common.no')}
                       </Badge>
                     </TableCell>
                     <TableCell>{taxonomy._count?.terms ?? 0}</TableCell>
@@ -183,7 +183,7 @@ export function TaxonomiesPage() {
                         className="text-destructive"
                         onClick={() =>
                           confirm({
-                            title: t('taxonomies.deleteConfirm'),
+                            title: t('cms.taxonomies.deleteConfirm'),
                             description: t('taxonomies.deleteConfirmation', { name: taxonomy.name }),
                             variant: 'destructive',
                             onConfirm: () => deleteMutation.mutate(taxonomy.id),
@@ -202,7 +202,7 @@ export function TaxonomiesPage() {
           {taxonomiesData && taxonomiesData.pagination.totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-                {t('common.previous')}
+                {t('cms.common.previous')}
               </Button>
               <Button
                 variant="outline"
@@ -210,7 +210,7 @@ export function TaxonomiesPage() {
                 onClick={() => setPage((p) => Math.min(taxonomiesData.pagination.totalPages, p + 1))}
                 disabled={page === taxonomiesData.pagination.totalPages}
               >
-                {t('common.next')}
+                {t('cms.common.next')}
               </Button>
             </div>
           )}
@@ -220,11 +220,11 @@ export function TaxonomiesPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? t('taxonomies.edit') : t('taxonomies.addNew')}</DialogTitle>
+            <DialogTitle>{editing ? t('cms.taxonomies.edit') : t('cms.taxonomies.addNew')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="tax-name">{t('taxonomies.name')}</Label>
+              <Label htmlFor="tax-name">{t('cms.taxonomies.name')}</Label>
               <Input
                 id="tax-name"
                 value={taxonomyForm.name}
@@ -233,7 +233,7 @@ export function TaxonomiesPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tax-slug">{t('taxonomies.slug')}</Label>
+              <Label htmlFor="tax-slug">{t('cms.taxonomies.slug')}</Label>
               <Input
                 id="tax-slug"
                 value={taxonomyForm.slug}
@@ -246,14 +246,14 @@ export function TaxonomiesPage() {
                 checked={taxonomyForm.hierarchical}
                 onCheckedChange={(checked) => setTaxonomyForm({ ...taxonomyForm, hierarchical: checked === true })}
               />
-              {t('taxonomies.hierarchical')}
+              {t('cms.taxonomies.hierarchical')}
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={closeForm}>
-                {t('common.cancel')}
+                {t('cms.common.cancel')}
               </Button>
               <Button type="submit" disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? t('common.saving') : t('common.save')}
+                {saveMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
               </Button>
             </div>
           </form>
