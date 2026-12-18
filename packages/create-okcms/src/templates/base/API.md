@@ -570,6 +570,11 @@ Resolve active field groups for a content item using Location Rules.
 ### GET /api/v1/field-groups/types/list
 List available field types (core and plugin types), grouped by category.
 
+### GET /api/v1/field-groups/hidden-default-fields
+List default `ContentPage` fields that can be hidden when a field group is applied
+(`excerpt`, `body`, `featuredImage`, `terms`, `author`, `dates`, `seo`). Extensible by
+plugins via `configSchema.hidableDefaultFields` on field type extensions.
+
 ### GET /api/v1/field-groups/types/:type
 Get a field type by type identifier.
 

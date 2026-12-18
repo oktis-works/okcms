@@ -56,10 +56,16 @@
 
 ## Status: TODAS AS FASES CONCLUÍDAS E COMITADAS
 
-Branch: `release/v2.5.3` (commit `5907273`, pushado para origin)
+Branch: `release/v2.5.3` (commit `0004ae7`, pushado para origin)
 
-### Fases 1–7 + integração de mídia — todas ✅
-Todas as fases do plano estão implementadas, testadas (typecheck + builds dos três temas OK), documentadas (CHANGELOG v2.5.4, THEME.md media field types), graphify atualizado, commit em inglês e push em `release/v2.5.3` feitos.
+### Fases 1–7 + integração de mídia + cobertura 100% dos field types — todas ✅
+Todas as fases do plano estão implementadas, testadas (typecheck + builds dos três temas OK + 18 testes do merger verdes), documentadas (CHANGELOG v2.5.4, THEME.md media field types), graphify atualizado, commit em inglês e push em `release/v2.5.3` feitos.
+
+### Cobertura 100% de todos os 35 field types concluída
+Todos os field types listados agora têm registro no `FIELD_REGISTRY`, resolução no servidor e editor no Admin:
+- `rich_text` e `checkbox_group` registrados no `FIELD_REGISTRY`
+- `file`, `taxonomy`, `taxonomy_term` e `icon_picker` adicionados ao `FieldRenderer` com componentes dedicados (`FileField`, `TaxonomyField`, `IconPickerField`)
+- `date_picker`, `date_time_picker`, `time_picker` e `color_picker` com validação e default no servidor (`field-type-merger.ts`)
 
 ### Itens do plano que dependem do usuário (não bloqueiam o release)
 - [ ] sync-docs e atualização de API.md se necessário (quando houver mudanças de API expostas publicamente)
