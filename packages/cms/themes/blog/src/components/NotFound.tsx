@@ -1,6 +1,6 @@
 interface NotFoundProps {
-  locale: string;
-  isRTL: boolean;
+  locale?: string;
+  isRTL?: boolean;
 }
 
 export function NotFound({ isRTL }: NotFoundProps) {

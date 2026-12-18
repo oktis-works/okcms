@@ -53,7 +53,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
               <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
                 {result.category}
               </p>
-              <Link href={`/shop/${result.slug}`}>
+              <Link to={`/shop/${result.slug}`}>
                 <h3 className="text-lg font-bold mb-2">
                   {result.name}
                 </h3>

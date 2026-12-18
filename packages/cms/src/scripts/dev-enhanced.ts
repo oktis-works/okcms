@@ -152,6 +152,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
       ...childEnv,
       PORT: String(port),
       NODE_ENV: 'development',
+      OKCMS_THEME_DEV_URL: `http://localhost:${port + 2}`,
       OKCMS_SKIP_JOBS: skipJobs ? '1' : '0',
       OKCMS_SKIP_SITEMAPS: skipSitemaps ? '1' : '0',
     },

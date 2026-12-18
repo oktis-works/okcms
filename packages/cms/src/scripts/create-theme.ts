@@ -29,6 +29,7 @@ export async function createTheme(themeName: string): Promise<void> {
   }
 
   const files = [
+    'index.html',
     'theme.json',
     'package.json',
     'vite.config.ts',
@@ -39,6 +40,7 @@ export async function createTheme(themeName: string): Promise<void> {
     'src/theme.css',
     'src/entry-server.tsx',
     'src/entry-client.tsx',
+    'src/main.tsx',
     'src/App.tsx',
     'src/index.tsx',
     'src/lib/ThemeProvider.tsx',

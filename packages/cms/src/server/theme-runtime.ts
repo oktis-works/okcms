@@ -16,17 +16,16 @@ export interface ThemeRenderer {
 const themeCache = new Map<string, ThemeRenderer>();
 
 function resolveThemeEntry(themeName: string): string | null {
-  const candidates = [
-    // First source: the theme's entry-server straight from the scaffold source
-    // (themes/<theme>/src/entry-server.tsx). Bun runs TSX natively and resolves
-    // react/react-dom/react-router-dom from the project's node_modules, without
-    // needing a dist build (which fails in CI because of react-router-dom).
-    resolve(process.cwd(), 'themes', themeName, 'src', 'entry-server.tsx'),
+  const source = resolve(process.cwd(), 'themes', themeName, 'src', 'entry-server.tsx');
+  const built = [
     resolve(process.cwd(), 'dist', 'themes', themeName, 'server', 'entry.js'),
     resolve(process.cwd(), 'themes', themeName, 'dist', 'server', 'entry.js'),
     join(PACKAGE_ROOT, 'dist', 'themes', themeName, 'server', 'entry.js'),
   ];
 
+  // Production must use the built bundle. Development uses the source entry so
+  // the theme can run without a manual `theme:build` step.
+  const candidates = isProduction() ? [...built, source] : [source, ...built];
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
 }
 

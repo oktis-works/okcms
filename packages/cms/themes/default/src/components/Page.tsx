@@ -1,7 +1,7 @@
 import { ArrowLeft, Tag, Calendar, User } from 'lucide-react';
 
 import { cn } from '../lib/utils';
-import { MetaFields } from '../lib/renderMetaFields';
+import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
 
 interface PageProps {
   page: {

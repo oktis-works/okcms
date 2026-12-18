@@ -27,13 +27,13 @@
     {
       "name": "primaryColor",
       "type": "color",
-      "label": "Cor Primária",
+      "label": "Primary Color",
       "default": "#2563eb"
     },
     {
       "name": "showSidebar",
       "type": "boolean",
-      "label": "Mostrar Sidebar",
+      "label": "Show Sidebar",
       "default": true
     }
   ],

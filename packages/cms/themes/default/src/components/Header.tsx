@@ -1,5 +1,6 @@
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 
 interface HeaderProps {
@@ -36,9 +37,9 @@ export function Header({ menus, user }: HeaderProps) {
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8" aria-label="Main navigation">
         <div className="flex items-center gap-8">
-          <a href="/" className="flex items-center space-x-2" aria-label="Home">
+          <Link to="/" className="flex items-center space-x-2" aria-label="Home">
             <span className="text-xl font-bold">OkCMS</span>
-          </a>
+          </Link>
 
           <div className="hidden md:flex md:gap-6">
             {primaryMenu?.items.map(item => (
@@ -143,12 +144,12 @@ function NavItem({ item }: { item: HeaderProps['menus'][0]['items'][0] }) {
   }
 
   return (
-    <a 
-      href={href} 
+    <Link
+      to={href}
       className="text-sm font-medium text-foreground/80 hover:text-foreground transition-colors"
     >
       {item.label}
-    </a>
+    </Link>
   );
 }
 
@@ -184,11 +185,11 @@ function MobileNavItem({ item }: { item: HeaderProps['menus'][0]['items'][0] }) 
   }
 
   return (
-    <a 
-      href={href} 
+    <Link
+      to={href}
       className="block px-3 py-2 text-sm font-medium text-foreground/80 hover:text-foreground"
     >
       {item.label}
-    </a>
+    </Link>
   );
 }

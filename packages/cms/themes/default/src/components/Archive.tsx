@@ -12,13 +12,15 @@ interface ArchiveProps {
         featuredImage: { url: string; altText: string | null } | null;
         publishedAt: string;
         author: { name: string | null };
-        terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
+        terms: Array<{ id: string; name: string; slug: string; taxonomy: { slug: string } }>;
       }>;
       pagination?: {
         currentPage: number;
         totalPages: number;
         totalItems: number;
       };
+      archiveTitle?: string;
+      archiveDescription?: string;
     };
   } | null;
   site: { title: string };
@@ -27,8 +29,8 @@ interface ArchiveProps {
 }
 
 export function Archive({ page, locale, isRTL }: ArchiveProps) {
-  const posts = page?.body?.posts as ArchiveProps['page']['body']['posts'] || [];
-  const pagination = page?.body?.pagination as ArchiveProps['page']['body']['pagination'] || {
+  const posts = page?.body?.posts || [];
+  const pagination = page?.body?.pagination || {
     currentPage: 1,
     totalPages: 1,
     totalItems: posts.length,

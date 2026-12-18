@@ -36,6 +36,7 @@ export async function buildTheme(
     'react',
     'react-dom',
     'react-router-dom',
+    'react-helmet-async',
     'lucide-react',
     '@tanstack/react-query',
   ];
@@ -52,6 +53,9 @@ export async function buildTheme(
       configFile: false,
       logLevel: 'info',
       plugins: [reactPlugin()],
+      // Server code runs in Bun; make sure the dev/prod branch in the theme
+      // entry resolves to the production asset paths.
+      define: { 'process.env.NODE_ENV': '"production"' },
       build: {
         outDir,
         emptyOutDir: true,
@@ -85,8 +89,10 @@ export async function buildTheme(
   // server (Vite middleware, port +2) still compiles and serves pages on
   // demand. We still try to leave a theme.css behind so /themes/* does not
   // 404 on the main server.
-  const clientEntry = resolve(themeDir, 'src/entry-client.tsx');
-  if (existsSync(clientEntry)) {
+  const clientEntry = [resolve(themeDir, 'src/main.tsx'), resolve(themeDir, 'src/entry-client.tsx')].find(
+    (candidate) => existsSync(candidate)
+  );
+  if (clientEntry) {
     try {
       await build({
         root: themeDir,

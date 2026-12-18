@@ -1,12 +1,17 @@
-import { cp, rm } from 'fs/promises';
-import { resolve } from 'path';
+import { cp, readdir, rm } from 'fs/promises';
+import { join, resolve } from 'path';
 
-// The default theme lives in the CMS package. create-okcms ships a copy so a
+// Canonical themes live in the CMS package. create-okcms ships a copy so a
 // scaffolded project gets its theme even when the dependency is installed
 // later (the published CLI cannot read the monorepo layout).
-const source = resolve(import.meta.dir, '../../cms/themes/default');
-const destination = resolve(import.meta.dir, '../themes/default');
+const source = resolve(import.meta.dir, '../../cms/themes');
+const destination = resolve(import.meta.dir, '../themes');
 
 await rm(destination, { recursive: true, force: true });
-await cp(source, destination, { recursive: true });
-console.log('✅ Default theme copied into create-okcms');
+
+for (const entry of await readdir(source, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  await cp(join(source, entry.name), join(destination, entry.name), { recursive: true });
+}
+
+console.log('✅ Themes copied into create-okcms');

@@ -1,4 +1,5 @@
 import { ArrowRight, Sparkles, Zap, Globe, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 interface HomeProps {
   page: {
@@ -35,21 +36,21 @@ interface HomeProps {
 }
 
 export function Home({ page, locale, isRTL }: HomeProps) {
-  const hero = page?.body?.hero as HomeProps['page']['body']['hero'] || {
+  const hero = page?.body?.hero || {
     title: 'OkCMS — Headless CMS Moderno',
     subtitle: 'API-first, React Admin SPA, SSR Themes, Plugins, i18n com 14 locales e RTL. Feito para desenvolvedores.',
     ctaText: 'Get started',
     ctaLink: '/docs',
   };
 
-  const features = page?.body?.features as HomeProps['page']['body']['features'] || [
+  const features = page?.body?.features || [
     { icon: 'Sparkles', title: 'Admin SPA React', description: 'Modern interface with Shadcn UI, Tailwind, TipTap editor and flexible Field Types.' },
     { icon: 'Zap', title: 'SSR Dual-Mode', description: 'Same code in dev (Vite HMR) and production (static build + dynamic import).' },
     { icon: 'Globe', title: 'Native i18n', description: '14 locales including 3 RTL (Arabic, Hebrew, Persian). CSS Logical Properties + Intl API.' },
     { icon: 'Shield', title: 'Sistema Plugins', description: 'Arquitetura declarativa com admin bundles isolados, slots e Field Types customizados.' },
   ];
 
-  const posts = page?.body?.posts as HomeProps['page']['body']['posts'] || [];
+  const posts = page?.body?.posts || [];
 
   return (
     <div className="flex flex-col">
@@ -116,7 +117,8 @@ export function Home({ page, locale, isRTL }: HomeProps) {
           </div>
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature, index) => {
-              const Icon = { Sparkles, Zap, Globe, Shield }[feature.icon as keyof typeof feature] || Sparkles;
+              const icons = { Sparkles, Zap, Globe, Shield };
+              const Icon = icons[feature.icon as keyof typeof icons] || Sparkles;
               return (
                 <div key={index} className="rounded-xl border bg-background p-6 shadow-sm hover:shadow-md transition-shadow">
                   <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -140,22 +142,22 @@ export function Home({ page, locale, isRTL }: HomeProps) {
                 <h2 className="text-3xl font-bold">Recent Posts</h2>
                 <p className="text-muted-foreground">Latest blog posts</p>
               </div>
-              <a href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+              <Link to="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
                 Ver todos
                 <ArrowRight className={cn('h-4 w-4', isRTL && '-rotate-180')} />
-              </a>
+              </Link>
             </div>
             <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {posts.slice(0, 6).map(post => (
                 <article key={post.id} className="rounded-xl border bg-background overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                   {post.featuredImage && (
-                    <a href={`/blog/${post.slug}`} className="block aspect-video overflow-hidden">
+                    <Link to={`/blog/${post.slug}`} className="block aspect-video overflow-hidden">
                       <img 
                         src={post.featuredImage.url} 
                         alt={post.featuredImage.altText || post.title}
                         className="w-full h-full object-cover transition-transform hover:scale-105"
                       />
-                    </a>
+                    </Link>
                   )}
                   <div className="p-6">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
@@ -169,9 +171,9 @@ export function Home({ page, locale, isRTL }: HomeProps) {
                         </>
                       )}
                     </div>
-                    <a href={`/blog/${post.slug}`}>
+                    <Link to={`/blog/${post.slug}`}>
                       <h3 className="text-xl font-semibold mb-2 line-clamp-2">{post.title}</h3>
-                    </a>
+                    </Link>
                     <p className="text-muted-foreground line-clamp-3">{post.excerpt}</p>
                   </div>
                 </article>

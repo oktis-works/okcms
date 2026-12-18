@@ -108,7 +108,7 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
               <h2 className="text-3xl font-bold">Featured Products</h2>
               <p className="text-muted-foreground mt-2">Our best sellers</p>
             </div>
-            <Link href="/shop" className="text-sm font-medium text-primary hover:underline">
+            <Link to="/shop" className="text-sm font-medium text-primary hover:underline">
               View all products →
             </Link>
           </div>
@@ -131,7 +131,7 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
                   {product.category}
                 </p>
-                <Link href={`/shop/${product.slug}`}>
+                <Link to={`/shop/${product.slug}`}>
                   <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors">
                     {product.name}
                   </h3>

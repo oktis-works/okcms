@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { serveStatic as serveStaticBase, type ServeStaticOptions } from 'hono/serve-static';
 import { existsSync } from 'fs';
 import { join, resolve } from 'path';
-import { PACKAGE_ROOT } from '../config';
+import { PACKAGE_ROOT, isProduction } from '../config';
 
 // Hono 5 removed hono/bun; the generic middleware needs a runtime-specific
 // getContent. Bun.file is a Blob, which hono accepts as a response body.
@@ -37,16 +37,13 @@ function resolveAdminDir(): string {
   );
 }
 
-function resolveThemesDir(): string {
-  // A pasta do projeto (themes/) é a fonte da verdade via scaffold. O
-  // dist/themes/ é apenas um fallback para produção (temas pré-buildados).
-  return (
-    firstExisting([
-      resolve(process.cwd(), 'themes'),
-      resolve(process.cwd(), 'dist', 'themes'),
-      join(PACKAGE_ROOT, 'dist', 'themes'),
-    ]) ?? resolve(process.cwd(), 'themes')
-  );
+function themeRoots(): string[] {
+  const roots = [
+    resolve(process.cwd(), 'dist', 'themes'),
+    resolve(process.cwd(), 'themes'),
+    join(PACKAGE_ROOT, 'dist', 'themes'),
+  ];
+  return roots.filter((root, index) => roots.indexOf(root) === index);
 }
 
 /** Extrai o nome do tema e o arquivo restante de um path como default/theme.css. */
@@ -56,19 +53,48 @@ function splitThemePath(relative: string): { theme: string; file: string } {
   return { theme: relative, file: '' };
 }
 
-/** Resolve um asset de tema, preferindo a fonte (themes/<theme>/src/) e
- *  fazendo fallback para dist/themes/<theme>/ (pré-buildado em produção). */
+/** Resolve a built theme asset. Source files are only used as a dev fallback;
+ *  production always serves the compiled output from `dist/themes`. */
 function resolveThemeAsset(relative: string): string | null {
   const { theme, file } = splitThemePath(relative);
+  if (!theme || !file) return null;
+
   const candidates: string[] = [];
-  if (file) {
-    candidates.push(join(themesDir, theme, 'src', file)); // fonte do tema
+  const allowSource = !isProduction();
+
+  for (const root of themeRoots()) {
+    // dist/themes/<theme>/<file> or themes/<theme>/<file> (built in place)
+    candidates.push(join(root, theme, file));
+    // themes/<theme>/dist/<file> (built next to the theme source)
+    candidates.push(join(root, theme, 'dist', file));
+    if (allowSource) {
+      candidates.push(join(root, theme, 'src', file));
+    }
   }
-  candidates.push(join(themesDir, relative)); // dist/themes/<theme>/<file> ou temas na raiz
-  if (file) {
-    candidates.push(join(themesDir, theme, file)); // dist/themes/<theme>/<file> direto
+
+  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+}
+
+/** In development the main server proxies `/themes/*` to the Vite dev server,
+ *  so CSS/JS are compiled on demand and HMR works. */
+async function proxyThemeAsset(c: Context): Promise<Response | null> {
+  if (isProduction()) return null;
+  const base = process.env.OKCMS_THEME_DEV_URL;
+  if (!base) return null;
+
+  try {
+    const target = new URL(c.req.url);
+    const url = `${base.replace(/\/$/, '')}${target.pathname}${target.search}`;
+    const headers = new Headers(c.req.raw.headers);
+    headers.delete('host');
+    const response = await fetch(url, { method: c.req.method, headers, redirect: 'manual' });
+    return new Response(response.body, {
+      status: response.status,
+      headers: response.headers,
+    });
+  } catch {
+    return null;
   }
-  return candidates.find((c) => existsSync(c)) ?? null;
 }
 
 function resolvePluginsDir(): string {
@@ -101,7 +127,6 @@ function resolveFaviconSvg(): string | null {
 }
 
 const adminDir = resolveAdminDir();
-const themesDir = resolveThemesDir();
 const pluginsDir = resolvePluginsDir();
 const sitemapDir = resolveSitemapDir();
 const mediaDir = process.env.MEDIA_UPLOAD_DIR || './storage/media';
@@ -122,9 +147,12 @@ export const staticRoutes = new Hono()
     })
   )
 
-  // Theme assets: /themes/<theme>/theme.css -> themes/<theme>/src/theme.css
-  // (fonte via scaffold), com fallback para dist/themes/<theme>/ (produção).
+  // Theme assets: in dev, proxy to the Vite dev server (compiled CSS/JS + HMR);
+  // in production, serve the built files from dist/themes.
   .get('/themes/*', async (c) => {
+    const proxied = await proxyThemeAsset(c);
+    if (proxied) return proxied;
+
     const relative = c.req.path.replace(/^\/themes\//, '') || '';
     const filePath = resolveThemeAsset(relative);
     if (!filePath) return c.notFound();

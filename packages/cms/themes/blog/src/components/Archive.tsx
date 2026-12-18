@@ -18,6 +18,7 @@ interface ArchiveProps {
         totalPages: number;
         totalItems: number;
       };
+      archiveTitle?: string;
     };
   } | null;
   site: { title: string };
@@ -59,7 +60,7 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
                 <time className="text-xs text-muted-foreground mb-2 block font-light tracking-widest uppercase">
                   {formatDate(post.publishedAt)}
                 </time>
-                <Link href={`/blog/${post.slug}`} className="block">
+                <Link to={`/blog/${post.slug}`} className="block">
                   <h2 className="text-2xl font-serif font-bold mb-2 group-hover:text-primary transition-colors">
                     {post.title}
                   </h2>

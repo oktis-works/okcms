@@ -18,6 +18,7 @@ interface ArchiveProps {
         totalPages: number;
         totalItems: number;
       };
+      archiveTitle?: string;
     };
   } | null;
   site: { title: string };
@@ -60,7 +61,7 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
               {product.category}
             </p>
-            <Link href={`/shop/${product.slug}`}>
+            <Link to={`/shop/${product.slug}`}>
               <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors">
                 {product.name}
               </h3>

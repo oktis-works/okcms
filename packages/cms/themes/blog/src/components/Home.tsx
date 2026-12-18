@@ -28,6 +28,8 @@ interface HomeProps {
         excerpt: string;
         publishedAt: string;
         author: { name: string | null };
+        featuredImage?: { url: string; altText: string | null } | null;
+        readingTime?: string;
       }>;
       categories?: Array<{
         name: string;
@@ -92,7 +94,7 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
               <p className="text-muted-foreground mt-2">Our best editorial pieces</p>
             </div>
             <Link
-              href="/series"
+              to="/series"
               className="text-sm font-medium text-primary hover:underline"
             >
               All series →
@@ -111,7 +113,7 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
                   {formatDate(post.publishedAt)}
                 </time>
                 <Link
-                  href={`/blog/${post.slug}`}
+                  to={`/blog/${post.slug}`}
                   className="block"
                 >
                   <h2 className="article-title">{post.title}</h2>
@@ -136,7 +138,7 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
               <p className="text-muted-foreground mt-2">Recent publications</p>
             </div>
             <Link
-              href="/blog"
+              to="/blog"
               className="text-sm font-medium text-primary hover:underline"
             >
               Browse all →
@@ -160,7 +162,7 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
                     {formatDate(post.publishedAt)}
                   </time>
                   <Link
-                    href={`/blog/${post.slug}`}
+                    to={`/blog/${post.slug}`}
                     className="text-xl font-serif font-bold text-foreground group-hover:text-primary transition-colors block mb-2"
                   >
                     {post.title}

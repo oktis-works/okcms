@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.3] - 2026-12-18
+
+### Added
+
+- Every React theme (`default`, `blog`, `ecommerce`) now uses `react-router-dom` (`BrowserRouter` on the client, `StaticRouter` on the server) and `react-helmet-async` for SEO tags, with both dependencies added to the theme packages and scaffold root.
+- Themes now follow a standard React + Vite layout: `index.html`, `src/main.tsx`, `src/entry-server.tsx`, `src/entry-client.tsx` (alias), and a body-only `src/App.tsx`.
+- `okcms theme:create` now scaffolds a complete React + Vite theme with Router and Helmet.
+
+### Changed
+
+- In development the main server proxies `/themes/*` and page requests to the theme Vite dev server, so Tailwind CSS, modules and HMR work without a manual build.
+- Production theme assets are resolved from `dist/themes/<theme>/`; raw source CSS is no longer served.
+- `okcms build` builds project themes into `dist/themes/<theme>/`.
+- `blog` and `ecommerce` themes now use the current `theme.json` format and Tailwind 4 PostCSS config.
+
+### Fixed
+
+- `App.tsx` in `blog` and `ecommerce` no longer renders `<html>`, `<head>` or `<body>` inside JSX.
+- `Link` components in `blog` and `ecommerce` use `to` instead of `href`.
+- Missing imports in the default theme (`MetaFieldsTable`, `ChevronLeft`, `ChevronRight`) and theme type errors.
+
+### Removed
+
+- Duplicate legacy theme copies under `packages/cms/src/scripts/templates/theme-*` and `packages/create-okcms/src/templates/themes/`.
+
 ## [2.5.2] - 2026-12-17
 
 ### Changed

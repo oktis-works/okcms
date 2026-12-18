@@ -16,7 +16,7 @@ interface PostProps {
     contentType: { slug: string; name: string };
     author: { name: string | null; avatarUrl: string | null };
     publishedAt: string | null;
-    terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
+    terms: Array<{ id: string; name: string; slug: string; taxonomy: { slug: string } }>;
     fields: Record<string, unknown>;
   } | null;
   locale: string;

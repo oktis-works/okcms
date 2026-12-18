@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search as SearchIcon, X, Loader2 } from 'lucide-react';
+import { Search as SearchIcon, X, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 interface SearchProps {
@@ -30,6 +30,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
   const [totalResults, setTotalResults] = useState(page?.body?.totalResults || 0);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(page?.body?.currentPage || 1);
+  const totalPages = page?.body?.totalPages ?? 0;
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,7 +148,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
           </div>
 
           {/* Pagination */}
-          {page && page.body.totalPages && page.body.totalPages > 1 && (
+          {totalPages > 1 && (
             <nav className="mt-12 flex items-center justify-center gap-2" aria-label="Pagination">
               <button
                 disabled={currentPage === 1}
@@ -158,14 +159,14 @@ export function Search({ page, locale, isRTL }: SearchProps) {
                 <ChevronLeft className={cn('h-5 w-5', isRTL && 'rotate-180')} />
               </button>
               
-              {Array.from({ length: Math.min(5, page.body.totalPages) }, (_, i) => {
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                 let pageNum: number;
-                if (page.body.totalPages <= 5) {
+                if (totalPages <= 5) {
                   pageNum = i + 1;
                 } else if (currentPage <= 3) {
                   pageNum = i + 1;
-                } else if (currentPage >= page.body.totalPages - 2) {
-                  pageNum = page.body.totalPages - 4 + i;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
                 } else {
                   pageNum = currentPage - 2 + i;
                 }
@@ -188,7 +189,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
               })}
               
               <button
-                disabled={currentPage === page.body.totalPages}
+                disabled={currentPage === totalPages}
                 onClick={() => handlePageChange(currentPage + 1)}
                 className={cn('inline-flex items-center justify-center h-10 w-10 rounded-lg border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50')}
                 aria-label="Next page"

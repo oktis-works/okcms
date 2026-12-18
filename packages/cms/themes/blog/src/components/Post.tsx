@@ -92,7 +92,7 @@ export function Post({ page, locale, isRTL }: PostProps) {
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-full bg-muted overflow-hidden flex-shrink-0">
               {page.author.avatarUrl ? (
-                <img src={page.author.avatarUrl} alt={page.author.name} className="w-full h-full object-cover" />
+                <img src={page.author.avatarUrl} alt={page.author.name ?? ''} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                   {page.author.name?.charAt(0)}
