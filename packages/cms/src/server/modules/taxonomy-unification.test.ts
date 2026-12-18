@@ -60,6 +60,20 @@ describe('extractTermIds', () => {
   it('ignores non-string values in arrays', () => {
     expect(extractTermIds(['a', 123, null, 'b'])).toEqual(['a', 'b']);
   });
+
+  it('returns empty array for non-string non-array value', () => {
+    expect(extractTermIds(123 as any)).toEqual([]);
+    expect(extractTermIds({} as any)).toEqual([]);
+    expect(extractTermIds(true as any)).toEqual([]);
+  });
+
+  it('returns empty array for array of only empty strings', () => {
+    expect(extractTermIds(['', '', ''])).toEqual([]);
+  });
+
+  it('returns single-element array for whitespace-only string', () => {
+    expect(extractTermIds('   ')).toEqual(['   ']);
+  });
 });
 
 describe('validateTermIds', () => {
@@ -102,6 +116,16 @@ describe('validateTermIds', () => {
     mockDb.query.taxonomyTerms.findMany.mockResolvedValue([]);
 
     await expect(validateTermIds('wrong-tax', ['t1'])).rejects.toThrow(
+      /Invalid term IDs/,
+    );
+  });
+
+  it('throws when some term IDs are missing', async () => {
+    mockDb.query.taxonomyTerms.findMany.mockResolvedValue([
+      { id: 't1' },
+    ]);
+
+    await expect(validateTermIds('tax-1', ['t1', 't2', 't3'])).rejects.toThrow(
       /Invalid term IDs/,
     );
   });
@@ -210,6 +234,31 @@ describe('getTaxonomyFields', () => {
     expect(result).toHaveLength(2);
     expect(result[0].fieldName).toBe('category');
     expect(result[1].fieldName).toBe('tag');
+  });
+
+  it('skips non-taxonomy fields within active groups', async () => {
+    mockDb.query.fieldTypeGroups.findMany.mockResolvedValue([
+      { id: 'group-1', active: true },
+    ]);
+    mockDb.query.fieldGroupFields.findMany.mockResolvedValue([
+      {
+        id: 'field-1',
+        fieldGroupId: 'group-1',
+        type: 'text',
+        fieldName: 'title',
+        config: {},
+      },
+      {
+        id: 'field-2',
+        fieldGroupId: 'group-1',
+        type: 'number',
+        fieldName: 'price',
+        config: {},
+      },
+    ]);
+
+    const result = await getTaxonomyFields('type-1');
+    expect(result).toEqual([]);
   });
 });
 
