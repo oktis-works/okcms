@@ -109,6 +109,8 @@ const fieldGroupCreateSchema = z.object({
   style: z.enum(['standard', 'seamless', 'grouped']).default('standard'),
   active: z.boolean().default(true),
   locationRules: z.array(z.array(locationRuleSchema)).default([]),
+  // Default ContentPage fields hidden when this group is applied to a content type.
+  hiddenDefaultFields: z.array(z.string()).default([]),
   fields: z.array(fieldGroupFieldSchema).default([]),
   meta: z.record(z.string(), z.unknown()).default({}),
 });
@@ -494,6 +496,7 @@ export const fieldGroupsRoutes = new Hono()
           style: data.style,
           active: data.active,
           locationRules: data.locationRules,
+          hiddenDefaultFields: data.hiddenDefaultFields,
           meta: data.meta,
         })
         .returning();
@@ -569,6 +572,7 @@ export const fieldGroupsRoutes = new Hono()
       if (data.style !== undefined) updates.style = data.style;
       if (data.active !== undefined) updates.active = data.active;
       if (data.locationRules !== undefined) updates.locationRules = data.locationRules;
+      if (data.hiddenDefaultFields !== undefined) updates.hiddenDefaultFields = data.hiddenDefaultFields;
       if (data.meta !== undefined) updates.meta = data.meta;
 
       await tx.update(fieldTypeGroups).set(updates).where(eq(fieldTypeGroups.id, id));
@@ -1134,6 +1138,7 @@ export const fieldGroupsRoutes = new Hono()
           style: group.style,
           active: group.active,
           locationRules: group.locationRules,
+          hiddenDefaultFields: group.hiddenDefaultFields,
           meta: group.meta,
           fields: resolvedFields,
         });
@@ -1166,6 +1171,40 @@ export const fieldGroupsRoutes = new Hono()
         isPluginType: t.isPluginType,
         pluginName: t.pluginName ?? null,
       })),
+    });
+  })
+
+  // GET /api/v1/field-groups/hidden-default-fields - List default ContentPage fields that can be
+  // hidden when a field group is applied. Core fields plus any extra fields registered by plugins
+  // through field type extensions (config.hidableDefaultFields).
+  .get('/hidden-default-fields', requirePermission('field-types:read'), async (c) => {
+    const core = [
+      { key: 'excerpt', label: 'Excerpt', group: 'content' },
+      { key: 'body', label: 'Body (rich text)', group: 'content' },
+      { key: 'featuredImage', label: 'Featured image', group: 'media' },
+      { key: 'terms', label: 'Terms / categories', group: 'taxonomy' },
+      { key: 'author', label: 'Author', group: 'metadata' },
+      { key: 'dates', label: 'Dates (published, created, updated)', group: 'metadata' },
+      { key: 'seo', label: 'SEO', group: 'metadata' },
+    ];
+
+    const extensions = await db.query.fieldTypeExtensions.findMany();
+    const pluginFields: Array<{ key: string; label: string; group: string; plugin: string }> = [];
+    for (const ext of extensions) {
+      const cfg = (ext.configSchema as Record<string, unknown> | undefined) ?? {};
+      const hidable = (cfg.hidableDefaultFields as Array<{ key: string; label: string; group?: string }> | undefined) ?? [];
+      for (const f of hidable) {
+        pluginFields.push({
+          key: f.key,
+          label: f.label,
+          group: f.group ?? 'plugin',
+          plugin: ext.pluginName ?? ext.type,
+        });
+      }
+    }
+
+    return c.json({
+      data: [...core, ...pluginFields],
     });
   });
 

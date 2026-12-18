@@ -1,23 +1,26 @@
 import { useState } from 'react';
-import { Search as SearchIcon, X, Loader2 } from 'lucide-react';
+import { Search as SearchIcon, X, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 interface SearchProps {
   page: {
-    body: {
-      query?: string;
-      results?: Array<{
+    search?: {
+      query: string;
+      results: Array<{
         id: string;
         title: string;
         slug: string;
-        excerpt: string;
-        contentType: { slug: string; name: string };
-        featuredImage: { url: string; altText: string | null } | null;
-        publishedAt: string;
+        excerpt: string | null;
+        image: { url: string; altText: string | null } | null;
+        terms: Array<{ id: string; name: string; slug: string; taxonomy: string }>;
+        fields: Record<string, unknown>;
+        contentType: string;
+        publishedAt: Date | null;
       }>;
-      totalResults?: number;
-      currentPage?: number;
-      totalPages?: number;
+      totalResults: number;
+      currentPage: number;
+      totalPages: number;
     };
   } | null;
   locale: string;
@@ -25,16 +28,18 @@ interface SearchProps {
 }
 
 export function Search({ page, locale, isRTL }: SearchProps) {
-  const [query, setQuery] = useState(page?.body?.query || '');
-  const [results, setResults] = useState(page?.body?.results || []);
-  const [totalResults, setTotalResults] = useState(page?.body?.totalResults || 0);
+  const search = page?.search;
+  const [query, setQuery] = useState(search?.query || '');
+  const [results, setResults] = useState(search?.results || []);
+  const [totalResults, setTotalResults] = useState(search?.totalResults || 0);
   const [isLoading, setIsLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(page?.body?.currentPage || 1);
+  const [currentPage, setCurrentPage] = useState(search?.currentPage || 1);
+  const totalPages = search?.totalPages ?? 0;
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
-    
+
     setIsLoading(true);
     try {
       const response = await fetch(`/api/v1/search?q=${encodeURIComponent(query)}&page=1`);
@@ -65,21 +70,22 @@ export function Search({ page, locale, isRTL }: SearchProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <header className="mb-12">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Search</h1>
-        
-        <form onSubmit={handleSearch} className="mt-8 relative max-w-2xl">
+    <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
+      <header className="mb-12 border-b border-border pb-8">
+        <p className="section-kicker">Search</p>
+        <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Find content</h1>
+
+        <form onSubmit={handleSearch} className="relative mt-8 max-w-2xl">
           <div className="relative">
-            <SearchIcon className={cn('absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground', isRTL && 'left-auto right-4')} aria-hidden="true" />
+            <SearchIcon className={cn('absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground', isRTL && 'left-auto right-4')} aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Type your search..."
               className={cn(
-                'w-full rounded-lg border border-border bg-background px-12 py-3 text-lg placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring',
-                isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'
+                'w-full rounded-xl border border-border bg-background px-12 py-3 text-lg placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30',
+                isRTL ? 'pl-4 pr-12' : 'pl-12 pr-4'
               )}
               autoFocus
               aria-label="Search"
@@ -88,7 +94,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className={cn('absolute top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground hover:text-foreground', isRTL ? 'left-4' : 'right-4')}
+                className={cn('absolute top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground hover:text-foreground', isRTL ? 'left-4' : 'right-4')}
                 aria-label="Clear search"
               >
                 <X className="h-5 w-5" />
@@ -98,7 +104,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
           <button
             type="submit"
             disabled={!query.trim() || isLoading}
-            className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
+            className="btn-primary mt-4 px-6 py-2.5 disabled:pointer-events-none disabled:opacity-50"
           >
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
           </button>
@@ -109,11 +115,11 @@ export function Search({ page, locale, isRTL }: SearchProps) {
         <div className="mb-8 text-sm text-muted-foreground">
           {totalResults > 0 ? (
             <>
-              {totalResults} resultado{totalResults !== 1 ? 's' : ''} encontrado{totalResults !== 1 ? 's' : ''} para <strong>"{query}"</strong>
+              {totalResults} result{totalResults !== 1 ? 's' : ''} found for <strong>&quot;{query}&quot;</strong>
             </>
           ) : (
             <>
-              No results found para <strong>"{query}"</strong>
+              No results found for <strong>&quot;{query}&quot;</strong>
             </>
           )}
         </div>
@@ -125,12 +131,12 @@ export function Search({ page, locale, isRTL }: SearchProps) {
         </div>
       ) : results.length > 0 ? (
         <>
-          <div className="space-y-6">
+          <div className="space-y-5">
             {results.map(result => (
-              <article key={result.id} className="rounded-xl border bg-background p-6 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <span className="px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary rounded">
-                    {result.contentType.name}
+              <article key={result.id} className="rounded-2xl border border-border bg-card p-6 transition-shadow hover:shadow-md">
+                <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                    {result.contentType}
                   </span>
                   {result.publishedAt && (
                     <time dateTime={result.publishedAt}>
@@ -138,34 +144,33 @@ export function Search({ page, locale, isRTL }: SearchProps) {
                     </time>
                   )}
                 </div>
-                <a href={`/${result.contentType.slug}/${result.slug}`}>
-                  <h3 className="text-xl font-semibold mb-2">{result.title}</h3>
-                </a>
-                <p className="text-muted-foreground line-clamp-3">{result.excerpt}</p>
+                <Link to={`/${result.contentType.slug}/${result.slug}`}>
+                  <h3 className="mb-2 text-xl font-bold transition-colors hover:text-primary">{result.title}</h3>
+                </Link>
+                <p className="text-sm leading-6 text-muted-foreground line-clamp-3">{result.excerpt}</p>
               </article>
             ))}
           </div>
 
-          {/* Pagination */}
-          {page && page.body.totalPages && page.body.totalPages > 1 && (
+          {totalPages > 1 && (
             <nav className="mt-12 flex items-center justify-center gap-2" aria-label="Pagination">
               <button
                 disabled={currentPage === 1}
                 onClick={() => handlePageChange(currentPage - 1)}
-                className={cn('inline-flex items-center justify-center h-10 w-10 rounded-lg border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50')}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50"
                 aria-label="Previous page"
               >
                 <ChevronLeft className={cn('h-5 w-5', isRTL && 'rotate-180')} />
               </button>
-              
-              {Array.from({ length: Math.min(5, page.body.totalPages) }, (_, i) => {
+
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                 let pageNum: number;
-                if (page.body.totalPages <= 5) {
+                if (totalPages <= 5) {
                   pageNum = i + 1;
                 } else if (currentPage <= 3) {
                   pageNum = i + 1;
-                } else if (currentPage >= page.body.totalPages - 2) {
-                  pageNum = page.body.totalPages - 4 + i;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
                 } else {
                   pageNum = currentPage - 2 + i;
                 }
@@ -174,9 +179,9 @@ export function Search({ page, locale, isRTL }: SearchProps) {
                     key={pageNum}
                     onClick={() => handlePageChange(pageNum)}
                     className={cn(
-                      'inline-flex items-center justify-center h-10 w-10 rounded-lg border text-sm font-medium transition-colors',
+                      'inline-flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-semibold transition-colors',
                       pageNum === currentPage
-                        ? 'bg-primary text-primary-foreground border-primary'
+                        ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border bg-background hover:bg-accent'
                     )}
                     aria-label={`Page ${pageNum}`}
@@ -186,11 +191,11 @@ export function Search({ page, locale, isRTL }: SearchProps) {
                   </button>
                 );
               })}
-              
+
               <button
-                disabled={currentPage === page.body.totalPages}
+                disabled={currentPage === totalPages}
                 onClick={() => handlePageChange(currentPage + 1)}
-                className={cn('inline-flex items-center justify-center h-10 w-10 rounded-lg border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50')}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50"
                 aria-label="Next page"
               >
                 <ChevronRight className={cn('h-5 w-5', isRTL && 'rotate-180')} />
@@ -199,19 +204,16 @@ export function Search({ page, locale, isRTL }: SearchProps) {
           )}
         </>
       ) : query ? (
-        <div className="text-center py-16">
-          <div className="mx-auto max-w-md">
-            <SearchIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h2 className="text-2xl font-semibold mb-2">No results</h2>
+        <div className="py-16 text-center">
+          <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-10">
+            <SearchIcon className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+            <h2 className="mb-2 text-2xl font-bold">No results</h2>
             <p className="text-muted-foreground">
-              We found no results for <strong>"{query}"</strong>. Try different terms.
+              We found no results for <strong>&quot;{query}&quot;</strong>. Try different terms.
             </p>
           </div>
         </div>
       ) : null}
-
-      {/* Blocks */}
-
     </div>
   );
 }

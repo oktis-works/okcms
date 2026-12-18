@@ -7,10 +7,12 @@ export interface Template {
   name: string;
   label: string;
   description: string;
+  /** Optional directory with template-specific files; skipped when absent. */
   path: string;
   /**
    * Theme to apply when scaffolding this template.
-   * null means no public theme (headless/minimal).
+   * The minimal template copies the headless marker theme; CMS runtime never
+   * renders public pages for a theme whose manifest sets `headless: true`.
    */
   theme: string | null;
 }
@@ -43,7 +45,7 @@ export function getTemplates(): Template[] {
       label: 'Minimal (API + Admin only)',
       description: 'Headless setup without public theme, for mobile apps or SPAs',
       path: resolve(__dirname, 'minimal'),
-      theme: null,
+      theme: 'theme-minimal',
     },
   ];
 }

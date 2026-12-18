@@ -35,6 +35,7 @@
 ### Theming & SSR
 - **SSR Dual-Mode**: Vite HMR in dev, static build + dynamic import in production
 - **Default Theme**: 6 templates (Home, Post, Page, Archive, Search, 404) with Tailwind + CSS variables
+- **Headless (`minimal`)**: marker theme that disables public pages and exposes API + Admin only; projects without a `themes/` directory also run in headless mode
 - **Theme Settings**: Configurable via Admin with live preview
 - **Preview Mode**: Token-based preview with draft mode support
 
@@ -307,7 +308,7 @@ bunx okcms deploy
 
 # Database
 bunx okcms migrate [--push]
-bunx okcms db:seed [--if-empty]
+bunx okcms db:seed [--if-empty] [--template <default|blog|ecommerce|minimal>]
 bunx okcms db:check
 
 # Themes

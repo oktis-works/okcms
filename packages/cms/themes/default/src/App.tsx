@@ -1,77 +1,10 @@
-import type { ReactNode } from 'react';
+import type { ThemePageData } from '@oktis-works/okcms/theme-sdk';
+import { Helmet } from 'react-helmet-async';
+import { Outlet } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ThemeProvider } from './lib/ThemeProvider';
 import { LocaleProvider } from './lib/LocaleProvider';
-import './theme.css';
-
-interface ThemePageData {
-  locale: string;
-  isRTL: boolean;
-  site: {
-    title: string;
-    tagline: string;
-    url: string;
-    themeConfig: Record<string, unknown>;
-  };
-  page: {
-    id: string;
-    title: string;
-    slug: string;
-    excerpt: string | null;
-    body: Record<string, unknown>;
-    status: string;
-    seo: Record<string, unknown>;
-    featuredImage: { url: string; altText: string | null } | null;
-    contentType: { slug: string; name: string };
-    author: { name: string | null };
-    publishedAt: string | null;
-    terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
-  } | null;
-  menus: Array<{
-    id: string;
-    name: string;
-    slug: string;
-    location: string | null;
-    items: Array<{
-      id: string;
-      label: string;
-      url: string | null;
-      itemType: string;
-      children: Array<{
-        id: string;
-        label: string;
-        url: string | null;
-        itemType: string;
-        children: any[];
-      }>;
-      content: { id: string; title: string; slug: string } | null;
-    }>;
-  }>;
-  user: {
-    id: string;
-    email: string;
-    name: string | null;
-    avatarUrl: string | null;
-    roles: string[];
-  } | null;
-  translations: Record<string, string>;
-  seo: {
-    title: string;
-    description: string;
-    ogTitle: string;
-    ogDescription: string;
-    ogImage: string | null;
-    ogType: string;
-    twitterCard: string;
-    twitterTitle: string;
-    twitterDescription: string;
-    twitterImage: string | null;
-    canonicalUrl: string;
-    robots: string;
-    jsonLd: Record<string, unknown> | null;
-  };
-}
 
 /**
  * Body-only app shell. The document wrapper (html/head/script) lives in
@@ -84,14 +17,35 @@ export default function App({
   menus,
   user,
   translations,
-  children,
-}: ThemePageData & { children?: ReactNode }) {
+  seo,
+}: ThemePageData) {
   return (
-    <LocaleProvider locale={locale} translations={translations}>
-      <ThemeProvider isRTL={isRTL} settings={site.themeConfig}>
+    <LocaleProvider locale={locale} translations={translations} isRTL={isRTL}>
+      <ThemeProvider settings={site.themeConfig}>
+        <Helmet>
+          <title>{seo.title} | {site.title}</title>
+          <meta name="description" content={seo.description} />
+          <meta property="og:title" content={seo.ogTitle} />
+          <meta property="og:description" content={seo.ogDescription} />
+          <meta property="og:type" content={seo.ogType} />
+          {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+          <meta name="twitter:card" content={seo.twitterCard} />
+          <meta name="twitter:title" content={seo.twitterTitle} />
+          <meta name="twitter:description" content={seo.twitterDescription} />
+          {seo.twitterImage && <meta name="twitter:image" content={seo.twitterImage} />}
+          <link rel="canonical" href={seo.canonicalUrl} />
+          <meta name="robots" content={seo.robots} />
+          {seo.jsonLd && (
+            <script type="application/ld+json">
+              {JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c')}
+            </script>
+          )}
+        </Helmet>
         <div className="min-h-screen flex flex-col">
           <Header menus={menus} user={user} />
-          <main className="flex-1">{children}</main>
+          <div className="flex-1">
+            <Outlet />
+          </div>
           <Footer site={site} />
         </div>
       </ThemeProvider>

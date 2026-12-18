@@ -54,16 +54,12 @@ export async function copyTheme(projectRoot: string, themeName: string) {
   // theme location. create-okcms copies from there during scaffold.
   const themeId = themeName.replace(/^theme-/, '');
   const candidates = [
-    resolve(currentDir, '../../../cms/themes', themeId),          // monorepo src: packages/cms/themes/<themeId>/
-    resolve(currentDir, '../../cms/themes', themeId),             // monorepo dist
-    resolve(currentDir, '../../../cms/themes', themeName),        // monorepo src: packages/cms/themes/theme-<themeId>/
-    resolve(currentDir, '../../cms/themes', themeName),           // monorepo dist
-    resolve(currentDir, '../src/templates/themes', themeName),    // create-okcms bundled themes (dist bundle / published CLI)
-    resolve(currentDir, '../../src/templates/themes', themeName), // create-okcms bundled themes (src in monorepo)
-    resolve(currentDir, '../../../cms/src/scripts/templates', themeName), // running from monorepo src
-    resolve(currentDir, '../../cms/src/scripts/templates', themeName),     // running from dist
-    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/dist/themes', themeName), // published package (built themes)
-    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes', themeName), // published package (legacy)
+    resolve(currentDir, '../../../cms/themes', themeId), // monorepo src: packages/cms/themes/<themeId>/
+    resolve(currentDir, '../../cms/themes', themeId), // monorepo dist
+    resolve(currentDir, '../themes', themeId), // create-okcms bundled themes (published CLI)
+    resolve(currentDir, '../../themes', themeId), // create-okcms bundled themes (src in monorepo)
+    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/dist/themes', themeId), // published package (built themes)
+    resolve(process.cwd(), 'node_modules/@oktis-works/okcms/themes', themeId), // published package (source themes)
   ];
 
   let themePath: string | null = null;
@@ -77,10 +73,10 @@ export async function copyTheme(projectRoot: string, themeName: string) {
     }
   }
 
-  // The theme's project directory uses the theme id (e.g. "default"), not the
-  // bundled folder name (e.g. "theme-default"). The CMS resolves themes by id
-  // (theme-runtime.ts / dev-theme.ts) and the active theme is seeded as
-  // "default" (seed.ts), so the scaffold must produce themes/default/.
+  // The theme's project directory uses the theme id (e.g. "default"). The CMS
+  // resolves themes by id (theme-runtime.ts / dev-theme.ts) and the active
+  // theme is seeded as "default" (seed.ts), so the scaffold must produce
+  // themes/default/.
   const destPath = resolve(projectRoot, 'themes', themeId);
 
   try {

@@ -341,6 +341,16 @@ export default function FieldGroupEditor() {
     },
   });
 
+  // Default ContentPage fields that can be hidden when this group is applied.
+  // Extensible by plugins via the backend endpoint.
+  const { data: hidableDefaultFields = [] } = useQuery<Array<{ key: string; label: string; group: string; plugin?: string }>>({
+    queryKey: ['field-group-hidable-default-fields'],
+    queryFn: async () => {
+      const res = await api.get('/api/v1/field-groups/hidden-default-fields');
+      return (res.data.data ?? []) as Array<{ key: string; label: string; group: string; plugin?: string }>;
+    },
+  });
+
   const group = groupData?.data;
   const [fields, setFields] = useState<FieldNode[]>(group?.fields ?? []);
   const availableFields = collectAvailableFields(fields);
@@ -352,6 +362,7 @@ export default function FieldGroupEditor() {
     style: 'standard' as 'standard' | 'seamless' | 'grouped',
     active: true,
     description: '',
+    hiddenDefaultFields: [] as string[],
   });
   const [locationRules, setLocationRules] = useState<Array<Array<{ param: string; operator: string; value: string }>>>([]);
   const [dirty, setDirty] = useState(false);
@@ -371,6 +382,7 @@ export default function FieldGroupEditor() {
         style: group.style,
         active: group.active,
         description: (group.meta?.description as string) ?? group.description ?? '',
+        hiddenDefaultFields: Array.isArray(group.hiddenDefaultFields) ? group.hiddenDefaultFields : [],
       });
       setLocationRules(group.locationRules ?? []);
     }
@@ -389,6 +401,7 @@ export default function FieldGroupEditor() {
         style: draft.style,
         active: draft.active,
         locationRules,
+        hiddenDefaultFields: draft.hiddenDefaultFields,
         fields: fieldsToSave(fields),
         meta: { ...group?.meta, description: draft.description },
       };
@@ -784,6 +797,55 @@ export default function FieldGroupEditor() {
                 }}
                 className="h-24"
               />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('fieldGroups.hideDefaultFields')}</CardTitle>
+              <p className="text-xs text-muted-foreground">{t('fieldGroups.hideDefaultFieldsDescription')}</p>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {hidableDefaultFields.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t('fieldGroups.noHidableFields')}</p>
+              ) : (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {hidableDefaultFields.map((field) => {
+                    const isChecked = draft.hiddenDefaultFields.includes(field.key);
+                    return (
+                      <label
+                        key={field.key}
+                        className="flex items-center gap-2 border rounded p-2 hover:bg-muted/50 cursor-pointer"
+                      >
+                        <Checkbox
+                          checked={isChecked}
+                          onCheckedChange={(v) => {
+                            const next = v === true
+                              ? [...draft.hiddenDefaultFields, field.key]
+                              : draft.hiddenDefaultFields.filter((k) => k !== field.key);
+                            setDraft((prev) => ({ ...prev, hiddenDefaultFields: next }));
+                            markDirty();
+                          }}
+                        />
+                        <span className="text-sm">
+                          {field.plugin ? (
+                            <span className="flex items-center gap-1">
+                              {field.label} <span className="text-xs text-muted-foreground">({field.plugin})</span>
+                            </span>
+                          ) : (
+                            field.label
+                          )}
+                        </span>
+                        {field.plugin ? (
+                          <Badge variant="outline" className="ml-auto">
+                            {t('fieldGroups.pluginField', { plugin: field.plugin })}
+                          </Badge>
+                        ) : null}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

@@ -1,17 +1,45 @@
 {
   "name": "blog",
   "title": "Blog Editorial Theme",
+  "slug": "blog",
   "version": "1.0.0",
   "description": "Editorial blog theme for OkCMS with featured posts, categories, series, and reading time",
   "author": "OkCMS",
-  "templates": {
-    "home": "Home",
-    "single": "Post",
-    "page": "Page",
-    "archive": "Archive",
-    "search": "Search",
-    "404": "NotFound"
+  "type": "theme",
+  "compatibility": {
+    "cms": "^1.0.0 || ^2.0.0"
   },
-  "regions": ["normal", "side", "after_title"],
-  "styles": ["standard", "seamless", "grouped"]
+  "render": {
+    "engine": "react",
+    "apiVersion": 2,
+    "hydration": "islands",
+    "entry": "src/entry-server.tsx"
+  },
+  "stylesConfig": {
+    "engine": "css",
+    "entry": "src/theme.css",
+    "output": "dist/theme.css"
+  },
+  "provides": {
+    "layouts": ["home", "single", "page", "archive", "404", "search"],
+    "assets": ["dist/theme.css"]
+  },
+  "settings": [
+    {
+      "name": "primaryColor",
+      "type": "color",
+      "label": "Primary Color",
+      "default": "#2563eb"
+    },
+    {
+      "name": "showSidebar",
+      "type": "boolean",
+      "label": "Show Sidebar",
+      "default": true
+    }
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite dev"
+  }
 }

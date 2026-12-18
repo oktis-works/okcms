@@ -17,7 +17,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@oktis-works/okcms/theme-sdk": ["../../../src/theme-sdk"]
+      "@oktis-works/okcms/theme-sdk": ["../../src/theme-sdk"]
     }
   },
   "include": ["src", "vite.config.ts"],

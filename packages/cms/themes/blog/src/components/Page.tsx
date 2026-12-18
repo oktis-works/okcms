@@ -1,4 +1,4 @@
-import { cn } from '../lib/utils';
+import { renderTipTap } from '../lib/renderTipTap';
 
 interface PageProps {
   page: {
@@ -24,21 +24,18 @@ export function Page({ page, locale, isRTL }: PageProps) {
   if (!page) return <NotFound />;
 
   return (
-    <article className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
-      <header className="mb-12">
-        <h1 className="text-5xl font-serif font-bold mb-6 leading-tight">
+    <article className="mx-auto max-w-2xl px-4 py-14 sm:px-6 lg:px-8">
+      <header className="mb-10 border-b-2 border-foreground/90 pb-8">
+        <p className="editorial-kicker">{page.contentType.name}</p>
+        <h1 className="mt-3 font-serif text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
           {page.title}
         </h1>
         {page.excerpt && (
-          <p className="text-lg text-muted-foreground mb-6">{page.excerpt}</p>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground">{page.excerpt}</p>
         )}
       </header>
-
-      <div className="prose prose-xl dark:prose-invert mx-auto">
-        {/* Render page.fields via Field Groups - theme interprets structured data */}
-        <div className="mb-8">
-          {/* Fields rendered here via page.fields interpretation */}
-        </div>
+      <div className="editorial-prose">
+        <div dangerouslySetInnerHTML={{ __html: renderTipTap(page.body) }} />
       </div>
     </article>
   );

@@ -13,6 +13,9 @@ import { DatePickerField } from './DatePickerField';
 import { ColorPickerField } from './ColorPickerField';
 import { CodeField } from './CodeField';
 import { LinkField } from './LinkField';
+import { FileField } from './FileField';
+import { TaxonomyField } from './TaxonomyField';
+import { IconPickerField } from './IconPickerField';
 
 export interface FieldRendererProps {
   fieldType: string;
@@ -44,9 +47,12 @@ export function FieldRenderer(props: FieldRendererProps): React.ReactElement | n
       wysiwyg: RichTextField,
       image: ImageField,
       gallery: GalleryField,
+      file: FileField,
       relationship: RelationshipField,
       post_object: RelationshipField,
       page_link: LinkField,
+      taxonomy: TaxonomyField,
+      taxonomy_term: TaxonomyField,
       repeater: RepeaterField,
       flexible_content: FlexibleContentField,
       group: GroupField,
@@ -54,6 +60,7 @@ export function FieldRenderer(props: FieldRendererProps): React.ReactElement | n
       multiselect: SelectField,
       radio: SelectField,
       checkbox: SelectField,
+      checkbox_group: SelectField,
       date_picker: DatePickerField,
       date_time_picker: DatePickerField,
       time_picker: DatePickerField,
@@ -63,6 +70,7 @@ export function FieldRenderer(props: FieldRendererProps): React.ReactElement | n
       link: LinkField,
       true_false: SelectField,
       boolean: SelectField,
+      icon_picker: IconPickerField,
     }),
     []
   );

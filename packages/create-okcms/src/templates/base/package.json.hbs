@@ -15,8 +15,8 @@
     "migrate": "okcms migrate",
     "update": "okcms update",
     "db:seed": "okcms db:seed",
-    "theme:build": "okcms theme:build default",
-    "theme:dev": "okcms theme:dev default",
+    "theme:build": "okcms theme:build {{activeTheme}}",
+    "theme:dev": "okcms theme:dev {{activeTheme}}",
     "plugin:build": "okcms plugin:build",
     "plugin:install": "okcms plugin:install",
     "plugin:activate": "okcms plugin:activate",
@@ -28,7 +28,9 @@
   "dependencies": {
     "@oktis-works/okcms": "{{okcmsVersion}}",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-helmet-async": "^3.2.0",
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

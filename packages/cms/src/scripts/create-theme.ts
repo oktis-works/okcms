@@ -1,13 +1,17 @@
 #!/usr/bin/env bun
-import { resolve } from 'path';
+import { dirname, relative, resolve } from 'path';
 import { existsSync, promises as fs } from 'fs';
+import { fileURLToPath } from 'url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const IGNORED_ENTRIES = new Set(['node_modules', 'dist', '.git']);
 
 export async function createTheme(themeName: string): Promise<void> {
   const cwd = process.cwd();
   const themesDir = resolve(cwd, 'themes');
 
   if (!themeName) {
-    console.error('Usage: okcms create:theme <theme-name>');
+    console.error('Usage: okcms theme:create <theme-name>');
     process.exit(1);
   }
 
@@ -19,46 +23,33 @@ export async function createTheme(themeName: string): Promise<void> {
 
   const templatesDir = resolve(__dirname, 'templates', 'theme');
 
+  // Copy the whole template tree so new files added to the current theme
+  // structure (entries, lib helpers, locales, type declarations) reach every
+  // generated theme. Previously a hand-written file list silently dropped
+  // files such as renderMetaFields.tsx and vite-env.d.ts.
   async function copyTemplate(relPath: string) {
     const src = resolve(templatesDir, relPath);
     const dest = resolve(themeDir, relPath);
-    await fs.mkdir(resolve(dest, '..'), { recursive: true });
+    const stat = await fs.stat(src);
+
+    if (stat.isDirectory()) {
+      await fs.mkdir(dest, { recursive: true });
+      for (const entry of await fs.readdir(src)) {
+        if (IGNORED_ENTRIES.has(entry)) continue;
+        await copyTemplate(relative(templatesDir, resolve(src, entry)));
+      }
+      return;
+    }
+
+    await fs.mkdir(dirname(dest), { recursive: true });
+    if (!stat.isFile()) return;
+
     const content = await fs.readFile(src, 'utf-8');
     const replaced = content.replace(/{{themeName}}/g, themeName);
     await fs.writeFile(dest, replaced, 'utf-8');
   }
 
-  const files = [
-    'theme.json',
-    'package.json',
-    'vite.config.ts',
-    'tsconfig.json',
-    'tsconfig.node.json',
-    'tailwind.config.js',
-    'postcss.config.js',
-    'src/theme.css',
-    'src/entry-server.tsx',
-    'src/entry-client.tsx',
-    'src/App.tsx',
-    'src/index.tsx',
-    'src/lib/ThemeProvider.tsx',
-    'src/lib/LocaleProvider.tsx',
-    'src/lib/utils.ts',
-    'src/components/Home.tsx',
-    'src/components/Post.tsx',
-    'src/components/Page.tsx',
-    'src/components/Archive.tsx',
-    'src/components/Search.tsx',
-    'src/components/NotFound.tsx',
-    'src/components/Header.tsx',
-    'src/components/Footer.tsx',
-    'locales/pt-BR.json',
-    'locales/en.json',
-  ];
-
-  for (const file of files) {
-    await copyTemplate(file);
-  }
+  await copyTemplate('');
 
   console.log(`✅ Theme "${themeName}" created at ${themeDir}`);
   console.log('   Execute: okcms theme:build ' + themeName);

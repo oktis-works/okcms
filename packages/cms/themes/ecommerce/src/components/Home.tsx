@@ -1,37 +1,9 @@
 import { Link } from 'react-router-dom';
-import { cn, formatPrice } from '../lib/utils';
+import { formatPrice } from '../lib/utils';
 
 interface HomeProps {
   page: {
-    body: {
-      hero?: {
-        title: string;
-        subtitle: string;
-        ctaText: string;
-        ctaLink: string;
-      };
-      featuredProducts?: Array<{
-        id: string;
-        name: string;
-        slug: string;
-        description: string;
-        price: number;
-        image: { url: string; altText: string | null } | null;
-        category: string;
-      }>;
-      categories?: Array<{
-        name: string;
-        slug: string;
-        productCount: number;
-        image: { url: string; altText: string | null } | null;
-      }>;
-      promotions?: Array<{
-        title: string;
-        description: string;
-        image: { url: string; altText: string | null } | null;
-        link: string;
-      }>;
-    };
+    fields?: Record<string, unknown>;
   } | null;
   site: {
     title: string;
@@ -41,58 +13,156 @@ interface HomeProps {
   isRTL: boolean;
 }
 
+type Hero = {
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+};
+
+type FeaturedProduct = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  price: number;
+  image: { url: string; altText: string | null } | null;
+  category: string;
+};
+
+type Category = {
+  name: string;
+  slug: string;
+  productCount: number;
+  image: { url: string; altText: string | null } | null;
+};
+
+type Promotion = {
+  title: string;
+  description: string;
+  image: { url: string; altText: string | null } | null;
+  link: string;
+};
+
+interface ThemeEcommerceHome {
+  hero?: Hero;
+  featured_products?: FeaturedProduct[];
+  categories?: Category[];
+  promotions?: Promotion[];
+}
+
 export function Home({ page, site, locale, isRTL }: HomeProps) {
-  const hero = page?.body?.hero || {
+  const group = (page?.fields?.theme_ecommerce_home as ThemeEcommerceHome) ?? {};
+  const hero = group.hero || {
     title: 'Premium Products for Everyone',
     subtitle: 'Discover our curated collection of quality products at great prices.',
     ctaText: 'Shop Now',
     ctaLink: '/shop',
   };
 
-  const featuredProducts = page?.body?.featuredProducts || [];
-  const categories = page?.body?.categories || [];
-  const promotions = page?.body?.promotions || [];
+  const featuredProducts = group.featured_products || [];
+  const categories = group.categories || [];
+  const promotions = group.promotions || [];
 
   return (
     <main className="flex-1">
-      <section className="py-20 bg-primary text-primary-foreground">
-        <div className="container mx-auto px-4 text-center max-w-4xl">
-          <h1 className="text-5xl md:text-7xl font-bold mb-6">{hero.title}</h1>
-          <p className="text-lg md:text-xl mb-10 max-w-2xl mx-auto opacity-90">
-            {hero.subtitle}
-          </p>
-          <a
-            href={hero.ctaLink}
-            className="inline-flex items-center gap-2 px-8 py-4 bg-primary-foreground text-primary rounded-lg font-medium hover:bg-primary-foreground/90 transition-colors"
-          >
-            {hero.ctaText} <span className="text-sm">→</span>
-          </a>
+      <section className="store-hero py-20 sm:py-28">
+        <div className="store-shell grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-foreground">
+              New season
+            </span>
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+              {hero.title}
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-8 text-primary-foreground/80">
+              {hero.subtitle}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to={hero.ctaLink} className="btn-accent px-7 py-3.5">
+                {hero.ctaText} <span aria-hidden="true">→</span>
+              </Link>
+              <Link
+                to="/shop"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-primary-foreground/30 px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10"
+              >
+                Browse catalog
+              </Link>
+            </div>
+          </div>
+          <div className="hidden rounded-3xl border border-primary-foreground/15 bg-primary-foreground/10 p-6 backdrop-blur lg:block">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="rounded-2xl bg-primary-foreground/10 p-5">
+                <p className="text-3xl font-extrabold">24h</p>
+                <p className="mt-1 text-xs uppercase tracking-wider text-primary-foreground/70">Fast dispatch</p>
+              </div>
+              <div className="rounded-2xl bg-accent p-5 text-accent-foreground">
+                <p className="text-3xl font-extrabold">30d</p>
+                <p className="mt-1 text-xs uppercase tracking-wider">Easy returns</p>
+              </div>
+              <div className="col-span-2 rounded-2xl bg-primary-foreground/10 p-5">
+                <p className="text-sm font-semibold">Curated quality</p>
+                <p className="mt-1 text-xs text-primary-foreground/70">Every product checked before it ships.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-border bg-card py-6">
+        <div className="store-shell grid gap-4 sm:grid-cols-3">
+          <div className="trust-item">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">✓</span>
+            <div>
+              <p className="font-semibold">Free shipping</p>
+              <p className="text-xs text-muted-foreground">On orders over $80</p>
+            </div>
+          </div>
+          <div className="trust-item">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">↺</span>
+            <div>
+              <p className="font-semibold">30-day returns</p>
+              <p className="text-xs text-muted-foreground">No questions asked</p>
+            </div>
+          </div>
+          <div className="trust-item">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">🔒</span>
+            <div>
+              <p className="font-semibold">Secure checkout</p>
+              <p className="text-xs text-muted-foreground">Encrypted payments</p>
+            </div>
+          </div>
         </div>
       </section>
 
       {promotions.length > 0 && (
-        <section className="py-16 bg-muted/50">
-          <div className="container mx-auto px-4">
-            <div className="grid md:grid-cols-3 gap-6">
+        <section className="bg-muted/60 py-16">
+          <div className="store-shell">
+            <div className="mb-8">
+              <p className="store-kicker text-primary">Offers</p>
+              <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Featured promotions</h2>
+            </div>
+            <div className="grid gap-6 md:grid-cols-3">
               {promotions.map((promo, i) => (
                 <div
                   key={i}
-                  className="rounded-xl p-8 bg-white dark:bg-gray-900 overflow-hidden"
+                  className="overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm transition-shadow hover:shadow-lg"
                 >
                   {promo.image?.url ? (
                     <img
                       src={promo.image.url}
                       alt={promo.image.altText ?? ''}
-                      className="w-full h-48 object-cover mb-4"
+                      className="mb-4 h-44 w-full rounded-xl object-cover"
                     />
                   ) : null}
-                  <h3 className="text-xl font-bold mb-2">{promo.title}</h3>
-                  <p className="text-muted-foreground mb-4">{promo.description}</p>
+                  <span className="category-chip">Limited offer</span>
+                  <h3 className="mt-3 text-xl font-bold">{promo.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{promo.description}</p>
                   <a
                     href={promo.link}
-                    className="text-sm font-medium text-primary hover:underline"
+                    className="mt-4 inline-flex text-sm font-bold text-primary hover:underline"
                   >
-                    Shop →
+                    Shop now →
                   </a>
                 </div>
               ))}
@@ -101,45 +171,42 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
         </section>
       )}
 
-      <section className="py-16 bg-background">
-        <div className="container mx-auto px-4">
-          <div className="flex justify-between items-end mb-10">
+      <section className="py-16 sm:py-20">
+        <div className="store-shell">
+          <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-3xl font-bold">Featured Products</h2>
-              <p className="text-muted-foreground mt-2">Our best sellers</p>
+              <p className="store-kicker text-primary">Best sellers</p>
+              <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Featured products</h2>
+              <p className="mt-2 text-sm text-muted-foreground">Our most loved picks this week</p>
             </div>
-            <Link href="/shop" className="text-sm font-medium text-primary hover:underline">
+            <Link to="/shop" className="text-sm font-bold text-primary hover:underline">
               View all products →
             </Link>
           </div>
 
-          <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {featuredProducts.map((product) => (
-              <article
-                key={product.id}
-                className="product-card"
-              >
-                <div className="aspect-square w-full rounded-lg bg-muted overflow-hidden mb-4 group">
+              <article key={product.id} className="product-card">
+                <div className="product-media">
                   {product.image?.url ? (
                     <img
                       src={product.image.url}
                       alt={product.image.altText ?? ''}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                   ) : null}
                 </div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                  {product.category}
-                </p>
-                <Link href={`/shop/${product.slug}`}>
-                  <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors">
+                <span className="category-chip mb-2 self-start">{product.category}</span>
+                <Link to={`/shop/${product.slug}`}>
+                  <h3 className="text-lg font-bold leading-tight transition-colors hover:text-primary">
                     {product.name}
                   </h3>
                 </Link>
-                <p className="text-primary font-bold">{formatPrice(product.price)}</p>
-                <button className="mt-4 w-full px-4 py-2 bg-primary text-primary-foreground rounded text-sm font-medium hover:bg-primary/90 transition-colors">
-                  Add to Cart
-                </button>
+                <div className="mt-3 flex items-center justify-between">
+                  <p className="price-tag">{formatPrice(product.price)}</p>
+                  <button className="btn-primary px-3 py-2 text-xs">
+                    Add to cart
+                  </button>
+                </div>
               </article>
             ))}
           </div>
@@ -147,24 +214,28 @@ export function Home({ page, site, locale, isRTL }: HomeProps) {
       </section>
 
       {categories.length > 0 && (
-        <section className="py-16 bg-white dark:bg-gray-900">
-          <div className="container mx-auto px-4">
-            <h2 className="text-3xl font-bold mb-10 text-center">Shop by Category</h2>
-            <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <section className="border-t border-border bg-muted/40 py-16 sm:py-20">
+          <div className="store-shell">
+            <div className="mb-10 text-center">
+              <p className="store-kicker text-primary">Browse</p>
+              <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Shop by category</h2>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {categories.map((cat) => (
-                <article
-                  key={cat.slug}
-                  className="aspect-square border rounded-lg p-6 bg-white dark:bg-gray-900 overflow-hidden flex flex-col justify-center items-center text-center hover:border-primary/30 transition-colors group"
-                >
+                <article key={cat.slug} className="category-tile">
                   {cat.image?.url ? (
                     <img
                       src={cat.image.url}
                       alt={cat.image.altText ?? ''}
-                      className="w-16 h-16 object-cover mb-4 group-hover:scale-110 transition-transform duration-200"
+                      className="mb-4 h-16 w-16 rounded-xl object-cover"
                     />
-                  ) : null}
+                  ) : (
+                    <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-xl font-extrabold text-primary">
+                      {cat.name.charAt(0)}
+                    </span>
+                  )}
                   <h3 className="text-lg font-bold">{cat.name}</h3>
-                  <p className="text-xs text-muted-foreground mt-2">
+                  <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
                     {cat.productCount} products
                   </p>
                 </article>

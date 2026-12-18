@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { cn } from '../lib/utils';
 
 interface HeaderProps {
   menus: any[];
@@ -8,33 +7,42 @@ interface HeaderProps {
 
 export function Header({ menus, user }: HeaderProps) {
   return (
-    <header className="border-b bg-white/80 dark:bg-gray-900/80 backdrop-blur sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <Link
-          to="/"
-          className="text-2xl font-serif font-bold text-primary dark:text-primary-foreground tracking-tight"
-        >
-          Editorial
-        </Link>
-        <nav className="hidden md:flex gap-8">
-          {menus?.map((menu: any) => (
-            <Link
-              key={menu.slug}
-              to={`/${menu.slug}`}
-              className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-            >
-              {menu.label || menu.name}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-4">
-          {user ? (
-            <span className="text-sm text-muted-foreground">{user.email}</span>
-          ) : (
-            <Link to="/login" className="text-sm font-medium text-primary hover:underline">
-              Login
-            </Link>
-          )}
+    <header className="editorial-header">
+      <div className="editorial-shell">
+        <div className="hidden items-center justify-between border-b border-border py-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground sm:flex">
+          <span>Independent journal</span>
+          <span>Stories, ideas and long-form writing</span>
+        </div>
+        <div className="flex items-center justify-between gap-6 py-4">
+          <Link
+            to="/"
+            className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+          >
+            Editorial<span className="text-primary">.</span>
+          </Link>
+          <nav className="hidden items-center gap-7 md:flex">
+            {menus?.map((menu: any) => (
+              <Link
+                key={menu.slug}
+                to={`/${menu.slug}`}
+                className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-primary"
+              >
+                {menu.label || menu.name}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-4">
+            {user ? (
+              <span className="hidden text-xs text-muted-foreground sm:inline">{user.email}</span>
+            ) : (
+              <Link
+                to="/login"
+                className="rounded-sm border border-foreground px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground transition-colors hover:bg-foreground hover:text-background"
+              >
+                Subscribe
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </header>

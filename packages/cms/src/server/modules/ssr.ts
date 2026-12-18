@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { renderTheme, resolveTemplateKey } from '../theme-runtime';
+import { isProduction } from '../config';
+import { isHeadlessTheme, renderTheme, resolveTemplateKey } from '../theme-runtime';
 import { buildPageData } from '../page-data';
 import { logger } from '../utils/logger';
 import { getCookie } from '../utils/cookies';
@@ -81,8 +82,41 @@ export const ssrRoutes = new Hono()
 import type { Context } from 'hono';
 
 
+async function proxyToThemeDev(c: Context): Promise<Response | null> {
+  if (isProduction()) return null;
+  const base = process.env.OKCMS_THEME_DEV_URL;
+  if (!base) return null;
+
+  try {
+    const target = new URL(c.req.url);
+    const url = `${base.replace(/\/$/, '')}${target.pathname}${target.search}`;
+    const headers = new Headers(c.req.raw.headers);
+    headers.delete('host');
+    const init: RequestInit = { method: c.req.method, headers, redirect: 'manual' };
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+      init.body = await c.req.arrayBuffer();
+    }
+
+    const response = await fetch(url, init);
+    if (response.status >= 500) return null;
+    return new Response(response.body, {
+      status: response.status,
+      headers: response.headers,
+    });
+  } catch {
+    return null;
+  }
+}
+
 async function renderPage(c: Context, path: string, options: { preview?: boolean; previewToken?: string } = {}): Promise<Response> {
   const startTime = Date.now();
+
+  // In development, render through the Vite dev server so SSR components and
+  // CSS use the same HMR pipeline as the browser.
+  if (!options.preview && !options.previewToken) {
+    const proxied = await proxyToThemeDev(c);
+    if (proxied) return proxied;
+  }
   const requestId = c.get('requestId') || crypto.randomUUID();
 
   try {
@@ -134,14 +168,19 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
       }
     }
 
-    // Build page data with preview token (customer from customerAuthMiddleware)
-    const pageData = await buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken);
-
-    // Get active theme
+    // Get active theme. Headless projects expose API + Admin only and answer
+    // public page requests with 404 instead of rendering a fallback theme.
     const activeTheme = await getActiveTheme();
+    if (isHeadlessTheme(activeTheme)) {
+      return c.json({ error: 'Not found' }, 404);
+    }
+
+    // Build page data with preview token (customer from customerAuthMiddleware)
+    const searchParams = new URL(c.req.url).searchParams;
+    const pageData = await buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken, searchParams);
 
     // Render theme
-    const templateKey = resolveTemplateKey(path, pageData.page);
+    const templateKey = resolveTemplateKey(path, pageData.page, locale);
     const html = await renderTheme(activeTheme, pageData, templateKey);
 
     const duration = Date.now() - startTime;

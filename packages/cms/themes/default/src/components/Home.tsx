@@ -1,30 +1,10 @@
 import { ArrowRight, Sparkles, Zap, Globe, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
+
 interface HomeProps {
   page: {
-    body: {
-      hero?: {
-        title: string;
-        subtitle: string;
-        ctaText: string;
-        ctaLink: string;
-        backgroundImage?: string;
-      };
-      features?: Array<{
-        icon: string;
-        title: string;
-        description: string;
-      }>;
-      posts?: Array<{
-        id: string;
-        title: string;
-        slug: string;
-        excerpt: string;
-        featuredImage: { url: string; altText: string | null } | null;
-        publishedAt: string;
-        author: { name: string | null };
-      }>;
-    };
+    fields?: Record<string, unknown>;
   } | null;
   site: {
     title: string;
@@ -34,29 +14,60 @@ interface HomeProps {
   isRTL: boolean;
 }
 
+type Hero = {
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  backgroundImage?: string;
+};
+
+type Feature = {
+  icon: string;
+  title: string;
+  description: string;
+};
+
+type HomePost = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  featuredImage: { url: string; altText: string | null } | null;
+  publishedAt: string;
+  author: { name: string | null };
+};
+
+interface ThemeDefaultHome {
+  hero?: Hero;
+  features?: Feature[];
+  posts?: HomePost[];
+}
+
 export function Home({ page, locale, isRTL }: HomeProps) {
-  const hero = page?.body?.hero as HomeProps['page']['body']['hero'] || {
-    title: 'OkCMS — Headless CMS Moderno',
-    subtitle: 'API-first, React Admin SPA, SSR Themes, Plugins, i18n com 14 locales e RTL. Feito para desenvolvedores.',
+  const group = (page?.fields?.theme_default_home as ThemeDefaultHome) ?? {};
+  const hero = group.hero || {
+    title: 'The modern platform for content and digital teams',
+    subtitle: 'Launch fast, publish everywhere and keep full control of your content with SSR themes, plugins and native i18n.',
     ctaText: 'Get started',
     ctaLink: '/docs',
   };
 
-  const features = page?.body?.features as HomeProps['page']['body']['features'] || [
-    { icon: 'Sparkles', title: 'Admin SPA React', description: 'Modern interface with Shadcn UI, Tailwind, TipTap editor and flexible Field Types.' },
-    { icon: 'Zap', title: 'SSR Dual-Mode', description: 'Same code in dev (Vite HMR) and production (static build + dynamic import).' },
-    { icon: 'Globe', title: 'Native i18n', description: '14 locales including 3 RTL (Arabic, Hebrew, Persian). CSS Logical Properties + Intl API.' },
-    { icon: 'Shield', title: 'Sistema Plugins', description: 'Arquitetura declarativa com admin bundles isolados, slots e Field Types customizados.' },
+  const features = group.features || [
+    { icon: 'Sparkles', title: 'Modern admin', description: 'A fast React admin with structured fields, media library and workflow tools.' },
+    { icon: 'Zap', title: 'SSR themes', description: 'The same theme code runs in dev with HMR and in production with prebuilt bundles.' },
+    { icon: 'Globe', title: 'Native i18n', description: '14 locales including RTL support, with locale-aware URLs and content.' },
+    { icon: 'Shield', title: 'Plugin system', description: 'Extend routes, admin pages and field types without forking the core.' },
   ];
 
-  const posts = page?.body?.posts as HomeProps['page']['body']['posts'] || [];
+  const posts = group.posts || [];
 
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section 
+      <section
         className={cn(
-          'relative flex min-h-[70vh] items-center justify-center overflow-hidden',
+          'institutional-hero relative flex min-h-[72vh] items-center justify-center overflow-hidden border-b border-border',
           hero.backgroundImage && 'bg-cover bg-center'
         )}
         style={hero.backgroundImage ? { backgroundImage: `url(${hero.backgroundImage})` } : undefined}
@@ -64,66 +75,92 @@ export function Home({ page, locale, isRTL }: HomeProps) {
         {hero.backgroundImage && (
           <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
         )}
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 text-center">
+        <div className="relative z-10 mx-auto max-w-5xl px-4 py-24 text-center sm:px-6 lg:px-8">
+          <span className={cn(
+            'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em]',
+            hero.backgroundImage
+              ? 'border-white/30 text-white'
+              : 'border-primary/20 bg-primary/10 text-primary'
+          )}>
+            Content platform
+          </span>
           <h1 className={cn(
-            'text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight',
+            'mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl',
             hero.backgroundImage ? 'text-white' : 'text-foreground'
           )}>
             {hero.title}
           </h1>
           <p className={cn(
-            'mt-6 max-w-3xl mx-auto text-lg sm:text-xl',
+            'mx-auto mt-6 max-w-3xl text-lg leading-8 sm:text-xl',
             hero.backgroundImage ? 'text-white/90' : 'text-muted-foreground'
           )}>
             {hero.subtitle}
           </p>
-          <div className="mt-10 flex items-center justify-center gap-4">
-            <a
-              href={hero.ctaLink}
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <Link
+              to={hero.ctaLink}
               className={cn(
-                'inline-flex items-center justify-center gap-2 rounded-lg px-8 py-3 text-lg font-medium transition-colors',
-                hero.backgroundImage 
-                  ? 'bg-white text-foreground hover:bg-white/90' 
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                hero.backgroundImage
+                  ? 'inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-semibold text-slate-900 transition-colors hover:bg-white/90'
+                  : 'btn-primary px-7 py-3.5'
               )}
             >
               {hero.ctaText}
-              <ArrowRight className={cn('h-5 w-5', isRTL && '-rotate-180')} />
-            </a>
-            <a
-              href="/github"
+              <ArrowRight className={cn('h-4 w-4', isRTL && 'rotate-180')} />
+            </Link>
+            <Link
+              to="/github"
               className={cn(
-                'inline-flex items-center justify-center gap-2 rounded-lg border px-8 py-3 text-lg font-medium transition-colors',
-                hero.backgroundImage 
-                  ? 'border-white/30 text-white hover:bg-white/10' 
-                  : 'border-border text-foreground hover:bg-accent'
+                hero.backgroundImage
+                  ? 'inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10'
+                  : 'btn-outline px-7 py-3.5'
               )}
             >
-              Ver no GitHub
-            </a>
+              View on GitHub
+            </Link>
+          </div>
+
+          <div className={cn(
+            'mx-auto mt-14 grid max-w-2xl grid-cols-3 gap-4 border-t pt-8',
+            hero.backgroundImage ? 'border-white/20 text-white' : 'border-border'
+          )}>
+            <div>
+              <p className="text-2xl font-extrabold sm:text-3xl">SSR</p>
+              <p className={cn('mt-1 text-xs uppercase tracking-wider', hero.backgroundImage ? 'text-white/70' : 'text-muted-foreground')}>Dual mode</p>
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold sm:text-3xl">14</p>
+              <p className={cn('mt-1 text-xs uppercase tracking-wider', hero.backgroundImage ? 'text-white/70' : 'text-muted-foreground')}>Locales</p>
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold sm:text-3xl">100%</p>
+              <p className={cn('mt-1 text-xs uppercase tracking-wider', hero.backgroundImage ? 'text-white/70' : 'text-muted-foreground')}>TypeScript</p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section className="py-20 bg-muted/30">
+      <section className="py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Everything you need</h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Powerful features to create amazing sites without unnecessary complexity.
+          <div className="mx-auto mb-14 max-w-2xl text-center">
+            <p className="section-kicker">Platform</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Everything your team needs</h2>
+            <p className="mt-4 text-lg leading-8 text-muted-foreground">
+              Powerful tools to create, publish and scale without unnecessary complexity.
             </p>
           </div>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature, index) => {
-              const Icon = { Sparkles, Zap, Globe, Shield }[feature.icon as keyof typeof feature] || Sparkles;
+              const icons = { Sparkles, Zap, Globe, Shield };
+              const Icon = icons[feature.icon as keyof typeof icons] || Sparkles;
               return (
-                <div key={index} className="rounded-xl border bg-background p-6 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="h-7 w-7" aria-hidden="true" />
+                <div key={index} className="feature-card">
+                  <div className="icon-tile">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-muted-foreground">{feature.description}</p>
+                  <h3 className="mb-2 text-lg font-bold">{feature.title}</h3>
+                  <p className="text-sm leading-6 text-muted-foreground">{feature.description}</p>
                 </div>
               );
             })}
@@ -133,32 +170,33 @@ export function Home({ page, locale, isRTL }: HomeProps) {
 
       {/* Latest Posts */}
       {posts.length > 0 && (
-        <section className="py-20">
+        <section className="border-t border-border bg-muted/40 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between mb-8">
+            <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-3xl font-bold">Recent Posts</h2>
-                <p className="text-muted-foreground">Latest blog posts</p>
+                <p className="section-kicker">Insights</p>
+                <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Recent posts</h2>
+                <p className="mt-2 text-muted-foreground">Latest updates from the team</p>
               </div>
-              <a href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
-                Ver todos
-                <ArrowRight className={cn('h-4 w-4', isRTL && '-rotate-180')} />
-              </a>
+              <Link to="/blog" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+                View all
+                <ArrowRight className={cn('h-4 w-4', isRTL && 'rotate-180')} />
+              </Link>
             </div>
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {posts.slice(0, 6).map(post => (
-                <article key={post.id} className="rounded-xl border bg-background overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                <article key={post.id} className="post-card">
                   {post.featuredImage && (
-                    <a href={`/blog/${post.slug}`} className="block aspect-video overflow-hidden">
-                      <img 
-                        src={post.featuredImage.url} 
+                    <Link to={`/blog/${post.slug}`} className="block aspect-video overflow-hidden">
+                      <img
+                        src={post.featuredImage.url}
                         alt={post.featuredImage.altText || post.title}
-                        className="w-full h-full object-cover transition-transform hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                       />
-                    </a>
+                    </Link>
                   )}
                   <div className="p-6">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
+                    <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
                       <time dateTime={post.publishedAt}>
                         {new Date(post.publishedAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}
                       </time>
@@ -169,10 +207,10 @@ export function Home({ page, locale, isRTL }: HomeProps) {
                         </>
                       )}
                     </div>
-                    <a href={`/blog/${post.slug}`}>
-                      <h3 className="text-xl font-semibold mb-2 line-clamp-2">{post.title}</h3>
-                    </a>
-                    <p className="text-muted-foreground line-clamp-3">{post.excerpt}</p>
+                    <Link to={`/blog/${post.slug}`}>
+                      <h3 className="mb-2 text-xl font-bold line-clamp-2 transition-colors hover:text-primary">{post.title}</h3>
+                    </Link>
+                    <p className="text-sm leading-6 text-muted-foreground line-clamp-3">{post.excerpt}</p>
                   </div>
                 </article>
               ))}
@@ -180,9 +218,6 @@ export function Home({ page, locale, isRTL }: HomeProps) {
           </div>
         </section>
       )}
-
-      {/* Blocks */}
-
     </div>
   );
 }

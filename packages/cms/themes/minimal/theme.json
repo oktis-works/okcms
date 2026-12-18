@@ -1,11 +1,22 @@
 {
   "name": "minimal",
-  "title": "Minimal Theme",
+  "title": "Minimal Headless Theme",
+  "slug": "minimal",
   "version": "1.0.0",
-  "description": "Minimal headless theme for OkCMS - API + Admin only, no public theme",
+  "description": "Minimal headless marker for OkCMS - API + Admin only, no public theme",
   "author": "OkCMS",
-  "templates": {},
-  "regions": [],
-  "styles": [],
-  "headless": true
+  "type": "theme",
+  "compatibility": {
+    "cms": "^1.0.0 || ^2.0.0"
+  },
+  "headless": true,
+  "render": {
+    "engine": "headless",
+    "apiVersion": 2
+  },
+  "provides": {
+    "layouts": [],
+    "assets": []
+  },
+  "settings": []
 }

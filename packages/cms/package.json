@@ -1,6 +1,6 @@
 {
   "name": "@oktis-works/okcms",
-  "version": "2.5.2",
+  "version": "2.5.3",
   "description": "OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins, i18n",
   "repository": {
     "type": "git",
@@ -34,6 +34,7 @@
   "files": [
     "dist",
     "themes/default",
+    "themes/minimal",
     "drizzle",
     "drizzle.config.ts",
     "src/server/i18n/locales"
@@ -154,6 +155,8 @@
     "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-helmet-async": "^3.2.0",
+    "react-router-dom": "^7.18.8",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5"
   }

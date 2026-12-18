@@ -5,9 +5,9 @@
  */
 
 import { spawn } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
-import { resolve } from 'path';
+import { join, resolve } from 'path';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 // Commands must run in the user's project, not in the package directory:
@@ -90,6 +90,46 @@ interface DevEnhancedOptions {
   theme?: string;
 }
 
+interface ProjectTheme {
+  name: string;
+  headless: boolean;
+}
+
+function listProjectThemes(): ProjectTheme[] {
+  const themesDir = resolve(ROOT, 'themes');
+  if (!existsSync(themesDir)) return [];
+
+  const themes: ProjectTheme[] = [];
+  for (const entry of readdirSync(themesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const manifestPath = join(themesDir, entry.name, 'theme.json');
+    if (!existsSync(manifestPath)) continue;
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+      themes.push({ name: entry.name, headless: manifest.headless === true });
+    } catch {
+      themes.push({ name: entry.name, headless: false });
+    }
+  }
+  return themes;
+}
+
+/**
+ * Choose a theme that can run in the Vite dev server. If the requested theme
+ * is missing, use the only public theme of the project (blog/ecommerce
+ * scaffolds). Headless projects have no public theme to run.
+ */
+function resolveDevTheme(requested: string): string | null {
+  const themes = listProjectThemes();
+  if (themes.length === 0) return null;
+  const requestedTheme = themes.find((theme) => theme.name === requested && !theme.headless);
+  if (requestedTheme) return requestedTheme.name;
+  const publicThemes = themes.filter((theme) => !theme.headless);
+  if (publicThemes.length === 0) return null;
+  if (publicThemes.some((theme) => theme.name === 'default')) return 'default';
+  return publicThemes[0].name;
+}
+
 async function devEnhanced(options: DevEnhancedOptions = {}) {
   const {
     port = 3000,
@@ -98,12 +138,13 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     skipThemeBuild = false,
     skipJobs = false,
     skipSitemaps = false,
-    theme = 'default',
+    theme: requestedTheme = 'default',
   } = options;
+  const theme = resolveDevTheme(requestedTheme);
 
   console.log('🚀 Starting okcms dev (enhanced)...');
   console.log(`   Port: ${port}`);
-  console.log(`   Theme: ${theme}`);
+  console.log(`   Theme: ${theme ?? 'headless'}`);
 
   const cliEntry = resolveCliEntry();
   const childEnv = buildChildEnv();
@@ -124,9 +165,9 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     console.log('✅ Seed completed');
   }
 
-  // 3. Theme build em watch mode
+  // 3. Theme build em watch mode (skipped for headless projects)
   let themeProcess: ReturnType<typeof spawn> | null = null;
-  if (!skipThemeBuild) {
+  if (!skipThemeBuild && theme) {
     console.log('\n🎨 Starting theme:build (watch mode)...');
     themeProcess = spawn('bun', [cliEntry, 'theme:dev', theme, '--port', String(port + 2)], {
       cwd: ROOT,
@@ -137,6 +178,8 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     // Aguardar theme server subir
     await sleep(3000);
     console.log('✅ Theme dev server running');
+  } else if (!skipThemeBuild) {
+    console.log('\n📭 No public theme found; starting in headless mode (API + Admin only)');
   }
 
   // 4. Start the main server
@@ -152,6 +195,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
       ...childEnv,
       PORT: String(port),
       NODE_ENV: 'development',
+      ...(themeProcess ? { OKCMS_THEME_DEV_URL: `http://localhost:${port + 2}` } : {}),
       OKCMS_SKIP_JOBS: skipJobs ? '1' : '0',
       OKCMS_SKIP_SITEMAPS: skipSitemaps ? '1' : '0',
     },

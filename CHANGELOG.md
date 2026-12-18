@@ -5,6 +5,67 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.4] - 2026-12-18
+
+### Added
+
+- Field Group config can now hide default ContentPage fields (`excerpt`, `body`, `featuredImage`, `terms`, `author`, `dates`, `seo`) per group via checkboxes in the Admin Field Group Editor. The list of hidable fields is extensible by plugins through the `GET /api/v1/field-groups/hidden-default-fields` endpoint (plugins register entries via `configSchema.hidableDefaultFields` on field type extensions).
+- `field_type_groups.hidden_default_fields` column (text array) stored per field group and returned by the field group get/resolve APIs.
+- Server-side async resolution of field types that need lookups: `image`, `gallery`, `relationship`, `post_object`, `taxonomy`, `taxonomy_term` and `link`. Resolved values are delivered in `page.fields[groupKey][fieldName]` (image/gallery as `{id, url, altText}` or URL string per `returnFormat`; relationship/post_object as content cards `{id, title, slug, excerpt, contentType, featuredImage, publishedAt, author, terms, fields}`; taxonomy as `{id, name, slug, taxonomy, description, postCount}`; link as `{url, title, target}` or URL string). Relationship resolution is depth-limited (max 5) to avoid cycles.
+- `page.listing` (title, description, items, pagination) and `page.search` (query, results, totalResults, currentPage, totalPages) replace synthetic `body` view models on archive and search pages. `/search?q=...` now renders server-side with the same content cards used by relationships.
+- Shared TipTap renderer (`renderTipTap`) in each theme (`src/lib/renderTipTap.tsx`) converts the TipTap `body` document to safe HTML for SSR.
+
+### Changed
+
+- Unified data contract: `title`, `slug`, `excerpt`, `body` (TipTap only), `featuredImage`, `terms`, `author`, dates and SEO remain fixed on `ContentPage`. All theme presentation/business data (price, SKU, stock, gallery, description, hero, featured products/posts, categories, series, reading time, …) now lives in `page.fields[groupKey][fieldName]`.
+- `ecommerce/Product` reads `page.title`, `page.featuredImage`, `page.terms` and `page.fields.theme_ecommerce_product` (price, SKU, stock, description, gallery); the invented `page.name`, `page.price`, `page.sku`, `page.image`, `page.gallery`, `page.category`, `page.stock` are gone.
+- `ecommerce`/`default`/`blog` Archive and Search read `page.listing` / `page.search` instead of `body.products` / `body.posts`.
+- `default`/`blog`/`ecommerce` Post and Page render `page.body` as TipTap (previously empty or missing).
+- Admin `DynamicFields` now renders `image`, `gallery`, `relationship`, `post_object`, `taxonomy`, `taxonomy_term`, `link` and `icon_picker` with their dedicated editors instead of attempting to load a plugin bundle.
+- Seeds write theme data to `content_meta` keyed by field group key (`theme_default_home`, `theme_blog_home`, `theme_blog_post`, `theme_ecommerce_home`, `theme_ecommerce_product`); `body` stores only the TipTap document. Existing non-TipTap `body` view models are preserved on re-seed; missing `Best Practices` series term and series term descriptions are created.
+
+### Fixed
+
+- `default/Archive` accessed `post.terms.length` on archive items that had no `terms` (items now come from resolved content cards with `terms`).
+- `ecommerce/Product` rendered invalid price (`formatPrice(undefined)`) and empty name/SKU/stock because it read non-existent `page.*` properties.
+- All 35 field types now have 100% end-to-end coverage: `rich_text` and `checkbox_group` registered in `FIELD_REGISTRY`; `file`, `taxonomy`, `taxonomy_term` and `icon_picker` added to the `FieldRenderer` dispatcher with dedicated editor components (`FileField`, `TaxonomyField`, `IconPickerField`); `date_picker`, `date_time_picker`, `time_picker` and `color_picker` now receive server-side validation and default-value resolution in the field-type merger.
+
+
+## [2.5.3] - 2026-12-18
+
+### Added
+
+- Every React theme (`default`, `blog`, `ecommerce`) now uses `react-router-dom` (`BrowserRouter` on the client, `StaticRouter` on the server) and `react-helmet-async` for SEO tags, with both dependencies added to the theme packages and scaffold root.
+- Themes now follow a standard React + Vite layout: `index.html`, `src/main.tsx`, `src/entry-server.tsx`, `src/entry-client.tsx` (alias), and a body-only `src/App.tsx`.
+- `okcms theme:create` now scaffolds a complete React + Vite theme with Router and Helmet.
+
+### Changed
+
+- In development the main server proxies `/themes/*` and page requests to the theme Vite dev server, so Tailwind CSS, modules and HMR work without a manual build.
+- Production theme assets are resolved from `dist/themes/<theme>/`; raw source CSS is no longer served.
+- `okcms build` builds project themes into `dist/themes/<theme>/`.
+- `blog` and `ecommerce` themes now use the current `theme.json` format and Tailwind 4 PostCSS config.
+- Distinct visual identity for the bundled themes: `default` uses an institutional blue/navy layout, `blog` uses a serif editorial paper/terracotta design, and `ecommerce` uses an emerald/amber storefront with product cards and trust badges.
+- `THEME.md` now includes a dedicated section with dependency and usage rules for `react-router-dom` and `react-helmet-async`.
+- Scaffold documentation is now single-source: `THEME.md`, `PLUGIN.md` and `API.md` are mirrored only into `create-okcms/src/templates/base/`, and `sync-docs` removes copies from other template folders. Removed the unused legacy `packages/create-okcms/template/` folder. `create-okcms` now skips optional template override directories when they do not exist.
+
+### Fixed
+
+- `App.tsx` in `blog` and `ecommerce` no longer renders `<html>`, `<head>` or `<body>` inside JSX.
+- `Link` components in `blog` and `ecommerce` use `to` instead of `href`.
+- Missing imports in the default theme (`MetaFieldsTable`, `ChevronLeft`, `ChevronRight`) and theme type errors.
+- `db:seed` now detects the project template from `themes/` (or `--template`), creates a real home page and template content (posts/products/taxonomies), and connects it through `home_page_id`; `/` renders the home template instead of the generic page template.
+- Route resolution now supports nested content URLs (`/blog/<slug>`, `/shop/<slug>`, `/post/<slug>`, `/product/<slug>`), archive aliases (`/blog` → `post`, `/shop` → `product`), taxonomy term archives (`/category/<term>`, `/post/category/<term>`) and query-based pagination; archive pages include item terms and pagination.
+- Theme entries now register canonical routes in `src/routes.tsx` (React Router) for SSR and client hydration; internal pagination and breadcrumb links use `Link`.
+- `okcms theme:create` copies the complete template tree (including `renderMetaFields.tsx`, `vite-env.d.ts`, `routes.tsx` and all 14 locales) and uses current tsconfig/Vite/manifest config.
+- Theme builds are now fatal on SSR/client/stylesheet errors, production loads only built theme entries, and `create-okcms` no longer ships theme `dist/` or `node_modules/`.
+- `minimal` is now a current headless marker theme (`apiVersion: 2`, `headless: true`); minimal scaffolds copy it, and dev/build/server handle headless projects and missing `themes/` directories (API + Admin work, public pages return 404).
+- `THEME.md` dependency versions updated to the current theme packages (`react-router-dom ^7.18.8`, `react-helmet-async ^3.2.0`) with route and headless notes.
+
+### Removed
+
+- Duplicate legacy theme copies under `packages/cms/src/scripts/templates/theme-*` and `packages/create-okcms/src/templates/themes/`.
+
 ## [2.5.2] - 2026-12-17
 
 ### Changed

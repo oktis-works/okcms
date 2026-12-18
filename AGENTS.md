@@ -35,9 +35,9 @@ Rules:
 
 - Always update `CHANGELOG.md` when making changes to the system. Add a new version entry if this is a release, or add to the appropriate existing version section.
 - Always verify if `README.md`, `THEME.md`, and `PLUGIN.md` need to be updated when changing features, routes, CLI commands, or plugin/theme architecture.
-- When adding new CLI commands, update `packages/create-okcms/src/templates/base/package.json.hbs` and the corresponding `README.md` sections in all scaffold templates.
-- When adding new API endpoints, update `API.md` and the corresponding `README.md` sections in all scaffold templates.
-- All `.md` files in the scaffold templates (`packages/create-okcms/src/templates/base/` and each template folder) must be kept in sync with the root-level docs.
+- When adding new CLI commands, update `packages/create-okcms/src/templates/base/package.json.hbs` and the corresponding sections in `packages/create-okcms/src/templates/base/README.md.hbs`.
+- When adding new API endpoints, update `API.md`; the shared docs are synced into the scaffold base template with `bun run sync-docs`.
+- Shared scaffold docs (`THEME.md`, `PLUGIN.md`, `API.md`) live only at the repo root and in `packages/create-okcms/src/templates/base/`. Do not add them to the other template folders: `init` always copies `base/` into the project. `base/README.md.hbs` is a project quickstart template, not a copy of the root `README.md`, so it is updated separately.
 
 ## Versioning and publishing (create-okcms)
 

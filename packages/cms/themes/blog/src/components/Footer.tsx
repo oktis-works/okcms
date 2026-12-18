@@ -1,4 +1,4 @@
-import { cn } from '../lib/utils';
+import { Link } from 'react-router-dom';
 
 interface FooterProps {
   site: any;
@@ -6,21 +6,30 @@ interface FooterProps {
 
 export function Footer({ site }: FooterProps) {
   return (
-    <footer className="border-t mt-auto bg-muted dark:bg-gray-900 py-12">
-      <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="text-center md:text-left">
-          <span className="text-xs font-serif font-medium text-muted-foreground">
-            {site.title} &copy; {new Date().getFullYear()}.
+    <footer className="mt-auto bg-foreground py-12 text-background">
+      <div className="editorial-shell flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <span className="font-serif text-2xl font-bold">
+            {site.title}<span className="text-primary">.</span>
           </span>
+          <p className="mt-2 max-w-sm text-sm text-background/60">
+            Independent stories, essays and long-form writing.
+          </p>
         </div>
-        <nav className="flex gap-6">
-          <a href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+        <nav className="flex flex-wrap gap-6">
+          <Link to="/" className="text-[11px] font-semibold uppercase tracking-[0.16em] text-background/70 transition-colors hover:text-background">
             Home
-          </a>
-          <a href="/about" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+          </Link>
+          <Link to="/about" className="text-[11px] font-semibold uppercase tracking-[0.16em] text-background/70 transition-colors hover:text-background">
             About
-          </a>
+          </Link>
+          <Link to="/blog" className="text-[11px] font-semibold uppercase tracking-[0.16em] text-background/70 transition-colors hover:text-background">
+            Articles
+          </Link>
         </nav>
+        <p className="text-[11px] uppercase tracking-[0.16em] text-background/50">
+          &copy; {new Date().getFullYear()} {site.title}
+        </p>
       </div>
     </footer>
   );

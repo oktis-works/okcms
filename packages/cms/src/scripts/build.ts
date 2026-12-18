@@ -1,7 +1,8 @@
 import { $ } from 'bun';
-import { resolve } from 'path';
+import { resolve, join } from 'path';
 import { fileURLToPath } from 'url';
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
+import { buildTheme } from './build-theme';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const ROOT = resolve(__dirname, '../..');
@@ -11,6 +12,20 @@ async function build() {
   console.log('🔨 Building OkCMS...');
 
   try {
+    // In a scaffolded project `okcms build` only needs to compile the project
+    // themes. Admin and server are already shipped in the installed package.
+    const projectRoot = process.cwd();
+    const projectThemesDir = resolve(projectRoot, 'themes');
+    if (resolve(projectRoot) !== resolve(ROOT)) {
+      if (existsSync(projectThemesDir)) {
+        await buildProjectThemes(projectThemesDir, resolve(projectRoot, 'dist', 'themes'));
+      } else {
+        console.log('📭 No themes directory found; skipping theme build (headless project)');
+      }
+      console.log('✅ Build completed successfully!');
+      return;
+    }
+
     // Ensure dist directory exists
     await $`mkdir -p ${DIST_DIR}`;
 
@@ -38,15 +53,11 @@ async function build() {
     await $`rm -rf ${DIST_DIR}/admin`;
     await $`cp -r ${ROOT}/admin/dist ${DIST_DIR}/admin`;
 
-    // Copy themes into dist/themes (all template-specific themes)
-    console.log('📋 Copying themes...');
-    const templatesDir = resolve(ROOT, 'src/scripts/templates');
-    for (const theme of ['theme-default', 'theme-blog', 'theme-ecommerce', 'theme-minimal']) {
-      const src = resolve(templatesDir, theme);
-      const dest = resolve(DIST_DIR, 'themes', theme);
-      await fs.cp(src, dest, { recursive: true });
-      console.log(`✅ Theme "${theme}" copied`);
-    }
+    // Build the canonical themes into dist/themes so production can serve
+    // them without a separate theme:build step.
+    console.log('📋 Building themes...');
+    await fs.rm(resolve(DIST_DIR, 'themes'), { recursive: true, force: true });
+    await buildProjectThemes(resolve(ROOT, 'themes'), resolve(DIST_DIR, 'themes'));
 
     // Copy package.json for production
     console.log('📋 Copying package.json...');
@@ -56,6 +67,29 @@ async function build() {
   } catch (error) {
     console.error('❌ Build failed:', error);
     process.exit(1);
+  }
+}
+
+async function buildProjectThemes(themesDir: string, outRoot: string) {
+  const entries = await fs.readdir(themesDir, { withFileTypes: true });
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+
+    const themeDir = join(themesDir, entry.name);
+    const manifestPath = join(themeDir, 'theme.json');
+    if (!existsSync(manifestPath)) continue;
+
+    const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf-8'));
+    const outDir = join(outRoot, entry.name);
+
+    if (manifest.headless || !manifest.render?.entry) {
+      await fs.cp(themeDir, outDir, { recursive: true });
+      console.log(`✅ Theme "${entry.name}" copied`);
+      continue;
+    }
+
+    await buildTheme(entry.name, { themeDir, outDir });
   }
 }
 

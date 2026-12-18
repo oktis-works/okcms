@@ -1,5 +1,5 @@
 import { logger } from './utils/logger';
-import { existsSync, watch } from 'fs';
+import { existsSync, readFileSync, watch } from 'fs';
 import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { isProduction, PACKAGE_ROOT } from './config';
@@ -16,18 +16,47 @@ export interface ThemeRenderer {
 const themeCache = new Map<string, ThemeRenderer>();
 
 function resolveThemeEntry(themeName: string): string | null {
-  const candidates = [
-    // First source: the theme's entry-server straight from the scaffold source
-    // (themes/<theme>/src/entry-server.tsx). Bun runs TSX natively and resolves
-    // react/react-dom/react-router-dom from the project's node_modules, without
-    // needing a dist build (which fails in CI because of react-router-dom).
-    resolve(process.cwd(), 'themes', themeName, 'src', 'entry-server.tsx'),
+  const source = resolve(process.cwd(), 'themes', themeName, 'src', 'entry-server.tsx');
+  const built = [
     resolve(process.cwd(), 'dist', 'themes', themeName, 'server', 'entry.js'),
     resolve(process.cwd(), 'themes', themeName, 'dist', 'server', 'entry.js'),
     join(PACKAGE_ROOT, 'dist', 'themes', themeName, 'server', 'entry.js'),
   ];
 
+  // Production must use the built bundle only. Development uses the source
+  // entry so the theme can run without a manual `theme:build` step.
+  const candidates = isProduction() ? built : [source, ...built];
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
+}
+
+/**
+ * A project without a `themes/` directory, or whose active theme manifest is
+ * marked `headless: true`, exposes API + Admin only and has no public pages.
+ */
+export function isHeadlessTheme(themeName: string): boolean {
+  const themesDir = resolve(process.cwd(), 'themes');
+  if (!existsSync(themesDir)) return true;
+
+  const manifestCandidates = [
+    resolve(themesDir, themeName, 'theme.json'),
+    resolve(process.cwd(), 'dist', 'themes', themeName, 'theme.json'),
+    join(PACKAGE_ROOT, 'dist', 'themes', themeName, 'theme.json'),
+    join(PACKAGE_ROOT, 'themes', themeName, 'theme.json'),
+  ];
+
+  for (const candidate of manifestCandidates) {
+    if (!existsSync(candidate)) continue;
+    try {
+      const manifest = JSON.parse(readFileSync(candidate, 'utf-8'));
+      if (manifest.headless === true) return true;
+      // A real public theme manifest found for the active theme.
+      if (candidate.startsWith(themesDir)) return false;
+    } catch {
+      // Ignore a malformed manifest here; the build/start steps report it.
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -55,6 +84,9 @@ async function buildThemeInDev(themeName: string): Promise<boolean> {
 export async function getThemeRenderer(themeName: string): Promise<ThemeRenderer> {
   const cached = themeCache.get(themeName);
   if (cached) return cached;
+
+  // Never fall back to the bundled default theme in headless mode.
+  if (isHeadlessTheme(themeName)) return simpleRenderer();
 
   let entry = resolveThemeEntry(themeName);
 
@@ -114,15 +146,27 @@ function simpleRenderer(): ThemeRenderer {
   };
 }
 
-export function resolveTemplateKey(path: string, page: { contentTypeSlug?: string } | null): string {
-  if (page) {
-    return page.contentTypeSlug === 'page' ? 'page' : 'single';
+export function resolveTemplateKey(
+  path: string,
+  page: { contentTypeSlug?: string; authorId?: string } | null,
+  locale?: string
+): string {
+  let cleanPath = path.split('?')[0] || '/';
+  if (locale) {
+    if (cleanPath === `/${locale}`) cleanPath = '/';
+    else if (cleanPath.startsWith(`/${locale}/`)) cleanPath = cleanPath.slice(locale.length + 1) || '/';
   }
+  if (!cleanPath.startsWith('/')) cleanPath = `/${cleanPath}`;
 
-  if (path === '/' || path === '') return 'home';
-  if (path.startsWith('/search')) return 'search';
-  if (path.startsWith('/404')) return '404';
-  return '404';
+  // The home page can be a regular page document configured through
+  // `home_page_id`; the root URL always uses the home template.
+  if (cleanPath === '/' || cleanPath === '') return 'home';
+  if (cleanPath === '/search' || cleanPath.startsWith('/search/')) return 'search';
+  if (!page) return '404';
+  // Archive pages are synthetic: they have no author (authorId is '').
+  if (page.authorId === '') return 'archive';
+  if (page.contentTypeSlug === 'page') return 'page';
+  return 'single';
 }
 
 export async function renderTheme(themeName: string, pageData: PageData, templateKey: string): Promise<string> {

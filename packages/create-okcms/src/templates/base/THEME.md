@@ -1,6 +1,6 @@
 # THEME.md — Guia Completo de Desenvolvimento de Temas
 
-> **Stack:** React 18 + Vite + Shadcn UI + Tailwind CSS + TypeScript
+> **Stack:** React 19 + Vite + React Router + React Helmet Async + Tailwind CSS + TypeScript
 > **SSR:** Dual-mode (Dev/Prod) com Hono + Vite
 > **Build:** `vite build` → `dist/themes/{theme}/` (server + client)
 
@@ -10,14 +10,17 @@
 
 ```
 themes/meu-tema/
-├── package.json              # Dependências do tema (opcional)
+├── index.html                # HTML padrão do Vite (dev/standalone)
+├── package.json              # Dependências do tema
 ├── theme.json                # Manifesto obrigatório
-├── vite.config.ts            # Config Vite (SSR + client)
+├── vite.config.ts            # Config Vite (base /themes/<tema>/)
 ├── tsconfig.json             # TypeScript config
 ├── src/
+│   ├── main.tsx              # Client entry (BrowserRouter + HelmetProvider + hydrateRoot)
 │   ├── entry-server.tsx      # SSR entry point (obrigatório)
-│   ├── entry-client.tsx      # Hydration entry point (obrigatório)
-│   ├── App.tsx               # Componente raiz do tema
+│   ├── entry-client.tsx      # Alias de compatibilidade para main.tsx
+│   ├── routes.tsx            # Tabela de rotas do React Router (SSR + cliente)
+│   ├── App.tsx               # Shell body-only (sem html/head/body)
 │   ├── theme.css             # Estilos globais (Tailwind + custom)
 │   ├── components/           # Componentes do tema
 │   │   ├── Layout.tsx
@@ -95,6 +98,8 @@ themes/meu-tema/
 
 **Campos obrigatórios:** `name`, `slug`, `version`, `render.engine`, `render.entry`.
 
+Temas headless (como o marcador `minimal`) usam `"headless": true`, `render.engine: "headless"` e não precisam de `render.entry`. O CMS responde apenas API + Admin e devolve 404 para páginas públicas. Projetos sem a pasta `themes/` também rodam em modo headless.
+
 ---
 
 ## 3. entry-server.tsx — SSR Entry Point
@@ -102,125 +107,241 @@ themes/meu-tema/
 ```tsx
 // src/entry-server.tsx
 import { renderToString } from 'react-dom/server';
-import Home from './components/Home';
-import Post from './components/Post';
-import Page from './components/Page';
-import Archive from './components/Archive';
-import Search from './components/Search';
-import NotFound from './components/NotFound';
 import type { ComponentType } from 'react';
+import { HelmetProvider } from 'react-helmet-async';
+import { StaticRouter, Routes, Route } from 'react-router-dom';
 import type { ThemePageData } from '@oktis-works/okcms/theme-sdk';
+import App from './App';
+import { Home } from './components/Home';
+import { Post } from './components/Post';
+import { Page } from './components/Page';
+import { Archive } from './components/Archive';
+import { Search } from './components/Search';
+import { NotFound } from './components/NotFound';
 
-// Mapeamento de templates → componentes
-const templates: Record<string, ComponentType<ThemePageData>> = {
+const templates: Record<string, ComponentType<any>> = {
   home: Home,
   single: Post,
   page: Page,
   archive: Archive,
   search: Search,
-  404: NotFound,
+  '404': NotFound,
 };
 
-// Chamado pelo Hono no servidor — sem acesso a `document`
 export function render(data: ThemePageData, templateKey: string): string {
   const Component = templates[templateKey] ?? NotFound;
-  return renderToString(<Component {...data} />);
+  const helmetContext: { helmet?: any } = {};
+  const body = renderToString(
+    <HelmetProvider context={helmetContext}>
+      <StaticRouter location={new URL(data.seo.canonicalUrl || '/', data.site.url || 'http://localhost').pathname}>
+        <Routes>
+          <Route element={<App {...data} />}>
+            <Route path="*" element={<Component {...data} />} />
+          </Route>
+        </Routes>
+      </StaticRouter>
+    </HelmetProvider>
+  );
+
+  const helmet = helmetContext.helmet;
+  const theme = data.site.theme || 'default';
+  const isDev = (globalThis as any).process?.env?.NODE_ENV !== 'production';
+  const clientEntry = isDev
+    ? `/themes/${theme}/src/main.tsx`
+    : `/themes/${theme}/client/entry.js`;
+
+  return `<!DOCTYPE html>
+<html lang="${data.locale}" dir="${data.isRTL ? 'rtl' : 'ltr'}">
+<head>
+  <meta charSet="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${helmet?.title?.toString() ?? ''}
+  ${helmet?.meta?.toString() ?? ''}
+  ${helmet?.link?.toString() ?? ''}
+  <link rel="stylesheet" href="/themes/${theme}/theme.css" />
+  ${helmet?.script?.toString() ?? ''}
+</head>
+<body>
+  <div id="root">${body}</div>
+  <script id="okcms-theme-hydration" type="application/json">${JSON.stringify({ templateKey, data }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="${clientEntry}"></script>
+</body>
+</html>`;
 }
 ```
 
 **Pontos-chave:**
 - O Hono lê o payload de hidratação e chama `render(data, templateKey)`
 - `renderToString` gera HTML estático (SSR puro — nada de `document` neste arquivo)
+- `HelmetProvider` coleta as tags SEO e o documento as injeta no `<head>`
+- Em dev o HTML aponta para `/themes/<tema>/src/main.tsx`; em produção para `/themes/<tema>/client/entry.js`
 - O Hono injeta o HTML retornado no response final
 
 ---
 
-## 4. entry-client.tsx — Hidratação Client-Side
+## 4. main.tsx / entry-client.tsx — Hidratação Client-Side
 
 ```tsx
-// src/entry-client.tsx
+// src/main.tsx
 import { hydrateRoot } from 'react-dom/client';
-import { readThemeHydrationPayload } from '@oktis-works/okcms/theme-sdk';
-import Home from './components/Home';
-import Post from './components/Post';
-import Page from './components/Page';
-import Archive from './components/Archive';
-import Search from './components/Search';
-import NotFound from './components/NotFound';
 import type { ComponentType } from 'react';
+import { HelmetProvider } from 'react-helmet-async';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import type { ThemePageData } from '@oktis-works/okcms/theme-sdk';
+import App from './App';
+import { Home } from './components/Home';
+import { Post } from './components/Post';
+import { Page } from './components/Page';
+import { Archive } from './components/Archive';
+import { Search } from './components/Search';
+import { NotFound } from './components/NotFound';
+import './theme.css';
 
-const templates: Record<string, ComponentType<ThemePageData>> = {
+const templates: Record<string, ComponentType<any>> = {
   home: Home,
   single: Post,
   page: Page,
   archive: Archive,
   search: Search,
-  404: NotFound,
+  '404': NotFound,
 };
 
-const payload = readThemeHydrationPayload();
-if (!payload) {
-  throw new Error('Theme hydration payload not found');
-}
-
-const { templateKey, data } = payload;
-const Component = templates[templateKey] ?? NotFound;
-
+const payload = JSON.parse(document.getElementById('okcms-theme-hydration')?.textContent || '{}');
+const Component = templates[payload.templateKey] ?? NotFound;
 const root = document.getElementById('root');
-if (!root) {
-  throw new Error('Root element not found');
-}
+if (!root) throw new Error('Root element not found');
 
-// Hidrata o HTML já renderizado pelo servidor
-hydrateRoot(root, <Component {...data} />);
+hydrateRoot(
+  root,
+  <HelmetProvider>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<App {...payload.data} />}>
+          <Route path="*" element={<Component {...payload.data} />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  </HelmetProvider>
+);
+```
+
+`src/entry-client.tsx` é um alias fino (`import './main';`) mantido para compatibilidade.
+
+---
+
+## 4.1. React Router (`react-router-dom`) e React Helmet (`react-helmet-async`)
+
+Todo tema React usa **React Router** para navegação e **React Helmet Async** para SEO.
+
+### Dependências
+
+O `package.json` do tema precisa declarar as duas bibliotecas:
+
+```json
+{
+  "dependencies": {
+    "react-router-dom": "^7.18.8",
+    "react-helmet-async": "^3.2.0"
+  }
+}
+```
+
+O scaffold gerado por `create-okcms` e por `okcms theme:create` já inclui essas dependências. Se você criou o tema manualmente, instale-as:
+
+```bash
+cd themes/meu-tema
+bun add react-router-dom react-helmet-async
+```
+
+### Regras de uso
+
+1. **Nunca** use `<a href="/...">` para navegação interna. Use `<Link to="/...">` do `react-router-dom`.
+2. O roteador fica nas entradas, não no `App.tsx`:
+   - `entry-server.tsx` usa `<StaticRouter location={...}>` para o SSR.
+   - `main.tsx` usa `<BrowserRouter>` para a hidratação no cliente.
+3. O `App.tsx` renderiza apenas o layout e a navegação com `<Outlet />`; ele não cria outro `Router`.
+4. Rotas externas, downloads de API e links para o Admin (`/admin`) podem continuar com `<a>`.
+5. O `<HelmetProvider>` envolve a árvore nas duas entradas. Assim o Helmet coleta as tags no servidor e injeta no `<head>`.
+6. Use o componente `<Helmet>` no `App.tsx` (ou em qualquer página) para `title`, `meta description`, `canonical` e `robots`:
+
+```tsx
+import { Helmet } from 'react-helmet-async';
+
+export default function App({ seo, site, ...rest }: ThemePageData) {
+  return (
+    <>
+      <Helmet>
+        <title>{seo.title} | {site.title}</title>
+        <meta name="description" content={seo.description} />
+        <link rel="canonical" href={seo.canonicalUrl} />
+        <meta name="robots" content={seo.robots} />
+      </Helmet>
+      {/* layout + <Outlet /> */}
+    </>
+  );
+}
+```
+
+7. Não importe `react-helmet` (pacote antigo). Use sempre `react-helmet-async`.
+8. As rotas internas do tema são resolvidas pelo `react-router-dom`. Declare-as em `src/routes.tsx` (usado por `entry-server.tsx` e `main.tsx`). Rotas canônicas usadas pelos temas: `/` (home), `/blog` e `/blog/:slug` (archive/single de posts), `/shop` e `/shop/:slug` (archive/single de produtos), `/search`, `/category/:slug` (termos de taxonomia) e `*` como fallback ao `templateKey` do CMS (páginas e tipos de conteúdo personalizados).
+9. O CMS resolve os dados da URL atual para rotas como `/blog/minha-nota`, `/post/minha-nota`, `/shop/meu-produto`, `/product/meu-produto`, `/category/tech` e `/post/category/tech`; o React Router faz o matching da rota e renderiza o componente correspondente.
+
+### Exemplo mínimo de navegação
+
+```tsx
+import { Link, useLocation } from 'react-router-dom';
+
+export function Header({ menus }: { menus: ThemePageData['menus'] }) {
+  const { pathname } = useLocation();
+  return (
+    <nav>
+      {menus.map((item) => (
+        <Link
+          key={item.id}
+          to={item.url || '/'}
+          aria-current={pathname === item.url ? 'page' : undefined}
+        >
+          {item.name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 ```
 
 ---
 
 ## 5. App.tsx — Componente Raiz
 
+`App.tsx` é **body-only**: nunca use `<html>`, `<head>` ou `<body>` no JSX. O documento é montado em `entry-server.tsx`.
+
 ```tsx
 // src/App.tsx
+import type { ThemePageData } from '@oktis-works/okcms/theme-sdk';
+import { Helmet } from 'react-helmet-async';
 import { Outlet } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ThemeProvider } from './lib/ThemeProvider';
 import { LocaleProvider } from './lib/LocaleProvider';
-import './theme.css';
 
-interface ThemePageData {
-  locale: string;
-  isRTL: boolean;
-  site: SiteSettings;
-  page: ContentPage | null;
-  menus: Menu[];
-  user: User | null;
-  customer: CustomerUser | null;
-  translations: TranslationMap;
-  seo: SeoData;
-}
-
-export default function App({ locale, isRTL, site, page, menus, user, customer, translations, seo }: ThemePageData) {
+export default function App({ locale, isRTL, site, menus, user, translations, seo }: ThemePageData) {
   return (
-    <LocaleProvider locale={locale} translations={translations}>
-      <ThemeProvider isRTL={isRTL} settings={site.themeConfig}>
-        <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'}>
-          <head>
-            <meta charSet="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>{seo.title} | {site.title}</title>
-            <meta name="description" content={seo.description} />
-            <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          </head>
-          <body className="min-h-screen flex flex-col">
-            <Header menus={menus} user={user} />
-            <main className="flex-1">
-              <Outlet context={{ page, site, locale, isRTL }} />
-            </main>
-            <Footer site={site} />
-          </body>
-        </html>
+    <LocaleProvider locale={locale} translations={translations} isRTL={isRTL}>
+      <ThemeProvider settings={site.themeConfig}>
+        <Helmet>
+          <title>{seo.title} | {site.title}</title>
+          <meta name="description" content={seo.description} />
+          <link rel="canonical" href={seo.canonicalUrl} />
+          <meta name="robots" content={seo.robots} />
+        </Helmet>
+        <div className="min-h-screen flex flex-col">
+          <Header menus={menus} user={user} />
+          <div className="flex-1">
+            <Outlet />
+          </div>
+          <Footer site={site} />
+        </div>
       </ThemeProvider>
     </LocaleProvider>
   );
@@ -300,6 +421,7 @@ export function Archive({ page, site, locale, isRTL }: ThemePageData) {
 ```css
 /* src/theme.css */
 @import "tailwindcss";
+@config "../tailwind.config.js";
 
 @layer base {
   :root {
@@ -422,6 +544,35 @@ registerFieldRenderer('meu-plugin:meu-campo', ({ value, label }) => (
 const Renderer = getFieldRenderer(fieldType);
 return Renderer ? <Renderer fieldType={fieldType} fieldName={name} label={label} value={value} config={{}} /> : null;
 ```
+
+### Media Field Types (`image`, `gallery`, `file`)
+
+The `image`, `gallery` and `file` field types integrate 100% with the CMS media system
+(`media` table + `/api/v1/media` endpoint). In the Admin, they open the media library
+modal so editors can pick existing media or upload new files.
+
+| Field type | Value delivered in `page.fields` | Admin UI |
+|------------|----------------------------------|----------|
+| `image` | `{ id, url, altText }` (object) or raw URL string when `returnFormat: "url"` | Single-image media picker with preview + remove |
+| `gallery` | Array of `{ id, url, altText }` objects | Multi-image media picker with thumbnails + remove per item |
+| `file` | Array of `{ id, url, originalFilename, mimeType }` objects | Multi-file media picker with file names + remove per item |
+
+The server resolves media by ID from the `media` table. Raw URLs pass through unchanged.
+Invalid media IDs are silently ignored (no page break).
+
+```tsx
+// Example: rendering a product gallery from field group theme_ecommerce_product
+const group = page.fields.theme_ecommerce_product as { gallery?: Array<{ url: string; altText: string | null }> };
+const images = group?.gallery ?? [];
+
+{images.map((img) => (
+  <img key={img.url} src={img.url} alt={img.altText ?? ''} />
+))}
+```
+
+Plugins can register additional media-aware field types via the field type extensions API
+(`POST /api/v1/field-groups/types`) with `adminComponentPath` pointing to a client component
+that uses the shared `MediaPicker` from `@/components/media`.
 
 ---
 
@@ -693,15 +844,17 @@ DEBUG=hono:* okcms dev
 | `Theme hydration payload not found` | `<script id="okcms-theme-hydration">` não injetado | Verifique se Hono está chamando `renderTheme()` |
 | `Entry point not found` | `entry-server.tsx` não encontrado | Verifique `theme.json` → `render.entry` |
 | `Hydration mismatch` | HTML do servidor ≠ client | Verifique dados assíncronos no `PageData` |
-| `CSS not loading` | Caminho errado no `theme.json` | Verifique `stylesConfig.output` |
+| `CSS not loading` | CSS fonte servido sem compilar ou proxy dev ausente | Em dev o servidor principal faz proxy de `/themes/*` para o Vite; em produção rode `okcms theme:build` e sirva `dist/themes/<tema>/theme.css` |
 
 ---
 
 ## 16. Checklist de Entrega
 
 - [ ] `theme.json` válido com todos os campos obrigatórios
-- [ ] `entry-server.tsx` exporta HTML string
-- [ ] `entry-client.tsx` hidrata corretamente
+- [ ] `entry-server.tsx` exporta HTML string com `HelmetProvider` + `StaticRouter`
+- [ ] `main.tsx` hidrata com `BrowserRouter` + `HelmetProvider`
+- [ ] `App.tsx` é body-only (sem `<html>`, `<head>` ou `<body>`)
+- [ ] `react-router-dom` e `react-helmet-async` nas dependências do tema
 - [ ] Todos os 6 templates: `home`, `single`, `page`, `archive`, `404`, `search`
 - [ ] `theme.css` com Tailwind + variáveis CSS
 - [ ] `locales/` com pelo menos `pt-BR.json` e `en.json`

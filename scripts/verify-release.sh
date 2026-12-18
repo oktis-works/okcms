@@ -156,15 +156,21 @@ echo "✅ Seed data present (post, page, admin user, seed $SEED_MARKER)"
 # Theme + admin regressions (2.1.30). These were invisible to the old gate,
 # which only checked /health and the table count.
 echo "🎨 Checking theme assets..."
-CSS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL"/themes/default/theme.css)"
+CSS_STATUS="$(curl -s -o "$TEST_ROOT/theme.css" -w '%{http_code}' "$BASE_URL"/themes/default/theme.css)"
 if [ "$CSS_STATUS" != "200" ]; then
     echo "❌ FAIL: /themes/default/theme.css returned $CSS_STATUS (expected 200)"
     exit 1
 fi
+if grep -qE '@import "tailwindcss"|@apply ' "$TEST_ROOT/theme.css"; then
+    echo "❌ FAIL: /themes/default/theme.css returned raw Tailwind source instead of compiled CSS"
+    exit 1
+fi
 
-curl -s "$BASE_URL"/themes/default/client/entry.js -o "$TEST_ROOT/client-entry.js"
+# In dev the main server proxies /themes/* to the Vite dev server, so the
+# browser receives transformed modules (no bare react import).
+curl -s "$BASE_URL"/themes/default/src/main.tsx -o "$TEST_ROOT/client-entry.js"
 if grep -qE "from ?[\"']react[\"']" "$TEST_ROOT/client-entry.js"; then
-    echo "❌ FAIL: theme client bundle keeps a bare react import; the browser cannot resolve it"
+    echo "❌ FAIL: theme client entry keeps a bare react import; the browser cannot resolve it"
     exit 1
 fi
 
