@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.2] - 2026-12-17
+
+### Changed
+
+- Substituído `drizzle-kit push` por `drizzle-kit migrate` no fluxo de banco (`okcms migrate`, `dev` e `dev:all`). O `drizzle-kit migrate` funciona em banco vazio e existente sem avisos destrutivos (`DROP TABLE` / `DROP COLUMN`).
+- Adicionado `migrate-or-push.ts` que encadeia o build do schema (`dist/`) antes de aplicar as migrations, conforme exigido pelo `drizzle.config.ts`.
+- Criação da baseline inicial `0000_baseline_initial.sql` e redefinição do `_journal.xml` registrando apenas a baseline como aplicada. As migrations antigas `0000`–`0010` foram removidas do diretório (mantidas como histórico).
+
 ## [2.5.1] - 2026-12-17
 
 ### Fixed
