@@ -38,7 +38,7 @@ Run `bun run migrate` to apply pending migrations.
 ### Changed
 - Field type extensions schema gained `value_schema`, `version`, `supports_children`, `max_nesting_depth`, `admin_component_id` columns
 - Plugin registry validates field type contract (`configSchema`, `valueSchema` as plain JSON objects) at registration time
-- Smart `migrate-or-push` wrapper: uses `drizzle-kit push` on empty databases and `drizzle-kit migrate` on existing ones
+- `drizzle-kit push` removed; migrations use `drizzle-kit migrate` only, which works on empty and existing databases without destructive `DROP TABLE`/`DROP COLUMN` warnings
 
 ### Added
 - Template-specific themes: `theme-default`, `theme-blog`, `theme-ecommerce`, `theme-minimal`
