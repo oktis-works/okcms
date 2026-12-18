@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, previewTokens, themes, contentLocks } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, taxonomyTerms, fieldTypeGroups, fieldGroupFields, users, previewTokens, themes, contentLocks } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql, inArray, gte, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -96,6 +96,78 @@ async function syncContentTerms(contentId: string, termIds: string[] | undefined
   await db.insert(contentTerms)
     .values(termIds.map((taxonomyTermId) => ({ contentId, taxonomyTermId })))
     .onConflictDoNothing();
+}
+
+/**
+ * Returns field builder fields of type `taxonomy` that have `saveTerms: true`
+ * for the given content type. These fields store their term selection in
+ * `content.meta[fieldName]` but must also be persisted to `contentTerms`
+ * (the same single source of truth used by the "Categories and Tags"
+ * section backed by `contentTypeTaxonomy`).
+ */
+async function getTaxonomySaveFields(contentTypeId: string): Promise<Array<{ fieldName: string; config: Record<string, unknown> }>> {
+  const groups = await db.query.fieldTypeGroups.findMany({
+    where: eq(fieldTypeGroups.active, true),
+  });
+
+  const result: Array<{ fieldName: string; config: Record<string, unknown> }> = [];
+
+  for (const group of groups) {
+    const fields = await db.query.fieldGroupFields.findMany({
+      where: eq(fieldGroupFields.fieldGroupId, group.id),
+    });
+
+    for (const field of fields) {
+      if (field.type === 'taxonomy') {
+        const config = field.config as Record<string, unknown>;
+        if (config.saveTerms === true) {
+          result.push({
+            fieldName: field.fieldName,
+            config,
+          });
+        }
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Extract term IDs from a field value. Accepts a single string ID, an array
+ * of string IDs, or nothing. Empty strings are ignored.
+ */
+export function extractTermIds(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((v) => typeof v === 'string' && v !== '').map(String);
+  }
+  if (typeof value === 'string' && value !== '') {
+    return [value];
+  }
+  return [];
+}
+
+/**
+ * Validates that every term ID exists and belongs to the given taxonomy.
+ * Throws a plain Error (caught by Hono's error handler) if any ID is invalid.
+ */
+export async function validateTermIds(taxonomyId: string, termIds: string[]): Promise<void> {
+  if (termIds.length === 0) return;
+
+  const terms = await db.query.taxonomyTerms.findMany({
+    where: and(
+      eq(taxonomyTerms.taxonomyId, taxonomyId),
+      inArray(taxonomyTerms.id, termIds),
+    ),
+    columns: { id: true },
+  });
+
+  const foundIds = new Set(terms.map((t) => t.id));
+  const invalid = termIds.filter((id) => !foundIds.has(id));
+
+  if (invalid.length > 0) {
+    throw new Error(`Invalid term IDs for taxonomy ${taxonomyId}: ${invalid.join(', ')}`);
+  }
 }
 
 export const contentRoutes = new Hono()
@@ -300,7 +372,21 @@ export const contentRoutes = new Hono()
     });
 
     await syncContentMeta(newContent.id, newContent.contentTypeId, data.meta);
-    await syncContentTerms(newContent.id, termIds);
+
+    // Collect all term IDs: from the payload `termIds` (Categories & Tags
+    // section backed by contentTypeTaxonomy) AND from taxonomy-type field
+    // builder fields with saveTerms: true (stored in meta). Both write to the
+    // same single source of truth: contentTerms.
+    const taxonomyFields = await getTaxonomySaveFields(newContent.contentTypeId);
+    const metaTermIds: string[] = [];
+    for (const tf of taxonomyFields) {
+      const ids = extractTermIds((data.meta as Record<string, unknown>)?.[tf.fieldName]);
+      await validateTermIds(String(tf.config.taxonomy ?? ''), ids);
+      metaTermIds.push(...ids);
+    }
+
+    const allTermIds = Array.from(new Set([...(termIds ?? []), ...metaTermIds]));
+    await syncContentTerms(newContent.id, allTermIds);
     await emitHook('content.afterCreate', { content: newContent, userId: user.id });
     await fireContentWebhooks('content.created', newContent);
 
@@ -378,7 +464,20 @@ export const contentRoutes = new Hono()
       await syncContentMeta(id, updated.contentTypeId, data.meta);
     }
 
-    await syncContentTerms(id, termIds);
+    // Collect all term IDs: from the payload `termIds` (Categories & Tags
+    // section backed by contentTypeTaxonomy) AND from taxonomy-type field
+    // builder fields with saveTerms: true (stored in meta). Both write to the
+    // same single source of truth: contentTerms.
+    const taxonomyFields = await getTaxonomySaveFields(updated.contentTypeId);
+    const metaTermIds: string[] = [];
+    for (const tf of taxonomyFields) {
+      const ids = extractTermIds((data.meta as Record<string, unknown>)?.[tf.fieldName]);
+      await validateTermIds(String(tf.config.taxonomy ?? ''), ids);
+      metaTermIds.push(...ids);
+    }
+
+    const allTermIds = Array.from(new Set([...(termIds ?? []), ...metaTermIds]));
+    await syncContentTerms(id, allTermIds);
 
     await emitHook('content.afterUpdate', { content: updated, userId: user.id });
     await fireContentWebhooks('content.updated', updated);

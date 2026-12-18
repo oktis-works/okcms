@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useEffect, type ComponentType } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -186,6 +186,36 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
   });
 
   const groupsList = useMemo(() => (Array.isArray(groups) ? groups : []), [groups]);
+
+  // Build per-field taxonomy term queries for fields with loadTerms: true.
+  // Each field builder taxonomy field can point to a different taxonomy, so
+  // we need one query per field. Results are keyed by fieldName for render.
+  const taxonomyFieldEntries = groupsList.flatMap((group) =>
+    group.fields
+      .filter((f) => f.type === 'taxonomy' && f.config?.loadTerms === true)
+      .map((f) => ({ group, field: f })),
+  );
+
+  const taxonomyTermQueries = useQueries({
+    queries: taxonomyFieldEntries.map(({ field }) => {
+      const taxonomyId = String(field.config?.taxonomy ?? '');
+      return {
+        queryKey: ['taxonomy-terms-field', field.fieldName, taxonomyId],
+        enabled: Boolean(contentId) && Boolean(taxonomyId),
+        queryFn: async () => {
+          const response = await api.get(`/api/v1/taxonomies/${taxonomyId}/terms?limit=100`);
+          return (response.data.data ?? []) as Array<{ id: string; name: string; slug: string }>;
+        },
+      };
+    }),
+  });
+
+  // Map fieldName -> terms for quick lookup during render.
+  const termsByField = new Map<string, Array<{ id: string; name: string; slug: string }>>();
+  taxonomyFieldEntries.forEach((entry, i) => {
+    const q = taxonomyTermQueries[i];
+    if (q.data) termsByField.set(entry.field.fieldName, q.data);
+  });
 
   // Cache de componentes de field type de plugins resolvidos.
   // Valores: Componente | 'loading' | 'failed'
@@ -610,22 +640,80 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
     }
 
     if (field.type === 'taxonomy_term' || field.type === 'taxonomy') {
-      const items = Array.isArray(current) ? current : current ? [current] : [];
+      const loadTerms = field.config?.loadTerms === true;
+      const multiple = field.config?.multiple === true;
+      const currentIds = Array.isArray(current)
+        ? current.filter((v) => typeof v === 'string' && v !== '')
+        : typeof current === 'string' && current !== ''
+          ? [current]
+          : [];
+      const terms = loadTerms ? (termsByField.get(field.fieldName) ?? []) : [];
+
       return (
         <div key={field.fieldName} className="space-y-2">
           <Label htmlFor={inputId}>{field.name}</Label>
-          <input
-            id={inputId}
-            type="text"
-            className="w-full border rounded p-2 text-sm"
-            value={items.join(', ')}
-            onChange={(event) => {
-              const raw = event.target.value;
-              const next = raw.split(',').map((s) => s.trim()).filter(Boolean);
-              updateScope(field.fieldName, field.config?.multiple ? next : next[0] ?? '');
-            }}
-            placeholder={field.placeholder ?? 'term id or slug…'}
-          />
+
+          {loadTerms ? (
+            multiple ? (
+              <div className="space-y-1">
+                {terms.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{_t('taxonomies.noTerms')}</p>
+                ) : (
+                  terms.map((term) => (
+                    <label
+                      key={term.id}
+                      className="flex items-center gap-2 text-sm cursor-pointer"
+                    >
+                      <Checkbox
+                        id={`${inputId}-${term.id}`}
+                        checked={currentIds.includes(term.id)}
+                        onCheckedChange={(checked) => {
+                          const next = checked
+                            ? Array.from(new Set([...currentIds, term.id]))
+                            : currentIds.filter((cid) => cid !== term.id);
+                          updateScope(field.fieldName, next);
+                        }}
+                      />
+                      <span className="text-sm">{term.name}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+            ) : (
+              <Select
+                value={currentIds[0] ?? ''}
+                onValueChange={(next) =>
+                  updateScope(field.fieldName, next ? [next] : [])
+                }
+              >
+                <SelectTrigger id={inputId}>
+                  <SelectValue placeholder={field.placeholder ?? 'Select a term…'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {terms.map((term) => (
+                    <SelectItem key={term.id} value={term.id}>
+                      {term.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )
+          ) : (
+            // Fallback for loadTerms: false — raw text input (legacy behavior).
+            <input
+              id={inputId}
+              type="text"
+              className="w-full border rounded p-2 text-sm"
+              value={currentIds.join(', ')}
+              onChange={(event) => {
+                const raw = event.target.value;
+                const next = raw.split(',').map((s) => s.trim()).filter(Boolean);
+                updateScope(field.fieldName, multiple ? next : next[0] ?? '');
+              }}
+              placeholder={field.placeholder ?? 'term id or slug…'}
+            />
+          )}
+
           {field.instructions && (
             <p className="text-xs text-muted-foreground">{field.instructions}</p>
           )}

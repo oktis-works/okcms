@@ -36,6 +36,9 @@ export function ThemeRoutes({ data, templateKey }: { data: ThemePageData; templa
         <Route path="post" element={<Archive {...pageProps} />} />
         <Route path="post/:slug" element={<Post {...pageProps} />} />
         <Route path="search" element={<Search {...pageProps} />} />
+        {/* Dynamic taxonomy term archive: /:taxonomySlug/:termSlug.
+           Must come after specific content-type routes so they take priority. */}
+        <Route path=":taxonomySlug/:termSlug" element={<Archive {...pageProps} />} />
         <Route path="*" element={<Component {...pageProps} />} />
       </Route>
     </Routes>

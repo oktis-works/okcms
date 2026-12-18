@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Unified taxonomy: field builder `taxonomy` fields now read/write through `contentTerms` (single source of truth) instead of storing raw text in `content.meta`. Respects `saveTerms`, `loadTerms`, `addTerm`, `fieldType` and `multiple` flags. Added server-side validation that term IDs exist and belong to the configured taxonomy.
 - `default/Archive` accessed `post.terms.length` on archive items that had no `terms` (items now come from resolved content cards with `terms`).
 - `ecommerce/Product` rendered invalid price (`formatPrice(undefined)`) and empty name/SKU/stock because it read non-existent `page.*` properties.
 - All 35 field types now have 100% end-to-end coverage: `rich_text` and `checkbox_group` registered in `FIELD_REGISTRY`; `file`, `taxonomy`, `taxonomy_term` and `icon_picker` added to the `FieldRenderer` dispatcher with dedicated editor components (`FileField`, `TaxonomyField`, `IconPickerField`); `date_picker`, `date_time_picker`, `time_picker` and `color_picker` now receive server-side validation and default-value resolution in the field-type merger.
