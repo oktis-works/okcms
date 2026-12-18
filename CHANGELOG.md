@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blog` and `ecommerce` themes now use the current `theme.json` format and Tailwind 4 PostCSS config.
 - Distinct visual identity for the bundled themes: `default` uses an institutional blue/navy layout, `blog` uses a serif editorial paper/terracotta design, and `ecommerce` uses an emerald/amber storefront with product cards and trust badges.
 - `THEME.md` now includes a dedicated section with dependency and usage rules for `react-router-dom` and `react-helmet-async`.
+- Scaffold documentation is now single-source: `THEME.md`, `PLUGIN.md` and `API.md` are mirrored only into `create-okcms/src/templates/base/`, and `sync-docs` removes copies from other template folders. Removed the unused legacy `packages/create-okcms/template/` folder. `create-okcms` now skips optional template override directories when they do not exist.
 
 ### Fixed
 

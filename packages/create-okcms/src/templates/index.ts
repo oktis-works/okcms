@@ -7,6 +7,7 @@ export interface Template {
   name: string;
   label: string;
   description: string;
+  /** Optional directory with template-specific files; skipped when absent. */
   path: string;
   /**
    * Theme to apply when scaffolding this template.

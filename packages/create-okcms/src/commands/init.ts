@@ -58,8 +58,14 @@ export async function initCommand(
     { projectName, ...config }
   );
 
-  // 5. Copy template-specific files
-  await copyTemplate(templatePath, cwd, { projectName, ...config });
+  // 5. Copy template-specific files when the template has an override directory.
+  // Shared files live in base/ and theme files come from the theme package.
+  try {
+    await fs.access(templatePath);
+    await copyTemplate(templatePath, cwd, { projectName, ...config });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
 
   // 6. Copy template-specific theme (or skip for headless/minimal)
   const themeName = getTemplateTheme(template);

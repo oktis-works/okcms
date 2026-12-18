@@ -19,7 +19,8 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target node && bun run scripts/copy-theme.ts",
-    "prepublishOnly": "bun run build",
+    "sync-docs": "node ../../scripts/sync-docs.mjs",
+    "prepublishOnly": "bun run sync-docs && bun run build",
     "test": "vitest run",
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit"

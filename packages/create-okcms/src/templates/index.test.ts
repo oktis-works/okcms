@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statSync } from 'fs';
+import { basename } from 'path';
 import { getTemplates, getTemplatePath } from './index';
 
 describe('getTemplates', () => {
@@ -10,21 +10,21 @@ describe('getTemplates', () => {
     expect(templates.map(t => t.name)).toEqual(['default', 'blog', 'ecommerce', 'minimal']);
   });
 
-  it('gives every template a label, a description and an existing directory path', () => {
+  it('gives every template a label, a description and a template path', () => {
     for (const template of getTemplates()) {
       expect(template.label.length).toBeGreaterThan(0);
       expect(template.description.length).toBeGreaterThan(0);
-      expect(statSync(template.path).isDirectory()).toBe(true);
+      expect(basename(template.path)).toBe(template.name);
     }
   });
 });
 
 describe('getTemplatePath', () => {
-  it('returns the path of an existing template', () => {
+  it('returns the path of a known template', () => {
     const expected = getTemplates().find(t => t.name === 'blog')!.path;
 
     expect(getTemplatePath('blog')).toBe(expected);
-    expect(statSync(getTemplatePath('blog')).isDirectory()).toBe(true);
+    expect(basename(getTemplatePath('blog'))).toBe('blog');
   });
 
   it('throws for an unknown template name', () => {
