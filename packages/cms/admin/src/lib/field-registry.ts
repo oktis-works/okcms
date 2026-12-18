@@ -336,8 +336,7 @@ const taxonomySchema = z.object({
   fieldType: z.enum(['select', 'checkbox', 'radio', 'multi_select']).default('select'),
   allowNull: z.boolean().default(false),
   addTerm: z.boolean().default(false),
-  saveTerms: z.boolean().default(false),
-  loadTerms: z.boolean().default(false),
+  multiple: z.boolean().default(false),
   returnFormat: z.enum(['array', 'object', 'id']).default('object'),
 });
 
@@ -514,7 +513,7 @@ export const FIELD_REGISTRY: Record<string, FieldDefinition> = {
   }, relationshipSchema, { supportsConditions: true }),
   taxonomy: def('taxonomy', 'Taxonomy', 'relational', 'Select taxonomy terms.', 'Tag', {
     taxonomy: '', fieldType: 'select', allowNull: false, addTerm: false,
-    saveTerms: false, loadTerms: false, returnFormat: 'object',
+    multiple: false, returnFormat: 'object',
   }, taxonomySchema, { supportsConditions: true }),
   user: def('user', 'User', 'relational', 'Select one or more users.', 'User', {
     role: '', allowNull: false, multiple: false, returnFormat: 'object',

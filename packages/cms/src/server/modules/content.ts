@@ -99,13 +99,13 @@ async function syncContentTerms(contentId: string, termIds: string[] | undefined
 }
 
 /**
- * Returns field builder fields of type `taxonomy` that have `saveTerms: true`
- * for the given content type. These fields store their term selection in
- * `content.meta[fieldName]` but must also be persisted to `contentTerms`
- * (the same single source of truth used by the "Categories and Tags"
- * section backed by `contentTypeTaxonomy`).
+ * Returns field builder fields of type `taxonomy` for the given content type.
+ * These fields store their term selection in `content.meta[fieldName]` and
+ * must also be persisted to `contentTerms` (the same single source of truth
+ * used by the "Categories and Tags" section backed by `contentTypeTaxonomy`).
+ * Every taxonomy field writes to contentTerms — there is no optional flag.
  */
-async function getTaxonomySaveFields(contentTypeId: string): Promise<Array<{ fieldName: string; config: Record<string, unknown> }>> {
+async function getTaxonomyFields(contentTypeId: string): Promise<Array<{ fieldName: string; config: Record<string, unknown> }>> {
   const groups = await db.query.fieldTypeGroups.findMany({
     where: eq(fieldTypeGroups.active, true),
   });
@@ -120,12 +120,10 @@ async function getTaxonomySaveFields(contentTypeId: string): Promise<Array<{ fie
     for (const field of fields) {
       if (field.type === 'taxonomy') {
         const config = field.config as Record<string, unknown>;
-        if (config.saveTerms === true) {
-          result.push({
-            fieldName: field.fieldName,
-            config,
-          });
-        }
+        result.push({
+          fieldName: field.fieldName,
+          config,
+        });
       }
     }
   }
@@ -375,9 +373,9 @@ export const contentRoutes = new Hono()
 
     // Collect all term IDs: from the payload `termIds` (Categories & Tags
     // section backed by contentTypeTaxonomy) AND from taxonomy-type field
-    // builder fields with saveTerms: true (stored in meta). Both write to the
-    // same single source of truth: contentTerms.
-    const taxonomyFields = await getTaxonomySaveFields(newContent.contentTypeId);
+    // builder fields (stored in meta). Both write to the same single source
+    // of truth: contentTerms. Every taxonomy field writes to contentTerms.
+    const taxonomyFields = await getTaxonomyFields(newContent.contentTypeId);
     const metaTermIds: string[] = [];
     for (const tf of taxonomyFields) {
       const ids = extractTermIds((data.meta as Record<string, unknown>)?.[tf.fieldName]);
@@ -466,9 +464,9 @@ export const contentRoutes = new Hono()
 
     // Collect all term IDs: from the payload `termIds` (Categories & Tags
     // section backed by contentTypeTaxonomy) AND from taxonomy-type field
-    // builder fields with saveTerms: true (stored in meta). Both write to the
-    // same single source of truth: contentTerms.
-    const taxonomyFields = await getTaxonomySaveFields(updated.contentTypeId);
+    // builder fields (stored in meta). Both write to the same single source
+    // of truth: contentTerms. Every taxonomy field writes to contentTerms.
+    const taxonomyFields = await getTaxonomyFields(updated.contentTypeId);
     const metaTermIds: string[] = [];
     for (const tf of taxonomyFields) {
       const ids = extractTermIds((data.meta as Record<string, unknown>)?.[tf.fieldName]);
