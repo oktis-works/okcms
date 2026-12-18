@@ -433,6 +433,10 @@ export const FIELD_REGISTRY: Record<string, FieldDefinition> = {
     choices: [], defaultValue: [], layout: 'vertical', toggle: false,
     allowCustom: false, saveCustom: false, returnFormat: 'value',
   }, checkboxSchema, { supportsConditions: true }),
+  checkboxGroup: def('checkbox_group', 'Checkbox Group', 'choice', 'Groups of checkboxes.', 'CheckSquare', {
+    choices: [], defaultValue: [], layout: 'vertical', toggle: false,
+    allowCustom: false, saveCustom: false, returnFormat: 'value',
+  }, checkboxSchema, { supportsConditions: true }),
   radio: def('radio', 'Radio Button', 'choice', 'Single choice with radio buttons.', 'Circle', {
     choices: [], defaultValue: '', layout: 'vertical', otherChoice: false,
     saveOther: false, returnFormat: 'value',
@@ -461,6 +465,9 @@ export const FIELD_REGISTRY: Record<string, FieldDefinition> = {
   }, oembedSchema, { supportsConditions: false }),
   wysiwyg: def('wysiwyg', 'WYSIWYG Editor', 'content', 'Rich text editor.', 'FileText', {
     tabs: 'all', toolbar: 'full', mediaUpload: true, delayInitialization: false,
+  }, wysiwygSchema, { supportsConditions: false }),
+  richText: def('rich_text', 'Rich Text', 'content', 'Rich text editor (TipTap).', 'FileText', {
+    toolbar: 'full',
   }, wysiwygSchema, { supportsConditions: false }),
   gallery: def('gallery', 'Gallery', 'content', 'Multiple images.', 'Images', {
     returnFormat: 'array', previewSize: 'thumbnail', library: 'all',

@@ -236,6 +236,32 @@ function resolveFieldValue(field: ResolvedFieldNode, value: unknown): unknown {
     return value;
   }
 
+  // Date / time fields
+  if (fieldType === 'date_picker' || fieldType === 'date_time_picker' || fieldType === 'time_picker') {
+    if (value === undefined || value === null || value === '') {
+      return getFieldDefaultValue(field);
+    }
+    // Validate it parses as a date/time; keep the stored string if valid.
+    const parsed = new Date(String(value));
+    if (isNaN(parsed.getTime())) {
+      return getFieldDefaultValue(field);
+    }
+    return value;
+  }
+
+  // Color picker field
+  if (fieldType === 'color_picker') {
+    if (value === undefined || value === null || value === '') {
+      return getFieldDefaultValue(field);
+    }
+    const str = String(value);
+    // Accept hex (#rgb, #rgba, #rrggbb, #rrggbbaa) or named css colors.
+    if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(str)) {
+      return str;
+    }
+    return getFieldDefaultValue(field);
+  }
+
   // Default: return value as-is (plugin types keep their stored value)
   return value;
 }

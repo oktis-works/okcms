@@ -14,5 +14,7 @@ export { ColorPickerField } from './ColorPickerField';
 export { CodeField } from './CodeField';
 export { LinkField } from './LinkField';
 export { FileField } from './FileField';
+export { TaxonomyField } from './TaxonomyField';
+export { IconPickerField } from './IconPickerField';
 export { ConditionalLogic } from './ConditionalLogic';
 export type { FieldRendererProps } from './FieldRenderer';
