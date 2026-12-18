@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Image as ImageIcon, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MediaPicker } from '@/components/media';
 import { useTranslation } from '@/hooks/useTranslation';
+import { fetchMediaByIds, type MediaItem } from '@/lib/media-helper';
 
 export interface GalleryFieldProps {
   fieldType?: string;
@@ -49,17 +48,30 @@ function extractGalleryUrls(value: unknown): Array<{ url: string; altText: strin
 
 export function GalleryField({
   label,
+  fieldName,
   value,
-  config,
+  config: _config,
   onChange,
   required,
   disabled = false,
 }: GalleryFieldProps): React.ReactElement {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [mediaMap, setMediaMap] = useState<Map<string, MediaItem>>(new Map());
 
   const currentIds = extractGalleryIds(value);
   const currentItems = extractGalleryUrls(value);
+
+  // Busca dados da mídia via API para IDs que não têm URL/altText resolvidos
+  useEffect(() => {
+    const idsToFetch = currentIds.filter((id) => {
+      const alreadyHasUrl = currentItems.some((item) => item.url === id);
+      return !alreadyHasUrl;
+    });
+    if (idsToFetch.length > 0) {
+      fetchMediaByIds(idsToFetch).then((map) => setMediaMap(map));
+    }
+  }, [currentIds, currentItems]);
 
   const handleSelect = (next: string | string[]) => {
     const ids = Array.isArray(next) ? next : [next];
@@ -72,14 +84,17 @@ export function GalleryField({
     onChange(next);
   };
 
+  const labelId = `gallery-field-label-${fieldName}`;
+
   return (
     <div style={{ marginBottom: '1rem' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+      <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
         {label}{required && ' <span style="color:red">*</span>'}
-      </label>
+      </Label>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
         <Button
+          id={labelId}
           type="button"
           variant="outline"
           size="sm"
@@ -92,41 +107,44 @@ export function GalleryField({
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-        {currentItems.map((item, idx) => (
-          <div
-            key={idx}
-            style={{ position: 'relative', display: 'inline-block' }}
-          >
-            <img
-              src={item.url}
-              alt={item.altText ?? ''}
-              style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee' }}
-            />
-            <button
-              type="button"
-              onClick={() => removeItem(idx)}
-              disabled={disabled}
-              style={{
-                position: 'absolute',
-                top: '-8px',
-                right: '-8px',
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                border: '1px solid #ccc',
-                background: '#ef4444',
-                color: '#fff',
-                cursor: 'pointer',
-                fontSize: '0.75rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+        {currentItems.map((item, idx) => {
+          const mediaItem = mediaMap.get(item.url) ?? undefined;
+          return (
+            <div
+              key={idx}
+              style={{ position: 'relative', display: 'inline-block' }}
             >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        ))}
+              <img
+                src={item.url}
+                alt={(mediaItem?.altText ?? item.altText) ?? ''}
+                style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee' }}
+              />
+              <button
+                type="button"
+                onClick={() => removeItem(idx)}
+                disabled={disabled}
+                style={{
+                  position: 'absolute',
+                  top: '-8px',
+                  right: '-8px',
+                  width: '24px',
+                  height: '24px',
+                  borderRadius: '50%',
+                  border: '1px solid #ccc',
+                  background: '#ef4444',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontSize: '0.75rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <MediaPicker

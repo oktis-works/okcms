@@ -28,18 +28,19 @@ function extractTaxonomyIds(value: unknown): string[] {
 
 export function TaxonomyField({
   label,
+  fieldName,
   value,
-  config,
+  config: _config,
   onChange,
   required,
   disabled = false,
 }: TaxonomyFieldProps): React.ReactElement {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const [newTerm, setNewTerm] = useState('');
 
-  const multiple = config.multiple === true || config.allowMultiple === true;
+  const multiple = _config.multiple === true || _config.allowMultiple === true;
   const currentIds = extractTaxonomyIds(value);
+  const labelId = `taxonomy-field-label-${fieldName}`;
 
   const handleAdd = () => {
     const trimmed = newTerm.trim();
@@ -60,12 +61,13 @@ export function TaxonomyField({
 
   return (
     <div style={{ marginBottom: '1rem' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+      <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
         {label}{required && ' <span style="color:red">*</span>'}
-      </label>
+      </Label>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
         <Input
+          id={labelId}
           type="text"
           value={newTerm}
           onChange={(e) => setNewTerm(e.target.value)}

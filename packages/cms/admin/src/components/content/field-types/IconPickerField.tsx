@@ -18,6 +18,7 @@ export interface IconPickerFieldProps {
 
 export function IconPickerField({
   label,
+  fieldName,
   value,
   config,
   onChange,
@@ -27,25 +28,23 @@ export function IconPickerField({
   const { t } = useTranslation();
   const [newIcon, setNewIcon] = useState('');
 
-  const returnFormat = (config.returnFormat ?? 'name') as string;
+  const _returnFormat = (config.returnFormat ?? 'name') as string;
   const current = typeof value === 'string' ? value : '';
+  const labelId = `icon-picker-field-label-${fieldName}`;
 
   const handleChange = (next: string) => {
-    if (returnFormat === 'url') {
-      onChange(next);
-    } else {
-      onChange(next);
-    }
+    onChange(next);
   };
 
   return (
     <div style={{ marginBottom: '1rem' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+      <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
         {label}{required && ' <span style="color:red">*</span>'}
-      </label>
+      </Label>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
         <Input
+          id={labelId}
           type="text"
           value={current}
           onChange={(e) => handleChange(e.target.value)}
@@ -58,7 +57,7 @@ export function IconPickerField({
           variant="outline"
           size="sm"
           onClick={() => {
-            // Abrir seletor de ícones (placeholder - abre input direto por enquanto)
+            // Placeholder para seletor de ícones
           }}
           disabled={disabled}
         >

@@ -117,17 +117,6 @@ export function Page({ page, locale, isRTL }: PageProps) {
   );
 }
 
-function renderFlexibleContent(body: Record<string, unknown>): React.ReactNode {
-  if (Object.keys(body).length === 0) return null;
-
-  // Fallback: render as JSON for debugging
-  return (
-    <div className="text-sm text-muted-foreground">
-      <pre className="bg-muted p-4 rounded overflow-auto">{JSON.stringify(body, null, 2)}</pre>
-    </div>
-  );
-}
-
 function NotFound() {
   return (
     <div className="flex h-[60vh] items-center justify-center text-center">

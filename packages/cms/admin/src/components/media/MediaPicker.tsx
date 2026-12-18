@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { X, Image, File, Loader2, Plus } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/utils';

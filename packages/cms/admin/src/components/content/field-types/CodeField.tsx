@@ -11,7 +11,7 @@ export interface CodeFieldProps {
   disabled?: boolean;
 }
 
-export function CodeField({ label, value, config, onChange, required, disabled }: CodeFieldProps): React.ReactElement {
+export function CodeField({ label, value, config: _config, onChange, required, disabled }: CodeFieldProps): React.ReactElement {
   const [internalValue, setInternalValue] = useState<string>((value as string) ?? '');
 
   useEffect(() => {
