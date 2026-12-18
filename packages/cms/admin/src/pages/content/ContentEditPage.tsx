@@ -33,8 +33,8 @@ import { CollaborativeEditor } from '@/components/collaboration/CollaborativeEdi
 
 // Client-side validation schema mirroring backend
 const contentCreateSchema = z.object({
-  contentTypeId: z.string().uuid({ message: 'content.typeRequired' }),
-  title: z.string().min(1, { message: 'content.titleRequired' }).max(500),
+  contentTypeId: z.string().uuid({ message: 'cms.content.typeRequired' }),
+  title: z.string().min(1, { message: 'cms.content.titleRequired' }).max(500),
   slug: z.string().min(1).max(500).optional(),
   excerpt: z.string().optional(),
   body: z.record(z.string(), z.unknown()).default({}),

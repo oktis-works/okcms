@@ -45,18 +45,18 @@ describe('ProfilePage', () => {
 
   it('renders the profile form prefilled with the current user', () => {
     render(<ProfilePage />);
-    expect(screen.getByText('profile.title')).toBeTruthy();
-    expect((screen.getByLabelText('profile.name') as HTMLInputElement).value).toBe('Ada Lovelace');
-    expect((screen.getByLabelText('profile.email') as HTMLInputElement).value).toBe('ada@example.com');
+    expect(screen.getByText('cms.profile.title')).toBeTruthy();
+    expect((screen.getByLabelText('cms.profile.name') as HTMLInputElement).value).toBe('Ada Lovelace');
+    expect((screen.getByLabelText('cms.profile.email') as HTMLInputElement).value).toBe('ada@example.com');
     expect(screen.getByText('admin')).toBeTruthy();
   });
 
   it('renders the password change section', () => {
     render(<ProfilePage />);
     // The label text is shared by the card title and the submit button.
-    expect(screen.getAllByText('profile.password')).toHaveLength(2);
-    expect(screen.getByLabelText('profile.currentPassword')).toBeTruthy();
-    expect(screen.getByLabelText('profile.newPassword')).toBeTruthy();
-    expect(screen.getByLabelText('profile.confirmPassword')).toBeTruthy();
+    expect(screen.getAllByText('cms.profile.password')).toHaveLength(2);
+    expect(screen.getByLabelText('cms.profile.currentPassword')).toBeTruthy();
+    expect(screen.getByLabelText('cms.profile.newPassword')).toBeTruthy();
+    expect(screen.getByLabelText('cms.profile.confirmPassword')).toBeTruthy();
   });
 });

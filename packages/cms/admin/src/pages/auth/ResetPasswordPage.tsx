@@ -14,10 +14,10 @@ import { Loader2, Eye, EyeOff, Lock } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(8, { message: 'auth.passwordMinLength' }),
+  password: z.string().min(8, { message: 'cms.auth.passwordMinLength' }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'auth.passwordsDontMatch',
+  message: 'cms.auth.passwordsDontMatch',
   path: ['confirmPassword'],
 });
 

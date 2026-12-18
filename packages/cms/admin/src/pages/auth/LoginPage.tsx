@@ -14,8 +14,8 @@ import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const loginSchema = z.object({
-  email: z.string().email({ message: 'auth.invalidEmail' }),
-  password: z.string().min(6, { message: 'auth.passwordMinLengthLogin' }),
+  email: z.string().email({ message: 'cms.auth.invalidEmail' }),
+  password: z.string().min(6, { message: 'cms.auth.passwordMinLengthLogin' }),
   remember: z.boolean().optional(),
 });
 

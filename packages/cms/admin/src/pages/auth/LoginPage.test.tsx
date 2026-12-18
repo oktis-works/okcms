@@ -33,50 +33,50 @@ describe('LoginPage', () => {
 
   it('renders the sign-in form', () => {
     render(<LoginPage />);
-    expect(screen.getByText('auth.signInTitle')).toBeTruthy();
-    expect(screen.getByLabelText('auth.email')).toBeTruthy();
-    expect(screen.getByLabelText('auth.password')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'auth.signIn' })).toBeTruthy();
+    expect(screen.getByText('cms.auth.signInTitle')).toBeTruthy();
+    expect(screen.getByLabelText('cms.auth.email')).toBeTruthy();
+    expect(screen.getByLabelText('cms.auth.password')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'cms.auth.signIn' })).toBeTruthy();
   });
 
   it('shows validation errors when submitting an empty form', async () => {
     render(<LoginPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'auth.signIn' }));
-    expect(await screen.findByText('auth.invalidEmail')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'cms.auth.signIn' }));
+    expect(await screen.findByText('cms.auth.invalidEmail')).toBeTruthy();
     expect(login).not.toHaveBeenCalled();
   });
 
   it('submits valid credentials to login and toasts success', async () => {
     render(<LoginPage />);
-    fireEvent.change(screen.getByLabelText('auth.email'), {
+    fireEvent.change(screen.getByLabelText('cms.auth.email'), {
       target: { value: 'editor@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('auth.password'), {
+    fireEvent.change(screen.getByLabelText('cms.auth.password'), {
       target: { value: 'secret123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'auth.signIn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'cms.auth.signIn' }));
 
     // The signing-in label is transient with a resolving mock, so assert on
     // the calls the submit triggers instead of the intermediate UI state.
     await vi.waitFor(() => expect(login).toHaveBeenCalledWith('editor@example.com', 'secret123', false));
     await vi.waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(toast.mock.calls[0][0]).toMatchObject({ title: 'common.success' });
+    expect(toast.mock.calls[0][0]).toMatchObject({ title: 'cms.common.success' });
   });
 
   it('toasts a destructive message when login fails', async () => {
     login.mockRejectedValueOnce(new Error('Invalid credentials'));
     render(<LoginPage />);
-    fireEvent.change(screen.getByLabelText('auth.email'), {
+    fireEvent.change(screen.getByLabelText('cms.auth.email'), {
       target: { value: 'editor@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('auth.password'), {
+    fireEvent.change(screen.getByLabelText('cms.auth.password'), {
       target: { value: 'secret123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'auth.signIn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'cms.auth.signIn' }));
 
     await vi.waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][0]).toMatchObject({
-      title: 'common.error',
+      title: 'cms.common.error',
       description: 'Invalid credentials',
     });
   });

@@ -13,12 +13,12 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const registerSchema = z.object({
-  name: z.string().min(2, { message: 'auth.nameMinLength' }),
-  email: z.string().email({ message: 'auth.invalidEmail' }),
-  password: z.string().min(8, { message: 'auth.passwordMinLength' }),
+  name: z.string().min(2, { message: 'cms.auth.nameMinLength' }),
+  email: z.string().email({ message: 'cms.auth.invalidEmail' }),
+  password: z.string().min(8, { message: 'cms.auth.passwordMinLength' }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'auth.passwordsDontMatch',
+  message: 'cms.auth.passwordsDontMatch',
   path: ['confirmPassword'],
 });
 

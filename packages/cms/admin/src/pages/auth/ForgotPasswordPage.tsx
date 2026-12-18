@@ -13,7 +13,7 @@ import { Loader2, AlertCircle, Mail } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email({ message: 'auth.invalidEmail' }),
+  email: z.string().email({ message: 'cms.auth.invalidEmail' }),
 });
 
 type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
