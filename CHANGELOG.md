@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.4] - 2026-12-18
+
+### Added
+
+- Field Group config can now hide default ContentPage fields (`excerpt`, `body`, `featuredImage`, `terms`, `author`, `dates`, `seo`) per group via checkboxes in the Admin Field Group Editor. The list of hidable fields is extensible by plugins through the `GET /api/v1/field-groups/hidden-default-fields` endpoint (plugins register entries via `configSchema.hidableDefaultFields` on field type extensions).
+- `field_type_groups.hidden_default_fields` column (text array) stored per field group and returned by the field group get/resolve APIs.
+- Server-side async resolution of field types that need lookups: `image`, `gallery`, `relationship`, `post_object`, `taxonomy`, `taxonomy_term` and `link`. Resolved values are delivered in `page.fields[groupKey][fieldName]` (image/gallery as `{id, url, altText}` or URL string per `returnFormat`; relationship/post_object as content cards `{id, title, slug, excerpt, contentType, featuredImage, publishedAt, author, terms, fields}`; taxonomy as `{id, name, slug, taxonomy, description, postCount}`; link as `{url, title, target}` or URL string). Relationship resolution is depth-limited (max 5) to avoid cycles.
+- `page.listing` (title, description, items, pagination) and `page.search` (query, results, totalResults, currentPage, totalPages) replace synthetic `body` view models on archive and search pages. `/search?q=...` now renders server-side with the same content cards used by relationships.
+- Shared TipTap renderer (`renderTipTap`) in each theme (`src/lib/renderTipTap.tsx`) converts the TipTap `body` document to safe HTML for SSR.
+
+### Changed
+
+- Unified data contract: `title`, `slug`, `excerpt`, `body` (TipTap only), `featuredImage`, `terms`, `author`, dates and SEO remain fixed on `ContentPage`. All theme presentation/business data (price, SKU, stock, gallery, description, hero, featured products/posts, categories, series, reading time, …) now lives in `page.fields[groupKey][fieldName]`.
+- `ecommerce/Product` reads `page.title`, `page.featuredImage`, `page.terms` and `page.fields.theme_ecommerce_product` (price, SKU, stock, description, gallery); the invented `page.name`, `page.price`, `page.sku`, `page.image`, `page.gallery`, `page.category`, `page.stock` are gone.
+- `ecommerce`/`default`/`blog` Archive and Search read `page.listing` / `page.search` instead of `body.products` / `body.posts`.
+- `default`/`blog`/`ecommerce` Post and Page render `page.body` as TipTap (previously empty or missing).
+- Admin `DynamicFields` now renders `image`, `gallery`, `relationship`, `post_object`, `taxonomy`, `taxonomy_term`, `link` and `icon_picker` with their dedicated editors instead of attempting to load a plugin bundle.
+- Seeds write theme data to `content_meta` keyed by field group key (`theme_default_home`, `theme_blog_home`, `theme_blog_post`, `theme_ecommerce_home`, `theme_ecommerce_product`); `body` stores only the TipTap document. Existing non-TipTap `body` view models are preserved on re-seed; missing `Best Practices` series term and series term descriptions are created.
+
+### Fixed
+
+- `default/Archive` accessed `post.terms.length` on archive items that had no `terms` (items now come from resolved content cards with `terms`).
+- `ecommerce/Product` rendered invalid price (`formatPrice(undefined)`) and empty name/SKU/stock because it read non-existent `page.*` properties.
+
+
 ## [2.5.3] - 2026-12-18
 
 ### Added

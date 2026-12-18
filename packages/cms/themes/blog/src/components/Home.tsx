@@ -3,45 +3,7 @@ import { formatDate } from '../lib/utils';
 
 interface HomeProps {
   page: {
-    body: {
-      hero?: {
-        title: string;
-        subtitle: string;
-        ctaText: string;
-        ctaLink: string;
-      };
-      featuredPosts?: Array<{
-        id: string;
-        title: string;
-        slug: string;
-        excerpt: string;
-        featuredImage: { url: string; altText: string | null } | null;
-        publishedAt: string;
-        author: { name: string | null };
-        readingTime?: string;
-        series?: { name: string; slug: string };
-      }>;
-      recentPosts?: Array<{
-        id: string;
-        title: string;
-        slug: string;
-        excerpt: string;
-        publishedAt: string;
-        author: { name: string | null };
-        featuredImage?: { url: string; altText: string | null } | null;
-        readingTime?: string;
-      }>;
-      categories?: Array<{
-        name: string;
-        slug: string;
-        postCount: number;
-      }>;
-      series?: Array<{
-        name: string;
-        slug: string;
-        description: string;
-      }>;
-    };
+    fields?: Record<string, unknown>;
   } | null;
   site: {
     title: string;
@@ -51,18 +13,69 @@ interface HomeProps {
   isRTL: boolean;
 }
 
+type Hero = {
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+};
+
+type FeaturedPost = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  featuredImage: { url: string; altText: string | null } | null;
+  publishedAt: string;
+  author: { name: string | null };
+  readingTime?: string;
+  series?: { name: string; slug: string };
+};
+
+type RecentPost = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  publishedAt: string;
+  author: { name: string | null };
+  featuredImage?: { url: string; altText: string | null } | null;
+  readingTime?: string;
+};
+
+type Category = {
+  name: string;
+  slug: string;
+  postCount: number;
+};
+
+type Series = {
+  name: string;
+  slug: string;
+  description: string;
+};
+
+interface ThemeBlogHome {
+  hero?: Hero;
+  featured_posts?: FeaturedPost[];
+  recent_posts?: RecentPost[];
+  categories?: Category[];
+  series?: Series[];
+}
+
 export function Home({ page, site, locale, isRTL }: HomeProps) {
-  const hero = page?.body?.hero || {
+  const group = (page?.fields?.theme_blog_home as ThemeBlogHome) ?? {};
+  const hero = group.hero || {
     title: 'Stories that matter',
     subtitle: 'An editorial blog built with OkCMS — thoughtful writing, clean design, and editorial excellence.',
     ctaText: 'Explore Articles',
     ctaLink: '/blog',
   };
 
-  const featuredPosts = page?.body?.featuredPosts || [];
-  const recentPosts = page?.body?.recentPosts || [];
-  const categories = page?.body?.categories || [];
-  const series = page?.body?.series || [];
+  const featuredPosts = group.featured_posts || [];
+  const recentPosts = group.recent_posts || [];
+  const categories = group.categories || [];
+  const series = group.series || [];
 
   return (
     <main className="flex-1">

@@ -3,35 +3,7 @@ import { formatPrice } from '../lib/utils';
 
 interface HomeProps {
   page: {
-    body: {
-      hero?: {
-        title: string;
-        subtitle: string;
-        ctaText: string;
-        ctaLink: string;
-      };
-      featuredProducts?: Array<{
-        id: string;
-        name: string;
-        slug: string;
-        description: string;
-        price: number;
-        image: { url: string; altText: string | null } | null;
-        category: string;
-      }>;
-      categories?: Array<{
-        name: string;
-        slug: string;
-        productCount: number;
-        image: { url: string; altText: string | null } | null;
-      }>;
-      promotions?: Array<{
-        title: string;
-        description: string;
-        image: { url: string; altText: string | null } | null;
-        link: string;
-      }>;
-    };
+    fields?: Record<string, unknown>;
   } | null;
   site: {
     title: string;
@@ -41,17 +13,56 @@ interface HomeProps {
   isRTL: boolean;
 }
 
+type Hero = {
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+};
+
+type FeaturedProduct = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  price: number;
+  image: { url: string; altText: string | null } | null;
+  category: string;
+};
+
+type Category = {
+  name: string;
+  slug: string;
+  productCount: number;
+  image: { url: string; altText: string | null } | null;
+};
+
+type Promotion = {
+  title: string;
+  description: string;
+  image: { url: string; altText: string | null } | null;
+  link: string;
+};
+
+interface ThemeEcommerceHome {
+  hero?: Hero;
+  featured_products?: FeaturedProduct[];
+  categories?: Category[];
+  promotions?: Promotion[];
+}
+
 export function Home({ page, site, locale, isRTL }: HomeProps) {
-  const hero = page?.body?.hero || {
+  const group = (page?.fields?.theme_ecommerce_home as ThemeEcommerceHome) ?? {};
+  const hero = group.hero || {
     title: 'Premium Products for Everyone',
     subtitle: 'Discover our curated collection of quality products at great prices.',
     ctaText: 'Shop Now',
     ctaLink: '/shop',
   };
 
-  const featuredProducts = page?.body?.featuredProducts || [];
-  const categories = page?.body?.categories || [];
-  const promotions = page?.body?.promotions || [];
+  const featuredProducts = group.featured_products || [];
+  const categories = group.categories || [];
+  const promotions = group.promotions || [];
 
   return (
     <main className="flex-1">

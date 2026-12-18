@@ -5,20 +5,22 @@ import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 interface SearchProps {
   page: {
-    body: {
-      query?: string;
-      results?: Array<{
+    search?: {
+      query: string;
+      results: Array<{
         id: string;
         title: string;
         slug: string;
-        excerpt: string;
-        contentType: { slug: string; name: string };
-        featuredImage: { url: string; altText: string | null } | null;
-        publishedAt: string;
+        excerpt: string | null;
+        image: { url: string; altText: string | null } | null;
+        terms: Array<{ id: string; name: string; slug: string; taxonomy: string }>;
+        fields: Record<string, unknown>;
+        contentType: string;
+        publishedAt: Date | null;
       }>;
-      totalResults?: number;
-      currentPage?: number;
-      totalPages?: number;
+      totalResults: number;
+      currentPage: number;
+      totalPages: number;
     };
   } | null;
   locale: string;
@@ -26,12 +28,13 @@ interface SearchProps {
 }
 
 export function Search({ page, locale, isRTL }: SearchProps) {
-  const [query, setQuery] = useState(page?.body?.query || '');
-  const [results, setResults] = useState(page?.body?.results || []);
-  const [totalResults, setTotalResults] = useState(page?.body?.totalResults || 0);
+  const search = page?.search;
+  const [query, setQuery] = useState(search?.query || '');
+  const [results, setResults] = useState(search?.results || []);
+  const [totalResults, setTotalResults] = useState(search?.totalResults || 0);
   const [isLoading, setIsLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(page?.body?.currentPage || 1);
-  const totalPages = page?.body?.totalPages ?? 0;
+  const [currentPage, setCurrentPage] = useState(search?.currentPage || 1);
+  const totalPages = search?.totalPages ?? 0;
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +136,7 @@ export function Search({ page, locale, isRTL }: SearchProps) {
               <article key={result.id} className="rounded-2xl border border-border bg-card p-6 transition-shadow hover:shadow-md">
                 <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
                   <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                    {result.contentType.name}
+                    {result.contentType}
                   </span>
                   {result.publishedAt && (
                     <time dateTime={result.publishedAt}>

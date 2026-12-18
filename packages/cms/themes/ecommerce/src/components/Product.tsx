@@ -1,29 +1,60 @@
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../lib/utils';
+import { renderTipTap } from '../lib/renderTipTap';
 import { NotFound } from './NotFound';
+
+interface ProductGroupFields {
+  price?: number;
+  sku?: string;
+  stock?: number;
+  description?: string;
+  gallery?: Array<{ url: string; altText: string | null }> | string[];
+}
 
 interface ProductProps {
   page: {
     id: string;
-    name: string;
+    title: string;
     slug: string;
-    description: string;
-    price: number;
-    image: { url: string; altText: string | null } | null;
-    gallery?: Array<{ url: string; altText: string | null }>;
-    category: string;
-    stock: number;
-    sku: string;
+    excerpt: string | null;
+    body: Record<string, unknown>;
+    featuredImage: { url: string; altText: string | null } | null;
+    terms: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
     fields: Record<string, unknown>;
   } | null;
   locale: string;
   isRTL: boolean;
 }
 
+function asImageArray(
+  value: unknown,
+  fallback: { url: string; altText: string | null } | null,
+): Array<{ url: string; altText: string | null }> {
+  if (!value) return fallback ? [fallback] : [];
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (typeof item === 'string') return { url: item, altText: null };
+      return {
+        url: String((item as { url?: string }).url ?? ''),
+        altText: (item as { altText?: string }).altText ?? null,
+      };
+    });
+  }
+  return fallback ? [fallback] : [];
+}
+
 export function Product({ page, locale, isRTL }: ProductProps) {
   if (!page) return <NotFound />;
 
-  const images = page.gallery || (page.image ? [page.image] : []);
+  const group = (page.fields.theme_ecommerce_product as ProductGroupFields) ?? {};
+  const price: number = (group.price as number) ?? 0;
+  const sku: string = (group.sku as string) ?? '';
+  const stock: number = (group.stock as number) ?? 0;
+  const description: string = (group.description as string) ?? '';
+  const gallery = asImageArray(group.gallery, page.featuredImage);
+  const category = page.terms.find((t) => t.taxonomy.slug === 'category')?.name ?? '';
+
+  const images = gallery.length > 0 ? gallery : (page.featuredImage ? [page.featuredImage] : []);
 
   return (
     <main className="store-shell py-12 sm:py-16">
@@ -32,17 +63,14 @@ export function Product({ page, locale, isRTL }: ProductProps) {
         <span className="mx-2">/</span>
         <Link to="/shop" className="hover:text-primary">Shop</Link>
         <span className="mx-2">/</span>
-        <span className="text-foreground">{page.name}</span>
+        <span className="text-foreground">{page.title}</span>
       </nav>
 
       <div className="grid gap-10 lg:grid-cols-2">
         <div>
           <div className="product-media aspect-square rounded-2xl border border-border">
             {images[0]?.url ? (
-              <img
-                src={images[0].url}
-                alt={images[0].altText ?? page.name}
-              />
+              <img src={images[0].url} alt={images[0].altText ?? page.title} />
             ) : null}
           </div>
           {images.length > 1 && (
@@ -61,29 +89,27 @@ export function Product({ page, locale, isRTL }: ProductProps) {
         </div>
 
         <div>
-          <span className="category-chip">{page.category}</span>
+          <span className="category-chip">{category}</span>
           <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            {page.name}
+            {page.title}
           </h1>
-          <p className="price-tag mt-4 text-3xl">{formatPrice(page.price)}</p>
+          <p className="price-tag mt-4 text-3xl">{formatPrice(price)}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                page.stock > 0
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-destructive/10 text-destructive'
+                stock > 0 ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive'
               }`}
             >
-              {page.stock > 0 ? 'In stock' : 'Out of stock'}
+              {stock > 0 ? 'In stock' : 'Out of stock'}
             </span>
             <span className="text-xs uppercase tracking-wider text-muted-foreground">
-              SKU: {page.sku}
+              SKU: {sku}
             </span>
           </div>
 
           <div className="prose mt-6 text-sm leading-7 text-muted-foreground">
-            <div dangerouslySetInnerHTML={{ __html: page.description }} />
+            <div dangerouslySetInnerHTML={{ __html: renderTipTap(description) ?? description }} />
           </div>
 
           <div className="mt-8 space-y-4 rounded-2xl border border-border bg-muted/40 p-5">

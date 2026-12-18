@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
+import { renderTipTap } from '../lib/renderTipTap';
 
 interface PostProps {
   page: {
@@ -99,9 +100,7 @@ export function Post({ page, locale, isRTL }: PostProps) {
           {page.excerpt && (
             <p className="text-lg leading-8 text-muted-foreground">{page.excerpt}</p>
           )}
-
-          {/* Render flexible content from page.body */}
-          {renderFlexibleContent(page.body)}
+          <div className="prose-prose" dangerouslySetInnerHTML={{ __html: renderTipTap(page.body) }} />
         </div>
       </div>
 

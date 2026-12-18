@@ -12,6 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getFieldTypeComponent } from '@/lib/component-registry';
+import { ImageField } from '@/components/content/field-types/ImageField';
+import { GalleryField } from '@/components/content/field-types/GalleryField';
+import { RelationshipField } from '@/components/content/field-types/RelationshipField';
+import { LinkField } from '@/components/content/field-types/LinkField';
+import { FileField } from '@/components/content/field-types/FileField';
 
 /**
  * Structure of a field resolved by /api/v1/field-groups/resolve/:contentId
@@ -214,7 +219,16 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
           field.type !== 'checkbox_group' &&
           field.type !== 'multiselect' &&
           field.type !== 'wysiwyg' &&
-          field.type !== 'rich_text'
+          field.type !== 'rich_text' &&
+          field.type !== 'image' &&
+          field.type !== 'gallery' &&
+          field.type !== 'relationship' &&
+          field.type !== 'post_object' &&
+          field.type !== 'taxonomy_term' &&
+          field.type !== 'taxonomy' &&
+          field.type !== 'link' &&
+          field.type !== 'icon_picker' &&
+          field.type !== 'file'
         ) {
           typesToLoad.add(field.type);
         }
@@ -539,6 +553,126 @@ export function DynamicFields({ contentId, value, onChange }: DynamicFieldsProps
             value={(current as string) ?? ''}
             onChange={(event) => updateScope(field.fieldName, event.target.value)}
             placeholder={field.placeholder ?? undefined}
+          />
+          {field.instructions && (
+            <p className="text-xs text-muted-foreground">{field.instructions}</p>
+          )}
+        </div>
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Core field types with dedicated editors (no plugin bundle needed).
+    // ------------------------------------------------------------------
+    if (field.type === 'image') {
+      return (
+        <ImageField
+          key={field.fieldName}
+          fieldName={field.fieldName}
+          label={field.name}
+          value={current}
+          config={field.config}
+          onChange={(next) => updateScope(field.fieldName, next)}
+          required={field.isRequired}
+          disabled={false}
+        />
+      );
+    }
+
+    if (field.type === 'gallery') {
+      return (
+        <GalleryField
+          key={field.fieldName}
+          fieldName={field.fieldName}
+          label={field.name}
+          value={current}
+          config={field.config}
+          onChange={(next) => updateScope(field.fieldName, next)}
+          required={field.isRequired}
+          disabled={false}
+        />
+      );
+    }
+
+    if (field.type === 'relationship' || field.type === 'post_object') {
+      return (
+        <RelationshipField
+          key={field.fieldName}
+          fieldName={field.fieldName}
+          label={field.name}
+          value={current}
+          config={field.config}
+          onChange={(next) => updateScope(field.fieldName, next)}
+          required={field.isRequired}
+          disabled={false}
+        />
+      );
+    }
+
+    if (field.type === 'taxonomy_term' || field.type === 'taxonomy') {
+      const items = Array.isArray(current) ? current : current ? [current] : [];
+      return (
+        <div key={field.fieldName} className="space-y-2">
+          <Label htmlFor={inputId}>{field.name}</Label>
+          <input
+            id={inputId}
+            type="text"
+            className="w-full border rounded p-2 text-sm"
+            value={items.join(', ')}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const next = raw.split(',').map((s) => s.trim()).filter(Boolean);
+              updateScope(field.fieldName, field.config?.multiple ? next : next[0] ?? '');
+            }}
+            placeholder={field.placeholder ?? 'term id or slug…'}
+          />
+          {field.instructions && (
+            <p className="text-xs text-muted-foreground">{field.instructions}</p>
+          )}
+        </div>
+      );
+    }
+
+    if (field.type === 'link') {
+      return (
+        <LinkField
+          key={field.fieldName}
+          fieldName={field.fieldName}
+          label={field.name}
+          value={current}
+          config={field.config}
+          onChange={(next) => updateScope(field.fieldName, next)}
+          required={field.isRequired}
+          disabled={false}
+        />
+      );
+    }
+
+    if (field.type === 'file') {
+      return (
+        <FileField
+          key={field.fieldName}
+          fieldName={field.fieldName}
+          label={field.name}
+          value={current}
+          config={field.config}
+          onChange={(next) => updateScope(field.fieldName, next)}
+          required={field.isRequired}
+          disabled={false}
+        />
+      );
+    }
+
+    if (field.type === 'icon_picker') {
+      return (
+        <div key={field.fieldName} className="space-y-2">
+          <Label htmlFor={inputId}>{field.name}</Label>
+          <Input
+            id={inputId}
+            type="text"
+            value={(current as string) ?? ''}
+            onChange={(event) => updateScope(field.fieldName, event.target.value)}
+            placeholder={field.placeholder ?? 'icon name…'}
           />
           {field.instructions && (
             <p className="text-xs text-muted-foreground">{field.instructions}</p>

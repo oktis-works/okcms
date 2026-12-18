@@ -1,3 +1,5 @@
+import { renderTipTap } from '../lib/renderTipTap';
+
 interface PageProps {
   page: {
     id: string;
@@ -31,7 +33,7 @@ export function Page({ page, locale, isRTL }: PageProps) {
         )}
       </header>
       <div className="prose">
-        {/* Render page.fields via Field Groups - theme interprets structured data */}
+        <div dangerouslySetInnerHTML={{ __html: renderTipTap(page.body) }} />
       </div>
     </article>
   );

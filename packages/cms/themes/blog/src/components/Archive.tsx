@@ -3,8 +3,10 @@ import { formatDate } from '../lib/utils';
 
 interface ArchiveProps {
   page: {
-    body: {
-      posts?: Array<{
+    listing?: {
+      title?: string;
+      description?: string;
+      items: Array<{
         id: string;
         title: string;
         slug: string;
@@ -18,7 +20,6 @@ interface ArchiveProps {
         totalPages: number;
         totalItems: number;
       };
-      archiveTitle?: string;
     };
   } | null;
   site: { title: string };
@@ -29,8 +30,9 @@ interface ArchiveProps {
 export function Archive({ page, locale, isRTL }: ArchiveProps) {
   const { pathname } = useLocation();
   const pageHref = (pageNumber: number) => `${pathname}?page=${pageNumber}`;
-  const posts = page?.body?.posts || [];
-  const pagination = page?.body?.pagination || {
+  const listing = page?.listing;
+  const posts = listing?.items || [];
+  const pagination = listing?.pagination || {
     currentPage: 1,
     totalPages: 1,
     totalItems: posts.length,
@@ -41,7 +43,7 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
       <header className="mb-12 border-b-2 border-foreground/90 pb-8">
         <p className="editorial-kicker">Archive</p>
         <h1 className="mt-3 font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-          {page?.body?.archiveTitle || 'Archive'}
+          {page?.listing?.title || 'Archive'}
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
           {pagination.totalItems} articles found

@@ -4,8 +4,10 @@ import { formatDate } from '../lib/utils';
 import { cn } from '../lib/utils';
 interface ArchiveProps {
   page: {
-    body: {
-      posts?: Array<{
+    listing?: {
+      title?: string;
+      description?: string;
+      items: Array<{
         id: string;
         title: string;
         slug: string;
@@ -20,8 +22,6 @@ interface ArchiveProps {
         totalPages: number;
         totalItems: number;
       };
-      archiveTitle?: string;
-      archiveDescription?: string;
     };
   } | null;
   site: { title: string };
@@ -32,15 +32,16 @@ interface ArchiveProps {
 export function Archive({ page, locale, isRTL }: ArchiveProps) {
   const { pathname } = useLocation();
   const pageHref = (pageNumber: number) => `${pathname}?page=${pageNumber}`;
-  const posts = page?.body?.posts || [];
-  const pagination = page?.body?.pagination || {
+  const listing = page?.listing;
+  const posts = listing?.items || [];
+  const pagination = listing?.pagination || {
     currentPage: 1,
     totalPages: 1,
     totalItems: posts.length,
   };
 
-  const archiveTitle = page?.body?.archiveTitle || 'Archive';
-  const archiveDescription = page?.body?.archiveDescription || '';
+  const archiveTitle = listing?.title || 'Archive';
+  const archiveDescription = listing?.description || '';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">

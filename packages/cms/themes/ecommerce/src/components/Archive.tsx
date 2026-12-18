@@ -1,25 +1,33 @@
 import { Link, useLocation } from 'react-router-dom';
 import { formatPrice } from '../lib/utils';
 
+interface ListingProduct {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  price?: number;
+  image: { url: string; altText: string | null } | null;
+  category?: string;
+  fields?: Record<string, unknown>;
+  terms?: Array<{ name: string; slug: string; taxonomy: { slug: string } }>;
+}
+
+interface Listing {
+  title: string;
+  description?: string;
+  items: ListingProduct[];
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+  };
+}
+
 interface ArchiveProps {
   page: {
-    body: {
-      products?: Array<{
-        id: string;
-        name: string;
-        slug: string;
-        description: string;
-        price: number;
-        image: { url: string; altText: string | null } | null;
-        category: string;
-      }>;
-      pagination?: {
-        currentPage: number;
-        totalPages: number;
-        totalItems: number;
-      };
-      archiveTitle?: string;
-    };
+    listing?: Listing;
+    search?: unknown;
   } | null;
   site: { title: string };
   locale: string;
@@ -29,8 +37,9 @@ interface ArchiveProps {
 export function Archive({ page, locale, isRTL }: ArchiveProps) {
   const { pathname } = useLocation();
   const pageHref = (pageNumber: number) => `${pathname}?page=${pageNumber}`;
-  const products = page?.body?.products || [];
-  const pagination = page?.body?.pagination || {
+  const listing = page?.listing;
+  const products = listing?.items || [];
+  const pagination = listing?.pagination || {
     currentPage: 1,
     totalPages: 1,
     totalItems: products.length,
@@ -41,7 +50,7 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
       <header className="mb-10 border-b border-border pb-8">
         <p className="store-kicker text-primary">Catalog</p>
         <h1 className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">
-          {page?.body?.archiveTitle || 'Shop'}
+          {listing?.title || 'Shop'}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {pagination.totalItems} products found
@@ -49,25 +58,30 @@ export function Archive({ page, locale, isRTL }: ArchiveProps) {
       </header>
 
       <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {products.map((product) => (
-          <article key={product.id} className="product-card">
-            <div className="product-media">
-              {product.image?.url ? (
-                <img
-                  src={product.image.url}
-                  alt={product.image.altText ?? ''}
-                />
-              ) : null}
-            </div>
-            <span className="category-chip mb-2 self-start">{product.category}</span>
-            <Link to={`/shop/${product.slug}`}>
-              <h3 className="text-lg font-bold leading-tight transition-colors hover:text-primary">
-                {product.name}
-              </h3>
-            </Link>
-            <p className="price-tag mt-3">{formatPrice(product.price)}</p>
-          </article>
-        ))}
+        {products.map((product) => {
+          const group = (product.fields?.theme_ecommerce_product as { price?: number }) ?? {};
+          const price: number = (group.price as number) ?? 0;
+          const category =
+            product.category ??
+            product.terms?.find((t) => t.taxonomy.slug === 'category')?.name ??
+            '';
+          return (
+            <article key={product.id} className="product-card">
+              <div className="product-media">
+                {product.image?.url ? (
+                  <img src={product.image.url} alt={product.image.altText ?? ''} />
+                ) : null}
+              </div>
+              <span className="category-chip mb-2 self-start">{category}</span>
+              <Link to={`/shop/${product.slug}`}>
+                <h3 className="text-lg font-bold leading-tight transition-colors hover:text-primary">
+                  {product.title}
+                </h3>
+              </Link>
+              <p className="price-tag mt-3">{formatPrice(price)}</p>
+            </article>
+          );
+        })}
       </div>
 
       {pagination.totalPages > 1 && (

@@ -66,6 +66,7 @@ export interface FieldGroupEditorData {
   active: boolean;
   description?: string;
   locationRules: Array<Array<{ param: string; operator: string; value: string }>>;
+  hiddenDefaultFields: string[];
   fields: FieldNode[];
   meta: Record<string, unknown>;
   createdAt: string;

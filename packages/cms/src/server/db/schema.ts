@@ -450,6 +450,9 @@ export const fieldTypeGroups = pgTable('field_type_groups', {
   style: varchar('style', { length: 20 }).default('standard').notNull(),
   active: boolean('active').default(true).notNull(),
   locationRules: jsonb('location_rules').default([]).notNull(),
+  // Default ContentPage fields hidden when this field group is applied to a content type.
+  // Extensible by plugins via field type extensions registering additional hidable fields.
+  hiddenDefaultFields: text('hidden_default_fields').array().default([]).notNull(),
   meta: jsonb('meta').default({}).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

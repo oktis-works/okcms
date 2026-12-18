@@ -4,29 +4,7 @@ import { cn } from '../lib/utils';
 
 interface HomeProps {
   page: {
-    body: {
-      hero?: {
-        title: string;
-        subtitle: string;
-        ctaText: string;
-        ctaLink: string;
-        backgroundImage?: string;
-      };
-      features?: Array<{
-        icon: string;
-        title: string;
-        description: string;
-      }>;
-      posts?: Array<{
-        id: string;
-        title: string;
-        slug: string;
-        excerpt: string;
-        featuredImage: { url: string; altText: string | null } | null;
-        publishedAt: string;
-        author: { name: string | null };
-      }>;
-    };
+    fields?: Record<string, unknown>;
   } | null;
   site: {
     title: string;
@@ -36,22 +14,53 @@ interface HomeProps {
   isRTL: boolean;
 }
 
+type Hero = {
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  backgroundImage?: string;
+};
+
+type Feature = {
+  icon: string;
+  title: string;
+  description: string;
+};
+
+type HomePost = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  featuredImage: { url: string; altText: string | null } | null;
+  publishedAt: string;
+  author: { name: string | null };
+};
+
+interface ThemeDefaultHome {
+  hero?: Hero;
+  features?: Feature[];
+  posts?: HomePost[];
+}
+
 export function Home({ page, locale, isRTL }: HomeProps) {
-  const hero = page?.body?.hero || {
+  const group = (page?.fields?.theme_default_home as ThemeDefaultHome) ?? {};
+  const hero = group.hero || {
     title: 'The modern platform for content and digital teams',
     subtitle: 'Launch fast, publish everywhere and keep full control of your content with SSR themes, plugins and native i18n.',
     ctaText: 'Get started',
     ctaLink: '/docs',
   };
 
-  const features = page?.body?.features || [
+  const features = group.features || [
     { icon: 'Sparkles', title: 'Modern admin', description: 'A fast React admin with structured fields, media library and workflow tools.' },
     { icon: 'Zap', title: 'SSR themes', description: 'The same theme code runs in dev with HMR and in production with prebuilt bundles.' },
     { icon: 'Globe', title: 'Native i18n', description: '14 locales including RTL support, with locale-aware URLs and content.' },
     { icon: 'Shield', title: 'Plugin system', description: 'Extend routes, admin pages and field types without forking the core.' },
   ];
 
-  const posts = page?.body?.posts || [];
+  const posts = group.posts || [];
 
   return (
     <div className="flex flex-col">

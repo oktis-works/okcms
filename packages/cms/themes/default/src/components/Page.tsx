@@ -2,6 +2,7 @@ import { ArrowLeft, Tag, Calendar, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { MetaFields, MetaFieldsTable } from '../lib/renderMetaFields';
+import { renderTipTap } from '../lib/renderTipTap';
 
 interface PageProps {
   page: {
@@ -97,13 +98,11 @@ export function Page({ page, locale, isRTL }: PageProps) {
       )}
 
       {/* Flexible Content (Body) */}
-      {Object.keys(page.body).length > 0 && (
-        <div className="prose prose-lg mb-12 max-w-none dark:prose-invert">
-          <div className="space-y-6">
-            {renderFlexibleContent(page.body)}
-          </div>
+      <div className="prose prose-lg mb-12 max-w-none dark:prose-invert">
+        <div className="space-y-6">
+          <div className="prose-prose" dangerouslySetInnerHTML={{ __html: renderTipTap(page.body) }} />
         </div>
-      )}
+      </div>
 
       {/* Blocks */}
 

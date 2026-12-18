@@ -1,4 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Image as ImageIcon, Plus, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { MediaPicker } from '@/components/media';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GalleryFieldProps {
   fieldType?: string;
@@ -11,71 +18,93 @@ export interface GalleryFieldProps {
   disabled?: boolean;
 }
 
-export function GalleryField({ label, value, config, onChange, required, disabled }: GalleryFieldProps): React.ReactElement {
-  const [internalValue, setInternalValue] = useState<string[]>(Array.isArray(value) ? (value as string[]) : []);
+function extractGalleryIds(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (typeof item === 'string') return item;
+      if (item && typeof item === 'object' && 'id' in item) {
+        return String((item as { id?: string }).id ?? '');
+      }
+      return '';
+    }).filter(Boolean);
+  }
+  return [];
+}
 
-  useEffect(() => {
-    setInternalValue(Array.isArray(value) ? (value as string[]) : []);
-  }, [value]);
+function extractGalleryUrls(value: unknown): Array<{ url: string; altText: string | null }> {
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (typeof item === 'string') return { url: item, altText: null };
+      if (item && typeof item === 'object') {
+        return {
+          url: String((item as { url?: string }).url ?? ''),
+          altText: (item as { altText?: string }).altText ?? null,
+        };
+      }
+      return { url: '', altText: null };
+    }).filter((i) => i.url);
+  }
+  return [];
+}
 
-  const addUrl = (url: string) => {
-    if (!url || internalValue.includes(url)) return;
-    const next = [...internalValue, url];
-    setInternalValue(next);
-    onChange(next);
+export function GalleryField({
+  label,
+  value,
+  config,
+  onChange,
+  required,
+  disabled = false,
+}: GalleryFieldProps): React.ReactElement {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+
+  const currentIds = extractGalleryIds(value);
+  const currentItems = extractGalleryUrls(value);
+
+  const handleSelect = (next: string | string[]) => {
+    const ids = Array.isArray(next) ? next : [next];
+    onChange(ids.filter(Boolean));
   };
 
-  const removeUrl = (urlToRemove: string) => {
-    const next = internalValue.filter((u) => u !== urlToRemove);
-    setInternalValue(next);
+  const removeItem = (index: number) => {
+    const next = [...currentIds];
+    next.splice(index, 1);
     onChange(next);
   };
-
-  const [newUrl, setNewUrl] = useState('');
 
   return (
     <div style={{ marginBottom: '1rem' }}>
       <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
-        {label}{required && ' <span style="color:red">*</span>'}{' '}
+        {label}{required && ' <span style="color:red">*</span>'}
       </label>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        <input
-          type="url"
-          style={{
-            flex: 1,
-            padding: '0.5rem',
-            border: '1px solid #ccc',
-            borderRadius: '4px',
-            fontSize: '1rem',
-          }}
-          placeholder="https://example.com/image.jpg"
-          value={newUrl}
-          onChange={(e) => setNewUrl(e.target.value)}
-          disabled={disabled}
-        />
-        <button
+
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
+        <Button
           type="button"
-          onClick={() => { addUrl(newUrl); setNewUrl(''); }}
+          variant="outline"
+          size="sm"
+          onClick={() => setOpen(true)}
           disabled={disabled}
-          style={{
-            padding: '0.5rem 1rem',
-            border: '1px solid #ccc',
-            borderRadius: '4px',
-            background: '#f5f5f5',
-            cursor: 'pointer',
-            fontSize: '0.875rem',
-          }}
         >
-          Add
-        </button>
+          <Plus className="h-4 w-4 mr-2" />
+          Adicionar imagem
+        </Button>
       </div>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-        {internalValue.map((url, idx) => (
-          <div key={idx} style={{ position: 'relative', display: 'inline-block' }}>
-            <img src={url} alt="" style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee' }} />
+
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+        {currentItems.map((item, idx) => (
+          <div
+            key={idx}
+            style={{ position: 'relative', display: 'inline-block' }}
+          >
+            <img
+              src={item.url}
+              alt={item.altText ?? ''}
+              style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee' }}
+            />
             <button
               type="button"
-              onClick={() => removeUrl(url)}
+              onClick={() => removeItem(idx)}
               disabled={disabled}
               style={{
                 position: 'absolute',
@@ -94,11 +123,22 @@ export function GalleryField({ label, value, config, onChange, required, disable
                 justifyContent: 'center',
               }}
             >
-              ×
+              <X className="h-3 w-3" />
             </button>
           </div>
         ))}
       </div>
+
+      <MediaPicker
+        open={open}
+        onOpenChange={setOpen}
+        value={currentIds}
+        onChange={handleSelect}
+        multiple={true}
+        accept="image/*"
+        label={t('media.selectMultipleImages')}
+        disabled={disabled}
+      />
     </div>
   );
 }

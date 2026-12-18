@@ -2,7 +2,8 @@ import { db, closePool } from '../server/db';
 import {
   users, roles, permissions, userRoles, rolePermissions,
   contentTypes, taxonomies, options, locales, themes,
-  fieldTypeExtensions, contentTypeTaxonomy, taxonomyTerms, contentTerms, content
+  fieldTypeExtensions, contentTypeTaxonomy, taxonomyTerms, contentTerms, content,
+  contentMeta,
 } from '../server/db/schema';
 import { hashPassword } from '../server/utils/password';
 import { and, eq } from 'drizzle-orm';
@@ -622,11 +623,29 @@ async function upsertContent(tx: any, data: {
   body?: Record<string, unknown>;
   locale: string;
   authorId: string;
+  // Field Group data keyed by field group key, written to content_meta.
+  meta?: Record<string, unknown>;
 }) {
   const existing = await tx.query.content.findFirst({
     where: and(eq(content.slug, data.slug), eq(content.contentTypeId, data.contentTypeId)),
   });
-  if (existing) return existing;
+  if (existing) {
+    // Keep an already-edited TipTap body; only overwrite when the seed owns it.
+    const update: Record<string, unknown> = {
+      title: data.title,
+      excerpt: data.excerpt ?? null,
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+    };
+    if (data.body && !isTipTapDocument(existing.body as Record<string, unknown>)) {
+      update.body = data.body;
+    }
+    await tx.update(content).set(update).where(eq(content.id, existing.id));
+    if (data.meta) {
+      await upsertContentMeta(tx, existing.id, data.contentTypeId, data.meta);
+    }
+    return existing;
+  }
 
   const [inserted] = await tx.insert(content).values({
     contentTypeId: data.contentTypeId,
@@ -640,7 +659,31 @@ async function upsertContent(tx: any, data: {
     publishedAt: new Date(),
     meta: {},
   }).returning();
+
+  if (data.meta) {
+    await upsertContentMeta(tx, inserted.id, data.contentTypeId, data.meta);
+  }
   return inserted;
+}
+
+function isTipTapDocument(value: Record<string, unknown>): boolean {
+  return value?.type === 'doc' && Array.isArray((value as { content?: unknown }).content);
+}
+
+async function upsertContentMeta(
+  tx: any,
+  contentId: string,
+  contentTypeId: string,
+  meta: Record<string, unknown>,
+) {
+  for (const [metaKey, metaValue] of Object.entries(meta)) {
+    await tx.insert(contentMeta)
+      .values({ contentId, contentTypeId, metaKey, metaValue })
+      .onConflictDoUpdate({
+        target: [contentMeta.contentId, contentMeta.metaKey],
+        set: { metaValue, updatedAt: new Date() },
+      });
+  }
 }
 
 function postSummary(item: any, extras: Record<string, unknown> = {}) {
@@ -695,6 +738,15 @@ async function seedTemplateContent(tx: any, template: string, context: SeedHomeC
     const termGuides = await ensureTerm(tx, category.id, 'Guides', 'guides');
     const termNews = await ensureTerm(tx, category.id, 'News', 'news');
     const seriesTutorials = await ensureTerm(tx, series.id, 'Tutorials', 'tutorials');
+    const seriesBestPractices = await ensureTerm(tx, series.id, 'Best Practices', 'best-practices');
+
+    // Apply descriptions to series terms.
+    await tx.update(taxonomyTerms)
+      .set({ description: 'Step-by-step guides for developers.' })
+      .where(eq(taxonomyTerms.id, seriesTutorials.id));
+    await tx.update(taxonomyTerms)
+      .set({ description: 'Recommended approaches and patterns.' })
+      .where(eq(taxonomyTerms.id, seriesBestPractices.id));
 
     const demoPosts = [
       { slug: 'getting-started-with-okcms', title: 'Getting Started with OkCMS', excerpt: 'Learn how to build modern websites with OkCMS headless CMS.', category: termTutorials },
@@ -713,6 +765,9 @@ async function seedTemplateContent(tx: any, template: string, context: SeedHomeC
         body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: item.excerpt }] }] },
         locale: defaultLocale,
         authorId: adminUserId,
+        meta: {
+          theme_blog_post: { reading_time: '5 min read' },
+        },
       });
       await attachTerm(tx, record.id, item.category.id);
       await attachTerm(tx, record.id, seriesTutorials.id);
@@ -730,27 +785,30 @@ async function seedTemplateContent(tx: any, template: string, context: SeedHomeC
       slug: 'home',
       title: 'Editorial Blog',
       excerpt: 'Stories that matter',
-      body: {
-        hero: {
-          title: 'Stories that matter',
-          subtitle: 'An editorial blog built with OkCMS — thoughtful writing, clean design, and editorial excellence.',
-          ctaText: 'Explore Articles',
-          ctaLink: '/blog',
-        },
-        featuredPosts,
-        recentPosts,
-        categories: [
-          { name: 'Tutorials', slug: 'tutorials', postCount: 2 },
-          { name: 'Guides', slug: 'guides', postCount: 1 },
-          { name: 'News', slug: 'news', postCount: 1 },
-        ],
-        series: [
-          { name: 'Tutorials', slug: 'tutorials', description: 'Step-by-step guides for developers.' },
-          { name: 'Best Practices', slug: 'best-practices', description: 'Recommended approaches and patterns.' },
-        ],
-      },
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Stories that matter' }] }] },
       locale: defaultLocale,
       authorId: adminUserId,
+      meta: {
+        theme_blog_home: {
+          hero: {
+            title: 'Stories that matter',
+            subtitle: 'An editorial blog built with OkCMS — thoughtful writing, clean design, and editorial excellence.',
+            ctaText: 'Explore Articles',
+            ctaLink: '/blog',
+          },
+          featured_posts: featuredPosts,
+          recent_posts: recentPosts,
+          categories: [
+            { name: 'Tutorials', slug: 'tutorials', postCount: 2 },
+            { name: 'Guides', slug: 'guides', postCount: 1 },
+            { name: 'News', slug: 'news', postCount: 1 },
+          ],
+          series: [
+            { name: 'Tutorials', slug: 'tutorials', description: 'Step-by-step guides for developers.' },
+            { name: 'Best Practices', slug: 'best-practices', description: 'Recommended approaches and patterns.' },
+          ],
+        },
+      },
     });
   }
 
@@ -784,18 +842,18 @@ async function seedTemplateContent(tx: any, template: string, context: SeedHomeC
         slug: item.slug,
         title: item.title,
         excerpt: item.description,
-        body: {
-          name: item.title,
-          description: item.description,
-          price: item.price,
-          image: null,
-          gallery: [],
-          category: item.category,
-          stock: 12,
-          sku: item.sku,
-        },
+        body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: item.description }] }] },
         locale: defaultLocale,
         authorId: adminUserId,
+        meta: {
+          theme_ecommerce_product: {
+            price: item.price,
+            sku: item.sku,
+            stock: 12,
+            description: item.description,
+            gallery: [],
+          },
+        },
       });
       await attachTerm(tx, record.id, item.term.id);
       products.push({ record, item });
@@ -806,37 +864,39 @@ async function seedTemplateContent(tx: any, template: string, context: SeedHomeC
       slug: 'home',
       title: 'Premium Store',
       excerpt: 'Discover our curated collection of quality products at great prices.',
-      body: {
-        hero: {
-          title: 'Premium Products for Everyone',
-          subtitle: 'Discover our curated collection of quality products at great prices.',
-          ctaText: 'Shop Now',
-          ctaLink: '/shop',
-        },
-        featuredProducts: products.map(({ record, item }) => ({
-          id: record.id,
-          name: item.title,
-          slug: item.slug,
-          description: item.description,
-          price: item.price,
-          image: null,
-          category: item.category,
-        })),
-        categories: [
-          { name: 'Electronics', slug: 'electronics', productCount: 2, image: null },
-          { name: 'Home', slug: 'home', productCount: 1, image: null },
-          { name: 'Fashion', slug: 'fashion', productCount: 1, image: null },
-        ],
-        promotions: [
-          {
-            title: 'Summer Sale',
-            description: 'Up to 50% off on selected items.',
-            link: '/shop?promo=summer',
-          },
-        ],
-      },
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Premium Store' }] }] },
       locale: defaultLocale,
       authorId: adminUserId,
+      meta: {
+        theme_ecommerce_home: {
+          hero: {
+            title: 'Premium Products for Everyone',
+            subtitle: 'Discover our curated collection of quality products at great prices.',
+            ctaText: 'Shop Now',
+            ctaLink: '/shop',
+          },
+          featured_products: products.map(({ record, item }) => ({
+            id: record.id,
+            title: item.title,
+            slug: item.slug,
+            excerpt: item.description,
+            image: null,
+            category: item.category,
+          })),
+          categories: [
+            { name: 'Electronics', slug: 'electronics', productCount: 2, image: null },
+            { name: 'Home', slug: 'home', productCount: 1, image: null },
+            { name: 'Fashion', slug: 'fashion', productCount: 1, image: null },
+          ],
+          promotions: [
+            {
+              title: 'Summer Sale',
+              description: 'Up to 50% off on selected items.',
+              link: '/shop?promo=summer',
+            },
+          ],
+        },
+      },
     });
   }
 
@@ -880,22 +940,25 @@ async function seedTemplateContent(tx: any, template: string, context: SeedHomeC
     slug: 'home',
     title: 'Welcome to OkCMS',
     excerpt: 'Institutional website built with OkCMS — modern, API-first, and developer friendly.',
-    body: {
-      hero: {
-        title: 'Welcome to OkCMS',
-        subtitle: 'Institutional website built with OkCMS — modern, API-first, and developer friendly.',
-        ctaText: 'Get Started',
-        ctaLink: '/about',
-      },
-      features: [
-        { title: 'Modern Stack', description: 'Built with React, Tailwind, and TypeScript.' },
-        { title: 'API-First', description: 'Headless CMS with REST API ready for any frontend.' },
-        { title: 'SSR Ready', description: 'Server-side rendering for excellent SEO.' },
-      ],
-      posts: posts.map((record) => postSummary(record)),
-    },
+    body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Welcome to OkCMS' }] }] },
     locale: defaultLocale,
     authorId: adminUserId,
+    meta: {
+      theme_default_home: {
+        hero: {
+          title: 'Welcome to OkCMS',
+          subtitle: 'Institutional website built with OkCMS — modern, API-first, and developer friendly.',
+          ctaText: 'Get Started',
+          ctaLink: '/about',
+        },
+        features: [
+          { title: 'Modern Stack', description: 'Built with React, Tailwind, and TypeScript.' },
+          { title: 'API-First', description: 'Headless CMS with REST API ready for any frontend.' },
+          { title: 'SSR Ready', description: 'Server-side rendering for excellent SEO.' },
+        ],
+        posts: posts.map((record) => postSummary(record)),
+      },
+    },
   });
 }
 

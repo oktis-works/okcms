@@ -1,7 +1,7 @@
 import { db } from './db';
 import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, contentTerms, taxonomyTerms, taxonomies, contentTypeTaxonomy } from './db/schema';
-import { eq, desc, asc, and, inArray, count } from 'drizzle-orm';
-import { mergeFieldTypeGroupsWithValues, ResolvedFieldNode } from './utils/field-type-merger';
+import { eq, desc, asc, and, or, inArray, count, sql, like } from 'drizzle-orm';
+import { mergeFieldTypeGroupsWithValuesAsync, ResolvedFieldNode } from './utils/field-type-merger';
 import { resolveFieldGroupTree } from './modules/field-groups';
 import { loadTranslationCatalog } from './modules/i18n';
 import { CustomerUser } from './modules/public-routes';
@@ -83,6 +83,35 @@ export interface ContentPage {
     slug: string;
     taxonomy: { id: string; name: string; slug: string };
   }>;
+  listing?: {
+    title: string;
+    description?: string;
+    items: ContentCard[];
+    pagination: {
+      currentPage: number;
+      totalPages: number;
+      totalItems: number;
+    };
+  };
+  search?: {
+    query: string;
+    results: ContentCard[];
+    totalResults: number;
+    currentPage: number;
+    totalPages: number;
+  };
+}
+
+export interface ContentCard {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  image: { url: string; altText: string | null } | null;
+  terms: Array<{ id: string; name: string; slug: string; taxonomy: string }>;
+  fields: Record<string, unknown>;
+  contentType: string;
+  publishedAt: Date | null;
 }
 
 export interface MenuData {
@@ -181,6 +210,8 @@ export async function buildPageData(
   // 2. Fetch main content
   let page: ContentPage | null = null;
   const requestedPage = Math.max(1, Number.parseInt(searchParams?.get('page') ?? '1', 10) || 1);
+  const searchQuery = searchParams?.get('q') ?? '';
+
   if (route.contentId) {
     page = await getContentPage(route.contentId, isPreview);
   } else if (route.contentTypeId || route.taxonomyTermId) {
@@ -192,6 +223,9 @@ export async function buildPageData(
       // Taxonomy term archive (category, tag, series, ...)
       page = await getTermArchivePage(route.taxonomyTermId, locale, requestedPage, perPage);
     }
+  } else if (path === '/search' || path === `/${locale}/search` || path.endsWith('/search')) {
+    // Search results page (synthetic page, no content record)
+    page = await buildSearchPage(locale, searchQuery, requestedPage);
   }
 
   // 3. Resolve Field Type Groups for content
@@ -206,7 +240,9 @@ export async function buildPageData(
     for (const row of metaRows) {
       meta[row.metaKey] = row.metaValue;
     }
-    resolvedFields = mergeFieldTypeGroupsWithValues(fieldTypeGroupsData, meta);
+    resolvedFields = await mergeFieldTypeGroupsWithValuesAsync(fieldTypeGroupsData, meta, {
+      locale,
+    });
     page.fields = resolvedFields;
   }
 
@@ -474,23 +510,24 @@ async function getPostsPerPage(): Promise<number> {
   return Number.isFinite(value) && value > 0 ? value : 10;
 }
 
-function mapArchiveItem(item: any) {
+function mapArchiveItem(item: any): ContentCard {
   return {
     id: item.id,
     title: item.title,
     slug: item.slug,
     excerpt: item.excerpt,
-    featuredImage: item.featuredImage
+    image: item.featuredImage
       ? { url: item.featuredImage.url, altText: item.featuredImage.altText }
       : null,
-    publishedAt: item.publishedAt,
-    author: { name: item.author.name },
     terms: (item.terms ?? []).map((entry: any) => ({
       id: entry.term.id,
       name: entry.term.name,
       slug: entry.term.slug,
-      taxonomy: { slug: entry.term.taxonomy.slug },
+      taxonomy: entry.term.taxonomy.slug,
     })),
+    fields: Object.fromEntries((item.meta ?? []).map((row: any) => [row.metaKey, row.metaValue])),
+    contentType: item.contentType?.slug ?? 'content',
+    publishedAt: item.publishedAt,
   };
 }
 
@@ -498,6 +535,7 @@ const contentArchiveWith = {
   contentType: true,
   author: { columns: { id: true, name: true, email: true, avatarUrl: true } },
   featuredImage: true,
+  meta: true,
   terms: {
     with: {
       term: {
@@ -530,6 +568,7 @@ interface ArchivePageInput {
 
 function buildArchivePage(input: ArchivePageInput): ContentPage {
   const { contentType, locale, title, description, items, currentPage, totalItems, perPage } = input;
+  const cards: ContentCard[] = items.map(mapArchiveItem);
   return {
     id: contentType.id,
     contentTypeId: contentType.id,
@@ -541,16 +580,7 @@ function buildArchivePage(input: ArchivePageInput): ContentPage {
     title,
     slug: contentType.slug,
     excerpt: null,
-    body: {
-      archiveTitle: title,
-      archiveDescription: description ?? '',
-      posts: items.map(mapArchiveItem),
-      pagination: {
-        currentPage,
-        totalPages: Math.max(1, Math.ceil(totalItems / perPage)),
-        totalItems,
-      },
-    },
+    body: { type: 'doc', content: [] },
     status: 'PUBLISHED',
     seo: {},
     featuredImageId: null,
@@ -558,6 +588,16 @@ function buildArchivePage(input: ArchivePageInput): ContentPage {
     createdAt: contentType.createdAt ?? new Date(),
     updatedAt: contentType.updatedAt ?? new Date(),
     fields: {},
+    listing: {
+      title,
+      description: description ?? '',
+      items: cards,
+      pagination: {
+        currentPage,
+        totalPages: Math.max(1, Math.ceil(totalItems / perPage)),
+        totalItems,
+      },
+    },
     contentType: {
       id: contentType.id,
       name: contentType.name,
@@ -673,6 +713,80 @@ async function getTermArchivePage(
     totalItems,
     perPage,
   });
+}
+
+async function buildSearchPage(
+  locale: string,
+  query: string,
+  requestedPage = 1,
+  perPage = 10
+): Promise<ContentPage> {
+  const where = and(
+    eq(content.status, 'PUBLISHED'),
+    eq(content.locale, locale),
+    query
+      ? or(
+          like(content.title, `%${query}%`),
+          like(content.excerpt || '', `%${query}%`),
+          like(content.slug, `%${query}%`)
+        )
+      : sql`true`
+  );
+
+  const [totalRow] = await db.select({ value: count() }).from(content).where(where);
+  const totalResults = Number(totalRow?.value ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalResults / perPage));
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+
+  const results = await db.query.content.findMany({
+    where,
+    orderBy: desc(content.publishedAt),
+    limit: perPage,
+    offset: (currentPage - 1) * perPage,
+    with: contentArchiveWith,
+  });
+
+  const cards: ContentCard[] = results.map(mapArchiveItem);
+
+  return {
+    id: 'search',
+    contentTypeId: '',
+    contentTypeSlug: 'search',
+    authorId: '',
+    parentId: null,
+    translationOf: null,
+    locale,
+    title: 'Search',
+    slug: 'search',
+    excerpt: null,
+    body: { type: 'doc', content: [] },
+    status: 'PUBLISHED',
+    seo: {},
+    featuredImageId: null,
+    publishedAt: new Date(),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    fields: {},
+    search: {
+      query,
+      results: cards,
+      totalResults,
+      currentPage,
+      totalPages,
+    },
+    contentType: {
+      id: '',
+      name: 'Search',
+      slug: 'search',
+      pluralLabel: 'Search',
+      singularLabel: 'Search',
+      hasArchive: false,
+      singleton: true,
+    },
+    author: { id: '', name: null, email: '', avatarUrl: null },
+    featuredImage: null,
+    terms: [],
+  };
 }
 
 /**

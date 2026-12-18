@@ -13,5 +13,6 @@ export { DatePickerField } from './DatePickerField';
 export { ColorPickerField } from './ColorPickerField';
 export { CodeField } from './CodeField';
 export { LinkField } from './LinkField';
+export { FileField } from './FileField';
 export { ConditionalLogic } from './ConditionalLogic';
 export type { FieldRendererProps } from './FieldRenderer';

@@ -545,6 +545,35 @@ const Renderer = getFieldRenderer(fieldType);
 return Renderer ? <Renderer fieldType={fieldType} fieldName={name} label={label} value={value} config={{}} /> : null;
 ```
 
+### Media Field Types (`image`, `gallery`, `file`)
+
+The `image`, `gallery` and `file` field types integrate 100% with the CMS media system
+(`media` table + `/api/v1/media` endpoint). In the Admin, they open the media library
+modal so editors can pick existing media or upload new files.
+
+| Field type | Value delivered in `page.fields` | Admin UI |
+|------------|----------------------------------|----------|
+| `image` | `{ id, url, altText }` (object) or raw URL string when `returnFormat: "url"` | Single-image media picker with preview + remove |
+| `gallery` | Array of `{ id, url, altText }` objects | Multi-image media picker with thumbnails + remove per item |
+| `file` | Array of `{ id, url, originalFilename, mimeType }` objects | Multi-file media picker with file names + remove per item |
+
+The server resolves media by ID from the `media` table. Raw URLs pass through unchanged.
+Invalid media IDs are silently ignored (no page break).
+
+```tsx
+// Example: rendering a product gallery from field group theme_ecommerce_product
+const group = page.fields.theme_ecommerce_product as { gallery?: Array<{ url: string; altText: string | null }> };
+const images = group?.gallery ?? [];
+
+{images.map((img) => (
+  <img key={img.url} src={img.url} alt={img.altText ?? ''} />
+))}
+```
+
+Plugins can register additional media-aware field types via the field type extensions API
+(`POST /api/v1/field-groups/types`) with `adminComponentPath` pointing to a client component
+that uses the shared `MediaPicker` from `@/components/media`.
+
 ---
 
 ## 10. Build e Deploy

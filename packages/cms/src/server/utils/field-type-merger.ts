@@ -6,6 +6,17 @@
  * `config.options.choices` from field_type_groups.
  */
 
+import { db } from '../db';
+import {
+  content,
+  media,
+  taxonomyTerms,
+  contentTerms,
+  taxonomies,
+  contentTypes,
+} from '../db/schema';
+import { eq, inArray, asc, count as sqlCount } from 'drizzle-orm';
+
 export interface ResolvedFieldChoice {
   id: string;
   label: string;
@@ -362,4 +373,372 @@ export function validateFieldValue(field: ResolvedFieldNode, value: unknown): { 
   }
 
   return { valid: errors.length === 0, errors };
+}
+
+// ---------------------------------------------------------------------------
+// Async resolution for field types that need server-side lookups
+// (image, gallery, relationship, post_object, taxonomy, link).
+// ---------------------------------------------------------------------------
+
+export const MAX_RESOLVE_DEPTH = 5;
+
+interface ContentCard {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  contentType: string;
+  featuredImage: { id: string; url: string } | null;
+  publishedAt: Date | null;
+  author: { name: string | null } | null;
+  terms: Array<{ id: string; name: string; slug: string; taxonomy: string }>;
+  fields: Record<string, unknown>;
+}
+
+interface ResolveCtx {
+  locale: string;
+  depth: number;
+  resolvedContentIds: Set<string>;
+}
+
+async function resolveMediaValue(value: unknown, config: Record<string, unknown>): Promise<unknown> {
+  const returnFormat = (config.returnFormat ?? 'object') as string;
+  if (typeof value !== 'string' || value === '') return null;
+
+  // Raw URL: pass through
+  if (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('/')) {
+    return returnFormat === 'url' ? value : { id: '', url: value, altText: '' };
+  }
+
+  // Media ID lookup
+  try {
+    const [row] = await db
+      .select({ id: media.id, url: media.url, altText: media.altText })
+      .from(media)
+      .where(eq(media.id, value))
+      .limit(1);
+    if (!row) return null;
+    if (returnFormat === 'url') return row.url;
+    return { id: row.id, url: row.url, altText: row.altText ?? '' };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveGalleryValue(value: unknown, config: Record<string, unknown>): Promise<unknown> {
+  const returnFormat = (config.returnFormat ?? 'object') as string;
+  const items = Array.isArray(value) ? value : [];
+  const resolved: unknown[] = [];
+  for (const item of items) {
+    const r = await resolveMediaValue(item, config);
+    if (r !== null) resolved.push(r);
+  }
+  return resolved;
+}
+
+async function resolveContentCard(contentId: string, locale: string, ctx: ResolveCtx): Promise<ContentCard | null> {
+  if (ctx.resolvedContentIds.has(contentId)) return null;
+  ctx.resolvedContentIds.add(contentId);
+
+  try {
+    const [row] = await db
+      .select({
+        id: content.id,
+        title: content.title,
+        slug: content.slug,
+        excerpt: content.excerpt,
+        contentTypeId: content.contentTypeId,
+        featuredImageId: content.featuredImageId,
+        publishedAt: content.publishedAt,
+      })
+      .from(content)
+      .where(eq(content.id, contentId))
+      .limit(1);
+
+    if (!row) return null;
+
+    let featuredImage: { id: string; url: string } | null = null;
+    if (row.featuredImageId) {
+      const [img] = await db
+        .select({ id: media.id, url: media.url })
+        .from(media)
+        .where(eq(media.id, row.featuredImageId))
+        .limit(1);
+      if (img) featuredImage = { id: img.id, url: img.url };
+    }
+
+    const [ct] = await db
+      .select({ slug: contentTypes.slug })
+      .from(contentTypes)
+      .where(eq(contentTypes.id, row.contentTypeId))
+      .limit(1);
+    const contentType = ct?.slug ?? 'content';
+
+    const termRows = await db
+      .select({
+        termId: taxonomyTerms.id,
+        name: taxonomyTerms.name,
+        slug: taxonomyTerms.slug,
+        taxonomySlug: taxonomies.slug,
+      })
+      .from(contentTerms)
+      .innerJoin(taxonomyTerms, eq(contentTerms.taxonomyTermId, taxonomyTerms.id))
+      .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
+      .where(eq(contentTerms.contentId, contentId));
+
+    const terms = termRows.map((t) => ({
+      id: t.termId,
+      name: t.name,
+      slug: t.slug,
+      taxonomy: t.taxonomySlug,
+    }));
+
+    return {
+      id: row.id,
+      title: row.title,
+      slug: row.slug,
+      excerpt: row.excerpt,
+      contentType,
+      featuredImage,
+      publishedAt: row.publishedAt,
+      author: { name: null },
+      terms,
+      fields: {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveRelationshipValue(
+  value: unknown,
+  config: Record<string, unknown>,
+  locale: string,
+  ctx: ResolveCtx,
+): Promise<unknown> {
+  const multiple = config.multiple === true || config.allowMultiple === true;
+  const ids = multiple
+    ? (Array.isArray(value) ? value : [])
+    : (typeof value === 'string' ? [value] : []);
+
+  const cards: ContentCard[] = [];
+  for (const id of ids) {
+    if (typeof id !== 'string') continue;
+    if (ctx.depth >= MAX_RESOLVE_DEPTH) continue;
+    const card = await resolveContentCard(id, locale, { ...ctx, depth: ctx.depth + 1 });
+    if (card) cards.push(card);
+  }
+
+  if (!multiple) return cards[0] ?? null;
+  return cards;
+}
+
+async function resolveTaxonomyValue(value: unknown, config: Record<string, unknown>): Promise<unknown> {
+  const multiple = config.multiple === true || config.allowMultiple === true;
+  const ids = multiple
+    ? (Array.isArray(value) ? value : [])
+    : (typeof value === 'string' ? [value] : []);
+
+  const terms: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    taxonomy: string;
+    description: string | null;
+    postCount: number;
+  }> = [];
+
+  for (const id of ids) {
+    if (typeof id !== 'string') continue;
+    try {
+      const [row] = await db
+        .select({
+          id: taxonomyTerms.id,
+          name: taxonomyTerms.name,
+          slug: taxonomyTerms.slug,
+          description: taxonomyTerms.description,
+          taxonomySlug: taxonomies.slug,
+        })
+        .from(taxonomyTerms)
+        .innerJoin(taxonomies, eq(taxonomyTerms.taxonomyId, taxonomies.id))
+        .where(eq(taxonomyTerms.id, id))
+        .limit(1);
+      if (!row) continue;
+
+      const [{ cnt }] = await db
+        .select({ cnt: sqlCount(contentTerms.id) })
+        .from(contentTerms)
+        .where(eq(contentTerms.taxonomyTermId, row.id));
+
+      terms.push({
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        taxonomy: row.taxonomySlug,
+        description: row.description,
+        postCount: Number(cnt) || 0,
+      });
+    } catch {
+      // ignore invalid term ids
+    }
+  }
+
+  if (!multiple) return terms[0] ?? null;
+  return terms;
+}
+
+async function resolveLinkValue(value: unknown, config: Record<string, unknown>): Promise<unknown> {
+  const returnFormat = (config.returnFormat ?? 'object') as string;
+  if (typeof value === 'string') {
+    if (value === '') return null;
+    if (returnFormat === 'url') return value;
+    return { url: value, title: '', target: '_self' };
+  }
+  if (value && typeof value === 'object' && 'url' in value) {
+    const link = value as { url?: string; title?: string; target?: string };
+    if (returnFormat === 'url') return link.url ?? '';
+    return { url: link.url ?? '', title: link.title ?? '', target: link.target ?? '_self' };
+  }
+  return null;
+}
+
+export async function resolveFieldValueAsync(
+  field: ResolvedFieldNode,
+  value: unknown,
+  ctx: ResolveCtx,
+): Promise<unknown> {
+  const config = field.config as Record<string, unknown> || {};
+  const fieldType = field.type;
+
+  // Containers - recurse (async)
+  if (fieldType === 'group') {
+    const groupValue = (value as Record<string, unknown>) || {};
+    const result: Record<string, unknown> = {};
+    for (const subField of field.subfields) {
+      result[subField.fieldName] = await resolveFieldValueAsync(subField, groupValue[subField.fieldName], ctx);
+    }
+    return result;
+  }
+
+  if (fieldType === 'repeater') {
+    const repeaterValue = Array.isArray(value) ? value : [];
+    const rows: unknown[] = [];
+    for (const item of repeaterValue) {
+      const rowValue = (item as Record<string, unknown>) || {};
+      const result: Record<string, unknown> = {};
+      for (const subField of field.subfields) {
+        result[subField.fieldName] = await resolveFieldValueAsync(subField, rowValue[subField.fieldName], ctx);
+      }
+      rows.push(result);
+    }
+    return rows;
+  }
+
+  if (fieldType === 'flexible_content') {
+    const flexValue = Array.isArray(value) ? value : [];
+    return Promise.all(
+      flexValue.map(async (item) => {
+        const layoutName = (item as { layout?: string }).layout;
+        const layout = field.layouts.find((l) => l.name === layoutName);
+        const layoutFields = layout ? layout.fields : [];
+        const result: Record<string, unknown> = { layout: layoutName };
+        for (const layoutField of layoutFields) {
+          result[layoutField.fieldName] = await resolveFieldValueAsync(
+            layoutField,
+            (item as Record<string, unknown>)[layoutField.fieldName],
+            ctx,
+          );
+        }
+        return result;
+      }),
+    );
+  }
+
+  // Media
+  if (fieldType === 'image') return resolveMediaValue(value, config);
+  if (fieldType === 'gallery') return resolveGalleryValue(value, config);
+
+  // Relationships
+  if (fieldType === 'relationship' || fieldType === 'post_object') {
+    return resolveRelationshipValue(value, config, ctx.locale, ctx);
+  }
+
+  // Taxonomy
+  if (fieldType === 'taxonomy_term' || fieldType === 'taxonomy') {
+    return resolveTaxonomyValue(value, config);
+  }
+
+  // Link
+  if (fieldType === 'link') return resolveLinkValue(value, config);
+
+  // Text-like and scalar: keep existing sync behavior
+  if (
+    ['text', 'textarea', 'email', 'url', 'password', 'wysiwyg', 'rich_text', 'code'].includes(fieldType)
+  ) {
+    if (value === undefined || value === null || value === '') {
+      return getFieldDefaultValue(field);
+    }
+    return value;
+  }
+
+  if (fieldType === 'true_false' || fieldType === 'boolean') return Boolean(value);
+  if (fieldType === 'number' || fieldType === 'range') {
+    if (value === undefined || value === null || value === '') return getFieldDefaultValue(field);
+    return value;
+  }
+
+  // Choice fields: keep sync behavior
+  if (
+    ['select', 'multiselect', 'radio', 'checkbox', 'checkbox_group', 'button_group'].includes(fieldType)
+  ) {
+    const choices = field.choices || [];
+    const choicesMap: Record<string, string> = {};
+    for (const ch of choices) choicesMap[ch.value] = ch.label;
+    const multiple =
+      fieldType === 'multiselect' || fieldType === 'checkbox_group' || fieldType === 'checkbox';
+    if (multiple && Array.isArray(value)) {
+      return value.map((v) => ({ value: v, label: choicesMap[v as string] || v }));
+    }
+    if (!multiple && value !== undefined && value !== null && value !== '') {
+      return { value, label: choicesMap[value as string] || value };
+    }
+    return value;
+  }
+
+  return value;
+}
+
+export async function mergeFieldTypeGroupsWithValuesAsync(
+  groups: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    key: string;
+    position: string;
+    style: string;
+    active: boolean;
+    locationRules: unknown;
+    meta: unknown;
+    fields: ResolvedFieldNode[];
+  }>,
+  meta: Record<string, unknown>,
+  ctx: { locale: string },
+): Promise<Record<string, unknown>> {
+  const result: Record<string, unknown> = {};
+  const resolveCtx: ResolveCtx = { locale: ctx.locale, depth: 0, resolvedContentIds: new Set() };
+
+  for (const group of groups) {
+    const groupKey = group.key;
+    const groupMeta = (meta[groupKey] as Record<string, unknown>) || {};
+    const resolvedFields: Record<string, unknown> = {};
+
+    for (const field of group.fields) {
+      const fieldValue = groupMeta[field.fieldName];
+      resolvedFields[field.fieldName] = await resolveFieldValueAsync(field, fieldValue, resolveCtx);
+    }
+
+    result[groupKey] = resolvedFields;
+  }
+
+  return result;
 }

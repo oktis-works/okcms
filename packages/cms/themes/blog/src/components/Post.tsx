@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { formatDate, readingTime } from '../lib/utils';
+import { renderTipTap } from '../lib/renderTipTap';
 
 interface PostProps {
   page: {
@@ -23,6 +24,10 @@ interface PostProps {
 
 export function Post({ page, locale, isRTL }: PostProps) {
   if (!page) return <NotFound />;
+
+  const blogPostFields = (page.fields.theme_blog_post as { reading_time?: string | number }) ?? {};
+  const readingTimeValue =
+    (blogPostFields.reading_time as string | number) ?? readingTime(String(page.excerpt ?? ''));
 
   const heroImage = page.featuredImage?.url ? (
     <figure className="my-10">
@@ -77,7 +82,7 @@ export function Post({ page, locale, isRTL }: PostProps) {
           <div>
             <p className="text-sm font-semibold">{page.author.name}</p>
             <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-              {readingTime(String(page.excerpt ?? ''))}
+              {readingTimeValue} min read
             </p>
           </div>
         </div>
@@ -91,6 +96,7 @@ export function Post({ page, locale, isRTL }: PostProps) {
             {page.excerpt}
           </p>
         )}
+        <div dangerouslySetInnerHTML={{ __html: renderTipTap(page.body) }} />
       </div>
 
       <footer className="mt-16 border-t-2 border-foreground/90 pt-8">
