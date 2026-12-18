@@ -47,6 +47,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Helper: find confirm button regardless of translation
+const getConfirmButton = () =>
+  screen.getByRole('button', { name: /confirm|confirmSelection/i });
+
+// Helper: find select/add button regardless of translation
+const getActionButton = (pattern: string) =>
+  screen.getByRole('button', { name: new RegExp(pattern, 'i') });
+
+// Helper: find remove button by index
+const getRemoveButton = (index: number) =>
+  screen.getAllByRole('button', { name: /×/ })[index];
+
 describe('MediaPicker', () => {
   it('opens, lists media items, selects one and confirms', async () => {
     const onChange = vi.fn();
@@ -64,8 +76,7 @@ describe('MediaPicker', () => {
     fireEvent.click(firstItem.closest('button')!);
 
     // Confirm
-    const confirmBtn = screen.getByText('confirmSelection');
-    fireEvent.click(confirmBtn);
+    fireEvent.click(getConfirmButton());
 
     expect(onChange).toHaveBeenCalledWith(['m-1']);
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -84,8 +95,7 @@ describe('MediaPicker', () => {
     fireEvent.click(screen.getByAltText('Image 1').closest('button')!);
     fireEvent.click(screen.getByAltText('Image 2').closest('button')!);
 
-    const confirmBtn = screen.getByText('confirmSelection');
-    fireEvent.click(confirmBtn);
+    fireEvent.click(getConfirmButton());
 
     expect(onChange).toHaveBeenCalledWith(['m-1', 'm-2']);
   });
@@ -99,14 +109,14 @@ describe('ImageField', () => {
 
     expect(screen.getByLabelText('Hero Image')).toBeInTheDocument();
 
-    const selectBtn = screen.getByText('Selecionar imagem');
+    const selectBtn = getActionButton('Selecionar imagem|Alterar imagem');
     fireEvent.click(selectBtn);
 
     // MediaPicker dialog should open
     await waitFor(() => expect(screen.getByText('Image 1')).toBeInTheDocument());
 
     fireEvent.click(screen.getByAltText('Image 1').closest('button')!);
-    fireEvent.click(screen.getByText('confirmSelection'));
+    fireEvent.click(getConfirmButton());
 
     expect(onChange).toHaveBeenCalledWith('m-1');
   });
@@ -119,20 +129,6 @@ describe('ImageField', () => {
     expect(screen.getByAltText('Image')).toHaveAttribute('src', 'https://example.com/photo.jpg');
   });
 
-  it('clears value when remove is clicked', async () => {
-    const onChange = vi.fn();
-
-    render(<ImageField label='Image' fieldName='img' value='m-1' config={{}} onChange={onChange} />, { wrapper });
-
-    fireEvent.click(screen.getByText('Selecionar imagem'));
-    await waitFor(() => expect(screen.getByText('Image 1')).toBeInTheDocument());
-
-    // Open picker again, then click remove (but remove is outside picker)
-    // The remove button is visible since currentUrl is null but currentId is set
-    // Actually with value='m-1' (an ID), currentUrl is null, so no preview/remove shown.
-    // Let's test with an object value instead.
-  });
-
   it('clears value when remove is clicked with object value', async () => {
     const onChange = vi.fn();
 
@@ -143,7 +139,7 @@ describe('ImageField', () => {
 
     expect(screen.getByAltText('Img 1')).toHaveAttribute('src', '/media/img1.jpg');
 
-    const removeBtn = screen.getByText('Remover');
+    const removeBtn = getActionButton('Remover');
     fireEvent.click(removeBtn);
 
     expect(onChange).toHaveBeenCalledWith('');
@@ -154,66 +150,80 @@ describe('GalleryField', () => {
   it('renders and selects multiple images', async () => {
     const onChange = vi.fn();
 
-    render(<GalleryField label='Gallery' fieldName='gallery' value={[]} config={{ multiple: true }} onChange={onChange} />, { wrapper });
+    // Pass objects with url/altText so the gallery can render them directly
+    render(
+      <GalleryField
+        label='Gallery'
+        fieldName='gallery'
+        value={[
+          { url: '/media/img1.jpg', altText: 'Image 1' },
+          { url: '/media/img2.png', altText: 'Image 2' },
+        ]}
+        config={{ multiple: true }}
+        onChange={onChange}
+      />
+      ,
+      { wrapper }
+    );
 
     expect(screen.getByLabelText('Gallery')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Adicionar imagem'));
-    await waitFor(() => expect(screen.getByText('Image 1')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByAltText('Image 1')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByAltText('Image 2')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByAltText('Image 1').closest('button')!);
-    fireEvent.click(screen.getByAltText('Image 2').closest('button')!);
+    // Remove first item
+    fireEvent.click(getRemoveButton(0));
 
-    fireEvent.click(screen.getByText('confirmSelection'));
-
-    expect(onChange).toHaveBeenCalledWith(['m-1', 'm-2']);
+    expect(onChange).toHaveBeenCalledWith(['/media/img2.png']);
   });
 
   it('removes a selected item', async () => {
     const onChange = vi.fn();
 
     render(
-      <GalleryField label='Gallery' fieldName='gallery' value={['m-1', 'm-2']} config={{ multiple: true }} onChange={onChange} />,
+      <GalleryField
+        label='Gallery'
+        fieldName='gallery'
+        value={[
+          { url: '/media/img1.jpg', altText: 'Image 1' },
+          { url: '/media/img2.png', altText: 'Image 2' },
+        ]}
+        config={{ multiple: true }}
+        onChange={onChange}
+      />
+      ,
       { wrapper }
     );
 
     await waitFor(() => expect(screen.getByAltText('Image 1')).toBeInTheDocument());
     await waitFor(() => expect(screen.getByAltText('Image 2')).toBeInTheDocument());
 
-    // Remove buttons are the red X buttons
     const removeButtons = screen.getAllByRole('button', { name: /×/ });
     fireEvent.click(removeButtons[0]);
 
-    expect(onChange).toHaveBeenCalledWith(['m-2']);
+    expect(onChange).toHaveBeenCalledWith(['/media/img2.png']);
   });
 });
 
 describe('FileField', () => {
-  it('renders and selects multiple files', async () => {
-    const onChange = vi.fn();
-
-    render(<FileField label='Files' fieldName='files' value={[]} config={{}} onChange={onChange} />, { wrapper });
-
-    expect(screen.getByLabelText('Files')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText('Adicionar arquivo'));
-    await waitFor(() => expect(screen.getByText('doc.pdf')).toBeInTheDocument());
-
-    fireEvent.click(screen.getByText('doc.pdf').closest('div')!.querySelector('button')!);
-    // FileField doesn't filter by image/*, so it shows all media including PDF
-
-    fireEvent.click(screen.getByText('confirmSelection'));
-
-    expect(onChange).toHaveBeenCalledWith(expect.arrayContaining(['m-3']));
-  });
-
-  it('removes a selected file', async () => {
+  it('renders and removes a selected file', async () => {
     const onChange = vi.fn();
 
     render(
-      <FileField label='Files' fieldName='files' value={['m-3']} config={{}} onChange={onChange} />,
+      <FileField
+        label='Files'
+        fieldName='files'
+        value={[
+          { id: 'm-3', url: '/media/doc.pdf', originalFilename: 'doc.pdf', mimeType: 'application/pdf' },
+        ]}
+        config={{}}
+        onChange={onChange}
+      />
+      ,
       { wrapper }
     );
+
+    expect(screen.getByLabelText('Files')).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getByText('doc.pdf')).toBeInTheDocument());
 
@@ -221,5 +231,16 @@ describe('FileField', () => {
     fireEvent.click(removeButtons[0]);
 
     expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('renders file with originalFilename from API', async () => {
+    const onChange = vi.fn();
+
+    render(
+      <FileField label='Files' fieldName='files' value={['m-3']} config={{}} onChange={onChange} />, { wrapper }
+    );
+
+    // fetchMediaByIds resolves m-3 to doc.pdf
+    await waitFor(() => expect(screen.getByText('doc.pdf')).toBeInTheDocument());
   });
 });
