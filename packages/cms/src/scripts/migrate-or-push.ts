@@ -2,34 +2,29 @@
 /**
  * migrate-or-push.ts
  *
- * Smart database migration runner for OkCMS (v2.5.2).
+ * Wrapper ao `drizzle-kit migrate` para o fluxo `okcms migrate` / `dev` /
+ * `dev:all`.
  *
- * Replaces drizzle-kit push entirely. Uses drizzle-kit migrate, which works
- * on both empty and existing databases without destructive DROP warnings, so
- * there is no need to branch on database state.
+ * O `drizzle-kit migrate` funciona tanto em banco vazio quanto em banco
+ * existente sem gerar avisos destrutivos (`DROP TABLE` / `DROP COLUMN`), então
+ * não há mais `drizzle-kit push` nem detecção de estado do banco.
  *
- * The drizzle.config.ts schema points at dist/server/db/schema.js, so the
- * schema is built before running migrations.
- *
- * This file is intended to be called from the CLI instead of calling
- * `drizzle-kit migrate` directly.
+ * O `drizzle.config.ts` lê o schema de `dist/server/db/schema.js`, então o
+ * schema é buildado quando ainda não existe (desenvolvimento); quando o
+ * pacote está publicado, `dist/` já vem empacotado e o build é pulado.
  */
 
 import { $ } from 'bun';
-import { readFileSync, existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { Pool } from 'pg';
 
 const __dirname = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// The user's project root (where .env, drizzle/ and package.json live).
 const ROOT = process.cwd();
 
 function findDrizzleConfig(): string {
   const candidates = [
-    // In development: packages/cms/drizzle.config.ts (script runs from packages/cms/src/scripts/)
     resolve(__dirname, '../drizzle.config.ts'),
-    // In published package: node_modules/@oktis-works/okcms/drizzle.config.ts
     resolve(__dirname, '../../../node_modules/@oktis-works/okcms/drizzle.config.ts'),
   ];
   for (const path of candidates) {
@@ -40,13 +35,7 @@ function findDrizzleConfig(): string {
 
 const CONFIG = findDrizzleConfig();
 const PACKAGE_ROOT = dirname(CONFIG);
-const DRIZZLE_DIR = join(PACKAGE_ROOT, 'drizzle');
-const JOURNAL_PATH = join(DRIZZLE_DIR, 'meta', '_journal.json');
 
-/**
- * Reads DATABASE_URL from the user's project .env file, falling back to the
- * environment variable.
- */
 function getDatabaseUrl(): string {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
 
@@ -72,15 +61,7 @@ function getDatabaseUrl(): string {
   );
 }
 
-/**
- * Ensures the schema (dist/server/db/schema.js) is available so
- * drizzle-kit can read it via drizzle.config.ts.
- *
- * In development (packages/cms) the dist/ may not exist yet, so we build it.
- * When installed as a published package, dist/ ships with the tarball and the
- * schema is already present, so we skip the (source-only) build entirely.
- */
-async function buildSchema(): Promise<void> {
+async function ensureSchema(): Promise<void> {
   const schemaPath = resolve(PACKAGE_ROOT, 'dist/server/db/schema.js');
   if (existsSync(schemaPath)) {
     console.log('✅ Schema already built (dist/server/db/schema.js)');
@@ -114,16 +95,13 @@ async function runMigrate(): Promise<void> {
 
 async function main(): Promise<void> {
   const dbUrl = getDatabaseUrl();
+  // Garante que o banco está acessível antes de tentar migrar.
+  const { Pool } = await import('pg');
   const pool = new Pool({ connectionString: dbUrl });
-
   try {
-    // Validar que o banco está acessível antes de migrar.
     await pool.query('SELECT 1');
 
-    // 1. Build do schema (dist/) exigido pelo drizzle.config.ts.
-    await buildSchema();
-
-    // 2. Aplica migrations pendentes. Funciona em banco vazio ou existente.
+    await ensureSchema();
     await runMigrate();
   } finally {
     await pool.end();
@@ -138,4 +116,4 @@ if (import.meta.main) {
   });
 }
 
-export { main, runMigrate, buildSchema, getDatabaseUrl };
+export { main, runMigrate, ensureSchema, getDatabaseUrl };
