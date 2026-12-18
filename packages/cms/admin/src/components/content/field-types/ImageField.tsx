@@ -63,7 +63,6 @@ export function ImageField({
   const currentUrl = extractImageUrl(value) ?? null;
   const currentAlt = extractAltText(value) ?? null;
 
-  // Busca dados da mídia via API quando temos um ID (não URL)
   useEffect(() => {
     if (currentId && !currentUrl) {
       fetchMediaByIds([currentId]).then((map) => {
@@ -84,15 +83,18 @@ export function ImageField({
     onChange(id ?? '');
   };
 
+  const labelId = `image-field-label-${fieldName}`;
+
   return (
     <div style={{ marginBottom: '1rem' }}>
-      <Label style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
+      <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
         {label}{required && ' <span style="color:red">*</span>'}
       </Label>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
         {currentId || currentUrl ? (
           <Button
+            id={labelId}
             type="button"
             variant="outline"
             size="sm"
@@ -104,6 +106,7 @@ export function ImageField({
           </Button>
         ) : (
           <Button
+            id={labelId}
             type="button"
             variant="outline"
             size="sm"

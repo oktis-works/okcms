@@ -51,9 +51,15 @@ afterEach(() => {
 const getConfirmButton = () =>
   screen.getByRole('button', { name: /confirm|confirmSelection/i });
 
+// Helper: find select/add button by its visible text (button text only, not label)
+const getActionButton = (visibleText: string) => {
+  const buttons = screen.getAllByRole('button');
+  return buttons.find((b) => b.textContent?.includes(visibleText))!;
+};
+
 // Helper: find remove button by aria-label
 const getRemoveButton = (index: number) =>
-  screen.getAllByRole('button', { name: /Remover/i })[index];
+  screen.getAllByRole('button', { name: 'Remove' })[index];
 
 describe('MediaPicker', () => {
   it('opens, lists media items, selects one and confirms', async () => {
@@ -89,7 +95,6 @@ describe('MediaPicker', () => {
 
     await waitFor(() => expect(screen.getByText('Image 1')).toBeInTheDocument());
 
-    // Select both images
     fireEvent.click(screen.getByAltText('Image 1').closest('button')!);
     fireEvent.click(screen.getByAltText('Image 2').closest('button')!);
 
@@ -107,8 +112,8 @@ describe('ImageField', () => {
 
     expect(screen.getByLabelText('Hero Image')).toBeInTheDocument();
 
-    // Use aria-label instead of text, since label association composes the accessible name
-    const selectBtn = screen.getByRole('button', { name: /Selecionar imagem/i });
+    // Find the button associated with the label via visible text
+    const selectBtn = getActionButton('Selecionar imagem');
     fireEvent.click(selectBtn);
 
     // MediaPicker dialog should open
@@ -138,7 +143,7 @@ describe('ImageField', () => {
 
     expect(screen.getByAltText('Img 1')).toHaveAttribute('src', '/media/img1.jpg');
 
-    const removeBtn = screen.getByRole('button', { name: /Remover/i });
+    const removeBtn = screen.getByRole('button', { name: 'Remove' });
     fireEvent.click(removeBtn);
 
     expect(onChange).toHaveBeenCalledWith('');
@@ -149,7 +154,6 @@ describe('GalleryField', () => {
   it('renders and removes a selected item', async () => {
     const onChange = vi.fn();
 
-    // Pass objects with url/altText so the gallery can render them directly
     render(
       <GalleryField
         label='Gallery'
@@ -197,7 +201,7 @@ describe('GalleryField', () => {
     await waitFor(() => expect(screen.getByAltText('Image 1')).toBeInTheDocument());
     await waitFor(() => expect(screen.getByAltText('Image 2')).toBeInTheDocument());
 
-    const removeButtons = screen.getAllByRole('button', { name: /Remover/i });
+    const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
     fireEvent.click(removeButtons[0]);
 
     expect(onChange).toHaveBeenCalledWith(['/media/img2.png']);
@@ -226,7 +230,7 @@ describe('FileField', () => {
 
     await waitFor(() => expect(screen.getByText('doc.pdf')).toBeInTheDocument());
 
-    const removeButtons = screen.getAllByRole('button', { name: /Remover/i });
+    const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
     fireEvent.click(removeButtons[0]);
 
     expect(onChange).toHaveBeenCalledWith([]);

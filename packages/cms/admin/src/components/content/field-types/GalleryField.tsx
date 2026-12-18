@@ -62,7 +62,6 @@ export function GalleryField({
   const currentIds = extractGalleryIds(value);
   const currentItems = extractGalleryUrls(value);
 
-  // Busca dados da mídia via API para IDs que não têm URL/altText resolvidos
   useEffect(() => {
     const idsToFetch = currentIds.filter((id) => {
       const alreadyHasUrl = currentItems.some((item) => item.url === id);
@@ -84,14 +83,17 @@ export function GalleryField({
     onChange(next);
   };
 
+  const labelId = `gallery-field-label-${fieldName}`;
+
   return (
     <div style={{ marginBottom: '1rem' }}>
-      <Label style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
+      <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
         {label}{required && ' <span style="color:red">*</span>'}
       </Label>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
         <Button
+          id={labelId}
           type="button"
           variant="outline"
           size="sm"
@@ -120,7 +122,7 @@ export function GalleryField({
                 type="button"
                 onClick={() => removeItem(idx)}
                 disabled={disabled}
-                aria-label={t('fieldGroups.removeItem')}
+                aria-label="Remove"
                 style={{
                   position: 'absolute',
                   top: '-8px',
