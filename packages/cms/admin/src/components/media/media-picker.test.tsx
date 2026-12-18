@@ -51,13 +51,9 @@ afterEach(() => {
 const getConfirmButton = () =>
   screen.getByRole('button', { name: /confirm|confirmSelection/i });
 
-// Helper: find select/add button regardless of translation
-const getActionButton = (pattern: string) =>
-  screen.getByRole('button', { name: new RegExp(pattern, 'i') });
-
-// Helper: find remove button by index
+// Helper: find remove button by aria-label
 const getRemoveButton = (index: number) =>
-  screen.getAllByRole('button', { name: /×/ })[index];
+  screen.getAllByRole('button', { name: /Remover/i })[index];
 
 describe('MediaPicker', () => {
   it('opens, lists media items, selects one and confirms', async () => {
@@ -78,7 +74,8 @@ describe('MediaPicker', () => {
     // Confirm
     fireEvent.click(getConfirmButton());
 
-    expect(onChange).toHaveBeenCalledWith(['m-1']);
+    // With multiple={false}, MediaPicker sends a single string, not an array
+    expect(onChange).toHaveBeenCalledWith('m-1');
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -92,6 +89,7 @@ describe('MediaPicker', () => {
 
     await waitFor(() => expect(screen.getByText('Image 1')).toBeInTheDocument());
 
+    // Select both images
     fireEvent.click(screen.getByAltText('Image 1').closest('button')!);
     fireEvent.click(screen.getByAltText('Image 2').closest('button')!);
 
@@ -109,7 +107,8 @@ describe('ImageField', () => {
 
     expect(screen.getByLabelText('Hero Image')).toBeInTheDocument();
 
-    const selectBtn = getActionButton('Selecionar imagem|Alterar imagem');
+    // Use aria-label instead of text, since label association composes the accessible name
+    const selectBtn = screen.getByRole('button', { name: /Selecionar imagem/i });
     fireEvent.click(selectBtn);
 
     // MediaPicker dialog should open
@@ -139,7 +138,7 @@ describe('ImageField', () => {
 
     expect(screen.getByAltText('Img 1')).toHaveAttribute('src', '/media/img1.jpg');
 
-    const removeBtn = getActionButton('Remover');
+    const removeBtn = screen.getByRole('button', { name: /Remover/i });
     fireEvent.click(removeBtn);
 
     expect(onChange).toHaveBeenCalledWith('');
@@ -147,7 +146,7 @@ describe('ImageField', () => {
 });
 
 describe('GalleryField', () => {
-  it('renders and selects multiple images', async () => {
+  it('renders and removes a selected item', async () => {
     const onChange = vi.fn();
 
     // Pass objects with url/altText so the gallery can render them directly
@@ -171,7 +170,7 @@ describe('GalleryField', () => {
     await waitFor(() => expect(screen.getByAltText('Image 1')).toBeInTheDocument());
     await waitFor(() => expect(screen.getByAltText('Image 2')).toBeInTheDocument());
 
-    // Remove first item
+    // Remove first item using aria-label
     fireEvent.click(getRemoveButton(0));
 
     expect(onChange).toHaveBeenCalledWith(['/media/img2.png']);
@@ -198,7 +197,7 @@ describe('GalleryField', () => {
     await waitFor(() => expect(screen.getByAltText('Image 1')).toBeInTheDocument());
     await waitFor(() => expect(screen.getByAltText('Image 2')).toBeInTheDocument());
 
-    const removeButtons = screen.getAllByRole('button', { name: /×/ });
+    const removeButtons = screen.getAllByRole('button', { name: /Remover/i });
     fireEvent.click(removeButtons[0]);
 
     expect(onChange).toHaveBeenCalledWith(['/media/img2.png']);
@@ -227,7 +226,7 @@ describe('FileField', () => {
 
     await waitFor(() => expect(screen.getByText('doc.pdf')).toBeInTheDocument());
 
-    const removeButtons = screen.getAllByRole('button', { name: /×/ });
+    const removeButtons = screen.getAllByRole('button', { name: /Remover/i });
     fireEvent.click(removeButtons[0]);
 
     expect(onChange).toHaveBeenCalledWith([]);

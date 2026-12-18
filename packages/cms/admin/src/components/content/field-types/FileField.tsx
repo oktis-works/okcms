@@ -86,17 +86,14 @@ export function FileField({
     onChange(next);
   };
 
-  const labelId = `file-field-label-${fieldName}`;
-
   return (
     <div style={{ marginBottom: '1rem' }}>
-      <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
+      <Label style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
         {label}{required && ' <span style="color:red">*</span>'}
       </Label>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
         <Button
-          id={labelId}
           type="button"
           variant="outline"
           size="sm"
@@ -124,6 +121,7 @@ export function FileField({
                 type="button"
                 onClick={() => removeItem(idx)}
                 disabled={disabled}
+                aria-label={t('fieldGroups.removeItem')}
                 style={{
                   width: '20px',
                   height: '20px',
