@@ -43,7 +43,6 @@ export interface ContentPage {
   contentTypeSlug: string;
   authorId: string;
   parentId: string | null;
-  translationOf: string | null;
   locale: string;
   title: string;
   slug: string;
@@ -454,7 +453,6 @@ async function getContentPage(contentId: string, isPreview = false): Promise<Con
     contentTypeSlug: item.contentType.slug,
     authorId: item.authorId,
     parentId: item.parentId,
-    translationOf: item.translationOf,
     locale: item.locale,
     title: item.title,
     slug: item.slug,
@@ -575,7 +573,6 @@ function buildArchivePage(input: ArchivePageInput): ContentPage {
     contentTypeSlug: contentType.slug,
     authorId: '',
     parentId: null,
-    translationOf: null,
     locale,
     title,
     slug: contentType.slug,
@@ -754,7 +751,6 @@ async function buildSearchPage(
     contentTypeSlug: 'search',
     authorId: '',
     parentId: null,
-    translationOf: null,
     locale,
     title: 'Search',
     slug: 'search',

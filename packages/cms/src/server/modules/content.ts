@@ -220,7 +220,6 @@ export const contentRoutes = new Hono()
         contentTypeId: content.contentTypeId,
         authorId: content.authorId,
         parentId: content.parentId,
-        translationOf: content.translationOf,
         locale: content.locale,
         title: content.title,
         slug: content.slug,
@@ -527,87 +526,7 @@ export const contentRoutes = new Hono()
     return c.json({ success: true });
   })
 
-  // GET /api/v1/content/:id/translations - List translations of a content item
-  .get('/:id/translations', requirePermission('content:read'), async (c) => {
-    const id = c.req.param('id');
 
-    const item = await db.query.content.findFirst({ where: eq(content.id, id) });
-    if (!item) {
-      return c.json({ error: 'Content not found' }, 404);
-    }
-
-    const rootId = item.translationOf ?? item.id;
-
-    const translations = await db
-      .select({
-        id: content.id,
-        locale: content.locale,
-        title: content.title,
-        slug: content.slug,
-        status: content.status,
-        translationOf: content.translationOf,
-        updatedAt: content.updatedAt,
-      })
-      .from(content)
-      .where(or(eq(content.id, rootId), eq(content.translationOf, rootId)));
-
-    return c.json({ data: translations, rootId });
-  })
-
-  // POST /api/v1/content/:id/translate - Create a translation for this content
-  .post('/:id/translate', requirePermission('content:write'), zValidator('json', z.object({
-    locale: z.string().min(2).max(10),
-    title: z.string().optional(),
-    slug: z.string().optional(),
-  })), async (c) => {
-    const id = c.req.param('id');
-    const { locale, title, slug } = c.req.valid('json');
-    const user = c.get('user');
-
-    const source = await db.query.content.findFirst({ where: eq(content.id, id) });
-    if (!source) {
-      return c.json({ error: 'Content not found' }, 404);
-    }
-
-    if (source.locale === locale) {
-      return c.json({ error: 'Source content already uses this locale' }, 400);
-    }
-
-    const rootId = source.translationOf ?? source.id;
-
-    const existing = await db.query.content.findFirst({
-      where: and(eq(content.translationOf, rootId), eq(content.locale, locale)),
-    });
-
-    if (existing) {
-      return c.json({ error: 'Translation for this locale already exists' }, 409);
-    }
-
-    const [translation] = await db.insert(content).values({
-      contentTypeId: source.contentTypeId,
-      authorId: user.id,
-      translationOf: rootId,
-      locale,
-      title: title || source.title,
-      slug: slug || `${source.slug}-${locale.toLowerCase()}`,
-      excerpt: source.excerpt,
-      body: source.body,
-      status: 'DRAFT',
-      seo: source.seo,
-      featuredImageId: source.featuredImageId,
-      meta: source.meta,
-    }).returning();
-
-    await syncContentMeta(translation.id, translation.contentTypeId, source.meta as Record<string, unknown>);
-    await emitHook('content.afterTranslate', {
-      source,
-      translation,
-      userId: user.id,
-    });
-    await fireContentWebhooks('content.translated', translation);
-
-    return c.json({ data: translation }, 201);
-  })
 
   // POST /api/v1/content/:id/publish - Publish content
   .post('/:id/publish', requirePermission('content:publish'), async (c) => {

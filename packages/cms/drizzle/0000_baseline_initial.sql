@@ -62,7 +62,6 @@ CREATE TABLE "content" (
 	"content_type_id" uuid NOT NULL,
 	"author_id" uuid NOT NULL,
 	"parent_id" uuid,
-	"translation_of" uuid,
 	"locale" varchar(10) DEFAULT 'en' NOT NULL,
 	"title" varchar(500) NOT NULL,
 	"slug" varchar(500) NOT NULL,
@@ -581,7 +580,6 @@ ALTER TABLE "comments" ADD CONSTRAINT "comments_author_id_users_id_fk" FOREIGN K
 ALTER TABLE "content" ADD CONSTRAINT "content_content_type_id_content_types_id_fk" FOREIGN KEY ("content_type_id") REFERENCES "public"."content_types"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content" ADD CONSTRAINT "content_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content" ADD CONSTRAINT "content_parent_id_content_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."content"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "content" ADD CONSTRAINT "content_translation_of_content_id_fk" FOREIGN KEY ("translation_of") REFERENCES "public"."content"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content" ADD CONSTRAINT "content_featured_image_id_media_id_fk" FOREIGN KEY ("featured_image_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content_locks" ADD CONSTRAINT "content_locks_content_id_content_id_fk" FOREIGN KEY ("content_id") REFERENCES "public"."content"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "content_locks" ADD CONSTRAINT "content_locks_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -635,7 +633,6 @@ CREATE INDEX "idx_comments_status" ON "comments" USING btree ("status");--> stat
 CREATE UNIQUE INDEX "idx_content_slug_type" ON "content" USING btree ("slug","content_type_id");--> statement-breakpoint
 CREATE INDEX "idx_content_author" ON "content" USING btree ("author_id");--> statement-breakpoint
 CREATE INDEX "idx_content_parent" ON "content" USING btree ("parent_id");--> statement-breakpoint
-CREATE INDEX "idx_content_translation" ON "content" USING btree ("translation_of");--> statement-breakpoint
 CREATE INDEX "idx_content_locale" ON "content" USING btree ("locale");--> statement-breakpoint
 CREATE INDEX "idx_content_status" ON "content" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "idx_content_published" ON "content" USING btree ("published_at");--> statement-breakpoint

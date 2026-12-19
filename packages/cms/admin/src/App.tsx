@@ -10,7 +10,6 @@ import { ContentTypeFormPage } from '@/pages/content-types/ContentTypeFormPage';
 import { ContentTypesPage } from '@/pages/content-types/ContentTypesPage';
 import { SchedulingPage } from '@/pages/scheduling/SchedulingPage';
 import { SchedulingListPage } from '@/pages/scheduling/SchedulingListPage';
-import { TranslationsPage } from '@/pages/translations/TranslationsPage';
 import { RevisionsPage } from '@/pages/revisions/RevisionsPage';
 import { ContentEditPage } from '@/pages/content/ContentEditPage';
 import { MediaLibraryPage } from '@/pages/media/MediaLibraryPage';
@@ -120,7 +119,6 @@ export function App() {
           <Route path="content-types/:id" element={<ContentTypeFormPage />} />
           <Route path="scheduling" element={<SchedulingPage />} />
           <Route path="scheduling/list" element={<SchedulingListPage />} />
-          <Route path="translations" element={<TranslationsPage />} />
           <Route path="revisions" element={<RevisionsPage />} />
           <Route path="content/edit/:id" element={<ContentEditPage />} />
           <Route path="media" element={<MediaLibraryPage />} />

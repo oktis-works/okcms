@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Save, Eye, Tag, Image, Globe, AlertTriangle, Languages, ExternalLink, RotateCcw, Check, Megaphone } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Tag, Image, Globe, AlertTriangle, ExternalLink, RotateCcw, Check, Megaphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DynamicFields } from '@/components/content/DynamicFields';
@@ -18,12 +18,10 @@ import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { cn, formatDate, slugify } from '@/lib/utils';
 import { PublishScheduler } from '@/components/scheduler/PublishScheduler';
-import { TranslationsTab } from '@/components/i18n/TranslationsTab';
 import { PreviewTokenModal } from '@/components/preview/PreviewTokenModal';
 import { z } from 'zod';
 
 import { useTranslation } from '@/hooks/useTranslation';
-import { useTranslations } from '@/hooks/useTranslations';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useAuth } from '@/hooks/useAuth';
 import { useContentTypes, pluralLabelOf, singularLabelOf } from '@/hooks/useContentTypes';
@@ -89,7 +87,6 @@ export function ContentEditPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { user } = useAuth();
-  const { translations } = useTranslations(id);
   const [lockUnavailable, setLockUnavailable] = useState(false);
 
   const { data: collaborationConfig } = useQuery({
@@ -226,7 +223,6 @@ export function ContentEditPage() {
     richText: contentTypeSupports.rich_text !== false,
     scheduling: contentTypeSupports.scheduling !== false,
     seo: contentTypeSupports.seo !== false,
-    translations: contentTypeSupports.translations !== false,
     revisions: contentTypeSupports.revisions !== false,
     comments: contentTypeSupports.comments !== false,
     publish: contentTypeSupports.publish !== false,
@@ -743,15 +739,10 @@ export function ContentEditPage() {
         </div>
       </form>
 
-      {/* Tabs for Translations (only when editing and supported) */}
-      {isEditing && supports.translations && (
+      {isEditing && (
         <div className="mt-6">
-          <Tabs defaultValue="translations" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="translations">
-                <Languages className="h-4 w-4 mr-2" />
-                {t('cms.translations.title')}
-              </TabsTrigger>
+          <Tabs defaultValue="revisions" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
               {supports.revisions && (
                 <TabsTrigger value="revisions">
                   <RotateCcw className="h-4 w-4 mr-2" />
@@ -766,21 +757,6 @@ export function ContentEditPage() {
               )}
             </TabsList>
 
-            <TabsContent value="translations" className="pt-4">
-              <TranslationsTab
-                contentId={id!}
-                currentLocale={content?.locale || 'pt-BR'}
-                onNavigateToTranslation={(locale) => {
-                  const translation = translations.find((item) => item.locale === locale);
-                  const translationId = translation?.content?.id;
-                  if (translationId && translationId !== id) {
-                    navigate(`/content/edit/${translationId}`);
-                  } else {
-                    toast.info(t('cms.translations.translationCreated'));
-                  }
-                }}
-              />
-            </TabsContent>
             {supports.revisions && (
               <TabsContent value="revisions" className="pt-4">
                 <ContentRevisionsTab contentId={id!} />
