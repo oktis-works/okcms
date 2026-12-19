@@ -1,4 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { getCsrfToken } from './csrf';
 
 export const ADMIN_BASE_PATH = '/admin';
 
@@ -86,11 +87,5 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
-function getCsrfToken(): string | null {
-  const cookies = document.cookie.split(';').map(c => c.trim());
-  const csrfCookie = cookies.find(c => c.startsWith('csrf_token='));
-  return csrfCookie ? decodeURIComponent(csrfCookie.slice('csrf_token='.length)) : null;
-}
 
 export { api };

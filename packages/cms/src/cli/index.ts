@@ -107,7 +107,8 @@ program
   .description('Deactivate plugin')
   .argument('<plugin>', 'Plugin slug')
   .action(async (plugin) => {
-    await deactivatePlugin(plugin);
+    const { deactivatePlugin: runDeactivatePlugin } = await import('../scripts/deactivate-plugin');
+    await runDeactivatePlugin(plugin);
   });
 
 program
@@ -176,9 +177,9 @@ async function build() {
 
 async function migrate(push?: boolean, options?: { skipValidation?: boolean; noDbCheck?: boolean; nonInteractive?: boolean; dbUrl?: string }) {
   // O build do schema (dist/) é exigido pelo drizzle.config.ts e é encadeado
-  // antes do migrate dentro do migrate-or-push.
-  const { main: runMigrateOrPush } = await import('../scripts/migrate-or-push');
-  await runMigrateOrPush();
+  // antes do migrate dentro do migrate-run.
+  const { main: runMigrateRun } = await import('../scripts/migrate-run');
+  await runMigrateRun();
 }
 
 async function seed(ifEmpty?: boolean, template?: string) {
@@ -199,11 +200,6 @@ async function installPlugin(source: string, version?: string) {
 async function activatePlugin(plugin: string) {
   const { activatePlugin: runActivatePlugin } = await import('../scripts/activate-plugin');
   await runActivatePlugin(plugin);
-}
-
-async function deactivatePlugin(plugin: string) {
-  const { deactivatePlugin: runDeactivatePlugin } = await import('../scripts/deactivate-plugin');
-  await runDeactivatePlugin(plugin);
 }
 
 async function createTheme(name: string) {

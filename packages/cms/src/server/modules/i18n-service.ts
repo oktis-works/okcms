@@ -7,6 +7,7 @@ import IntlMessageFormat from 'intl-messageformat';
 import { db } from '../db';
 import { localeStrings, localeFallback, localeConflicts, locales, plugins, themes } from '../db/schema';
 import { cacheGet, cacheSet, invalidateI18nCache, i18nCacheKey } from '../middleware/i18n-cache';
+import { escapeXml, unescapeXml } from '../utils/xml';
 
 export const CORE_NAMESPACE = 'cms';
 export const DEFAULT_LOCALE = 'en';
@@ -591,23 +592,6 @@ export async function listStrings(options: {
 // XLIFF 1.2 import/export
 // ---------------------------------------------------------------------------
 
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function unescapeXml(value: string): string {
-  return value
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&');
-}
 
 export function exportUnitsToXliff(locale: string, units: ExportUnit[]): string {
   const groups = new Map<string, ExportUnit[]>();

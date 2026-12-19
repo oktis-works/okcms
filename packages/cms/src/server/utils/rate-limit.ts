@@ -77,12 +77,6 @@ export const loginRateLimit = rateLimit({
   keyPrefix: 'login',
 });
 
-export const apiRateLimit = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  maxRequests: 100,
-  keyPrefix: 'api',
-});
-
 /**
  * Prefer the IP resolved by `clientIpMiddleware` (socket address or trusted
  * proxy headers). Falls back to headers and finally to loopback so every

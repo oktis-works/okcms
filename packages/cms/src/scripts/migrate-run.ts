@@ -1,13 +1,12 @@
 #!/usr/bin/env bun
 /**
- * migrate-or-push.ts
+ * migrate-run.ts
  *
- * Wrapper ao `drizzle-kit migrate` para o fluxo `okcms migrate` / `dev` /
- * `dev:all`.
+ * Wrapper ao `drizzle-kit migrate` para o fluxo `okcms dev` / `dev:all`.
  *
- * O `drizzle-kit migrate` funciona tanto em banco vazio quanto em banco
- * existente sem gerar avisos destrutivos (`DROP TABLE` / `DROP COLUMN`), então
- * não há mais `drizzle-kit push` nem detecção de estado do banco.
+ * Executa apenas `drizzle-kit migrate` (sem `push`). Funciona tanto em banco
+ * vazio quanto em banco existente sem gerar avisos destrutivos (`DROP TABLE` /
+ * `DROP COLUMN`).
  *
  * O `drizzle.config.ts` lê o schema de `dist/server/db/schema.js`, então o
  * schema é buildado quando ainda não existe (desenvolvimento); quando o
@@ -15,12 +14,12 @@
  */
 
 import { $ } from 'bun';
-import { existsSync, readFileSync } from 'fs';
-import { resolve, dirname, join } from 'path';
+import { existsSync } from 'fs';
+import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getDatabaseUrl } from './db-util';
 
 const __dirname = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const ROOT = process.cwd();
 
 function findDrizzleConfig(): string {
   const candidates = [
@@ -35,31 +34,6 @@ function findDrizzleConfig(): string {
 
 const CONFIG = findDrizzleConfig();
 const PACKAGE_ROOT = dirname(CONFIG);
-
-function getDatabaseUrl(): string {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-
-  const envPath = resolve(ROOT, '.env');
-  if (existsSync(envPath)) {
-    for (const rawLine of readFileSync(envPath, 'utf8').split('\n')) {
-      const line = rawLine.trim();
-      if (!line || line.startsWith('#')) continue;
-      const eqIndex = line.indexOf('=');
-      if (eqIndex <= 0) continue;
-      const key = line.slice(0, eqIndex).trim();
-      if (key !== 'DATABASE_URL') continue;
-      let value = line.slice(eqIndex + 1).trim();
-      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-        value = value.slice(1, -1);
-      }
-      return value;
-    }
-  }
-
-  throw new Error(
-    'DATABASE_URL is not set. Define it in .env or as an environment variable.'
-  );
-}
 
 async function ensureSchema(): Promise<void> {
   const schemaPath = resolve(PACKAGE_ROOT, 'dist/server/db/schema.js');
@@ -76,7 +50,7 @@ async function ensureSchema(): Promise<void> {
 async function runMigrate(): Promise<void> {
   console.log('🗄️  Running database migrations (drizzle-kit migrate)...');
   try {
-    await $`bunx drizzle-kit migrate --config ${CONFIG}`.quiet();
+    await $`bunx drizzle-kit migrate --config ${CONFIG}`;
     console.log('✅ Migrations applied');
   } catch (error) {
     const errorMessage = String(error);

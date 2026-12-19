@@ -1,7 +1,7 @@
 import { $ } from 'bun';
-import { resolve } from 'path';
-import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { 
   validatePostgresConnection, 
   getDatabaseUrl, 
@@ -17,24 +17,16 @@ import {
   showInfo
 } from './prompts';
 
-const __dirname = resolve(fileURLToPath(import.meta.url), '..');
+const __dirname = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Find drizzle config - works both in development and when installed as package
 function findDrizzleConfig(): string {
   const candidates = [
-    // In published package: node_modules/@oktis-works/okcms/drizzle.config.ts
     resolve(__dirname, '../../drizzle.config.ts'),
-    // In development: packages/cms/drizzle.config.ts
-    resolve(__dirname, '../../drizzle.config.ts'),
-    // Fallback: look in node_modules/@oktis-works/okcms
     resolve(__dirname, '../../../node_modules/@oktis-works/okcms/drizzle.config.ts'),
   ];
-  
   for (const path of candidates) {
     if (existsSync(path)) return path;
   }
-  
-  // Fallback - will error appropriately
   return resolve(__dirname, '../../drizzle.config.ts');
 }
 

@@ -7,6 +7,7 @@
 import { execSync, execFileSync } from 'child_process';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
+import { stopContainer as stopDockerContainer } from './docker-utils';
 
 // Deploy runs from the user's project (Dockerfile, .env.prod, storage).
 const ROOT = process.cwd();
@@ -99,7 +100,12 @@ async function deploy(options: DeployOptions = {}) {
   }
 
   // 7. Stop the previous container (when present)
-  await stopContainer(containerName);
+  try {
+    await stopDockerContainer(containerName);
+    execSync(`docker rm ${containerName}`, { stdio: 'ignore' });
+  } catch {
+    // There was no previous container
+  }
 
   // 8. Start container with cloudflared
   console.log('\n🌐 Starting container with Cloudflare Tunnel...');
@@ -119,7 +125,12 @@ async function deploy(options: DeployOptions = {}) {
     console.error('❌ Health check failed');
     if (rollbackOnFailure) {
       console.log('🔄 Fazendo rollback...');
-      await stopContainer(containerName);
+      try {
+        await stopDockerContainer(containerName);
+        execSync(`docker rm ${containerName}`, { stdio: 'ignore' });
+      } catch {
+        // There was no previous container
+      }
       // Try to start the previous container again when it exists
       await rollback(containerName);
     }
@@ -166,16 +177,6 @@ async function startContainerWithTunnel(params: {
 
   const containerId = execSync(`docker ps -q -f name=${containerName}`, { encoding: 'utf-8' }).trim();
   return containerId;
-}
-
-async function stopContainer(containerName: string): Promise<void> {
-  try {
-    execSync(`docker stop ${containerName}`, { stdio: 'ignore' });
-    execSync(`docker rm ${containerName}`, { stdio: 'ignore' });
-    console.log(`🛑 Previous container stopped: ${containerName}`);
-  } catch {
-    // There was no previous container
-  }
 }
 
 async function rollback(containerName: string): Promise<void> {

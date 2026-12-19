@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { Awareness } from 'y-protocols/awareness';
+import { getCsrfToken } from '../lib/csrf';
 
 interface UserInfo {
   id: string;
@@ -160,13 +161,6 @@ export function useCollaboration({
     connect,
     disconnect,
   };
-}
-
-// Helper to get CSRF token from cookies
-function getCsrfToken(): string {
-  const cookies = document.cookie.split(';').map(c => c.trim());
-  const csrfCookie = cookies.find(c => c.startsWith('csrf_token='));
-  return csrfCookie ? decodeURIComponent(csrfCookie.slice('csrf_token='.length)) : '';
 }
 
 export type { UserInfo };
