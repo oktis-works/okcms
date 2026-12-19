@@ -29,6 +29,16 @@ services:
       timeout: 3s
       retries: 5
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.115.1
+    profiles: ["tracing"]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+
   cms:
     build:
       context: .
@@ -38,6 +48,9 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/okcms
       - REDIS_URL=redis://redis:6379
       - NODE_ENV=development
+      - OKCMS_TRACING_ENABLED=${OKCMS_TRACING_ENABLED:-false}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
     volumes:
       - .:/app
       - /app/node_modules

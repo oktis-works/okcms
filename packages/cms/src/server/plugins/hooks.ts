@@ -1,5 +1,7 @@
+import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
 import { logger } from '../utils/logger';
 import { registerPublicRoute } from '../modules/public-routes';
+import { withSpan } from '../tracing';
 import { db } from '../db';
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -42,13 +44,24 @@ export function listHooks() {
  */
 export async function emitHook(name: string, payload: Record<string, unknown>): Promise<void> {
   const handlers = registry.filter((entry) => entry.name === name);
-  for (const entry of handlers) {
-    try {
-      await entry.handler(payload);
-    } catch (error) {
-      logger.error('plugin.hook', `Hook ${name} failed in plugin ${entry.plugin}`, error as Error);
+  if (handlers.length === 0) return;
+
+  await withSpan(`plugin.hook ${name}`, { attributes: { 'okcms.hook.name': name, 'okcms.hook.handlers': handlers.length } }, async () => {
+    for (const entry of handlers) {
+      await withSpan(
+        'plugin.hook.handler',
+        { attributes: { 'okcms.hook.name': name, 'okcms.plugin.slug': entry.plugin } },
+        async (span) => {
+          try {
+            await entry.handler(payload);
+          } catch (error) {
+            span.setStatus({ code: SpanStatusCode.ERROR, message: (error as Error).message });
+            logger.error('plugin.hook', `Hook ${name} failed in plugin ${entry.plugin}`, error as Error);
+          }
+        }
+      );
     }
-  }
+  });
 }
 
 interface LoadedPlugin {
@@ -61,6 +74,10 @@ interface LoadedPlugin {
 const loadedPlugins = new Map<string, LoadedPlugin>();
 
 export async function loadPluginModule(slug: string, entryPath: string, installPath?: string): Promise<LoadedPlugin | null> {
+  return withSpan(
+    'plugin.load',
+    { kind: SpanKind.INTERNAL, attributes: { 'okcms.plugin.slug': slug } },
+    async (span) => {
   try {
     const modulePath = installPath ? `${installPath}/${entryPath}` : entryPath;
     const mod = await import(modulePath);
@@ -126,17 +143,20 @@ export async function loadPluginModule(slug: string, entryPath: string, installP
     };
     console.log('[hooks] api keys passed to onLoad:', Object.keys(api));
     console.log('[hooks] api.db type:', typeof api.db);
-    await plugin.onLoad?.(api);
+    await withSpan('plugin.on_load', { attributes: { 'okcms.plugin.slug': slug } }, () => plugin.onLoad?.(api));
     loadedPlugins.set(slug, plugin);
     logger.info('plugin.loaded', `Plugin ${slug} loaded`, { hooks: Object.keys(plugin.hooks ?? {}).length });
     return plugin;
   } catch (error) {
+    span.setStatus({ code: SpanStatusCode.ERROR, message: (error as Error).message });
     logger.warn('plugin.load_failed', `Could not load plugin ${slug}`, {
       error: (error as Error).message,
       entryPath,
     });
     return null;
   }
+    }
+  );
 }
 
 export async function unloadPluginModule(slug: string) {

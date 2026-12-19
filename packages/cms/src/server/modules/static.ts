@@ -3,6 +3,7 @@ import { serveStatic as serveStaticBase, type ServeStaticOptions } from 'hono/se
 import { existsSync } from 'fs';
 import { join, resolve } from 'path';
 import { PACKAGE_ROOT, isProduction } from '../config';
+import { tracedFetch, withSpan } from '../tracing';
 
 // Hono 5 removed hono/bun; the generic middleware needs a runtime-specific
 // getContent. Bun.file is a Blob, which hono accepts as a response body.
@@ -87,7 +88,11 @@ async function proxyThemeAsset(c: Context): Promise<Response | null> {
     const url = `${base.replace(/\/$/, '')}${target.pathname}${target.search}`;
     const headers = new Headers(c.req.raw.headers);
     headers.delete('host');
-    const response = await fetch(url, { method: c.req.method, headers, redirect: 'manual' });
+    const response = await tracedFetch(
+      url,
+      { method: c.req.method, headers, redirect: 'manual' },
+      { system: 'theme-dev', operation: 'proxy_asset', propagate: true }
+    );
     return new Response(response.body, {
       status: response.status,
       headers: response.headers,
@@ -149,15 +154,24 @@ export const staticRoutes = new Hono()
 
   // Theme assets: in dev, proxy to the Vite dev server (compiled CSS/JS + HMR);
   // in production, serve the built files from dist/themes.
-  .get('/themes/*', async (c) => {
-    const proxied = await proxyThemeAsset(c);
-    if (proxied) return proxied;
+  .get('/themes/*', (c) =>
+    withSpan('static.theme_asset', {}, async (span) => {
+      const proxied = await proxyThemeAsset(c);
+      if (proxied) {
+        span.setAttribute('okcms.static.source', 'dev_proxy');
+        return proxied;
+      }
 
-    const relative = c.req.path.replace(/^\/themes\//, '') || '';
-    const filePath = resolveThemeAsset(relative);
-    if (!filePath) return c.notFound();
-    return c.body(Bun.file(filePath), 200);
-  })
+      const relative = c.req.path.replace(/^\/themes\//, '') || '';
+      const filePath = resolveThemeAsset(relative);
+      if (!filePath) {
+        span.setAttribute('okcms.static.found', false);
+        return c.notFound();
+      }
+      span.setAttribute('okcms.static.found', true);
+      return c.body(Bun.file(filePath), 200);
+    })
+  )
 
   // Plugin admin bundles: /plugins/<slug>/admin/index.js -> <dist>/plugins/<slug>/admin/index.js
   .get(
@@ -198,17 +212,21 @@ export const staticRoutes = new Hono()
 
   // Sitemap files (locale, type or chunk number). Hono does not match a param
   // after a static prefix, so the suffix is parsed from the path.
-  .get('/sitemap-*', async (c) => {
-    const requested = c.req.path.slice('/sitemap-'.length);
-    if (!requested.toLowerCase().endsWith('.xml')) return c.notFound();
+  .get('/sitemap-*', (c) =>
+    withSpan('static.sitemap', {}, async (span) => {
+      const requested = c.req.path.slice('/sitemap-'.length);
+      if (!requested.toLowerCase().endsWith('.xml')) return c.notFound();
 
-    const name = requested.slice(0, -'.xml'.length);
-    if (!/^[A-Za-z0-9_-]+$/.test(name)) return c.notFound();
+      const name = requested.slice(0, -'.xml'.length);
+      if (!/^[A-Za-z0-9_-]+$/.test(name)) return c.notFound();
 
-    const body = Bun.file(join(sitemapDir, `sitemap-${name}.xml`));
-    if (!(await body.exists())) return c.notFound();
-    return c.body(body, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
-  });
+      const body = Bun.file(join(sitemapDir, `sitemap-${name}.xml`));
+      const exists = await body.exists();
+      span.setAttribute('okcms.static.found', exists);
+      if (!exists) return c.notFound();
+      return c.body(body, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
+    })
+  );
 
 // Fallback for SPA routes: only extension-less paths get index.html, so missing
 // assets return 404 instead of HTML (which the browser rejects as a module).

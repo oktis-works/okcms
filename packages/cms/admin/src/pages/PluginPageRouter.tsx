@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { loadPluginAdminBundle } from '@/lib/component-registry';
+import { registerNamespace } from '@/hooks/translation-context';
 import { api } from '@/lib/api';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,9 @@ export function PluginPageRouter() {
 
         // 3. Permission check - fetch manifest for page-specific permission
         const manifestResponse = await api.get(`/api/v1/plugins/${slug}`);
-        const manifest = manifestResponse.data.manifest;
+        const pluginPayload = manifestResponse.data.data ?? manifestResponse.data;
+        const manifest = pluginPayload.manifest;
+        registerNamespace(manifest?.i18nNamespace?.trim() || `plugin.${slug}`);
         const pageConfig = manifest?.admin?.sidebar?.pages?.find((p: any) => p.slug === pageSlug);
 
         if (pageConfig?.permission && !hasPermission(pageConfig.permission)) {

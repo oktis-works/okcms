@@ -46,7 +46,6 @@ export async function createPlugin(pluginName: string): Promise<void> {
     'src/server/hooks.ts',
     'src/server/jobs.ts',
     'src/server/services.ts',
-    'locales/pt-BR.json',
     'locales/en.json',
   ];
 

@@ -16,7 +16,6 @@ import { taxonomiesRoutes } from './taxonomies';
 import { menusRoutes } from './menus';
 import { auditRoutes } from './audit';
 import { i18nRoutes } from './i18n';
-import { i18nTranslationRoutes } from './i18n-translations';
 import { seoRoutes } from './seo';
 import { fieldGroupsRoutes } from './field-groups';
 import { revisionsRoutes } from './revisions';
@@ -43,7 +42,6 @@ export const apiRoutes = new Hono()
   .route('/menus', menusRoutes)
   .route('/audit-logs', auditRoutes)
   .route('/i18n', i18nRoutes)
-  .route('/i18n', i18nTranslationRoutes)
   .route('/seo', seoRoutes)
   .route('/field-groups', fieldGroupsRoutes)
   .route('/revisions', revisionsRoutes)

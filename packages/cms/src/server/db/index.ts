@@ -1,6 +1,11 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema';
+import { instrumentPg } from './instrumentation';
+
+// Instrument pg before any client or pool is created so the application pool
+// and the separate pg-boss pool both emit database spans.
+instrumentPg();
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,

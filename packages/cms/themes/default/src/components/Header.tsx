@@ -2,6 +2,7 @@ import { Menu, X, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
+import { useTranslations } from '../lib/LocaleProvider';
 
 interface HeaderProps {
   menus: Array<{
@@ -28,6 +29,7 @@ interface HeaderProps {
 }
 
 export function Header({ menus, user }: HeaderProps) {
+  const t = useTranslations();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
@@ -53,7 +55,7 @@ export function Header({ menus, user }: HeaderProps) {
 
         <div className="flex items-center gap-3">
           <Link to="/search" className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline">
-            Search
+            {t('theme.search')}
           </Link>
           {user && (
             <div className="relative">
@@ -82,14 +84,14 @@ export function Header({ menus, user }: HeaderProps) {
                     Admin panel
                   </a>
                   <a href="/admin/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">
-                    Profile
+                    {t('header.profile')}
                   </a>
                   <hr className="my-1" />
                   <a
                     href="/api/v1/auth/logout"
                     className="block rounded-lg px-3 py-2 text-sm text-destructive hover:bg-muted"
                   >
-                    Sign out
+                    {t('header.logout')}
                   </a>
                 </div>
               )}

@@ -34,6 +34,7 @@ import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage';
 import { CollaborationPage } from '@/pages/collaboration/CollaborationPage';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
 import { PluginPageRouter } from '@/pages/PluginPageRouter';
+import { TranslationsPage } from '@/pages/i18n/TranslationsPage';
 import { useAuth } from '@/hooks/useAuth';
 import { useContentTypes } from '@/hooks/useContentTypes';
 
@@ -143,6 +144,7 @@ export function App() {
           <Route path="collaboration" element={<CollaborationPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="plugins/:slug/*" element={<PluginPageRouter />} />
+          <Route path="translations" element={<TranslationsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

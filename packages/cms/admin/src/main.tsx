@@ -19,7 +19,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useModal } from '@/hooks/useModal';
 import { useSettings } from '@/hooks/useSettings';
-import { TranslationProvider } from '@/hooks/translation-context';
+import { TranslationProvider, registerNamespace, getRegisteredNamespaces, fetchCatalog } from '@/hooks/translation-context';
 import { useAuth, useCurrentUser } from '@/hooks/useAuth';
 import { useDraftMode } from '@/hooks/useDraftMode';
 import { App } from './App';
@@ -35,6 +35,9 @@ globals.ReactQuery = ReactQuery;
 globals.LucideReact = LucideReact;
 globals.OkCMSAdminSDK = {
   registerAdminComponents,
+  registerNamespace,
+  getRegisteredNamespaces,
+  fetchCatalog,
   useToast,
   useTranslation,
   useConfirm,

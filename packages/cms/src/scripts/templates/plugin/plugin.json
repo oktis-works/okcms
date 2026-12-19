@@ -54,5 +54,6 @@
     "defaultUrl": ""
   },
   "dependencies": [],
-  "locales": ["pt-BR", "en"]
+  "i18nNamespace": "plugin.{{slug}}",
+  "locales": ["en"]
 }

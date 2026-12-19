@@ -2,6 +2,7 @@ import { MiddlewareHandler } from 'hono';
 import { db } from '../db';
 import { auditLogs } from '../db/schema';
 import { logger } from '../utils/logger';
+import { withSpan } from '../tracing';
 
 const AUDIT_METHODS = ['POST', 'PUT', 'DELETE', 'PATCH'];
 const AUDIT_PATHS = [
@@ -54,23 +55,29 @@ export const auditMiddleware: MiddlewareHandler = async (c, next) => {
 
     // Log audit entry
     try {
-      await db.insert(auditLogs).values({
-        userId: user?.id || null,
-        action: `${method} ${entityType}`,
-        entityType,
-        entityId,
-        metadata: {
-          method,
-          path,
-          status,
-          duration,
-          body: body ? JSON.parse(JSON.stringify(body)) : null,
-          query: c.req.query(),
-        },
-        ipAddress: c.req.header('x-forwarded-for') || c.req.header('x-real-ip') || 'unknown',
-        userAgent: c.req.header('user-agent') || 'unknown',
-        requestId,
-      });
+      await withSpan(
+        'audit.write',
+        { attributes: { 'okcms.audit.entity': entityType, 'http.request.method': method, 'http.response.status_code': status } },
+        async () => {
+          await db.insert(auditLogs).values({
+            userId: user?.id || null,
+            action: `${method} ${entityType}`,
+            entityType,
+            entityId,
+            metadata: {
+              method,
+              path,
+              status,
+              duration,
+              body: body ? JSON.parse(JSON.stringify(body)) : null,
+              query: c.req.query(),
+            },
+            ipAddress: c.req.header('x-forwarded-for') || c.req.header('x-real-ip') || 'unknown',
+            userAgent: c.req.header('user-agent') || 'unknown',
+            requestId,
+          });
+        }
+      );
     } catch (error) {
       logger.error('audit.log', 'Failed to write audit log', error as Error);
     }

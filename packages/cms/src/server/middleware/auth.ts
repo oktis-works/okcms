@@ -5,6 +5,7 @@ import { logger } from '../utils/logger';
 import { db } from '../db';
 import { users, apiKeys, apiKeyLogs } from '../db/schema';
 import { eq, and, isNull, sql } from 'drizzle-orm';
+import { addSpanAttributes, withSpan } from '../tracing';
 
 export interface AuthUser {
   id: string;
@@ -22,6 +23,7 @@ declare module 'hono' {
   interface ContextVariableMap {
     user: AuthUser;
     requestId: string;
+    traceId: string;
     authType: 'session' | 'api_key';
   }
 }
@@ -33,6 +35,7 @@ const PUBLIC_PATHS = [
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
   '/api/v1/i18n/translations',
+  '/api/v1/i18n/webhooks/weblate',
   '/api/v1/settings/groups/public',
 ];
 
@@ -119,13 +122,15 @@ async function authenticateApiKey(rawKey: string): Promise<AuthUser | null> {
   return buildAuthUser(record.userId);
 }
 
-export const authMiddleware: MiddlewareHandler = async (c, next) => {
+export const authMiddleware: MiddlewareHandler = (c, next) =>
+  withSpan('auth.authenticate', {}, async (span) => {
   const path = c.req.path;
 
   // Skip auth for public paths. `/auth/register` is public only for the
   // first-user bootstrap; the route decides whether the caller needs a
   // session + `users:write` permission.
   if (PUBLIC_PATHS.some((p) => path.startsWith(p))) {
+    span.setAttribute('okcms.auth.result', 'public');
     if (path.startsWith('/api/v1/auth/register')) {
       const token = getCookie(c.req, 'access_token');
       if (token) {
@@ -148,16 +153,20 @@ export const authMiddleware: MiddlewareHandler = async (c, next) => {
     const apiUser = await authenticateApiKey(rawApiKey);
 
     if (!apiUser) {
+      span.setAttribute('okcms.auth.result', 'invalid_api_key');
       logger.warn('auth.middleware', 'Invalid API key', { path, requestId: c.get('requestId') });
       return c.json({ error: 'Invalid API key' }, 401);
     }
 
     if (apiUser.status !== 'ACTIVE') {
+      span.setAttribute('okcms.auth.result', 'inactive');
       return c.json({ error: 'Account deactivated' }, 403);
     }
 
     c.set('user', apiUser);
     c.set('authType', 'api_key');
+    span.setAttribute('okcms.auth.result', 'ok');
+    span.setAttribute('okcms.auth.type', 'api_key');
     await next();
 
     // Fire-and-forget usage log
@@ -182,6 +191,7 @@ export const authMiddleware: MiddlewareHandler = async (c, next) => {
   const accessToken = getCookie(c.req, 'access_token');
 
   if (!accessToken) {
+    span.setAttribute('okcms.auth.result', 'no_token');
     logger.warn('auth.middleware', 'No access token', { path, requestId: c.get('requestId') });
     return c.json({ error: 'Unauthorized' }, 401);
   }
@@ -189,6 +199,7 @@ export const authMiddleware: MiddlewareHandler = async (c, next) => {
   const payload = await verifyAccessToken(accessToken);
 
   if (!payload) {
+    span.setAttribute('okcms.auth.result', 'invalid_token');
     logger.warn('auth.middleware', 'Invalid access token', { path, requestId: c.get('requestId') });
     return c.json({ error: 'Invalid or expired token' }, 401);
   }
@@ -196,19 +207,23 @@ export const authMiddleware: MiddlewareHandler = async (c, next) => {
   const authUser = await buildAuthUser(payload.sub);
 
   if (!authUser) {
+    span.setAttribute('okcms.auth.result', 'user_not_found');
     logger.warn('auth.middleware', 'User not found', { userId: payload.sub, requestId: c.get('requestId') });
     return c.json({ error: 'User not found' }, 401);
   }
 
   if (authUser.status !== 'ACTIVE') {
+    span.setAttribute('okcms.auth.result', 'inactive');
     logger.warn('auth.middleware', 'Inactive user', { userId: authUser.id, requestId: c.get('requestId') });
     return c.json({ error: 'Account deactivated' }, 403);
   }
 
   c.set('user', authUser);
   c.set('authType', 'session');
+  span.setAttribute('okcms.auth.result', 'ok');
+  span.setAttribute('okcms.auth.type', 'session');
   await next();
-};
+  });
 
 export function hasPermission(user: AuthUser, permission: string): boolean {
   return user.permissions.includes(permission) || user.roles.includes('admin');
@@ -218,6 +233,7 @@ export function requirePermission(permission: string): MiddlewareHandler {
   return async (c, next) => {
     const user = c.get('user');
     if (!hasPermission(user, permission)) {
+      addSpanAttributes({ 'okcms.auth.result': 'forbidden', 'okcms.auth.permission': permission });
       logger.warn('auth.forbidden', 'Permission denied', {
         userId: user.id,
         permission,
@@ -233,6 +249,7 @@ export function requireRole(role: string): MiddlewareHandler {
   return async (c, next) => {
     const user = c.get('user');
     if (!user.roles.includes(role)) {
+      addSpanAttributes({ 'okcms.auth.result': 'forbidden', 'okcms.auth.role': role });
       logger.warn('auth.forbidden', 'Role required', {
         userId: user.id,
         role,

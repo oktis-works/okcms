@@ -1,5 +1,6 @@
 import { PgBoss, type JobResult } from 'pg-boss';
 import type { PoolClient } from 'pg';
+import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
 import { logger } from '../utils/logger';
 import { createNotification } from '../utils/notifications';
 import { storageService } from '../services/storage';
@@ -7,8 +8,11 @@ import { db, pool } from '../db';
 import { content, media, contentSchedules, webhooks, sessions, auditLogs, webhookLogs } from '../db/schema';
 import { eq, sql } from 'drizzle-orm';
 import sharp from 'sharp';
+import { extractTraceContext, injectTraceContext, tracedFetch, withSpan } from '../tracing';
+import { recordJob } from '../utils/metrics';
 
-
+// Reserved key that carries W3C trace context inside pg-boss job data.
+const TRACE_CONTEXT_KEY = '__okcms_trace';
 
 async function collectFiles(driver: string) {
   const files: Array<{ key: string; size: number; contentType: string }> = [];
@@ -202,33 +206,43 @@ export const jobs: Record<string, JobDefinition> = {
       let failed = 0;
 
       for (const file of await collectFiles(from)) {
-        try {
-          if (dryRun) {
-            migrated++;
-            continue;
-          }
+        await withSpan('media.migrate.file', { attributes: { 'okcms.storage.from': from, 'okcms.storage.to': to } }, async (span) => {
+          try {
+            if (dryRun) {
+              migrated++;
+              span.setAttribute('okcms.media.dry_run', true);
+              return;
+            }
 
-          const stream = await storageService.get(file.key, from);
-          if (!stream) {
+            const stream = await storageService.get(file.key, from);
+            if (!stream) {
+              failed++;
+              span.setAttribute('okcms.media.result', 'missing_source');
+              return;
+            }
+
+            const result = await storageService.put({
+              key: file.key,
+              stream,
+              contentType: file.contentType,
+            }, to);
+
+            if (result.success) {
+              migrated++;
+              span.setAttribute('okcms.media.result', 'migrated');
+            } else {
+              failed++;
+              span.setAttribute('okcms.media.result', 'failed');
+            }
+          } catch (error) {
             failed++;
-            continue;
+            span.setAttribute('okcms.media.result', 'error');
+            logger.warn('jobs.media.migrate', 'File migration failed', {
+              key: file.key,
+              error: (error as Error).message,
+            });
           }
-
-          const result = await storageService.put({
-            key: file.key,
-            stream,
-            contentType: file.contentType,
-          }, to);
-
-          if (result.success) migrated++;
-          else failed++;
-        } catch (error) {
-          failed++;
-          logger.warn('jobs.media.migrate', 'File migration failed', {
-            key: file.key,
-            error: (error as Error).message,
-          });
-        }
+        });
       }
 
       logger.info('jobs.media.migrate', 'Media migration finished', { from, to, migrated, failed, dryRun });
@@ -440,11 +454,20 @@ async function sendWebhook(webhook: typeof webhooks.$inferSelect, event: string,
           break;
       }
 
-      const response = await fetch(webhook.url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ event, payload, timestamp: new Date().toISOString() }),
-      });
+      const response = await withSpan(
+        'webhook.attempt',
+        { attributes: { 'okcms.webhook.attempt': attempt, 'okcms.webhook.max_attempts': maxRetries } },
+        () =>
+          tracedFetch(
+            webhook.url,
+            {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ event, payload, timestamp: new Date().toISOString() }),
+            },
+            { system: 'webhook', operation: 'deliver', propagate: false }
+          )
+      );
 
       await db.insert(webhookLogs).values({
         webhookId: webhook.id,
@@ -499,16 +522,21 @@ let schedulerLock: PoolClient | null = null;
 export async function startJobs(): Promise<void> {
   if (boss) return;
 
+  await withSpan('jobs.scheduler.start', { kind: SpanKind.INTERNAL }, async (span) => {
   try {
     // Try to acquire advisory lock to ensure only one scheduler instance runs
     const client = await pool.connect();
     try {
-      const lockResult = await client.query('SELECT pg_try_advisory_lock(123456789) as acquired');
+      const lockResult = await withSpan('jobs.scheduler.lock', {}, () =>
+        client.query('SELECT pg_try_advisory_lock(123456789) as acquired')
+      );
       if (!lockResult.rows[0]?.acquired) {
+        span.setAttribute('okcms.jobs.scheduler_owner', false);
         logger.info('jobs.scheduler', 'Another instance holds the scheduler lock, skipping');
         return;
       }
       schedulerLock = client;
+      span.setAttribute('okcms.jobs.scheduler_owner', true);
     } catch {
       client.release();
       throw new Error('Failed to acquire scheduler lock');
@@ -531,14 +559,49 @@ export async function startJobs(): Promise<void> {
       await boss.work(name, async (jobList) => {
         const results: JobResult[] = [];
         for (const job of jobList) {
-          try {
-            logger.debug('jobs.execute', `Executing job: ${name}`);
-            const output = await definition.handler((job.data ?? {}) as JobPayload);
-            results.push({ id: job.id, status: 'completed', output });
-          } catch (error) {
-            logger.error('jobs.execute', `Job ${name} failed`, error as Error);
-            results.push({ id: job.id, status: 'failed' });
-          }
+          const rawData = (job.data ?? {}) as Record<string, unknown>;
+          const traceCarrier = rawData[TRACE_CONTEXT_KEY] as Record<string, string> | undefined;
+          const { [TRACE_CONTEXT_KEY]: _trace, ...payload } = rawData;
+          const parentContext = traceCarrier?.traceparent
+            ? extractTraceContext({ traceparent: traceCarrier.traceparent, tracestate: traceCarrier.tracestate })
+            : undefined;
+          const trigger = parentContext ? 'queue' : definition.schedule ? 'schedule' : 'manual';
+          const attempt = Number((job as any).retryCount ?? (job as any).retrycount ?? 0) + 1;
+          const started = Date.now();
+
+          await withSpan(
+            `job.process ${name}`,
+            {
+              kind: SpanKind.CONSUMER,
+              context: parentContext,
+              root: !parentContext,
+              attributes: {
+                'messaging.system': 'pg-boss',
+                'messaging.operation.type': 'process',
+                'messaging.destination.name': name,
+                'messaging.message.id': String(job.id),
+                'okcms.job.trigger': trigger,
+                'okcms.job.attempt': attempt,
+              },
+            },
+            async (span) => {
+              try {
+                logger.debug('jobs.execute', `Executing job: ${name}`);
+                const output = await definition.handler(payload as JobPayload);
+                results.push({ id: job.id, status: 'completed', output });
+                span.setAttribute('okcms.job.status', 'completed');
+                recordJob(name, 'completed', Date.now() - started);
+              } catch (error) {
+                logger.error('jobs.execute', `Job ${name} failed`, error as Error);
+                results.push({ id: job.id, status: 'failed' });
+                span.setAttribute('okcms.job.status', 'failed');
+                recordJob(name, 'failed', Date.now() - started);
+                const err = error as Error;
+                span.recordException(err);
+                span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
+              }
+            }
+          );
         }
         return results;
       });
@@ -548,11 +611,13 @@ export async function startJobs(): Promise<void> {
       }
     }
 
+    span.setAttribute('okcms.jobs.registered', Object.keys(jobs).length);
     logger.info('jobs.started', 'Job scheduler started', { jobCount: Object.keys(jobs).length });
   } catch (error) {
     logger.fatal('jobs.start', 'Failed to start job scheduler', error as Error);
     throw error;
   }
+  });
 }
 
 export async function stopJobs(): Promise<void> {
@@ -575,24 +640,61 @@ export async function stopJobs(): Promise<void> {
 }
 
 export async function queueJobLater(name: string, payload: JobPayload, delayMs: number): Promise<void> {
-  if (!boss) {
-    logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
-    return;
-  }
+  await withSpan(
+    `job.publish ${name}`,
+    {
+      kind: SpanKind.PRODUCER,
+      attributes: {
+        'messaging.system': 'pg-boss',
+        'messaging.operation.type': 'send',
+        'messaging.destination.name': name,
+        'okcms.job.delay_ms': delayMs,
+      },
+    },
+    async (span) => {
+      if (!boss) {
+        span.setAttribute('okcms.job.dropped', true);
+        recordJob(name, 'dropped', 0);
+        logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
+        return;
+      }
 
-  await boss.send(name, payload, { startAfter: delayMs, retryLimit: 3, retryDelay: 5000, retryBackoff: true });
-  logger.debug('jobs.queued', `Job queued for later execution`, { name, delayMs });
+      const carrier = injectTraceContext({});
+      const tracedPayload = carrier.traceparent ? { ...payload, [TRACE_CONTEXT_KEY]: carrier } : payload;
+      const jobId = await boss.send(name, tracedPayload, { startAfter: delayMs, retryLimit: 3, retryDelay: 5000, retryBackoff: true });
+      if (jobId) span.setAttribute('messaging.message.id', jobId);
+      logger.debug('jobs.queued', `Job queued for later execution`, { name, delayMs });
+    }
+  );
 }
 
 export async function queueJob(name: string, payload: JobPayload): Promise<string | null> {
-  if (!boss) {
-    logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
-    return null;
-  }
+  return withSpan(
+    `job.publish ${name}`,
+    {
+      kind: SpanKind.PRODUCER,
+      attributes: {
+        'messaging.system': 'pg-boss',
+        'messaging.operation.type': 'send',
+        'messaging.destination.name': name,
+      },
+    },
+    async (span) => {
+      if (!boss) {
+        span.setAttribute('okcms.job.dropped', true);
+        recordJob(name, 'dropped', 0);
+        logger.warn('jobs.queue', 'Job scheduler not running, cannot queue job', { name });
+        return null;
+      }
 
-  const jobId = await boss.send(name, payload, { retryLimit: 3, retryDelay: 5000, retryBackoff: true });
-  logger.debug('jobs.queued', `Job queued for immediate execution`, { name, jobId });
-  return jobId;
+      const carrier = injectTraceContext({});
+      const tracedPayload = carrier.traceparent ? { ...payload, [TRACE_CONTEXT_KEY]: carrier } : payload;
+      const jobId = await boss.send(name, tracedPayload, { retryLimit: 3, retryDelay: 5000, retryBackoff: true });
+      if (jobId) span.setAttribute('messaging.message.id', jobId);
+      logger.debug('jobs.queued', `Job queued for immediate execution`, { name, jobId });
+      return jobId;
+    }
+  );
 }
 
 export async function getJob(name: string, jobId: string) {

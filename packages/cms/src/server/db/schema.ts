@@ -566,6 +566,58 @@ export const locales = pgTable('locales', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
+// i18n string catalog (database is the source of truth)
+export const localeStrings = pgTable('locale_strings', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  namespace: text('namespace').notNull(), // 'cms' | 'theme.<slug>' | 'plugin.<slug>'
+  key: text('key').notNull(), // full callable key, e.g. 'cms.auth.signIn'
+  locale: varchar('locale', { length: 20 }).notNull(),
+  value: text('value').notNull(), // ICU MessageFormat
+  description: text('description'),
+  context: text('context'),
+  pluralRule: text('plural_rule'),
+  isObsolete: boolean('is_obsolete').default(false).notNull(),
+  checksum: text('checksum').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  uniqueIdx: uniqueIndex('locale_strings_namespace_key_locale_unique').on(table.namespace, table.key, table.locale),
+  namespaceIdx: index('locale_strings_namespace_idx').on(table.namespace),
+  localeIdx: index('locale_strings_locale_idx').on(table.locale),
+  obsoleteIdx: index('locale_strings_obsolete_idx').on(table.isObsolete),
+  namespaceLocaleIdx: index('locale_strings_namespace_locale_idx').on(table.namespace, table.locale),
+}));
+
+export const localeFallback = pgTable('locale_fallback', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  locale: varchar('locale', { length: 20 }).notNull(),
+  fallbackLocale: varchar('fallback_locale', { length: 20 }).notNull(),
+  priority: integer('priority').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  localeIdx: index('locale_fallback_locale_idx').on(table.locale),
+  uniqueIdx: uniqueIndex('locale_fallback_locale_priority_unique').on(table.locale, table.priority),
+}));
+
+export const localeConflicts = pgTable('locale_conflicts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  namespace: text('namespace').notNull(),
+  key: text('key').notNull(),
+  locale: varchar('locale', { length: 20 }).notNull(),
+  cmsValue: text('cms_value'),
+  incomingValue: text('incoming_value').notNull(),
+  source: varchar('source', { length: 50 }).default('weblate').notNull(),
+  status: varchar('status', { length: 20 }).default('pending').notNull(), // 'pending' | 'resolved'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  resolvedAt: timestamp('resolved_at'),
+  resolvedBy: uuid('resolved_by').references(() => users.id, { onDelete: 'set null' }),
+}, (table) => ({
+  statusIdx: index('locale_conflicts_status_idx').on(table.status),
+  localeIdx: index('locale_conflicts_locale_idx').on(table.locale),
+  uniquePendingIdx: uniqueIndex('locale_conflicts_pending_unique').on(table.namespace, table.key, table.locale, table.status),
+}));
+
 // Webhooks
 export const webhooks = pgTable(
   'webhooks',
@@ -969,6 +1021,12 @@ export type FieldTypeExtension = typeof fieldTypeExtensions.$inferSelect;
 export type NewFieldTypeExtension = typeof fieldTypeExtensions.$inferInsert;
 export type Locale = typeof locales.$inferSelect;
 export type NewLocale = typeof locales.$inferInsert;
+export type LocaleString = typeof localeStrings.$inferSelect;
+export type NewLocaleString = typeof localeStrings.$inferInsert;
+export type LocaleFallback = typeof localeFallback.$inferSelect;
+export type NewLocaleFallback = typeof localeFallback.$inferInsert;
+export type LocaleConflict = typeof localeConflicts.$inferSelect;
+export type NewLocaleConflict = typeof localeConflicts.$inferInsert;
 export type Webhook = typeof webhooks.$inferSelect;
 export type NewWebhook = typeof webhooks.$inferInsert;
 export type PreviewToken = typeof previewTokens.$inferSelect;

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation as useBaseTranslation } from './translation-context';
+import type { LocaleKey } from '../i18n/keys.generated';
 
 /**
  * Returns a translation API with methods that TypeScript can track in nested scopes.
@@ -7,11 +8,11 @@ import { useTranslation as useBaseTranslation } from './translation-context';
  * with bound methods instead of a raw function from context.
  */
 export function useTranslation(): {
-  t: (key: string, params?: Record<string, string | number>) => string;
-  tp: (key: string, count: number, params?: Record<string, string | number>) => string;
+  t: (key: LocaleKey | (string & {}), params?: Record<string, string | number>) => string;
+  tp: (key: LocaleKey | (string & {}), count: number, params?: Record<string, string | number>) => string;
   locale: string;
   translations: Record<string, string>;
-  setLocale: (locale: string) => void;
+  setLocale: (locale: string) => Promise<void>;
   loadTranslations: (locale: string) => Promise<void>;
   isLoading: boolean;
 } {
@@ -19,13 +20,12 @@ export function useTranslation(): {
 
   // Create stable, bound methods that TypeScript tracks in callbacks
   const translate = useCallback(
-    (key: string, params?: Record<string, string | number>) => t(key, params),
+    (key: LocaleKey | (string & {}), params?: Record<string, string | number>) => t(key, params),
     [t]
   );
 
   const translatePlural = useCallback(
-    (key: string, count: number, params?: Record<string, string | number>) => {
-      // Pluralization logic if needed
+    (key: LocaleKey | (string & {}), count: number, params?: Record<string, string | number>) => {
       return t(key, { ...params, count });
     },
     [t]

@@ -907,6 +907,20 @@ O plugin armazena dados em tabelas próprias via Drizzle ORM e usa o sistema de 
 
 ## 14. Locales do Plugin
 
+O catálogo de UI dos plugins vive no banco (`locale_strings`) com namespace
+isolado. Declare o namespace e os locales suportados no manifesto:
+
+```json
+// plugin.json
+{
+  "slug": "meu-plugin",
+  "i18nNamespace": "plugin.meu-plugin",
+  "locales": ["pt-BR", "en", "es-ES", "ar-SA"]
+}
+```
+
+`i18nNamespace` é opcional; o padrão é `plugin.<slug>`.
+
 ```
 locales/
 ├── pt-BR.json
@@ -918,37 +932,73 @@ locales/
 ```json
 // locales/pt-BR.json
 {
-  "meu-plugin": {
-    "dashboard": {
-      "title": "Dashboard",
-      "stats": "Estatísticas"
-    },
-    "widget": {
-      "title": "Meu Widget"
-    },
-    "metaBox": {
-      "title": "Minha Meta Box"
-    },
-    "settings": {
-      "title": "Configurações",
-      "saved": "Configurações salvas com sucesso"
-    }
+  "plugin.meu-plugin.dashboard": {
+    "title": "Painel",
+    "stats": "Estatísticas"
+  },
+  "plugin.meu-plugin.widget": {
+    "title": "Meu Widget"
+  },
+  "plugin.meu-plugin.settings": {
+    "title": "Configurações",
+    "saved": "Configurações salvas",
+    "items": "{count, plural, one {# item} other {# itens}}"
   }
 }
 ```
 
-### Carregamento automático de locales de plugin
+### Carregamento e ciclo de vida
 
-Declare os locales suportados no manifesto para que o sistema carregue automaticamente as traduções:
+- Os arquivos `plugins/{slug}/locales/{locale}.json` são fontes de seed. A
+  ativação do plugin (API, CLI `plugin:activate` e `db:seed`) importa os
+  arquivos para `locale_strings` no namespace do plugin, validando ICU.
+- Desativar o plugin marca as strings do namespace como `is_obsolete = true`
+  sem apagar; reativar importa os arquivos novamente e reativa as linhas.
+- Desinstalar marca o namespace como obsoleto. Use
+  `okcms i18n:cleanup --namespace=plugin.<slug> --grace-period-days=30` para
+  aplicar período de carência e remover linhas antigas.
+- O endpoint público `GET /api/v1/i18n/translations/:locale` retorna o catálogo
+  mesclado (core + tema ativo + plugins ativos). No SSR, `pageData.translations`
+  já traz esse catálogo.
 
-```json
-// plugin.json
-{
-  "locales": ["pt-BR", "en", "es-ES", "ar-SA"]
+### Uso no admin
+
+Componentes admin do plugin recebem o SDK em `window.OkCMSAdminSDK`:
+
+```tsx
+const sdk = (window as any).OkCMSAdminSDK;
+
+export function MeuWidget() {
+  const { t } = sdk.useTranslation();
+  return <h2>{t('plugin.meu-plugin.widget.title')}</h2>;
 }
+
+// Registro manual (o loader padrão registra automaticamente plugins ativos)
+sdk.registerNamespace('plugin.meu-plugin');
 ```
 
-Os arquivos devem ficar em `plugins/{slug}/locales/{locale}.json`. Eles são agregados automaticamente pelo endpoint `GET /api/v1/i18n/translations/:locale`, junto com os catálogos do core e do tema ativo. Não é necessário registrar manualmente.
+O admin registra automaticamente `plugin.<slug>` (ou `i18nNamespace` do
+manifesto) para plugins ativos e ao abrir páginas em `/admin/plugins/:slug/*`.
+Sempre prefira a chave completa com prefixo do namespace.
+
+### Uso no servidor
+
+```ts
+import { loadCatalog, resolveKey } from '@oktis-works/okcms';
+
+const catalog = await loadCatalog('pt-BR', ['plugin.meu-plugin']);
+const title = await resolveKey('plugin.meu-plugin', 'plugin.meu-plugin.widget.title', 'pt-BR');
+```
+
+### CLI
+
+```bash
+okcms i18n:import --format=json --namespace=plugin.meu-plugin --locale=pt-BR --file=plugins/meu-plugin/locales/pt-BR.json
+okcms i18n:validate --namespace=plugin.meu-plugin --locale=en
+okcms i18n:cleanup --namespace=plugin.meu-plugin --grace-period-days=30
+```
+
+> Guia completo: `docs/i18n-for-theme-plugin-devs.md`.
 
 ---
 
@@ -1091,6 +1141,7 @@ Os scripts `activate-plugin` e `deactivate-plugin` implementam a lógica complet
 ```typescript
 import { 
   registerAdminComponents,
+  registerNamespace,
   useApiClient,
   useCurrentUser,
   useSettings,
@@ -1099,6 +1150,9 @@ import {
   useModal,
   useConfirm
 } from '@oktis-works/okcms/admin-sdk';
+
+// Optional: register the plugin i18n namespace explicitly.
+registerNamespace('plugin.meu-plugin');
 
 // Em qualquer componente admin
 export function MeuComponente() {

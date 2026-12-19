@@ -1,6 +1,7 @@
 import { db } from '../server/db';
 import { plugins, pluginDependencies } from '../server/db/schema';
 import { eq } from 'drizzle-orm';
+import { namespaceForPlugin, cleanupNamespace } from '../server/modules/i18n-service';
 
 export async function deactivatePlugin(plugin: string) {
   const target = await db.query.plugins.findFirst({
@@ -30,6 +31,16 @@ export async function deactivatePlugin(plugin: string) {
   await db.update(plugins)
     .set({ enabled: false, status: 'INSTALLED', updatedAt: new Date() })
     .where(eq(plugins.id, target.id));
+
+  try {
+    const manifest = (target.manifest ?? {}) as Record<string, unknown>;
+    const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+      ? manifest.i18nNamespace.trim()
+      : namespaceForPlugin(target.slug);
+    await cleanupNamespace(namespace, {});
+  } catch (error) {
+    console.warn(`Could not mark translations as obsolete for plugin "${plugin}": ${(error as Error).message}`);
+  }
 
   console.log(`Plugin "${plugin}" deactivated`);
 }

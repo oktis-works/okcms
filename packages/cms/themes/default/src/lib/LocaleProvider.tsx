@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, ReactNode } from 'react';
+import { createTranslator } from '@oktis-works/okcms/theme-sdk';
 
 interface TranslationMap {
   [key: string]: string;
@@ -13,42 +14,23 @@ interface LocaleContextType {
 
 const LocaleContext = createContext<LocaleContextType | null>(null);
 
-export function LocaleProvider({ 
-  locale, 
-  translations, 
-  isRTL = false, 
-  children 
-}: { 
-  locale: string; 
+export function LocaleProvider({
+  locale,
+  translations,
+  isRTL = false,
+  defaultNamespace,
+  children,
+}: {
+  locale: string;
   translations: TranslationMap;
   isRTL?: boolean;
+  defaultNamespace?: string;
   children: ReactNode;
 }) {
-  const t = useMemo(() => {
-    return (key: string, params?: Record<string, string>) => {
-      const keys = key.split('.');
-      let value: unknown = translations;
-      
-      for (const k of keys) {
-        if (value && typeof value === 'object' && k in value) {
-          value = (value as Record<string, unknown>)[k];
-        } else {
-          return key;
-        }
-      }
-
-      if (typeof value !== 'string') return key;
-
-      if (params) {
-        return Object.entries(params).reduce(
-          (str, [k, v]) => str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v)),
-          value
-        );
-      }
-
-      return value;
-    };
-  }, [translations]);
+  const t = useMemo(
+    () => createTranslator(translations, locale, defaultNamespace),
+    [translations, locale, defaultNamespace]
+  );
 
   const value = useMemo(() => ({
     locale,

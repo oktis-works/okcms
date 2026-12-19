@@ -33,6 +33,8 @@ export interface PluginManifest {
   jobs?: JobManifest[];
   webhooks?: WebhookManifest;
   dependencies?: DependencyManifest[];
+  /** Namespace of the plugin UI strings, e.g. `plugin.my-plugin`. */
+  i18nNamespace?: string;
   locales?: string[];
 }
 

@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.0] - 2026-12-19
+
+### Added
+
+- Database-backed UI i18n catalog: new tables `locale_strings`, `locale_fallback` and `locale_conflicts` (migration `0001_i18n_catalog`), with the core English catalog seeded into `locale_strings` namespace `cms`. `en.json` is no longer read at runtime.
+- i18n service with ICU validation/formatting (`@formatjs/icu-messageformat-parser`, `intl-messageformat`), configurable fallback chains, namespace filters (`cms`, `theme.<slug>`, `plugin.<slug>`), memory L1 cache, Redis L2 cache with pub/sub invalidation (`OKCMS_I18N_CACHE_TTL_SECONDS`, `OKCMS_I18N_DISABLE_CACHE`), pagination and XLIFF 1.2 import/export.
+- New/extended i18n API: `GET /i18n/translations/:locale` (namespaces, fallback, pagination, 60 req/min rate limit), `GET/POST/PUT /i18n/strings`, `POST /i18n/import`, `GET /i18n/export`, `GET/PUT /i18n/fallbacks`, `POST /i18n/cleanup`, `GET /i18n/conflicts`, `POST /i18n/conflicts/:id/resolve`, `POST /i18n/webhooks/weblate` (token auth, conflict detection), namespace listing. Import/export/edits require `i18n:write` and reject invalid ICU with 400.
+- Admin client: ICU MessageFormat rendering, `sessionStorage` catalog cache with `updatedAt`, namespace registration (`registerNamespace`/`getRegisteredNamespaces`) exposed in `OkCMSAdminSDK`, automatic registration of enabled plugins and plugin pages, and generated `LocaleKey` types (`packages/cms/admin/src/i18n/keys.generated.ts`).
+- Themes and plugins: `i18nNamespace` in theme/plugin manifests, seed import on theme activation, plugin activation, install and `db:seed`; deactivation/uninstall mark namespace strings obsolete; plugin manifest schema now preserves `i18nNamespace`, `locales`, `permissions` and `entrypoints`. Theme SDK adds `createTranslator`/`formatIcuMessage`; theme `LocaleProvider`s use it.
+- i18n CLI: `okcms i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`, `i18n:export`, `i18n:migrate-json`, `i18n:cleanup`, `i18n:review-conflicts`, plus `migrate-i18n-json-to-db` script.
+- Docs: `docs/i18n-for-theme-plugin-devs.md`; updated `THEME.md`, `PLUGIN.md`, `API.md`, `CLI.md`, `README.md`; `docker-compose.weblate.yml`; scaffold templates `package.json.hbs`, `README.md.hbs`, `.env.example.hbs`; cleaned Polish/Portuguese keys from theme/plugin locale templates and aligned namespace prefixes with placeholders.
+- Tests for i18n service helpers, XLIFF round-trip, ICU validation, fallback chains, extraction, migration filtering and theme SDK translator.
+
+### Changed
+
+- `loadTranslationCatalog()` now resolves core, active theme and enabled plugin strings from the database; the duplicate JSON route `modules/i18n-translations.ts` was removed and its `/catalogs` behavior is covered by `/namespaces`.
+- Plugin uninstall and theme/plugin deactivation mark translation rows as obsolete instead of leaving them active.
+- Admin: new Translations page (`/translations`, permission `i18n:read`) to list/edit strings, add keys, import/export JSON and XLIFF, resolve conflicts, edit fallback chains and clean up namespaces.
+- Theme `LocaleProvider`s now set their manifest namespace as `defaultNamespace`, and bundled theme headers use translated labels.
+
+### Fixed
+
+- `0001_i18n_catalog` migration now uses `DROP ... IF EXISTS` for removed content translation tables, so fresh databases migrate cleanly. Added 117 catalog keys (93 previously unresolved admin keys plus 24 keys for the new Translations page).
+- Weblate webhook is exempt from CSRF (still token-authenticated); accepts the native Weblate payload (`language`, `component`) to derive locale/namespace and invalidate caches, validates timestamps, and no longer returns UUID 500 errors for malformed string/conflict ids.
+- Translation service: fallback chains include `localeFallback` entries and active `locales`; string upserts preserve existing description/context/pluralRule; cleanup purge honors the grace period; export includes untranslated source keys; public namespaces honor the theme manifest `i18nNamespace`; Redis cache retries after a failed initialization.
+- Theme activation imports catalogs before activating and returns an error when the import fails, and updates the `active_theme` option; `getSiteSettings` resolves the active theme from the `themes` table. Plugin activation/install and `db:seed` fail loudly on catalog import errors; plugin install copies the plugin files to `plugins/<slug>`.
+- Plugin manifest schema preserves extra admin fields (`admin.*`, permissions) and `PluginPageRouter` reads the manifest response correctly and enforces page permissions. Removed invalid `useTranslation()` calls from non-hook component registry helpers.
+- Theme/plugin catalogs cleaned of invalid ICU (`{{var}}` converted to `{var}`, invalid audio/plural strings fixed), and template menus remove the non-English `pt-BR` locale entry.
+- CLI `i18n:migrate-json` exits non-zero when no JSON catalog is found; removed unused `OKCMS_I18N_NAMESPACES_PRELOAD` and `OKCMS_WEBLATE_AUTO_SYNC` variables from env/docs; added `OTEL_SERVICE_VERSION` to the base scaffold `.env.example.hbs`.
+- Updated OpenAPI contract (removed `/i18n/catalogs`, added all i18n admin routes) and API docs (removed stale `/i18n/content/*` endpoints); release verification now checks seeded i18n catalogs, the public merged catalog and the CSRF-exempt webhook route.
+
+### Added
+
+- Distributed tracing with OpenTelemetry, opt-in through `OKCMS_TRACING_ENABLED=true`. OTLP/HTTP export (`http/protobuf` default, `http/json` supported) with configurable service resource, headers, timeout, bounded span queue and sampling (`OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG`); failed and slow traces are always exported. OpenTelemetry dependencies are declared in `@oktis-works/okcms` so npm consumers receive them.
+- Trace propagation and spans across HTTP requests and middleware (auth, CSRF, rate limit, audit), SSR/theme rendering and dev proxies, static/theme/sitemap serving, PostgreSQL queries (application pool, raw clients and pg-boss pool), pg-boss producer/consumer jobs (on-demand, delayed and cron), webhooks, mail, SEO pings, storage drivers, Redis collaboration calls, collaboration WebSocket upgrades/open/close/auto-persist, plugin hooks/load/install/build and customer/public plugin routes.
+- Structured logs now include top-level `trace_id`, `span_id` and `trace_flags` fields, promote `requestId`/`userId`/`ip`/`userAgent`, and redact tokens, API keys, cookies, passwords, e-mail addresses and payloads from `contextData` and error messages.
+- Prometheus metrics for jobs, outbound requests, database queries and WebSocket events; HTTP route labels now use normalized route templates.
+- `otel-collector-config.yaml` and an optional `otel-collector` service (`--profile tracing`) in `docker-compose.yml`; tracing variables documented in `.env.example` and `README.md`. The same collector service, environment variables and documentation are included in the `create-okcms` base scaffold (`otel-collector-config.yaml`, `docker-compose.yml.hbs`, `.env.example.hbs`, `README.md.hbs`).
+- Unit tests for traceparent validation, route normalization, redaction, parent/child spans, error sampling, log correlation and outbound context propagation.
+
+### Changed
+
+- Updated `FUTURE_DISTRIBUTED_TRACING_PLAN.md` with the full coverage assessment and the 2.6.0 implementation status.
+
 ## [2.5.4] - 2026-12-18
 
 ### Added

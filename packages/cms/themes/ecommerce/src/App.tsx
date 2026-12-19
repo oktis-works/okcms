@@ -20,7 +20,7 @@ export default function App({
   seo,
 }: ThemePageData) {
   return (
-    <LocaleProvider locale={locale} translations={translations}>
+    <LocaleProvider locale={locale} translations={translations} defaultNamespace="theme.ecommerce">
       <ThemeProvider settings={site.themeConfig}>
         <Helmet>
           <title>{seo.title} | {site.title}</title>

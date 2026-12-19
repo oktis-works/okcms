@@ -1,5 +1,6 @@
 import { createWriteStream, mkdirSync, type WriteStream } from 'fs';
 import { join, dirname } from 'path';
+import { currentTraceContext, redactSensitive, redactText } from '../tracing';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 
@@ -18,9 +19,13 @@ interface LogEntry {
   userId?: string;
   ip?: string;
   userAgent?: string;
+  trace_id?: string;
+  span_id?: string;
+  trace_flags?: string;
 }
 
 const LEVELS: Record<LogLevel, number> = { debug: 0, info: 1, warn: 2, error: 3, fatal: 4 };
+const CORRELATION_KEYS = ['requestId', 'userId', 'ip', 'userAgent'] as const;
 
 class Logger {
   private stream: WriteStream | null = null;
@@ -56,6 +61,32 @@ class Logger {
 
   private write(entry: LogEntry) {
     if (!this.shouldLog(entry.level)) return;
+
+    // Attach active trace context as top-level fields.
+    const traceContext = currentTraceContext();
+    if (traceContext) {
+      entry.trace_id = traceContext.traceId;
+      entry.span_id = traceContext.spanId;
+      entry.trace_flags = traceContext.traceFlags;
+    }
+
+    // Promote correlation fields from contextData to top-level fields.
+    if (entry.contextData) {
+      for (const key of CORRELATION_KEYS) {
+        if (entry[key] === undefined && typeof entry.contextData[key] === 'string') {
+          entry[key] = entry.contextData[key] as string;
+        }
+      }
+      entry.contextData = redactSensitive(entry.contextData);
+    }
+
+    if (entry.error) {
+      entry.error = {
+        name: entry.error.name,
+        message: redactText(entry.error.message),
+        stack: entry.error.stack ? redactText(entry.error.stack) : undefined,
+      };
+    }
 
     const line = JSON.stringify(entry) + '\n';
     try {

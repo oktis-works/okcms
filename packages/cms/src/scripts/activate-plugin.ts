@@ -1,6 +1,11 @@
+import { resolve } from 'path';
 import { db } from '../server/db';
 import { plugins } from '../server/db/schema';
 import { eq } from 'drizzle-orm';
+import {
+  importNamespaceFromDirectory,
+  namespaceForPlugin,
+} from '../server/modules/i18n-service';
 
 export async function activatePlugin(plugin: string) {
   const target = await db.query.plugins.findFirst({
@@ -27,6 +32,12 @@ export async function activatePlugin(plugin: string) {
       process.exit(1);
     }
   }
+
+  const manifest = (target.manifest ?? {}) as Record<string, unknown>;
+  const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+    ? manifest.i18nNamespace.trim()
+    : namespaceForPlugin(target.slug);
+  await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', target.slug));
 
   await db.update(plugins)
     .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })

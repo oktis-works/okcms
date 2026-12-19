@@ -38,6 +38,53 @@ themes/default/      Tema inicial (React SSR)
 storage/media/       Uploads locais
 ```
 
+## Distributed Tracing (OpenTelemetry)
+
+O tracing é **opt-in** e vem desligado por padrão. Defina `OKCMS_TRACING_ENABLED=true` e
+aponte o exportador OTLP/HTTP para um coletor (`OTEL_EXPORTER_OTLP_ENDPOINT` ou
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). As variáveis estão em `.env.example`.
+
+- Spans HTTP cobrem a API Hono, SSR, rotas estáticas, middlewares e upgrades do
+  WebSocket de colaboração. Spans filhos cobrem consultas PostgreSQL, jobs do
+  pg-boss, chamadas externas (webhooks, e-mail, SEO), storage, Redis e hooks de plugins.
+- Os logs incluem `trace_id`, `span_id` e `trace_flags` e redigem tokens, chaves de API
+  e e-mails.
+- `OTEL_TRACES_SAMPLER` aceita `parentbased_traceidratio` (padrão, taxa em
+  `OTEL_TRACES_SAMPLER_ARG`, padrão `0.1`), `traceidratio`, `always_on`,
+  `always_off`, `parentbased_always_on` e `parentbased_always_off`. Traces com erro
+  ou lentos (acima de `OKCMS_TRACE_SLOW_MS`, padrão `1000` ms) são sempre exportados.
+- Apenas OTLP/HTTP está incluído (`http/protobuf` padrão, `http/json` suportado).
+  `grpc` cai para `http/protobuf` com um aviso.
+- Comandos de CLI e manutenção (`migrate`, `db:seed`, `deploy`, `update`, scripts de
+  dev) não são rastreados nesta versão.
+- Para subir um coletor local com o Docker Compose:
+  `docker compose --profile tracing up` (configuração em `otel-collector-config.yaml`;
+  o exportador padrão imprime os spans nos logs do coletor).
+
+## Internationalization (i18n)
+
+As traduções de interface ficam no banco (`locale_strings`), com namespaces
+`cms` (core), `theme.<slug>` e `plugin.<slug>`. Valores usam ICU MessageFormat
+(`{name}`, `{count, plural, one {# item} other {# items}}`).
+
+- Tema: declare `i18nNamespace` em `themes/<slug>/theme.json` e coloque os seed
+  files em `themes/<slug>/locales/<locale>.json` com chaves prefixadas
+  (`theme.<slug>.*`). A ativação do tema importa os arquivos para o banco.
+- Plugin: declare `i18nNamespace` e `locales` em `plugins/<slug>/plugin.json` e
+  coloque os seed files em `plugins/<slug>/locales/<locale>.json` (`plugin.<slug>.*`).
+  A ativação importa; a desativação marca as strings como obsoletas.
+- No tema, use `useTranslations()` de `./lib/LocaleProvider` (ICU via
+  `@oktis-works/okcms/theme-sdk`). No admin de plugins, use
+  `OkCMSAdminSDK.useTranslation()` e `OkCMSAdminSDK.registerNamespace('plugin.<slug>')`.
+- `GET /api/v1/i18n/translations/:locale` retorna o catálogo mesclado com
+  fallback (`pt-BR → pt → en`) e cache em memória, Redis (se `REDIS_URL`) e
+  `sessionStorage` no admin.
+- CLI: `bun run i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`,
+  `i18n:export` (JSON/XLIFF), `i18n:migrate-json`, `i18n:cleanup` e
+  `i18n:review-conflicts`. Variables in `.env.example` (`OKCMS_I18N_*`,
+  `WEBLATE_WEBHOOK_TOKEN`). Example Weblate stack: `docker compose -f docker-compose.weblate.yml up -d`.
+- Guia completo para devs de temas e plugins: `docs/i18n-for-theme-plugin-devs.md`.
+
 ## Scripts
 
 | Script | Descrição |
@@ -55,4 +102,12 @@ storage/media/       Uploads locais
 | `bun run plugin:activate` | Ativa um plugin |
 | `bun run plugin:deactivate` | Desativa um plugin |
 | `bun run plugin:create` | Cria a base de um novo plugin |
+| `bun run i18n:extract` | Extrai chaves `t()` do código e registra as faltantes |
+| `bun run i18n:validate` | Valida chaves no código x banco e sintaxe ICU |
+| `bun run i18n:types` | Gera tipos TypeScript `LocaleKey` |
+| `bun run i18n:import` | Importa traduções JSON/XLIFF |
+| `bun run i18n:export` | Exporta traduções JSON/XLIFF |
+| `bun run i18n:migrate-json` | Migra um JSON de locale legado para o banco |
+| `bun run i18n:cleanup` | Marca/remove strings obsoletas de um namespace |
+| `bun run i18n:review-conflicts` | Lista/resolve conflitos CMS x Weblate |
 | `bun run typecheck` | Verifica tipos TypeScript |

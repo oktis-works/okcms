@@ -51,7 +51,9 @@
 - **3 RTL Languages**: Arabic, Hebrew, Persian with full CSS logical properties
 - **Content Translations**: Per-content translation with hreflang support
 - **Locale Detection**: URL → Cookie → Accept-Language → Config → Fallback
-- **Extensible Catalogs**: Plugins and themes can register their own locales via `manifest.locales[]`; aggregated at `GET /api/v1/i18n/translations/:locale` (core + active theme + enabled plugins)
+- **Database-backed UI catalog**: `locale_strings` table is the source of truth with namespaces (`cms`, `theme.<slug>`, `plugin.<slug>`), ICU MessageFormat, configurable fallback chains (`pt-BR → pt → en`), L1 memory + Redis L2 cache and `sessionStorage` client cache
+- **Extensible Catalogs**: Themes and plugins seed their own locales from `locales/*.json` into isolated namespaces on activation; merged at `GET /api/v1/i18n/translations/:locale` (core + active theme + enabled plugins) and injected in SSR
+- **Translation tooling**: `okcms i18n:*` CLI (extract, validate, types, import, export, migrate-json, cleanup, review-conflicts), JSON/XLIFF exchange, Weblate webhook and self-hosted compose; see `docs/i18n-for-theme-plugin-devs.md`
 
 ### Plugin System
 - **Declarative Manifests**: `plugin.json` with slots (sidebar, dashboard, meta boxes, columns, field types)
@@ -85,6 +87,7 @@
 - **okcms deploy**: Deploy to production with Cloudflare tunnel
 - **okcms sync-version**: Synchronize versions across workspaces
 - **okcms update**: Update packages + apply migrations
+- **okcms i18n:***: Extract, validate, type, import/export and clean up UI translation keys (JSON/XLIFF, Weblate)
 - **Docker**: Multi-stage build (dev/prod), docker-compose with PostgreSQL + Redis
 - **CI/CD**: GitHub Actions (lint, typecheck, test, build, deploy)
 - **Vitest + Playwright**: Unit, integration, E2E, visual regression tests
@@ -238,9 +241,73 @@ OKCMS_LOG_MAX_SIZE=10485760
 OKCMS_LOG_MAX_FILES=5
 OKCMS_LOG_RETENTION_DAYS=30
 
+# --- Distributed tracing (OpenTelemetry, opt-in) ---
+OKCMS_TRACING_ENABLED="false"
+OTEL_SERVICE_NAME="okcms"
+OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"
+OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+OTEL_EXPORTER_OTLP_HEADERS=""
+OTEL_TRACES_SAMPLER="parentbased_traceidratio"
+OTEL_TRACES_SAMPLER_ARG="0.1"
+OTEL_RESOURCE_ATTRIBUTES=""
+
+# --- i18n (database-backed UI catalog) ---
+OKCMS_I18N_CACHE_TTL_SECONDS="300"
+OKCMS_I18N_DISABLE_CACHE="false"
+WEBLATE_WEBHOOK_TOKEN=""
+
 # --- Webhooks ---
 WEBHOOK_SECRET="generate-secure-secret"
 ```
+
+### Distributed Tracing (OpenTelemetry)
+Tracing is **opt-in** and off by default. Set `OKCMS_TRACING_ENABLED=true` and point the
+OTLP/HTTP exporter at a collector (`OTEL_EXPORTER_OTLP_ENDPOINT` or
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). HTTP spans are created for the Hono API,
+SSR, static routes, middleware checks and WebSocket collaboration upgrades.
+Child spans cover PostgreSQL queries (application pool and pg-boss pool),
+pg-boss jobs (including cron and delayed jobs), outbound calls (webhooks, mail,
+SEO pings, dev theme proxy), storage operations, Redis collaboration calls and
+plugin hooks/loads/builds.
+
+- Logs include top-level `trace_id`, `span_id` and `trace_flags` fields and redact
+  tokens, API keys and e-mail addresses in `contextData`.
+- `X-Request-ID` and `X-Trace-ID` are returned on API and SSR responses.
+- `OTEL_TRACES_SAMPLER` accepts `parentbased_traceidratio` (default, ratio from
+  `OTEL_TRACES_SAMPLER_ARG`, default `0.1`), `traceidratio`, `always_on`,
+  `always_off`, `parentbased_always_on` and `parentbased_always_off`. Failed and
+  slow traces (over `OKCMS_TRACE_SLOW_MS`, default `1000` ms) are always exported.
+- Only OTLP/HTTP is bundled (`http/protobuf` default, `http/json` supported).
+  `grpc` falls back to `http/protobuf` with a warning.
+- CLI and maintenance commands (`migrate`, `db:seed`, `deploy`, `update`, dev
+  scripts) are separate processes and are not traced in this release.
+- To run a local collector with Docker Compose: `docker compose --profile tracing up`
+  (see `otel-collector-config.yaml`; the default exporter prints spans to the collector logs).
+
+### Internationalization (i18n)
+UI strings are stored in the `locale_strings` database table instead of bundled
+JSON files. The core namespace is `cms`; themes use `theme.<slug>` and plugins
+use `plugin.<slug>`. Values use ICU MessageFormat (variables, plural, select).
+
+- `GET /api/v1/i18n/translations/:locale` returns the merged catalog with the
+  configured fallback chain (`locale_fallback`, default `pt-BR → pt → en`),
+  optional `namespaces` CSV and `limit`/`offset` pagination.
+- Cache: server memory (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`, default 300s), Redis
+  L2 plus pub/sub invalidation (`okcms:i18n:invalidated`) when `REDIS_URL` is set,
+  and `sessionStorage` in the admin. `OKCMS_I18N_DISABLE_CACHE=true` disables it.
+- Theme activation, plugin activation and `okcms db:seed` import `locales/*.json`
+  files into their namespaces. Deactivation marks strings as obsolete; use
+  `okcms i18n:cleanup` to purge after a grace period.
+- CLI: `okcms i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`,
+  `i18n:export` (JSON/XLIFF), `i18n:migrate-json`, `i18n:cleanup`,
+  `i18n:review-conflicts`. `i18n:validate` exits non-zero on missing keys or
+  invalid ICU strings.
+- Weblate: `POST /api/v1/i18n/webhooks/weblate` with `X-Webhook-Token`
+  (`WEBLATE_WEBHOOK_TOKEN`). Accepts the custom payload or the native Weblate
+  payload (`language`, `component`) to invalidate caches; local edits newer than
+  the payload timestamp create conflicts for `i18n:review-conflicts`. Example
+  stack: `docker compose -f docker-compose.weblate.yml up -d`.
+- Full guide for theme/plugin developers: `docs/i18n-for-theme-plugin-devs.md`.
 
 ### Storage Drivers
 Configure in Admin → Settings → Media or via env:
@@ -322,6 +389,16 @@ bunx okcms plugin:install <source> [-v <version>]
 bunx okcms plugin:activate <plugin>
 bunx okcms plugin:deactivate <plugin>
 bunx okcms plugin:create <name>
+
+# i18n
+bunx okcms i18n:extract [--dry-run] [--locale en] [--namespace <ns>]
+bunx okcms i18n:validate [--namespace <ns>] [--locale en]
+bunx okcms i18n:types [--output <path>] [--from-json <file>]
+bunx okcms i18n:import --format <json|xliff> --file <path> [--namespace <ns>] [--locale <locale>]
+bunx okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json|xliff>] [--output <path>]
+bunx okcms i18n:migrate-json [--file <path>] [--dry-run]
+bunx okcms i18n:cleanup --namespace <ns> [--grace-period-days <n>] [--purge]
+bunx okcms i18n:review-conflicts [--locale <locale>] [--id <id> --resolve <local|incoming>]
 
 # Version sync
 bunx okcms sync-version [--write] [--bump <patch|minor|major>]

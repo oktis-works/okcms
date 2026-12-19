@@ -12,6 +12,12 @@ import { join, resolve } from 'path';
 import semver from 'semver';
 import type { PluginManifest } from '../../plugin-sdk';
 import { $ } from 'bun';
+import { withSpan } from '../tracing';
+import {
+  importNamespaceFromDirectory,
+  namespaceForPlugin,
+  cleanupNamespace,
+} from './i18n-service';
 
 export async function downloadNpmPackage(packageSpec: string, version?: string): Promise<string> {
   const tempDir = await fs.mkdtemp(join(resolve('/tmp'), 'okcms-plugin-'));
@@ -77,14 +83,18 @@ const pluginManifestSchema = z.object({
   description: z.string().optional(),
   author: z.string().optional(),
   license: z.string().optional(),
+  i18nNamespace: z.string().min(1).max(100).optional(),
+  locales: z.array(z.string()).optional(),
+  permissions: z.array(z.string()).optional(),
+  entrypoints: z.record(z.string(), z.string()).optional(),
   compatibility: z.object({
     cms: z.string().optional(),
     php: z.string().optional(),
-  }).optional(),
+  }).passthrough().optional(),
   dependencies: z.array(z.object({
     plugin: z.string(),
     versionRange: z.string(),
-  })).optional(),
+  }).passthrough()).optional(),
   admin: z.object({
     sidebar: z.object({
       pages: z.array(z.object({
@@ -92,21 +102,22 @@ const pluginManifestSchema = z.object({
         label: z.string(),
         component: z.string(),
         icon: z.string().optional(),
-      })).optional(),
-    }).optional(),
+        permission: z.string().optional(),
+      }).passthrough()).optional(),
+    }).passthrough().optional(),
     dashboardWidgets: z.array(z.object({
       componentId: z.string(),
       label: z.string(),
       columnsSpan: z.number().min(1).max(12).optional(),
-    })).optional(),
+    }).passthrough()).optional(),
     metaBoxes: z.array(z.object({
       componentId: z.string(),
       label: z.string(),
       screens: z.array(z.string()).optional(),
       context: z.string().optional(),
       priority: z.string().optional(),
-    })).optional(),
-  }).optional(),
+    }).passthrough()).optional(),
+  }).passthrough().optional(),
   settings: z.object({
     fields: z.array(z.object({
       key: z.string(),
@@ -114,9 +125,9 @@ const pluginManifestSchema = z.object({
       type: z.string(),
       required: z.boolean().optional(),
       default: z.unknown().optional(),
-    })).optional(),
-  }).optional(),
-});
+    }).passthrough()).optional(),
+  }).passthrough().optional(),
+}).passthrough();
 
 const pluginQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -222,7 +233,11 @@ export const pluginsRoutes = new Hono()
         // GitHub repository: github:owner/repo[#branch]
         const ghSource = source.replace('github:', '');
         const [repo, branch = 'main'] = ghSource.split('#');
-        tempDir = await downloadGitHubRepo(repo, branch);
+        tempDir = await withSpan(
+          'plugin.install.download',
+          { attributes: { 'okcms.plugin.source': 'github' } },
+          () => downloadGitHubRepo(repo, branch)
+        );
         pluginPath = tempDir;
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
@@ -230,7 +245,11 @@ export const pluginsRoutes = new Hono()
       } else {
         // npm package: package-name[@version]
         const npmPackage = source;
-        tempDir = await downloadNpmPackage(npmPackage, version);
+        tempDir = await withSpan(
+          'plugin.install.download',
+          { attributes: { 'okcms.plugin.source': 'npm' } },
+          () => downloadNpmPackage(npmPackage, version)
+        );
         pluginPath = tempDir;
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
@@ -253,6 +272,17 @@ export const pluginsRoutes = new Hono()
             error: `Plugin ${manifest.name} requires CMS version ${range}, but current version is ${cmsVersion}`,
           }, 400);
         }
+      }
+
+      // Persist the plugin files under plugins/<slug> so activation can load
+      // entrypoints, admin bundles and locale catalogs.
+      const sourceDir = resolve(pluginPath);
+      const pluginsRoot = resolve(process.cwd(), 'plugins');
+      const destinationDir = resolve(pluginsRoot, manifest.slug as string);
+      if (sourceDir !== destinationDir) {
+        await fs.mkdir(pluginsRoot, { recursive: true });
+        await fs.rm(destinationDir, { recursive: true, force: true });
+        await fs.cp(sourceDir, destinationDir, { recursive: true });
       }
 
       const existing = await db.query.plugins.findFirst({
@@ -400,6 +430,19 @@ export const pluginsRoutes = new Hono()
       }
     }
 
+    try {
+      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForPlugin(plugin.slug);
+      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', plugin.slug));
+    } catch (error) {
+      logger.error('plugin.i18n', 'Could not import plugin translations', error as Error, {
+        pluginId: id,
+      });
+      return c.json({ error: 'Plugin translations import failed', details: (error as Error).message }, 500);
+    }
+
     await db.update(plugins)
       .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
       .where(eq(plugins.id, id));
@@ -440,6 +483,19 @@ export const pluginsRoutes = new Hono()
     await db.update(plugins)
       .set({ enabled: false, status: 'INSTALLED', updatedAt: new Date() })
       .where(eq(plugins.id, id));
+
+    try {
+      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForPlugin(plugin.slug);
+      await cleanupNamespace(namespace, {});
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Could not mark plugin translations as obsolete', {
+        pluginId: id,
+        error: (error as Error).message,
+      });
+    }
 
     await fireWebhookEvent('plugin.deactivated', { pluginId: id });
     logger.info('plugin.deactivated', 'Plugin deactivated', { pluginId: id, requestId });
@@ -536,6 +592,19 @@ export const pluginsRoutes = new Hono()
 
     await db.delete(plugins).where(eq(plugins.id, id));
 
+    try {
+      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForPlugin(plugin.slug);
+      await cleanupNamespace(namespace, {});
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Could not mark plugin translations as obsolete', {
+        pluginId: id,
+        error: (error as Error).message,
+      });
+    }
+
     logger.info('plugin.uninstalled', 'Plugin uninstalled', { pluginId: id, requestId });
 
     return c.json({ success: true });
@@ -560,8 +629,12 @@ export const pluginsRoutes = new Hono()
       // Run build in background (non-blocking)
       const { buildPlugin } = await import('../../scripts/build-plugin');
 
-      // Execute build asynchronously
-      buildPlugin(plugin.slug)
+      // Execute build asynchronously inside its own span so background work is traceable
+      void withSpan(
+        'plugin.build',
+        { attributes: { 'okcms.plugin.slug': plugin.slug } },
+        () => buildPlugin(plugin.slug)
+      )
         .then(() => {
           logger.info('plugin.build_completed', 'Plugin build completed', { pluginId: id, pluginSlug: plugin.slug });
         })

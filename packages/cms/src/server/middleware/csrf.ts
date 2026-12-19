@@ -1,6 +1,7 @@
 import { MiddlewareHandler } from 'hono';
 import { getCsrfTokenFromRequest, validateCsrfToken } from '../utils/csrf';
 import { logger } from '../utils/logger';
+import { withSpan } from '../tracing';
 
 const MUTATION_METHODS = ['POST', 'PUT', 'DELETE', 'PATCH'];
 const EXEMPT_PATHS = [
@@ -11,6 +12,7 @@ const EXEMPT_PATHS = [
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
   '/api/v1/media/upload', // Multipart uploads handled separately
+  '/api/v1/i18n/webhooks/weblate', // Authenticated by X-Webhook-Token in the route
 ];
 
 export const csrfMiddleware: MiddlewareHandler = async (c, next) => {
@@ -38,25 +40,30 @@ export const csrfMiddleware: MiddlewareHandler = async (c, next) => {
     return next();
   }
 
-  const token = getCsrfTokenFromRequest(c.req);
-  
-  if (!token) {
-    logger.warn('csrf.middleware', 'Missing CSRF token', { 
-      path, 
-      method, 
-      requestId: c.get('requestId') 
-    });
-    return c.json({ error: 'CSRF token required' }, 403);
-  }
+  return withSpan('csrf.check', {}, async (span) => {
+    const token = getCsrfTokenFromRequest(c.req);
 
-  if (!validateCsrfToken(token)) {
-    logger.warn('csrf.invalid', 'Invalid CSRF token', { 
-      path, 
-      method, 
-      requestId: c.get('requestId') 
-    });
-    return c.json({ error: 'Invalid CSRF token' }, 403);
-  }
+    if (!token) {
+      span.setAttribute('okcms.csrf.result', 'missing');
+      logger.warn('csrf.middleware', 'Missing CSRF token', {
+        path,
+        method,
+        requestId: c.get('requestId'),
+      });
+      return c.json({ error: 'CSRF token required' }, 403);
+    }
 
-  await next();
+    if (!validateCsrfToken(token)) {
+      span.setAttribute('okcms.csrf.result', 'invalid');
+      logger.warn('csrf.invalid', 'Invalid CSRF token', {
+        path,
+        method,
+        requestId: c.get('requestId'),
+      });
+      return c.json({ error: 'Invalid CSRF token' }, 403);
+    }
+
+    span.setAttribute('okcms.csrf.result', 'ok');
+    await next();
+  });
 };

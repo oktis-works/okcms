@@ -19,3 +19,15 @@ export type { Plugin, PluginManifest } from './plugin-sdk';
 
 export { cn, formatDate, formatNumber, formatCurrency } from './theme-sdk';
 export type { SiteSettings } from './theme-sdk';
+
+export {
+  loadCatalog,
+  loadCatalogWithMeta,
+  loadTranslationCatalog,
+  resolveKey,
+  getFallbackChain,
+  upsertStrings,
+  validateIcuMessage,
+  formatTranslationMessage,
+} from './server/modules/i18n-service';
+export type { CatalogResult, CatalogEntryInput } from './server/modules/i18n-service';

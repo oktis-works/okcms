@@ -21,6 +21,9 @@ const TEMPLATES_ROOT = resolve(ROOT, 'packages/create-okcms/src/templates');
 const BASE_TEMPLATE = 'base';
 const OTHER_TEMPLATES = ['default', 'blog', 'ecommerce', 'minimal'];
 const SHARED_DOCS = ['PLUGIN.md', 'THEME.md', 'API.md'];
+const SHARED_NESTED_DOCS = [
+  { from: 'docs/i18n-for-theme-plugin-devs.md', to: 'docs/i18n-for-theme-plugin-devs.md' },
+];
 
 const check = process.argv.includes('--check');
 const drift = [];
@@ -47,6 +50,21 @@ for (const doc of SHARED_DOCS) {
     } else {
       rmSync(stray);
       console.log(`removed ${template}/${doc}`);
+    }
+  }
+}
+
+for (const { from, to } of SHARED_NESTED_DOCS) {
+  const source = readFileSync(resolve(ROOT, from), 'utf8');
+  const baseDest = resolve(TEMPLATES_ROOT, BASE_TEMPLATE, to);
+  const current = existsSync(baseDest) ? readFileSync(baseDest, 'utf8') : null;
+
+  if (current !== source) {
+    if (check) {
+      drift.push(`${BASE_TEMPLATE}/${to}`);
+    } else {
+      writeFileSync(baseDest, source);
+      console.log(`synced ${BASE_TEMPLATE}/${to}`);
     }
   }
 }

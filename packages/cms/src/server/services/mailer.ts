@@ -1,6 +1,7 @@
 import { logger } from '../utils/logger';
 import { isProduction, mailTransport } from '../config';
 import { renderTemplate } from '../email-templates/render';
+import { tracedFetch, withSpan } from '../tracing';
 
 export interface MailMessage {
   to: string;
@@ -19,6 +20,14 @@ export interface MailMessage {
  * missing key is treated as an error instead of silently dropping mail.
  */
 export async function sendMail(message: MailMessage): Promise<boolean> {
+  return withSpan(
+    'mail.send',
+    { attributes: { 'okcms.mail.transport': mailTransport() } },
+    async () => sendMailInternal(message)
+  );
+}
+
+async function sendMailInternal(message: MailMessage): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM || 'OkCMS <no-reply@okcms.local>';
 
@@ -47,21 +56,25 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
   }
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+    const response = await tracedFetch(
+      'https://api.resend.com/emails',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [message.to],
+          subject: message.subject,
+          html: message.html,
+          text: message.text,
+        }),
+        signal: AbortSignal.timeout(15000),
       },
-      body: JSON.stringify({
-        from,
-        to: [message.to],
-        subject: message.subject,
-        html: message.html,
-        text: message.text,
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
+      { system: 'mail', operation: 'send', propagate: false }
+    );
 
     if (!response.ok) {
       const body = await response.text();
