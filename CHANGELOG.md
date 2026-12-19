@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trace propagation and spans across HTTP requests and middleware (auth, CSRF, rate limit, audit), SSR/theme rendering and dev proxies, static/theme/sitemap serving, PostgreSQL queries (application pool, raw clients and pg-boss pool), pg-boss producer/consumer jobs (on-demand, delayed and cron), webhooks, mail, SEO pings, storage drivers, Redis collaboration calls, collaboration WebSocket upgrades/open/close/auto-persist, plugin hooks/load/install/build and customer/public plugin routes.
 - Structured logs now include top-level `trace_id`, `span_id` and `trace_flags` fields, promote `requestId`/`userId`/`ip`/`userAgent`, and redact tokens, API keys, cookies, passwords, e-mail addresses and payloads from `contextData` and error messages.
 - Prometheus metrics for jobs, outbound requests, database queries and WebSocket events; HTTP route labels now use normalized route templates.
-- `otel-collector-config.yaml` and an optional `otel-collector` service (`--profile tracing`) in `docker-compose.yml`; tracing variables documented in `.env.example` and `README.md`.
+- `otel-collector-config.yaml` and an optional `otel-collector` service (`--profile tracing`) in `docker-compose.yml`; tracing variables documented in `.env.example` and `README.md`. The same collector service, environment variables and documentation are included in the `create-okcms` base scaffold (`otel-collector-config.yaml`, `docker-compose.yml.hbs`, `.env.example.hbs`, `README.md.hbs`).
 - Unit tests for traceparent validation, route normalization, redaction, parent/child spans, error sampling, log correlation and outbound context propagation.
 
 ### Changed

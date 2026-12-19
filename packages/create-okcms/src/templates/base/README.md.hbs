@@ -38,6 +38,29 @@ themes/default/      Tema inicial (React SSR)
 storage/media/       Uploads locais
 ```
 
+## Distributed Tracing (OpenTelemetry)
+
+O tracing é **opt-in** e vem desligado por padrão. Defina `OKCMS_TRACING_ENABLED=true` e
+aponte o exportador OTLP/HTTP para um coletor (`OTEL_EXPORTER_OTLP_ENDPOINT` ou
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). As variáveis estão em `.env.example`.
+
+- Spans HTTP cobrem a API Hono, SSR, rotas estáticas, middlewares e upgrades do
+  WebSocket de colaboração. Spans filhos cobrem consultas PostgreSQL, jobs do
+  pg-boss, chamadas externas (webhooks, e-mail, SEO), storage, Redis e hooks de plugins.
+- Os logs incluem `trace_id`, `span_id` e `trace_flags` e redigem tokens, chaves de API
+  e e-mails.
+- `OTEL_TRACES_SAMPLER` aceita `parentbased_traceidratio` (padrão, taxa em
+  `OTEL_TRACES_SAMPLER_ARG`, padrão `0.1`), `traceidratio`, `always_on`,
+  `always_off`, `parentbased_always_on` e `parentbased_always_off`. Traces com erro
+  ou lentos (acima de `OKCMS_TRACE_SLOW_MS`, padrão `1000` ms) são sempre exportados.
+- Apenas OTLP/HTTP está incluído (`http/protobuf` padrão, `http/json` suportado).
+  `grpc` cai para `http/protobuf` com um aviso.
+- Comandos de CLI e manutenção (`migrate`, `db:seed`, `deploy`, `update`, scripts de
+  dev) não são rastreados nesta versão.
+- Para subir um coletor local com o Docker Compose:
+  `docker compose --profile tracing up` (configuração em `otel-collector-config.yaml`;
+  o exportador padrão imprime os spans nos logs do coletor).
+
 ## Scripts
 
 | Script | Descrição |
