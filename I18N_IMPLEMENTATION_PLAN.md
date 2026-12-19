@@ -1,6 +1,6 @@
 # Plano de Implementação — Sistema de i18n Definitivo do CMS
 
-**Status:** Rascunho técnico para execução  
+**Status:** Implementado na versão 2.7.0 (branch release/v2.7.0)  
 **Alvo:** `packages/cms` (server Hono + admin React)  
 **Versão alvo:** Próxima minor/major (breaking na camada de locale)  
 **Autor:** Engenharia de plataforma
@@ -514,16 +514,16 @@ Após a Fase 3 (cliente ICU) ser implantada em produção, o rollback requer rev
 
 | Arquivo | Ação | Status |
 |---------|------|--------|
-| `packages/cms/src/server/db/schema/i18n.ts` | Criar tabelas `locale_strings` e `locale_fallback` | Pendente |
-| `packages/cms/src/server/modules/i18n-service.ts` | Criar service com cache L1/L2, fallback chain, validação ICU | Pendente |
-| `packages/cms/src/server/modules/i18n.ts` | Atualizar rotas, adicionar paginação, rate limit, auth para import/export | Pendente |
-| `packages/cms/admin/src/hooks/useTranslation.tsx` | Integrar `@formatjs/icu-messageformat`, `sessionStorage`, `registerNamespace`, sanitização | Pendente |
-| `packages/cms/src/scripts/migrate-i18n-json-to-db.ts` | Script de migração com descarte de chaves poluídas | Pendente |
-| `packages/cms/src/scripts/i18n-cli.ts` | CLI com `extract`, `validate`, `types`, `import`, `export`, `migrate-json`, `cleanup`, `review-conflicts` | Pendente |
-| `packages/cms/src/server/middleware/i18n-cache.ts` | Middleware de invalidação de cache via Redis pub/sub | Pendente |
-| `docker-compose.weblate.yml` | Serviço Weblate self-hosted | Pendente |
-| `docs/i18n-for-theme-plugin-devs.md` | Documentação para devs de temas/plugins | Pendente |
-| `CHANGELOG.md` | Entrada sobre substituição do JSON por banco | Pendente |
+| `packages/cms/src/server/db/schema/i18n.ts` | Criar tabelas `locale_strings` e `locale_fallback` | Concluído |
+| `packages/cms/src/server/modules/i18n-service.ts` | Criar service com cache L1/L2, fallback chain, validação ICU | Concluído |
+| `packages/cms/src/server/modules/i18n.ts` | Atualizar rotas, adicionar paginação, rate limit, auth para import/export | Concluído |
+| `packages/cms/admin/src/hooks/useTranslation.tsx` | Integrar `@formatjs/icu-messageformat`, `sessionStorage`, `registerNamespace`, sanitização | Concluído |
+| `packages/cms/src/scripts/migrate-i18n-json-to-db.ts` | Script de migração com descarte de chaves poluídas | Concluído |
+| `packages/cms/src/scripts/i18n-cli.ts` | CLI com `extract`, `validate`, `types`, `import`, `export`, `migrate-json`, `cleanup`, `review-conflicts` | Concluído |
+| `packages/cms/src/server/middleware/i18n-cache.ts` | Middleware de invalidação de cache via Redis pub/sub | Concluído |
+| `docker-compose.weblate.yml` | Serviço Weblate self-hosted | Concluído |
+| `docs/i18n-for-theme-plugin-devs.md` | Documentação para devs de temas/plugins | Concluído |
+| `CHANGELOG.md` | Entrada sobre substituição do JSON por banco | Concluído |
 
 ---
 
@@ -560,3 +560,106 @@ Plano completo e amarrado. Cada fase é reversível e não bloqueia a anterior.
 ---
 
 Plano pronto para execução. Cada fase é reversível e não bloqueia a anterior.
+
+---
+
+## 20. Status de implementação (2.7.0) e revisão de impactos
+
+### 20.1 Resultado da execução
+
+Implementado integralmente na branch `release/v2.7.0` (versão 2.7.0 sincronizada
+em root, `@oktis-works/okcms`, `@oktis-works/cms-admin` e `create-okcms`).
+
+Arquivos reais (alguns caminhos diferem do rascunho porque o repositório usa um
+schema Drizzle único em `packages/cms/src/server/db/schema.ts`):
+
+- `packages/cms/src/server/db/schema.ts`: tabelas `locale_strings`,
+  `locale_fallback`, `locale_conflicts` (migration `drizzle/0001_i18n_catalog.sql`,
+  incluindo DDL, 871 strings `cms`/`en` e cadeias de fallback padrão).
+- `packages/cms/src/server/modules/i18n-service.ts`: load com fallback e cache
+  L1/L2, validação/formação ICU, upsert, listagem, fallback chains, limpeza,
+  XLIFF 1.2 import/export, extração de chaves, conflitos CMS × Weblate e
+  importação de seed files de temas/plugins.
+- `packages/cms/src/server/middleware/i18n-cache.ts`: cache em memória + Redis
+  L2 + pub/sub `okcms:i18n:invalidated` (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`,
+  `OKCMS_I18N_DISABLE_CACHE`, `closeI18nCache()`).
+- `packages/cms/src/server/modules/i18n.ts`: rotas de locales existentes +
+  `/namespaces`, `/strings`, `/strings/:id`, `/import`, `/export`, `/fallbacks`,
+  `/cleanup`, `/conflicts`, `/conflicts/:id/resolve` e
+  `/webhooks/weblate` (token `X-Webhook-Token`, conflitos quando o CMS foi
+  editado depois do timestamp). `/translations/:locale` agora responde
+  `{ data, locale, fallbacks, updatedAt, pagination? }`, com rate limit de 60
+  req/min em `middleware/rate-limit.ts`.
+- `packages/cms/src/server/modules/i18n-translations.ts`: removido (rota JSON
+  duplicada); `/catalogs` foi substituído por `/namespaces`.
+- `packages/cms/src/server/modules/api.ts`: monta somente `i18nRoutes`.
+- `packages/cms/src/server/middleware/auth.ts`: `/api/v1/i18n/webhooks/weblate`
+  adicionado aos caminhos públicos (autenticado pelo próprio token).
+- `packages/cms/src/server/modules/plugins.ts`, `themes.ts`, `scripts/activate-plugin.ts`,
+  `scripts/deactivate-plugin.ts`, `scripts/seed.ts`: ativação de tema/plugin e
+  `db:seed` importam `locales/*.json` para o namespace; desativação e
+  desinstalação marcam como obsoletas; `pluginManifestSchema` preserva
+  `i18nNamespace`, `locales`, `permissions` e `entrypoints`.
+- `packages/cms/admin/src/hooks/translation-context.tsx`: catálogo do endpoint
+  com `namespaces`, cache `sessionStorage` por locale, ICU via
+  `intl-messageformat`, lookup com fallback para namespace core/sufixo único,
+  `registerNamespace`, `getRegisteredNamespaces`, `fetchCatalog` e aviso de
+  chave ausente em dev.
+- `packages/cms/admin/src/components/providers/LocaleProvider.tsx`: delega `t()`
+  ao contexto ICU (sem interpolação duplicada).
+- `packages/cms/admin/src/lib/component-registry.tsx`, `pages/PluginPageRouter.tsx`,
+  `main.tsx`, `hooks/useTranslation.ts`: registro automático de namespaces de
+  plugins ativos e de páginas de plugin; `registerNamespace`, `getRegisteredNamespaces`
+  e `fetchCatalog` expostos no `OkCMSAdminSDK`; `LocaleKey` gerado em
+  `packages/cms/admin/src/i18n/keys.generated.ts` tipado no hook `t`/`tp`.
+- `packages/cms/src/theme-sdk/translate.ts` + `index.ts`: `createTranslator` e
+  `formatIcuMessage`; `LocaleProvider` dos temas default/blog/ecommerce e do
+  template de tema usa `createTranslator` (lookup chato + ICU + namespace padrão).
+- `packages/cms/src/scripts/migrate-i18n-json-to-db.ts`: migração legada com
+  descarte de vazios, português e chaves URL/e-mail, validação ICU (opção
+  `--allow-invalid-icu` marca obsoletas), backup `.migrated` e `--dry-run`.
+- `packages/cms/src/scripts/i18n-cli.ts` + `src/cli/index.ts`: comandos
+  `i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`, `i18n:export`,
+  `i18n:migrate-json`, `i18n:cleanup`, `i18n:review-conflicts`.
+- `packages/cms/drizzle/0001_i18n_catalog.sql` + snapshot/journal: migration
+  aplicada por `okcms migrate`; `src/server/i18n/locales/en.json` removido do
+  pacote ativo (`files` do `package.json` atualizado).
+- `docker-compose.weblate.yml`, `.env.example`, `.env.example.hbs`,
+  `package.json.hbs`, `README.md.hbs`, `README.md`, `CLI.md`, `API.md`,
+  `THEME.md`, `PLUGIN.md`, `docs/i18n-for-theme-plugin-devs.md`, `CHANGELOG.md`.
+- Testes: `src/server/modules/i18n-service.test.ts`,
+  `src/scripts/migrate-i18n-json-to-db.test.ts`, `src/scripts/i18n-cli.test.ts`,
+  `src/theme-sdk/translate.test.ts`, `admin/src/i18n/keys.generated.test.ts`.
+
+### 20.2 Revisão completa da UI admin e funcionalidades impactadas
+
+| Área | Impacto | Tratamento aplicado |
+| --- | --- | --- |
+| `Header` (seletor de idioma) e todo o texto via `t()`/`tp()` | Troca de origem JSON → banco e formatação ICU (plural/select/variáveis) | `TranslationProvider` busca `/translations/:locale?namespaces=...`, cacheia em `sessionStorage` e formata ICU; `LocaleProvider` reusa o mesmo `t` |
+| Troca de idioma (localStorage `okcms_locale`, `html.lang/dir`) | Precisava continuar funcionando sem duplicar estado | `LocaleProvider` sincroniza `hookLocale`, carrega catálogo e mantém `lang`/`dir` RTL |
+| Páginas de conteúdo/tipos/mídia/usuários/webhooks/menus/configurações | Dependem de centenas de chaves `cms.*` carregadas dinamicamente | Catálogo `cms` vem do namespace padrão; chaves antigas continuam funcionando; 871 strings migradas para a migration |
+| Aba **Settings → i18n** (locales padrão, locales ativos, locale na URL) | Metadados de locale agora invalidam cache ao salvar | `PUT /i18n/locales/:code` chama `invalidateI18nCache(code)`; aba existente segue usando `t('cms.settings.*')` |
+| Páginas de plugins (`/admin/plugins/:slug/*`) e slots/sidebar/widgets/meta boxes | Componentes de plugins precisam de traduções isoladas e recarregamento ao registrar namespace | `SlotProvider` registra automaticamente `plugin.<slug>`/`i18nNamespace`; `PluginPageRouter` também registra; `OkCMSAdminSDK` expõe `registerNamespace`; registrar dispara reload do catálogo |
+| Bundles admin de plugins (IIFE com `OkCMSAdminSDK` global) | Precisavam de API estável para `t()` e namespaces | `OkCMSAdminSDK` mantém `useTranslation` e ganha `registerNamespace`, `getRegisteredNamespaces`, `fetchCatalog` |
+| Páginas com chaves sem prefixo (ex.: `plugin.pageNotFound`, `notifications.*`) | Poderiam deixar de resolver com namespace obrigatório | Lookup do admin tenta chave exata → prefixo `cms.` → sufixo único entre namespaces carregados; tema usa `createTranslator` com `defaultNamespace` opcional |
+| Temas públicos (SSR + hidratação) | Precisam receber traduções no HTML inicial e suportar ICU/chaves planas | `buildPageData` → `loadTranslationCatalog` lê banco (core + tema + plugins ativos); `PageData.translations` já vai no payload de hidratação; `LocaleProvider` dos temas/template usa `createTranslator` (corrige lookup plano que antes tentava navegar objeto aninhado) |
+| Manifests de tema/plugin e telas de Temas/Plugins | Novos campos `i18nNamespace`/`locales` precisavam sobreviver ao parse/validação | `pluginManifestSchema` atualizado; manifests dos 4 temas e templates de tema/plugin com `i18nNamespace` e prefixos de chave coerentes |
+| Ciclo de vida de tema/plugin (ativar/desativar/desinstalar) | Evitar strings órfãs ou exclusão indevida | Ativação importa seed; desativação/desinstalação marcam `is_obsolete`; `i18n:cleanup` permite purga com carência; reativação restaura via upsert |
+| API pública/SSR e rate limit | Endpoint público de traduções precisa de limite próprio e cache consistente | `rateLimitMiddleware` aplica bucket de 60 req/min para `/api/v1/i18n/translations`; invalidações publicam em Redis para múltiplas instâncias |
+| Segurança de import/export/edição | Escritas exigem permissão e ICU válido | `requirePermission('i18n:write')`; validação ICU em `POST/PUT /strings`, `/import` e webhook; erros retornam 400 com detalhes; admin escapa pela renderização React (sem `dangerouslySetInnerHTML`) |
+| CLI/CI e scaffold | Novos comandos precisam estar disponíveis no projeto gerado | Comandos registrados no `okcms`; scripts adicionados ao `package.json.hbs`; documentados em `README.md.hbs`, `CLI.md` e `README.md`; `i18n:validate` retorna exit 1 para falhar CI |
+| Cache multi-instância | Instâncias diferentes podem divergir após edição | L1 memória + L2 Redis (`okcms:i18n:*`) + pub/sub `okcms:i18n:invalidated`; `sessionStorage` atualizado quando `updatedAt` muda; TTL de 300s como rede de segurança |
+
+### 20.3 Observações e limites conhecidos
+
+- O seed de `en.json` foi embutido na migration `0001_i18n_catalog.sql`; o
+  arquivo JSON do core foi removido do pacote. Instalações novas recebem as
+  strings ao rodar `okcms migrate`, e `okcms db:seed` importa os catálogos de
+  seed de temas/plugins.
+- `i18n:migrate-json` permanece disponível para projetos legados que ainda
+  tenham JSON antigo; ele migra a partir de `--file`/caminhos conhecidos.
+- `docker-compose.weblate.yml` é um exemplo funcional de self-host (imagem
+  `weblate/weblate:latest`); fixe uma tag específica em produção.
+- `OKCMS_I18N_NAMESPACES_PRELOAD` é exposto como variável documentada; o admin
+  carrega `cms` por padrão e os namespaces de plugins ativos são registrados ao
+  buscar a lista de plugins (lazy loading por namespace via `namespaces` CSV).

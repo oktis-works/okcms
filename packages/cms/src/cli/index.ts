@@ -278,4 +278,173 @@ async function dbCheck(options: { nonInteractive?: boolean; dbUrl?: string }) {
   }
 }
 
+// i18n CLI
+program
+  .command('i18n:extract')
+  .description('Extract translation keys from code and register missing keys')
+  .option('--dry-run', 'Only report missing keys without writing')
+  .option('--locale <locale>', 'Locale for new keys', 'en')
+  .option('--namespace <namespace>', 'Limit to one namespace')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nExtract(options);
+      console.log(JSON.stringify(result, null, 2));
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:validate')
+  .description('Validate database strings against keys used in code')
+  .option('--namespace <namespace>', 'Limit to one namespace')
+  .option('--locale <locale>', 'Locale to validate', 'en')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nValidate(options);
+      console.log(JSON.stringify(result, null, 2));
+      if (result.missingInDb > 0 || result.invalidIcu > 0) process.exitCode = 1;
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:types')
+  .description('Generate TypeScript LocaleKey types')
+  .option('--output <path>', 'Output file path', 'i18n/keys.generated.ts')
+  .option('--from-json <path>', 'Generate from a locale JSON file instead of the database')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nTypes(options);
+      console.log(`Generated ${result.keys.length} keys -> ${result.output}`);
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:import')
+  .description('Import translations from JSON or XLIFF')
+  .option('--format <format>', 'Format (json|xliff)', 'json')
+  .option('--namespace <namespace>', 'Namespace (required for JSON)')
+  .option('--locale <locale>', 'Locale')
+  .option('--file <path>', 'Input file')
+  .option('--allow-invalid-icu', 'Store invalid ICU strings as obsolete instead of failing')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nImport({
+        format: options.format === 'xliff' ? 'xliff' : 'json',
+        namespace: options.namespace,
+        locale: options.locale,
+        file: options.file,
+        allowInvalidIcu: options.allowInvalidIcu,
+      });
+      console.log(JSON.stringify(result, null, 2));
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:export')
+  .description('Export translations to JSON or XLIFF')
+  .option('--locale <locale>', 'Locale (required)')
+  .option('--namespace <namespace>', 'Namespace')
+  .option('--format <format>', 'Format (json|xliff)', 'json')
+  .option('--output <path>', 'Output file')
+  .action(async (options) => {
+    if (!options.locale) {
+      console.error('--locale is required');
+      process.exitCode = 1;
+      return;
+    }
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nExport({
+        locale: options.locale,
+        namespace: options.namespace,
+        format: options.format === 'xliff' ? 'xliff' : 'json',
+        output: options.output,
+      });
+      if (!result.output) console.log(result.content);
+      else console.log(`Exported ${result.units} strings -> ${result.output}`);
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:migrate-json')
+  .description('Migrate a legacy locale JSON file into the database')
+  .option('--file <path>', 'Locale JSON file')
+  .option('--namespace <namespace>', 'Namespace', 'cms')
+  .option('--locale <locale>', 'Locale', 'en')
+  .option('--allow-invalid-icu', 'Store invalid ICU strings as obsolete instead of skipping')
+  .option('--dry-run', 'Only report what would be imported')
+  .option('--no-backup', 'Keep the JSON file in place')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    const migrate = await import('../scripts/migrate-i18n-json-to-db');
+    try {
+      const result = await migrate.migrateI18nJsonToDb({
+        file: options.file,
+        namespace: options.namespace,
+        locale: options.locale,
+        allowInvalidIcu: options.allowInvalidIcu,
+        dryRun: options.dryRun,
+        backup: options.backup,
+      });
+      console.log(JSON.stringify(result, null, 2));
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:cleanup')
+  .description('Mark or purge a namespace catalog')
+  .requiredOption('--namespace <namespace>', 'Namespace')
+  .option('--grace-period-days <days>', 'Delete obsolete rows older than this many days')
+  .option('--purge', 'Delete all rows of the namespace')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nCleanup({
+        namespace: options.namespace,
+        gracePeriodDays: options.gracePeriodDays ? Number(options.gracePeriodDays) : undefined,
+        purge: options.purge,
+      });
+      console.log(JSON.stringify(result, null, 2));
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
+program
+  .command('i18n:review-conflicts')
+  .description('List CMS/Weblate translation conflicts and optionally resolve one')
+  .option('--locale <locale>', 'Filter by locale')
+  .option('--status <status>', 'Filter by status', 'pending')
+  .option('--id <id>', 'Conflict id to resolve')
+  .option('--resolve <resolution>', 'Resolution (local|incoming)')
+  .action(async (options) => {
+    const cli = await import('../scripts/i18n-cli');
+    try {
+      const result = await cli.i18nReviewConflicts({
+        locale: options.locale,
+        status: options.status,
+        id: options.id,
+        resolve: options.resolve === 'incoming' || options.resolve === 'local' ? options.resolve : undefined,
+      });
+      console.log(JSON.stringify(result, null, 2));
+    } finally {
+      await cli.closeI18nCli();
+    }
+  });
+
 program.parse();

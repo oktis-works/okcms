@@ -15,6 +15,14 @@ const authLimiter = rateLimit({
   keyPrefix: 'auth',
 });
 
+// Translation catalogs are public and fetched on every admin/theme mount, so
+// they get their own bucket below the general API limit.
+const i18nTranslationsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  maxRequests: 60,
+  keyPrefix: 'i18n',
+});
+
 export const rateLimitMiddleware: MiddlewareHandler = async (c, next) => {
   const path = c.req.path;
   const ip = getClientIp(c);
@@ -26,7 +34,9 @@ export const rateLimitMiddleware: MiddlewareHandler = async (c, next) => {
     async (span) => {
       const result: RateLimitResult = path.startsWith('/api/v1/auth/')
         ? authLimiter(ip)
-        : apiLimiter(ip);
+        : path.startsWith('/api/v1/i18n/translations')
+          ? i18nTranslationsLimiter(ip)
+          : apiLimiter(ip);
 
       // Add rate limit headers
       c.header('X-RateLimit-Limit', String(result.total));

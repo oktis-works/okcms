@@ -2,6 +2,7 @@
   "name": "{{themeName}}",
   "title": "{{themeName}} Theme",
   "slug": "{{themeName}}",
+  "i18nNamespace": "theme.{{themeName}}",
   "version": "1.0.0",
   "description": "OkCMS theme {{themeName}}",
   "author": "",

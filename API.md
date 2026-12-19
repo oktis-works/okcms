@@ -646,23 +646,74 @@ Trigger sitemap generation.
 
 ## i18n
 
+UI translations live in the `locale_strings` table (database is the source of
+truth). See `docs/i18n-for-theme-plugin-devs.md` for the full workflow.
+
 ### GET /api/v1/i18n/locales
 List locales.
 
 ### GET /api/v1/i18n/locales/admin
-List locales (admin).
+List locales (admin). Requires `i18n:read`.
 
 ### POST /api/v1/i18n/locales/init
-Initialize default locales.
+Initialize default locales. Requires `i18n:write`.
 
 ### GET /api/v1/i18n/locales/:code
-Get locale details.
+Get locale details. Requires `i18n:read`.
 
 ### PUT /api/v1/i18n/locales/:code
-Update locale.
+Update locale. Requires `i18n:write`; invalidates translation cache.
 
 ### GET /api/v1/i18n/translations/:locale
-Get translations for locale.
+Public merged catalog (core + active theme + enabled plugins) with fallback
+resolution. Query params: `namespaces` (CSV, e.g. `cms,theme.default`), `limit`,
+`offset`. Response: `{ data, locale, fallbacks, updatedAt, pagination? }`. Rate
+limited to 60 requests/min per IP.
+
+### GET /api/v1/i18n/namespaces
+List namespaces with string counts, locales and latest update. Requires `i18n:read`.
+
+### GET /api/v1/i18n/strings
+List/filter translation strings. Requires `i18n:read`. Query params: `namespace`,
+`locale`, `search`, `includeObsolete`, `page`, `limit`.
+
+### POST /api/v1/i18n/strings
+Upsert one string (`{ namespace, locale, key, value, description?, context?, pluralRule? }`).
+Requires `i18n:write`. ICU syntax is validated; invalid strings return 400.
+
+### PUT /api/v1/i18n/strings/:id
+Update one string (`{ value, description?, context?, pluralRule? }`). Requires
+`i18n:write`; validates ICU and invalidates cache.
+
+### POST /api/v1/i18n/import
+Import JSON or XLIFF (`{ namespace?, locale?, format: 'json'|'xliff', content?,
+strings?, allowInvalidIcu? }`). Requires `i18n:write`; validates ICU per string.
+
+### GET /api/v1/i18n/export
+Export JSON or XLIFF. Requires `i18n:write`. Query params: `locale` (required),
+`namespace`, `format` (`json` default, `xliff`).
+
+### GET /api/v1/i18n/fallbacks
+List fallback chains. Requires `i18n:read`.
+
+### PUT /api/v1/i18n/fallbacks/:locale
+Replace a fallback chain (`{ "fallbacks": ["pt", "en"] }`). Requires `i18n:write`.
+
+### POST /api/v1/i18n/cleanup
+Mark strings obsolete or purge a namespace (`{ namespace, purge?, gracePeriodDays? }`).
+Requires `i18n:write`.
+
+### GET /api/v1/i18n/conflicts
+List CMS/Weblate conflicts. Requires `i18n:read`. Query params: `locale`, `status`.
+
+### POST /api/v1/i18n/conflicts/:id/resolve
+Resolve a conflict (`{ "resolution": "local" | "incoming" }`). Requires `i18n:write`.
+
+### POST /api/v1/i18n/webhooks/weblate
+Weblate webhook. Requires header `X-Webhook-Token` matching `WEBLATE_WEBHOOK_TOKEN`
+(returns 503 when unset, 401 when invalid). Payload:
+`{ namespace, locale, timestamp?, changed_keys?, strings? }`. Local edits newer than
+`timestamp` are stored as conflicts instead of overwritten.
 
 ### GET /api/v1/i18n/content/:id/translations
 List content translations.

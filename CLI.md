@@ -465,6 +465,14 @@ All commands below run inside a generated project (via `bun run <command>` or `b
 | `okcms deploy` | Deploy to production (Cloudflare tunnel, build, migrate, health check) |
 | `okcms update` | Update packages + apply pending migrations |
 | `okcms sync-version` | Synchronize versions across all workspaces |
+| `okcms i18n:extract [--dry-run] [--locale <locale>] [--namespace <ns>]` | Scan admin, themes and plugins for `t()` keys and register missing keys |
+| `okcms i18n:validate [--namespace <ns>] [--locale <locale>]` | Report keys missing from the database, unused keys and invalid ICU syntax (exit 1 on errors) |
+| `okcms i18n:types [--output <path>] [--from-json <file>]` | Generate `LocaleKey` TypeScript types from the database |
+| `okcms i18n:import --format <json\|xliff> --file <path> [--namespace <ns>] [--locale <locale>]` | Import translations into `locale_strings` with ICU validation |
+| `okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json\|xliff>] [--output <path>]` | Export translations as JSON or XLIFF |
+| `okcms i18n:migrate-json [--file <path>] [--dry-run] [--no-backup]` | Migrate a legacy locale JSON into the database (drops polluted keys) |
+| `okcms i18n:cleanup --namespace <ns> [--grace-period-days <n>] [--purge]` | Mark a namespace obsolete or purge obsolete rows after the grace period |
+| `okcms i18n:review-conflicts [--locale <locale>] [--id <id> --resolve <local\|incoming>]` | List or resolve CMS/Weblate conflicts |
 
 ### `okcms update` — Core CLI
 

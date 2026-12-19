@@ -1,14 +1,45 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
+import { timingSafeEqual } from 'crypto';
 import { db } from '../db';
-import { locales, plugins, options } from '../db/schema';
-import { eq, asc, and } from 'drizzle-orm';
+import { locales, localeStrings } from '../db/schema';
+import { and, eq, asc } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
-import { join, resolve } from 'path';
-import type { TranslationMap } from '../../theme-sdk';
-import { PACKAGE_ROOT } from '../config';
+import { invalidateI18nCache } from '../middleware/i18n-cache';
+import {
+  loadCatalogWithMeta,
+  loadTranslationCatalog,
+  getNamespaces,
+  getFallbackChain,
+  getFallbackChains,
+  setFallbackChain,
+  upsertStrings,
+  updateStringById,
+  cleanupNamespace,
+  listStrings,
+  exportStrings,
+  exportUnitsToXliff,
+  parseXliff,
+  normalizeEntries,
+  flattenTranslations,
+  listConflicts,
+  resolveConflict,
+  recordConflict,
+  IcuValidationError,
+  normalizeNamespace,
+  normalizeLocale,
+  validateIcuMessage,
+  CORE_NAMESPACE,
+} from './i18n-service';
+
+export {
+  loadTranslationCatalog,
+  loadCatalog,
+  loadCatalogWithMeta,
+  flattenTranslations,
+} from './i18n-service';
 
 // Default locales configuration
 const DEFAULT_LOCALES: Array<{
@@ -52,12 +83,81 @@ const localeUpdateSchema = z.object({
   pluralRules: z.record(z.string(), z.unknown()).optional(),
 });
 
+const translationsQuerySchema = z.object({
+  namespaces: z.string().optional(),
+  limit: z.coerce.number().min(1).max(10000).optional(),
+  offset: z.coerce.number().min(0).optional(),
+});
+
+const stringBodySchema = z.object({
+  namespace: z.string().min(1),
+  locale: z.string().min(1),
+  key: z.string().min(1),
+  value: z.string(),
+  description: z.string().nullable().optional(),
+  context: z.string().nullable().optional(),
+  pluralRule: z.string().nullable().optional(),
+});
+
+const updateStringSchema = z.object({
+  value: z.string(),
+  description: z.string().nullable().optional(),
+  context: z.string().nullable().optional(),
+  pluralRule: z.string().nullable().optional(),
+});
+
+const importSchema = z.object({
+  namespace: z.string().optional(),
+  locale: z.string().optional(),
+  format: z.enum(['json', 'xliff']).default('json'),
+  content: z.string().optional(),
+  strings: z.union([z.record(z.string(), z.string()), z.array(z.object({
+    key: z.string(),
+    value: z.string(),
+    description: z.string().nullable().optional(),
+    context: z.string().nullable().optional(),
+    pluralRule: z.string().nullable().optional(),
+  }))]).optional(),
+  allowInvalidIcu: z.boolean().optional(),
+});
+
+const cleanupSchema = z.object({
+  namespace: z.string().min(1),
+  purge: z.boolean().optional(),
+  gracePeriodDays: z.coerce.number().min(0).optional(),
+});
+
+const weblateSchema = z.object({
+  namespace: z.string().min(1),
+  locale: z.string().min(1),
+  timestamp: z.string().optional(),
+  changed_keys: z.array(z.string()).optional(),
+  strings: z.record(z.string(), z.string()).optional(),
+});
+
+function parseNamespaces(value?: string): string[] | undefined {
+  if (!value) return undefined;
+  const list = value.split(',').map((item) => item.trim()).filter(Boolean);
+  return list.length > 0 ? list : undefined;
+}
+
+function icuErrorResponse(c: any, error: IcuValidationError) {
+  return c.json({ error: error.message, details: error.details }, 400);
+}
+
+function tokensEqual(expected: string, received: string): boolean {
+  const expectedBuffer = Buffer.from(expected);
+  const receivedBuffer = Buffer.from(received);
+  if (expectedBuffer.length !== receivedBuffer.length) return false;
+  return timingSafeEqual(expectedBuffer, receivedBuffer);
+}
+
 export const i18nRoutes = new Hono()
 
   // GET /api/v1/i18n/locales - List locales
   .get('/locales', async (c) => {
     const items = await db.select().from(locales).orderBy(asc(locales.code));
-    
+
     // If no locales in DB, return defaults
     if (items.length === 0) {
       return c.json({ data: DEFAULT_LOCALES });
@@ -69,7 +169,7 @@ export const i18nRoutes = new Hono()
   // GET /api/v1/i18n/locales/admin - List locales (admin)
   .get('/locales/admin', requirePermission('i18n:read'), async (c) => {
     const items = await db.select().from(locales).orderBy(asc(locales.code));
-    
+
     if (items.length === 0) {
       // Initialize defaults
       for (const locale of DEFAULT_LOCALES) {
@@ -142,134 +242,350 @@ export const i18nRoutes = new Hono()
       .where(eq(locales.code, code))
       .returning();
 
+    await invalidateI18nCache(code);
     logger.info('i18n.locale.updated', 'Locale updated', { code, requestId });
 
     return c.json({ data: updated });
   })
 
-/**
- * Flattens a nested translation JSON into a flat key->value map.
- * Example: { common: { save: "Salvar" } } => { "common.save": "Salvar" }
- */
-function flattenTranslations(input: Record<string, unknown>, prefix = ''): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(input)) {
-    const fullKey = prefix ? `${prefix}.${key}` : key;
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      Object.assign(result, flattenTranslations(value as Record<string, unknown>, fullKey));
-    } else {
-      result[fullKey] = String(value);
-    }
-  }
-  return result;
-}
+  // GET /api/v1/i18n/namespaces - List namespaces with string counts
+  .get('/namespaces', requirePermission('i18n:read'), async (c) => {
+    return c.json({ data: await getNamespaces() });
+  })
 
-/**
- * Loads and merges translation catalogs from multiple sources:
- * 1. Core server locales (src/server/i18n/locales/{locale}.json)
- * 2. Active theme locales (themes/{theme}/locales/{locale}.json)
- * 3. Enabled plugin locales (plugins/{slug}/locales/{locale}.json)
- *
- * Later sources override earlier ones for the same key.
- */
+  // GET /api/v1/i18n/strings - List translation strings (admin)
+  .get('/strings', requirePermission('i18n:read'), async (c) => {
+    const namespace = c.req.query('namespace') || undefined;
+    const locale = c.req.query('locale') || undefined;
+    const search = c.req.query('search') || undefined;
+    const includeObsolete = c.req.query('includeObsolete') === 'true';
+    const page = Math.max(1, Number.parseInt(c.req.query('page') ?? '1', 10) || 1);
+    const limit = Math.min(200, Math.max(1, Number.parseInt(c.req.query('limit') ?? '50', 10) || 50));
 
-export async function loadTranslationCatalog(
-  locale: string,
-  themeName: string = 'default'
-): Promise<TranslationMap> {
-  const { readFile } = await import('fs/promises');
-  const { existsSync } = await import('fs');
-  const merged: TranslationMap = {};
+    const result = await listStrings({
+      namespace,
+      locale,
+      search,
+      includeObsolete,
+      limit,
+      offset: (page - 1) * limit,
+    });
 
-  // Helper to find locale files in both src (dev) and dist (production)
-  function findLocaleFile(basePath: string): string | null {
-    const candidates = [
-      join(PACKAGE_ROOT, 'dist', basePath),     // published package
-      join(PACKAGE_ROOT, 'src', basePath),       // development
-    ];
-    for (const path of candidates) {
-      if (existsSync(path)) return path;
-    }
-    return null;
-  }
+    return c.json({
+      data: result.items,
+      pagination: { page, limit, total: result.total, totalPages: Math.max(1, Math.ceil(result.total / limit)) },
+    });
+  })
 
-  // 1. Core server locales
-  const corePath = findLocaleFile(`server/i18n/locales/${locale}.json`);
-  if (corePath) {
+  // POST /api/v1/i18n/strings - Upsert one string
+  .post('/strings', requirePermission('i18n:write'), zValidator('json', stringBodySchema), async (c) => {
+    const body = c.req.valid('json');
+    const user = c.get('user');
     try {
-      const content = JSON.parse(await readFile(corePath, 'utf-8')) as Record<string, unknown>;
-      Object.assign(merged, flattenTranslations(content));
-    } catch {
-      // Catalog missing or malformed is fine
+      const result = await upsertStrings({
+        namespace: body.namespace,
+        locale: body.locale,
+        entries: [{
+          key: body.key,
+          value: body.value,
+          description: body.description ?? null,
+          context: body.context ?? null,
+          pluralRule: body.pluralRule ?? null,
+        }],
+        updatedBy: user?.id ?? null,
+      });
+      logger.info('i18n.string.updated', 'Translation string saved', {
+        namespace: body.namespace,
+        locale: body.locale,
+        key: body.key,
+        requestId: c.get('requestId'),
+      });
+      return c.json({ success: true, ...result });
+    } catch (error) {
+      if (error instanceof IcuValidationError) return icuErrorResponse(c, error);
+      throw error;
     }
-  }
+  })
 
-  // 2. Active theme locales. A theme usually ships only a few languages, so
-  // fall back to its English catalog instead of showing raw keys.
-  const themeLocaleDir = resolve(process.cwd(), 'themes', themeName, 'locales');
-  const themePath = existsSync(resolve(themeLocaleDir, `${locale}.json`))
-    ? resolve(themeLocaleDir, `${locale}.json`)
-    : resolve(themeLocaleDir, 'en.json');
-  if (existsSync(themePath)) {
+  // PUT /api/v1/i18n/strings/:id - Update one string by id
+  .put('/strings/:id', requirePermission('i18n:write'), zValidator('json', updateStringSchema), async (c) => {
+    const id = c.req.param('id');
+    const body = c.req.valid('json');
+    const user = c.get('user');
     try {
-      const content = JSON.parse(await readFile(themePath, 'utf-8')) as Record<string, unknown>;
-      Object.assign(merged, flattenTranslations(content));
-    } catch {
-      // Catalog missing or malformed is fine
+      const updated = await updateStringById(id, { ...body, updatedBy: user?.id ?? null });
+      if (!updated) return c.json({ error: 'String not found' }, 404);
+      logger.info('i18n.string.updated', 'Translation string saved', {
+        namespace: updated.namespace,
+        locale: updated.locale,
+        key: updated.key,
+        requestId: c.get('requestId'),
+      });
+      return c.json({ data: updated });
+    } catch (error) {
+      if (error instanceof IcuValidationError) return icuErrorResponse(c, error);
+      throw error;
     }
-  }
+  })
 
-  // 3. Enabled plugin locales
-  try {
-    const enabledPlugins = await db.select({
-      id: plugins.id,
-      slug: plugins.slug,
-      manifest: plugins.manifest,
-    })
-    .from(plugins)
-    .where(eq(plugins.enabled, true));
+  // POST /api/v1/i18n/import - Import JSON or XLIFF strings
+  .post('/import', requirePermission('i18n:write'), zValidator('json', importSchema), async (c) => {
+    const body = c.req.valid('json');
+    const user = c.get('user');
 
-    for (const plugin of enabledPlugins) {
-      const manifest = plugin.manifest as Record<string, unknown> | undefined;
-      const pluginLocales = manifest?.locales as string[] | undefined;
-      if (!pluginLocales || !pluginLocales.includes(locale)) continue;
+    try {
+      if (body.format === 'xliff') {
+        if (!body.content) return c.json({ error: 'content is required for XLIFF import' }, 400);
+        const parsed = parseXliff(body.content);
+        const locale = normalizeLocale(body.locale || parsed.locale || '');
+        if (!locale) return c.json({ error: 'locale is required for XLIFF import' }, 400);
 
-      const pluginLocalePath = resolve(
-        process.cwd(),
-        'plugins',
-        plugin.slug,
-        'locales',
-        `${locale}.json`
-      );
-      if (existsSync(pluginLocalePath)) {
+        const grouped = new Map<string, Array<{ key: string; value: string; description?: string | null }>>();
+        for (const unit of parsed.units) {
+          const namespace = normalizeNamespace(unit.namespace || body.namespace || CORE_NAMESPACE);
+          if (!namespace) continue;
+          const bucket = grouped.get(namespace) ?? [];
+          bucket.push({ key: unit.key, value: unit.value, description: unit.description });
+          grouped.set(namespace, bucket);
+        }
+
+        let upserted = 0;
+        for (const [namespace, entries] of grouped) {
+          const result = await upsertStrings({
+            namespace,
+            locale,
+            entries,
+            allowInvalidIcu: body.allowInvalidIcu,
+            updatedBy: user?.id ?? null,
+          });
+          upserted += result.upserted;
+        }
+
+        logger.info('i18n.import', 'Translations imported', {
+          format: 'xliff',
+          locale,
+          namespaces: [...grouped.keys()],
+          upserted,
+          requestId: c.get('requestId'),
+        });
+        return c.json({ success: true, upserted });
+      }
+
+      if (!body.namespace || !body.locale) {
+        return c.json({ error: 'namespace and locale are required for JSON import' }, 400);
+      }
+      if (!body.content && !body.strings) {
+        return c.json({ error: 'content or strings is required' }, 400);
+      }
+
+      let entries;
+      if (body.strings) {
+        entries = normalizeEntries(body.strings as any);
+      } else {
+        let data: Record<string, unknown>;
         try {
-          const content = JSON.parse(await readFile(pluginLocalePath, 'utf-8')) as Record<string, unknown>;
-          Object.assign(merged, flattenTranslations(content));
+          data = JSON.parse(body.content as string) as Record<string, unknown>;
         } catch {
-          // Catalog missing or malformed is fine
+          return c.json({ error: 'content must be valid JSON' }, 400);
+        }
+        entries = normalizeEntries(flattenTranslations(data));
+      }
+
+      const result = await upsertStrings({
+        namespace: body.namespace,
+        locale: body.locale,
+        entries,
+        allowInvalidIcu: body.allowInvalidIcu,
+        updatedBy: user?.id ?? null,
+      });
+
+      logger.info('i18n.import', 'Translations imported', {
+        format: 'json',
+        locale: body.locale,
+        namespace: body.namespace,
+        upserted: result.upserted,
+        requestId: c.get('requestId'),
+      });
+      return c.json({ success: true, ...result });
+    } catch (error) {
+      if (error instanceof IcuValidationError) return icuErrorResponse(c, error);
+      throw error;
+    }
+  })
+
+  // GET /api/v1/i18n/export - Export strings as JSON or XLIFF
+  .get('/export', requirePermission('i18n:write'), async (c) => {
+    const locale = c.req.query('locale');
+    const namespace = c.req.query('namespace') || undefined;
+    const format = c.req.query('format') === 'xliff' ? 'xliff' : 'json';
+    if (!locale) return c.json({ error: 'locale is required' }, 400);
+
+    const units = await exportStrings(locale, namespace);
+    if (format === 'xliff') {
+      const xliff = exportUnitsToXliff(locale, units);
+      return c.text(xliff, 200, {
+        'Content-Type': 'application/xliff+xml; charset=utf-8',
+        'Content-Disposition': `attachment; filename="okcms-${locale}.xliff"`,
+      });
+    }
+
+    const data: Record<string, string> = {};
+    for (const unit of units) data[unit.key] = unit.value;
+    return c.json({ locale, namespace: namespace ?? null, data });
+  })
+
+  // GET /api/v1/i18n/fallbacks - List fallback chains
+  .get('/fallbacks', requirePermission('i18n:read'), async (c) => {
+    return c.json({ data: await getFallbackChains() });
+  })
+
+  // PUT /api/v1/i18n/fallbacks/:locale - Set a fallback chain
+  .put('/fallbacks/:locale', requirePermission('i18n:write'), zValidator('json', z.object({
+    fallbacks: z.array(z.string().min(1)),
+  })), async (c) => {
+    const locale = c.req.param('locale');
+    const { fallbacks } = c.req.valid('json');
+    const chain = await setFallbackChain(locale, fallbacks);
+    await invalidateI18nCache(locale);
+    return c.json({ data: { locale, chain } });
+  })
+
+  // POST /api/v1/i18n/cleanup - Mark or purge a namespace's strings
+  .post('/cleanup', requirePermission('i18n:write'), zValidator('json', cleanupSchema), async (c) => {
+    const body = c.req.valid('json');
+    const result = await cleanupNamespace(body.namespace, {
+      purge: body.purge,
+      gracePeriodDays: body.gracePeriodDays,
+    });
+    logger.info('i18n.cleanup', 'Namespace cleanup finished', {
+      namespace: body.namespace,
+      ...result,
+      requestId: c.get('requestId'),
+    });
+    return c.json({ success: true, ...result });
+  })
+
+  // GET /api/v1/i18n/conflicts - List pending CMS/Weblate conflicts
+  .get('/conflicts', requirePermission('i18n:read'), async (c) => {
+    const locale = c.req.query('locale') || undefined;
+    const status = c.req.query('status') || 'pending';
+    return c.json({ data: await listConflicts({ locale, status }) });
+  })
+
+  // POST /api/v1/i18n/conflicts/:id/resolve - Resolve a conflict
+  .post('/conflicts/:id/resolve', requirePermission('i18n:write'), zValidator('json', z.object({
+    resolution: z.enum(['local', 'incoming']),
+  })), async (c) => {
+    const id = c.req.param('id');
+    const { resolution } = c.req.valid('json');
+    const user = c.get('user');
+    const result = await resolveConflict(id, resolution, user?.id ?? null);
+    if (!result.resolved) return c.json({ error: 'Conflict not found' }, 404);
+    return c.json({ success: true, value: result.value });
+  })
+
+  // POST /api/v1/i18n/webhooks/weblate - Weblate webhook (token authenticated)
+  .post('/webhooks/weblate', zValidator('json', weblateSchema), async (c) => {
+    const expectedToken = process.env.WEBLATE_WEBHOOK_TOKEN;
+    if (!expectedToken) {
+      return c.json({ error: 'Weblate webhook is not configured' }, 503);
+    }
+    const received = c.req.header('X-Webhook-Token') || '';
+    if (!tokensEqual(expectedToken, received)) {
+      return c.json({ error: 'Invalid webhook token' }, 401);
+    }
+
+    const body = c.req.valid('json');
+    const namespace = normalizeNamespace(body.namespace);
+    const locale = normalizeLocale(body.locale);
+    const timestamp = body.timestamp ? new Date(body.timestamp) : null;
+    const entries = body.strings ? normalizeEntries(body.strings) : [];
+
+    try {
+      let upserted = 0;
+      let conflicts = 0;
+
+      for (const entry of entries) {
+        const validation = validateIcuMessage(entry.value);
+        if (!validation.valid) {
+          return c.json({ error: `Invalid ICU message for ${entry.key}: ${validation.error}` }, 400);
         }
       }
+
+      if (entries.length > 0) {
+        const existingRows = await db
+          .select()
+          .from(localeStrings)
+          .where(and(eq(localeStrings.namespace, namespace), eq(localeStrings.locale, locale)));
+
+        const existingByKey = new Map(existingRows.map((row) => [row.key, row]));
+
+        const toUpsert: Array<{ key: string; value: string }> = [];
+        for (const entry of entries) {
+          const existing = existingByKey.get(entry.key);
+          const editedInCms = existing && timestamp && existing.updatedAt.getTime() > timestamp.getTime();
+          if (editedInCms) {
+            await recordConflict({
+              namespace,
+              key: entry.key,
+              locale,
+              cmsValue: existing.value,
+              incomingValue: entry.value,
+              source: 'weblate',
+            });
+            conflicts += 1;
+          } else {
+            toUpsert.push({ key: entry.key, value: entry.value });
+          }
+        }
+
+        if (toUpsert.length > 0) {
+          const result = await upsertStrings({ namespace, locale, entries: toUpsert });
+          upserted = result.upserted;
+        }
+      }
+
+      await invalidateI18nCache(locale);
+      logger.info('i18n.weblate.webhook', 'Weblate webhook processed', {
+        namespace,
+        locale,
+        changedKeys: body.changed_keys?.length ?? 0,
+        upserted,
+        conflicts,
+        requestId: c.get('requestId'),
+      });
+
+      return c.json({ success: true, upserted, conflicts });
+    } catch (error) {
+      if (error instanceof IcuValidationError) return icuErrorResponse(c, error);
+      throw error;
     }
-  } catch {
-    // Plugin locale loading failure should not break translation loading
-  }
+  })
 
-  return merged;
-}
+  // GET /api/v1/i18n/translations/:locale - Public translation catalog
+  .get('/translations/:locale', zValidator('query', translationsQuerySchema), async (c) => {
+    const locale = c.req.param('locale');
+    const { namespaces, limit, offset } = c.req.valid('query');
+    const namespaceList = parseNamespaces(namespaces);
 
-// GET /api/v1/i18n/translations/:locale - Get translation catalog for a locale
-// Aggregates core + active theme + enabled plugins
-i18nRoutes.get('/translations/:locale', async (c) => {
-  const locale = c.req.param('locale');
+    const catalog = await loadCatalogWithMeta(locale, namespaceList);
 
-  // Get active theme from settings
-  const activeThemeSetting = await db.query.options.findFirst({
-    where: eq(options.optionKey, 'active_theme'),
-    columns: { optionValue: true },
+    if (limit !== undefined) {
+      const entries = Object.entries(catalog.data);
+      const start = offset ?? 0;
+      const pageEntries = entries.slice(start, start + limit);
+      return c.json({
+        data: Object.fromEntries(pageEntries),
+        locale: catalog.locale,
+        fallbacks: catalog.fallbacks,
+        updatedAt: catalog.updatedAt,
+        pagination: {
+          limit,
+          offset: start,
+          total: entries.length,
+        },
+      });
+    }
+
+    return c.json(catalog);
   });
-  const themeName = (activeThemeSetting?.optionValue as string) || 'default';
-
-  const catalog = await loadTranslationCatalog(locale, themeName);
-
-  return c.json({ data: catalog, locale });
-});

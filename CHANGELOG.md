@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.0] - 2026-12-19
+
+### Added
+
+- Database-backed UI i18n catalog: new tables `locale_strings`, `locale_fallback` and `locale_conflicts` (migration `0001_i18n_catalog`), with the core English catalog seeded into `locale_strings` namespace `cms`. `en.json` is no longer read at runtime.
+- i18n service with ICU validation/formatting (`@formatjs/icu-messageformat-parser`, `intl-messageformat`), configurable fallback chains, namespace filters (`cms`, `theme.<slug>`, `plugin.<slug>`), memory L1 cache, Redis L2 cache with pub/sub invalidation (`OKCMS_I18N_CACHE_TTL_SECONDS`, `OKCMS_I18N_DISABLE_CACHE`), pagination and XLIFF 1.2 import/export.
+- New/extended i18n API: `GET /i18n/translations/:locale` (namespaces, fallback, pagination, 60 req/min rate limit), `GET/POST/PUT /i18n/strings`, `POST /i18n/import`, `GET /i18n/export`, `GET/PUT /i18n/fallbacks`, `POST /i18n/cleanup`, `GET /i18n/conflicts`, `POST /i18n/conflicts/:id/resolve`, `POST /i18n/webhooks/weblate` (token auth, conflict detection), namespace listing. Import/export/edits require `i18n:write` and reject invalid ICU with 400.
+- Admin client: ICU MessageFormat rendering, `sessionStorage` catalog cache with `updatedAt`, namespace registration (`registerNamespace`/`getRegisteredNamespaces`) exposed in `OkCMSAdminSDK`, automatic registration of enabled plugins and plugin pages, and generated `LocaleKey` types (`packages/cms/admin/src/i18n/keys.generated.ts`).
+- Themes and plugins: `i18nNamespace` in theme/plugin manifests, seed import on theme activation, plugin activation, install and `db:seed`; deactivation/uninstall mark namespace strings obsolete; plugin manifest schema now preserves `i18nNamespace`, `locales`, `permissions` and `entrypoints`. Theme SDK adds `createTranslator`/`formatIcuMessage`; theme `LocaleProvider`s use it.
+- i18n CLI: `okcms i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`, `i18n:export`, `i18n:migrate-json`, `i18n:cleanup`, `i18n:review-conflicts`, plus `migrate-i18n-json-to-db` script.
+- Docs: `docs/i18n-for-theme-plugin-devs.md`; updated `THEME.md`, `PLUGIN.md`, `API.md`, `CLI.md`, `README.md`; `docker-compose.weblate.yml`; scaffold templates `package.json.hbs`, `README.md.hbs`, `.env.example.hbs`; cleaned Polish/Portuguese keys from theme/plugin locale templates and aligned namespace prefixes with placeholders.
+- Tests for i18n service helpers, XLIFF round-trip, ICU validation, fallback chains, extraction, migration filtering and theme SDK translator.
+
+### Changed
+
+- `loadTranslationCatalog()` now resolves core, active theme and enabled plugin strings from the database; the duplicate JSON route `modules/i18n-translations.ts` was removed and its `/catalogs` behavior is covered by `/namespaces`.
+- Plugin uninstall and theme/plugin deactivation mark translation rows as obsolete instead of leaving them active.
+
 ## [2.6.0] - 2026-12-19
 
 ### Added

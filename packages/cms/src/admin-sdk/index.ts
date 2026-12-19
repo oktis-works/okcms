@@ -9,6 +9,11 @@ export { useToast } from '../../admin/src/hooks/useToast';
 export { useModal } from '../../admin/src/hooks/useModal';
 export { useConfirm } from '../../admin/src/hooks/useConfirm';
 export { useTranslation } from '../../admin/src/hooks/useTranslation';
+export {
+  registerNamespace,
+  getRegisteredNamespaces,
+  fetchCatalog,
+} from '../../admin/src/hooks/translation-context';
 export { useDraftMode } from '../../admin/src/hooks/useDraftMode';
 export { useCollaboration } from '../../admin/src/hooks/useCollaboration';
 export { usePreview } from '../../admin/src/hooks/usePreview';

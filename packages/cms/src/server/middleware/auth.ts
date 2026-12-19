@@ -35,6 +35,7 @@ const PUBLIC_PATHS = [
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
   '/api/v1/i18n/translations',
+  '/api/v1/i18n/webhooks/weblate',
   '/api/v1/settings/groups/public',
 ];
 

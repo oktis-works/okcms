@@ -13,6 +13,11 @@ import semver from 'semver';
 import type { PluginManifest } from '../../plugin-sdk';
 import { $ } from 'bun';
 import { withSpan } from '../tracing';
+import {
+  importNamespaceFromDirectory,
+  namespaceForPlugin,
+  cleanupNamespace,
+} from './i18n-service';
 
 export async function downloadNpmPackage(packageSpec: string, version?: string): Promise<string> {
   const tempDir = await fs.mkdtemp(join(resolve('/tmp'), 'okcms-plugin-'));
@@ -78,6 +83,10 @@ const pluginManifestSchema = z.object({
   description: z.string().optional(),
   author: z.string().optional(),
   license: z.string().optional(),
+  i18nNamespace: z.string().min(1).max(100).optional(),
+  locales: z.array(z.string()).optional(),
+  permissions: z.array(z.string()).optional(),
+  entrypoints: z.record(z.string(), z.string()).optional(),
   compatibility: z.object({
     cms: z.string().optional(),
     php: z.string().optional(),
@@ -413,6 +422,19 @@ export const pluginsRoutes = new Hono()
       .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
       .where(eq(plugins.id, id));
 
+    try {
+      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForPlugin(plugin.slug);
+      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', plugin.slug));
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Could not import plugin translations', {
+        pluginId: id,
+        error: (error as Error).message,
+      });
+    }
+
     await fireWebhookEvent('plugin.activated', { pluginId: id });
     logger.info('plugin.activated', 'Plugin activated', { pluginId: id, requestId });
 
@@ -449,6 +471,19 @@ export const pluginsRoutes = new Hono()
     await db.update(plugins)
       .set({ enabled: false, status: 'INSTALLED', updatedAt: new Date() })
       .where(eq(plugins.id, id));
+
+    try {
+      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForPlugin(plugin.slug);
+      await cleanupNamespace(namespace, {});
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Could not mark plugin translations as obsolete', {
+        pluginId: id,
+        error: (error as Error).message,
+      });
+    }
 
     await fireWebhookEvent('plugin.deactivated', { pluginId: id });
     logger.info('plugin.deactivated', 'Plugin deactivated', { pluginId: id, requestId });
@@ -544,6 +579,19 @@ export const pluginsRoutes = new Hono()
     }
 
     await db.delete(plugins).where(eq(plugins.id, id));
+
+    try {
+      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForPlugin(plugin.slug);
+      await cleanupNamespace(namespace, {});
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Could not mark plugin translations as obsolete', {
+        pluginId: id,
+        error: (error as Error).message,
+      });
+    }
 
     logger.info('plugin.uninstalled', 'Plugin uninstalled', { pluginId: id, requestId });
 

@@ -1,10 +1,17 @@
 import { db, closePool } from '../server/db';
 import {
   users, roles, permissions, userRoles, rolePermissions,
-  contentTypes, taxonomies, options, locales, themes,
+  contentTypes, taxonomies, options, locales, localeFallback, themes,
   fieldTypeExtensions, contentTypeTaxonomy, taxonomyTerms, contentTerms, content,
   contentMeta,
 } from '../server/db/schema';
+import {
+  DEFAULT_FALLBACKS,
+  importNamespaceFromDirectory,
+  namespaceForPlugin,
+  namespaceForTheme,
+} from '../server/modules/i18n-service';
+import { closeI18nCache } from '../server/middleware/i18n-cache';
 import { hashPassword } from '../server/utils/password';
 import { and, eq } from 'drizzle-orm';
 import { existsSync, readdirSync, readFileSync } from 'fs';
@@ -387,6 +394,18 @@ async function seed(ifEmpty?: boolean, template?: string) {
       await tx.insert(locales).values(locale).onConflictDoNothing();
     }
 
+    // 8.1. Seed the default i18n fallback chains
+    console.log('  Initializing i18n fallback chains...');
+    for (const [locale, fallbacks] of Object.entries(DEFAULT_FALLBACKS)) {
+      for (const [index, fallbackLocale] of fallbacks.entries()) {
+        await tx.insert(localeFallback).values({
+          locale,
+          fallbackLocale,
+          priority: index + 1,
+        }).onConflictDoNothing();
+      }
+    }
+
     // 9. Create template theme entry (headless marker for minimal)
     console.log(`  Creating theme entry (${templateName})...`);
     const themeNames: Record<string, string> = {
@@ -528,13 +547,53 @@ async function seed(ifEmpty?: boolean, template?: string) {
     console.log('');
     console.log('⚠️  Please change the default password after first login!');
     });
+
+    // Import theme and plugin seed catalogs into the database (JSON files are
+    // only seed sources; runtime always reads from `locale_strings`).
+    await seedTranslationCatalogs(templateName);
   } catch (error) {
     console.error('❌ Seeding failed:', error);
     process.exitCode = 1;
   } finally {
-    // Close the pool so the CLI exits right away instead of waiting for the
-    // idle timeout of the database connections.
+    // Close cache connections and the pool so the CLI exits right away instead
+    // of waiting for idle timeouts.
+    await closeI18nCache().catch(() => {});
     await closePool().catch(() => {});
+  }
+}
+
+async function seedTranslationCatalogs(templateName: string): Promise<void> {
+  const projectRoot = process.cwd();
+  const themeDir = resolve(projectRoot, 'themes', templateName);
+  if (existsSync(themeDir)) {
+    try {
+      await importNamespaceFromDirectory(namespaceForTheme(templateName), themeDir);
+    } catch (error) {
+      console.warn(`⚠️  Could not import theme translations: ${(error as Error).message}`);
+    }
+  }
+
+  const pluginsDir = resolve(projectRoot, 'plugins');
+  if (!existsSync(pluginsDir)) return;
+  for (const entry of readdirSync(pluginsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const pluginDir = resolve(pluginsDir, entry.name);
+    const manifestPath = resolve(pluginDir, 'plugin.json');
+    if (!existsSync(manifestPath)) continue;
+    let namespace = namespaceForPlugin(entry.name);
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+      if (typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()) {
+        namespace = manifest.i18nNamespace.trim();
+      }
+    } catch {
+      // Ignore malformed manifests; plugin install reports them.
+    }
+    try {
+      await importNamespaceFromDirectory(namespace, pluginDir);
+    } catch (error) {
+      console.warn(`⚠️  Could not import translations for plugin ${entry.name}: ${(error as Error).message}`);
+    }
   }
 }
 

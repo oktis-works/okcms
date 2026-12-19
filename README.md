@@ -51,7 +51,9 @@
 - **3 RTL Languages**: Arabic, Hebrew, Persian with full CSS logical properties
 - **Content Translations**: Per-content translation with hreflang support
 - **Locale Detection**: URL → Cookie → Accept-Language → Config → Fallback
-- **Extensible Catalogs**: Plugins and themes can register their own locales via `manifest.locales[]`; aggregated at `GET /api/v1/i18n/translations/:locale` (core + active theme + enabled plugins)
+- **Database-backed UI catalog**: `locale_strings` table is the source of truth with namespaces (`cms`, `theme.<slug>`, `plugin.<slug>`), ICU MessageFormat, configurable fallback chains (`pt-BR → pt → en`), L1 memory + Redis L2 cache and `sessionStorage` client cache
+- **Extensible Catalogs**: Themes and plugins seed their own locales from `locales/*.json` into isolated namespaces on activation; merged at `GET /api/v1/i18n/translations/:locale` (core + active theme + enabled plugins) and injected in SSR
+- **Translation tooling**: `okcms i18n:*` CLI (extract, validate, types, import, export, migrate-json, cleanup, review-conflicts), JSON/XLIFF exchange, Weblate webhook and self-hosted compose; see `docs/i18n-for-theme-plugin-devs.md`
 
 ### Plugin System
 - **Declarative Manifests**: `plugin.json` with slots (sidebar, dashboard, meta boxes, columns, field types)
@@ -85,6 +87,7 @@
 - **okcms deploy**: Deploy to production with Cloudflare tunnel
 - **okcms sync-version**: Synchronize versions across workspaces
 - **okcms update**: Update packages + apply migrations
+- **okcms i18n:***: Extract, validate, type, import/export and clean up UI translation keys (JSON/XLIFF, Weblate)
 - **Docker**: Multi-stage build (dev/prod), docker-compose with PostgreSQL + Redis
 - **CI/CD**: GitHub Actions (lint, typecheck, test, build, deploy)
 - **Vitest + Playwright**: Unit, integration, E2E, visual regression tests
@@ -248,6 +251,13 @@ OTEL_TRACES_SAMPLER="parentbased_traceidratio"
 OTEL_TRACES_SAMPLER_ARG="0.1"
 OTEL_RESOURCE_ATTRIBUTES=""
 
+# --- i18n (database-backed UI catalog) ---
+OKCMS_I18N_CACHE_TTL_SECONDS="300"
+OKCMS_I18N_DISABLE_CACHE="false"
+OKCMS_I18N_NAMESPACES_PRELOAD="cms"
+WEBLATE_WEBHOOK_TOKEN=""
+OKCMS_WEBLATE_AUTO_SYNC="false"
+
 # --- Webhooks ---
 WEBHOOK_SECRET="generate-secure-secret"
 ```
@@ -275,6 +285,30 @@ plugin hooks/loads/builds.
   scripts) are separate processes and are not traced in this release.
 - To run a local collector with Docker Compose: `docker compose --profile tracing up`
   (see `otel-collector-config.yaml`; the default exporter prints spans to the collector logs).
+
+### Internationalization (i18n)
+UI strings are stored in the `locale_strings` database table instead of bundled
+JSON files. The core namespace is `cms`; themes use `theme.<slug>` and plugins
+use `plugin.<slug>`. Values use ICU MessageFormat (variables, plural, select).
+
+- `GET /api/v1/i18n/translations/:locale` returns the merged catalog with the
+  configured fallback chain (`locale_fallback`, default `pt-BR → pt → en`),
+  optional `namespaces` CSV and `limit`/`offset` pagination.
+- Cache: server memory (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`, default 300s), Redis
+  L2 plus pub/sub invalidation (`okcms:i18n:invalidated`) when `REDIS_URL` is set,
+  and `sessionStorage` in the admin. `OKCMS_I18N_DISABLE_CACHE=true` disables it.
+- Theme activation, plugin activation and `okcms db:seed` import `locales/*.json`
+  files into their namespaces. Deactivation marks strings as obsolete; use
+  `okcms i18n:cleanup` to purge after a grace period.
+- CLI: `okcms i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`,
+  `i18n:export` (JSON/XLIFF), `i18n:migrate-json`, `i18n:cleanup`,
+  `i18n:review-conflicts`. `i18n:validate` exits non-zero on missing keys or
+  invalid ICU strings.
+- Weblate: `POST /api/v1/i18n/webhooks/weblate` with `X-Webhook-Token`
+  (`WEBLATE_WEBHOOK_TOKEN`); local edits newer than the payload timestamp create
+  conflicts for `i18n:review-conflicts`. Example stack:
+  `docker compose -f docker-compose.weblate.yml up -d`.
+- Full guide for theme/plugin developers: `docs/i18n-for-theme-plugin-devs.md`.
 
 ### Storage Drivers
 Configure in Admin → Settings → Media or via env:
@@ -356,6 +390,16 @@ bunx okcms plugin:install <source> [-v <version>]
 bunx okcms plugin:activate <plugin>
 bunx okcms plugin:deactivate <plugin>
 bunx okcms plugin:create <name>
+
+# i18n
+bunx okcms i18n:extract [--dry-run] [--locale en] [--namespace <ns>]
+bunx okcms i18n:validate [--namespace <ns>] [--locale en]
+bunx okcms i18n:types [--output <path>] [--from-json <file>]
+bunx okcms i18n:import --format <json|xliff> --file <path> [--namespace <ns>] [--locale <locale>]
+bunx okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json|xliff>] [--output <path>]
+bunx okcms i18n:migrate-json [--file <path>] [--dry-run]
+bunx okcms i18n:cleanup --namespace <ns> [--grace-period-days <n>] [--purge]
+bunx okcms i18n:review-conflicts [--locale <locale>] [--id <id> --resolve <local|incoming>]
 
 # Version sync
 bunx okcms sync-version [--write] [--bump <patch|minor|major>]

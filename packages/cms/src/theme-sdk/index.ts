@@ -123,6 +123,9 @@ export interface TranslationMap {
   [key: string]: string;
 }
 
+export { createTranslator, formatIcuMessage } from './translate';
+export type { Translator, TranslationParams } from './translate';
+
 export interface SeoData {
   title: string;
   description: string;

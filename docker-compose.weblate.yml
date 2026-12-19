@@ -1,0 +1,52 @@
+# Self-hosted Weblate example for OkCMS translation teams.
+# Usage: docker compose -f docker-compose.weblate.yml up -d
+# Configure the Weblate project components 1:1 with OkCMS namespaces
+# (`cms`, `theme.<slug>`, `plugin.<slug>`), exchange XLIFF files with
+# `okcms i18n:export` / `okcms i18n:import`, and point the webhook at
+# `POST /api/v1/i18n/webhooks/weblate` with `X-Webhook-Token`.
+version: '3.8'
+
+services:
+  weblate-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: weblate
+      POSTGRES_PASSWORD: weblate
+      POSTGRES_DB: weblate
+    volumes:
+      - weblate_pg_data:/var/lib/postgresql/data
+
+  weblate-redis:
+    image: redis:7-alpine
+    volumes:
+      - weblate_redis_data:/data
+
+  weblate:
+    image: weblate/weblate:latest
+    environment:
+      WEBLATE_SITE_DOMAIN: localhost:8080
+      WEBLATE_ADMIN_EMAIL: admin@example.com
+      WEBLATE_ADMIN_PASSWORD: change-me
+      WEBLATE_EMAIL_HOST: smtp.example.com
+      WEBLATE_EMAIL_HOST_USER: weblate@example.com
+      WEBLATE_EMAIL_HOST_PASSWORD: change-me
+      POSTGRES_DATABASE: weblate
+      POSTGRES_USER: weblate
+      POSTGRES_PASSWORD: weblate
+      POSTGRES_HOST: weblate-postgres
+      REDIS_HOST: weblate-redis
+      REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+    depends_on:
+      - weblate-postgres
+      - weblate-redis
+    volumes:
+      - weblate_data:/app/data
+      - weblate_cache:/app/cache
+
+volumes:
+  weblate_pg_data:
+  weblate_redis_data:
+  weblate_data:
+  weblate_cache:

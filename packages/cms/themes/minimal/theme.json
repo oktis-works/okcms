@@ -18,5 +18,6 @@
     "layouts": [],
     "assets": []
   },
-  "settings": []
+  "settings": [],
+  "i18nNamespace": "theme.minimal"
 }

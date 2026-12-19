@@ -21,8 +21,17 @@
     "output": "dist/theme.css"
   },
   "provides": {
-    "layouts": ["home", "single", "page", "archive", "404", "search"],
-    "assets": ["dist/theme.css"]
+    "layouts": [
+      "home",
+      "single",
+      "page",
+      "archive",
+      "404",
+      "search"
+    ],
+    "assets": [
+      "dist/theme.css"
+    ]
   },
   "settings": [
     {
@@ -41,5 +50,6 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite dev"
-  }
+  },
+  "i18nNamespace": "theme.ecommerce"
 }

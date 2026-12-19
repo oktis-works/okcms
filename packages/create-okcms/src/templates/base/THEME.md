@@ -686,7 +686,18 @@ export function Header() {
 
 ## 12. Traduções do Tema
 
-### Estrutura
+O catálogo de UI vive no banco (`locale_strings`). Cada tema tem um namespace
+`theme.<slug>` declarado no manifesto:
+
+```json
+// theme.json
+{
+  "slug": "meu-tema",
+  "i18nNamespace": "theme.meu-tema"
+}
+```
+
+### Estrutura dos arquivos de seed
 ```
 locales/
 ├── pt-BR.json
@@ -696,40 +707,58 @@ locales/
 └── ...
 ```
 
-### pt-BR.json
+### en.json (seed)
 ```json
 {
-  "theme": {
-    "readMore": "Leia mais",
-    "publishedOn": "Publicado em {date}",
-    "byAuthor": "Por {author}",
-    "relatedPosts": "Posts relacionados",
-    "noPosts": "Nenhum post encontrado",
-    "search": "Buscar",
-    "categories": "Categorias",
-    "tags": "Tags"
+  "theme.meu-tema.theme": {
+    "readMore": "Read more",
+    "publishedOn": "Published on {date}",
+    "byAuthor": "By {author}",
+    "relatedPosts": "Related posts",
+    "noPosts": "No posts found",
+    "search": "Search",
+    "categories": "Categories",
+    "tags": "Tags",
+    "items": "{count, plural, one {# item} other {# items}}"
   }
 }
 ```
 
+As chaves devem incluir o prefixo completo do namespace (`theme.<slug>.*`) e os
+valores usam ICU MessageFormat. Chaves literais `{` e `}` devem ser escapadas com
+aspas simples (`'{'` ... `'}'`).
+
 ### Uso
 ```tsx
-import { useTranslations } from '../hooks/useTranslations';
+import { useTranslations } from '../lib/LocaleProvider';
 
 export function PostMeta({ date, author }) {
   const t = useTranslations();
   return (
     <div className="text-sm text-muted-foreground">
-      <time>{t('theme.publishedOn', { date })}</time>
-      <span>{t('theme.byAuthor', { author })}</span>
+      <time>{t('theme.meu-tema.theme.publishedOn', { date })}</time>
+      <span>{t('theme.meu-tema.theme.byAuthor', { author })}</span>
     </div>
   );
 }
 ```
 
-> **Carregamento automático:** Arquivos em `locales/{locale}.json` do tema são carregados automaticamente pelo sistema de i18n via `GET /api/v1/i18n/translations/:locale`, junto com os catálogos do core e de plugins ativados. Não é necessário registrar manualmente.
->
-> **Fallback:** quando o tema não tem `locales/{locale}.json` para o idioma ativo, o sistema carrega `locales/en.json` do próprio tema. Assim o tema nunca mostra chaves cruas nos 14 idiomas do admin.
+`useTranslations()` vem do `LocaleProvider` do tema, que usa
+`createTranslator(translations, locale, defaultNamespace)` do
+`@oktis-works/okcms/theme-sdk` (ICU via `intl-messageformat`). Passe
+`defaultNamespace="theme.meu-tema"` ao `LocaleProvider` para usar chaves curtas
+como `t('theme.search')`.
+
+### Ciclo de vida
+- Ao ativar o tema, `themes/<slug>/locales/*.json` é importado para o banco.
+- O catálogo é resolvido com a cadeia de fallback configurada (`pt-BR → pt → en`
+  por padrão) e chaves sem tradução retornam a própria chave.
+- Desativar o tema marca as strings do namespace como obsoletas; reativar
+  reativa os arquivos de seed.
+- SSR injeta o catálogo mesclado (core + tema ativo + plugins ativos) em
+  `PageData.translations` e no payload de hidratação.
+
+> Guia completo, CLI e fluxo com Weblate: `docs/i18n-for-theme-plugin-devs.md`.
 
 ---
 

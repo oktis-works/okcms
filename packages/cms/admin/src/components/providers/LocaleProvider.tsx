@@ -30,22 +30,14 @@ export const LOCALES = [
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState('pt-BR');
-  const [isLoading, setIsLoading] = useState(true);
-  const { translations, locale: hookLocale, setLocale: hookSetLocale, loadTranslations } = useI18nTranslation();
+  const { t, translations, locale: hookLocale, setLocale: hookSetLocale, loadTranslations, isLoading } = useI18nTranslation();
 
   const applyLocale = async (newLocale: string) => {
-    setIsLoading(true);
-    await loadTranslations(newLocale);
     setLocaleState(newLocale);
-    try {
-      await hookSetLocale(newLocale);
-    } catch {
-      // The translation context may not be initialised yet; the local state still applies.
-    }
     localStorage.setItem('okcms_locale', newLocale);
     document.documentElement.lang = newLocale;
     document.documentElement.dir = LOCALES.find(l => l.code === newLocale)?.rtl ? 'rtl' : 'ltr';
-    setIsLoading(false);
+    await hookSetLocale(newLocale);
   };
 
   useEffect(() => {
@@ -57,16 +49,6 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hookLocale) setLocaleState(hookLocale);
   }, [hookLocale]);
-
-  const t = (key: string, params?: Record<string, string | number>) => {
-    let translation = translations[key] || key;
-    if (params) {
-      Object.entries(params).forEach(([param, value]) => {
-        translation = translation.replace(new RegExp(`{${param}}`, 'g'), String(value));
-      });
-    }
-    return translation;
-  };
 
   return (
     <LocaleContext.Provider value={{ locale, setLocale: applyLocale, isLoading, translations, t }}>
