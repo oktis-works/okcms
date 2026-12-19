@@ -8,6 +8,9 @@ import { encoding, decoding } from 'lib0';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import type { ServerWebSocket } from 'bun';
 import Redis from 'ioredis';
+import { SpanKind } from '@opentelemetry/api';
+import { contextFromTraceparent, withSpan } from '../tracing';
+import { recordWs } from '../utils/metrics';
 
 // ---------------------------------------------------------------------------
 // Redis client (optional; falls back to in-memory only when unavailable)
@@ -61,36 +64,50 @@ function toUint8Array(message: string | Buffer | ArrayBuffer | Uint8Array): Uint
 
 // Persist a Yjs update vector to Redis (and local doc)
 async function persistToRedis(contentId: string, update: Uint8Array): Promise<void> {
-  if (!redis) return;
-  try {
-    const key = `${REDIS_DOC_PREFIX}${contentId}`;
-    await redis.set(key, Buffer.from(update));
-    await redis.expire(key, DOC_TTL_SECONDS);
-    // Broadcast to other instances
-    await redis.publish(REDIS_CHANNEL, JSON.stringify({ contentId, update: Array.from(update) }));
-  } catch (error) {
-    logger.warn('collaboration.redis.persist', 'Failed to persist to Redis', {
-      meta: { contentId, errorMessage: (error as Error).message },
-    });
-  }
+  await withSpan(
+    'redis.persist',
+    { kind: SpanKind.CLIENT, attributes: { 'db.system': 'redis', 'okcms.redis.available': Boolean(redis) } },
+    async () => {
+      if (!redis) return;
+      try {
+        const key = `${REDIS_DOC_PREFIX}${contentId}`;
+        await withSpan('redis SET', { kind: SpanKind.CLIENT, attributes: { 'db.system': 'redis', 'db.operation': 'SET' } }, () => redis!.set(key, Buffer.from(update)));
+        await withSpan('redis EXPIRE', { kind: SpanKind.CLIENT, attributes: { 'db.system': 'redis', 'db.operation': 'EXPIRE' } }, () => redis!.expire(key, DOC_TTL_SECONDS));
+        // Broadcast to other instances
+        await withSpan('redis PUBLISH', { kind: SpanKind.CLIENT, attributes: { 'db.system': 'redis', 'db.operation': 'PUBLISH' } }, () =>
+          redis!.publish(REDIS_CHANNEL, JSON.stringify({ contentId, update: Array.from(update) }))
+        );
+      } catch (error) {
+        logger.warn('collaboration.redis.persist', 'Failed to persist to Redis', {
+          meta: { contentId, errorMessage: (error as Error).message },
+        });
+      }
+    }
+  );
 }
 
 // Load a Yjs doc from Redis (if available)
 async function loadFromRedis(contentId: string, doc: Y.Doc): Promise<void> {
-  if (!redis) return;
-  try {
-    const key = `${REDIS_DOC_PREFIX}${contentId}`;
-    const data = await redis.get(key);
-    if (data) {
-      const update = new Uint8Array(Buffer.from(data, 'base64'));
-      Y.applyUpdate(doc, update);
-      logger.debug('collaboration.redis.load', 'Doc loaded from Redis', { meta: { contentId } });
+  await withSpan(
+    'redis.load',
+    { kind: SpanKind.CLIENT, attributes: { 'db.system': 'redis', 'okcms.redis.available': Boolean(redis) } },
+    async () => {
+      if (!redis) return;
+      try {
+        const key = `${REDIS_DOC_PREFIX}${contentId}`;
+        const data = await withSpan('redis GET', { kind: SpanKind.CLIENT, attributes: { 'db.system': 'redis', 'db.operation': 'GET' } }, () => redis!.get(key));
+        if (data) {
+          const update = new Uint8Array(Buffer.from(data, 'base64'));
+          Y.applyUpdate(doc, update);
+          logger.debug('collaboration.redis.load', 'Doc loaded from Redis', { meta: { contentId } });
+        }
+      } catch (error) {
+        logger.warn('collaboration.redis.load', 'Failed to load from Redis', {
+          meta: { contentId, errorMessage: (error as Error).message },
+        });
+      }
     }
-  } catch (error) {
-    logger.warn('collaboration.redis.load', 'Failed to load from Redis', {
-      meta: { contentId, errorMessage: (error as Error).message },
-    });
-  }
+  );
 }
 
 // Subscribe to Redis pub/sub for cross-instance sync
@@ -121,6 +138,7 @@ if (redis) {
 // ---------------------------------------------------------------------------
 interface CollaborationWSData {
   contentId: string;
+  traceparent?: string;
 }
 
 // Message types for Yjs WebSocket protocol
@@ -196,6 +214,7 @@ export async function persistDoc(contentId: string): Promise<void> {
   const doc = docStore.get(contentId);
   if (!doc) return;
 
+  return withSpan('collaboration.persist', { attributes: { 'okcms.collab.content_id': contentId } }, async () => {
   try {
     const yBody = doc.getMap('body');
     const bodyObj: Record<string, any> = {};
@@ -217,6 +236,7 @@ export async function persistDoc(contentId: string): Promise<void> {
       meta: { contentId },
     });
   }
+  });
 }
 
 /**
@@ -224,9 +244,16 @@ export async function persistDoc(contentId: string): Promise<void> {
  */
 export function startAutoPersist(intervalMs = 30000): void {
   setInterval(async () => {
-    for (const contentId of docStore.keys()) {
-      await persistDoc(contentId);
-    }
+    if (docStore.size === 0) return;
+    await withSpan(
+      'collaboration.auto_persist',
+      { attributes: { 'okcms.collab.docs': docStore.size, 'okcms.collab.interval_ms': intervalMs } },
+      async () => {
+        for (const contentId of docStore.keys()) {
+          await persistDoc(contentId);
+        }
+      }
+    );
   }, intervalMs);
 }
 
@@ -252,6 +279,7 @@ function handleCollaborationMessage(
 
     switch (messageType) {
       case messageSync: {
+        recordWs('message_sync');
         const update = Y.encodeStateAsUpdate(doc);
         const encoder = encoding.createEncoder();
         encoding.writeVarUint(encoder, messageSync);
@@ -260,6 +288,7 @@ function handleCollaborationMessage(
         break;
       }
       case messageAwareness: {
+        recordWs('message_awareness');
         if (!decoding.hasContent(decoder)) return;
         const awarenessUpdate = decoding.readVarUint8Array(decoder);
         awarenessProtocol.applyAwarenessUpdate(awareness, awarenessUpdate, ws);
@@ -358,24 +387,35 @@ export function createCollaborationWebSocketHandler() {
   return {
     open(ws: ServerWebSocket<CollaborationWSData>) {
       const contentId = getContentIdFromWs(ws);
+      const parentContext = contextFromTraceparent(ws.data?.traceparent);
 
       if (!contentId) {
         ws.close(4001, 'Missing contentId');
         return;
       }
 
-      registerCollaborationClient(contentId, ws);
+      void withSpan(
+        'collaboration.ws.open',
+        {
+          kind: SpanKind.SERVER,
+          context: parentContext,
+          attributes: { 'okcms.collab.content_id': contentId },
+        },
+        async () => {
+          registerCollaborationClient(contentId, ws);
 
-      const doc = getOrCreateDoc(contentId);
-      const update = Y.encodeStateAsUpdate(doc);
-      const encoder = encoding.createEncoder();
-      encoding.writeVarUint(encoder, messageSync);
-      encoding.writeVarUint8Array(encoder, update);
-      ws.send(encoding.toUint8Array(encoder) as unknown as Uint8Array);
+          const doc = getOrCreateDoc(contentId);
+          const update = Y.encodeStateAsUpdate(doc);
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, messageSync);
+          encoding.writeVarUint8Array(encoder, update);
+          ws.send(encoding.toUint8Array(encoder) as unknown as Uint8Array);
 
-      logger.info('collaboration.client.connected', 'Client connected to collaboration', {
-        meta: { contentId, clientCount: clientStore.get(contentId)?.size || 0 },
-      });
+          logger.info('collaboration.client.connected', 'Client connected to collaboration', {
+            meta: { contentId, clientCount: clientStore.get(contentId)?.size || 0 },
+          });
+        }
+      );
     },
     message(ws: ServerWebSocket<CollaborationWSData>, message: string | Buffer | ArrayBuffer | Uint8Array) {
       const contentId = getContentIdFromWs(ws);
@@ -385,11 +425,22 @@ export function createCollaborationWebSocketHandler() {
     close(ws: ServerWebSocket<CollaborationWSData>, _code: number, _reason: string) {
       const contentId = getContentIdFromWs(ws);
       if (!contentId) return;
-      unregisterCollaborationClient(contentId, ws);
+      const parentContext = contextFromTraceparent(ws.data?.traceparent);
+      void withSpan(
+        'collaboration.ws.close',
+        {
+          kind: SpanKind.SERVER,
+          context: parentContext,
+          attributes: { 'okcms.collab.content_id': contentId, 'okcms.collab.close_code': _code },
+        },
+        async () => {
+          unregisterCollaborationClient(contentId, ws);
 
-      logger.info('collaboration.client.disconnected', 'Client disconnected from collaboration', {
-        meta: { contentId, clientCount: clientStore.get(contentId)?.size || 0 },
-      });
+          logger.info('collaboration.client.disconnected', 'Client disconnected from collaboration', {
+            meta: { contentId, clientCount: clientStore.get(contentId)?.size || 0 },
+          });
+        }
+      );
     },
   };
 }

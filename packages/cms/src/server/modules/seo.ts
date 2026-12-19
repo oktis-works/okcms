@@ -6,6 +6,7 @@ import { options, optionHistory, content, contentTypes, taxonomies, locales, tax
 import { eq, sql, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
+import { tracedFetch, withSpan } from '../tracing';
 
 const seoConfigSchema = z.object({
   enabled: z.boolean().default(true),
@@ -138,6 +139,10 @@ export const seoRoutes = new Hono()
 
 // Sitemap generation function
 export async function generateSitemaps() {
+  return withSpan('seo.sitemap.generate', {}, () => generateSitemapsInternal());
+}
+
+async function generateSitemapsInternal() {
   const configOption = await db.query.options.findFirst({
     where: eq(options.optionKey, 'seo.config'),
   });
@@ -455,7 +460,11 @@ export async function generateSitemaps() {
     for (const pingUrl of pingUrls) {
       try {
         // Never let an unreachable search engine delay startup.
-        await fetch(pingUrl, { signal: AbortSignal.timeout(5000) });
+        await tracedFetch(
+          pingUrl,
+          { signal: AbortSignal.timeout(5000) },
+          { system: 'seo', operation: 'ping', propagate: false }
+        );
       } catch {
         // Ignore ping failures
       }

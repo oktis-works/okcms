@@ -12,6 +12,7 @@ import { join, resolve } from 'path';
 import semver from 'semver';
 import type { PluginManifest } from '../../plugin-sdk';
 import { $ } from 'bun';
+import { withSpan } from '../tracing';
 
 export async function downloadNpmPackage(packageSpec: string, version?: string): Promise<string> {
   const tempDir = await fs.mkdtemp(join(resolve('/tmp'), 'okcms-plugin-'));
@@ -222,7 +223,11 @@ export const pluginsRoutes = new Hono()
         // GitHub repository: github:owner/repo[#branch]
         const ghSource = source.replace('github:', '');
         const [repo, branch = 'main'] = ghSource.split('#');
-        tempDir = await downloadGitHubRepo(repo, branch);
+        tempDir = await withSpan(
+          'plugin.install.download',
+          { attributes: { 'okcms.plugin.source': 'github' } },
+          () => downloadGitHubRepo(repo, branch)
+        );
         pluginPath = tempDir;
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
@@ -230,7 +235,11 @@ export const pluginsRoutes = new Hono()
       } else {
         // npm package: package-name[@version]
         const npmPackage = source;
-        tempDir = await downloadNpmPackage(npmPackage, version);
+        tempDir = await withSpan(
+          'plugin.install.download',
+          { attributes: { 'okcms.plugin.source': 'npm' } },
+          () => downloadNpmPackage(npmPackage, version)
+        );
         pluginPath = tempDir;
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
@@ -560,8 +569,12 @@ export const pluginsRoutes = new Hono()
       // Run build in background (non-blocking)
       const { buildPlugin } = await import('../../scripts/build-plugin');
 
-      // Execute build asynchronously
-      buildPlugin(plugin.slug)
+      // Execute build asynchronously inside its own span so background work is traceable
+      void withSpan(
+        'plugin.build',
+        { attributes: { 'okcms.plugin.slug': plugin.slug } },
+        () => buildPlugin(plugin.slug)
+      )
         .then(() => {
           logger.info('plugin.build_completed', 'Plugin build completed', { pluginId: id, pluginSlug: plugin.slug });
         })

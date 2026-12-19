@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.0] - 2026-12-19
+
+### Added
+
+- Distributed tracing with OpenTelemetry, opt-in through `OKCMS_TRACING_ENABLED=true`. OTLP/HTTP export (`http/protobuf` default, `http/json` supported) with configurable service resource, headers, timeout, bounded span queue and sampling (`OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG`); failed and slow traces are always exported. OpenTelemetry dependencies are declared in `@oktis-works/okcms` so npm consumers receive them.
+- Trace propagation and spans across HTTP requests and middleware (auth, CSRF, rate limit, audit), SSR/theme rendering and dev proxies, static/theme/sitemap serving, PostgreSQL queries (application pool, raw clients and pg-boss pool), pg-boss producer/consumer jobs (on-demand, delayed and cron), webhooks, mail, SEO pings, storage drivers, Redis collaboration calls, collaboration WebSocket upgrades/open/close/auto-persist, plugin hooks/load/install/build and customer/public plugin routes.
+- Structured logs now include top-level `trace_id`, `span_id` and `trace_flags` fields, promote `requestId`/`userId`/`ip`/`userAgent`, and redact tokens, API keys, cookies, passwords, e-mail addresses and payloads from `contextData` and error messages.
+- Prometheus metrics for jobs, outbound requests, database queries and WebSocket events; HTTP route labels now use normalized route templates.
+- `otel-collector-config.yaml` and an optional `otel-collector` service (`--profile tracing`) in `docker-compose.yml`; tracing variables documented in `.env.example` and `README.md`.
+- Unit tests for traceparent validation, route normalization, redaction, parent/child spans, error sampling, log correlation and outbound context propagation.
+
+### Changed
+
+- Updated `FUTURE_DISTRIBUTED_TRACING_PLAN.md` with the full coverage assessment and the 2.6.0 implementation status.
+
 ## [2.5.4] - 2026-12-18
 
 ### Added

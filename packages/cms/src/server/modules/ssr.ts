@@ -8,6 +8,7 @@ import { verifyAccessToken, TokenPayload } from '../utils/jwt';
 import { db } from '../db';
 import { users, previewTokens } from '../db/schema';
 import { eq } from 'drizzle-orm';
+import { currentTraceContext, tracedFetch, withSpan } from '../tracing';
 
 export const ssrRoutes = new Hono()
 
@@ -16,13 +17,18 @@ export const ssrRoutes = new Hono()
     const token = c.req.param('token');
     
     // Validate preview token
-    const tokenData = await db.query.previewTokens.findFirst({
-      where: eq(previewTokens.token, token),
-      with: {
-        content: { columns: { id: true, status: true } },
-        theme: { columns: { id: true, slug: true } },
-      },
-    });
+    const tokenData = await withSpan(
+      'ssr.preview.validate',
+      { attributes: { 'okcms.ssr.preview': true } },
+      () =>
+        db.query.previewTokens.findFirst({
+          where: eq(previewTokens.token, token),
+          with: {
+            content: { columns: { id: true, status: true } },
+            theme: { columns: { id: true, slug: true } },
+          },
+        })
+    );
 
     if (!tokenData || tokenData.expiresAt < new Date()) {
       return c.html(`
@@ -97,7 +103,7 @@ async function proxyToThemeDev(c: Context): Promise<Response | null> {
       init.body = await c.req.arrayBuffer();
     }
 
-    const response = await fetch(url, init);
+    const response = await tracedFetch(url, init, { system: 'theme-dev', operation: 'proxy_page', propagate: true });
     if (response.status >= 500) return null;
     return new Response(response.body, {
       status: response.status,
@@ -110,102 +116,124 @@ async function proxyToThemeDev(c: Context): Promise<Response | null> {
 
 async function renderPage(c: Context, path: string, options: { preview?: boolean; previewToken?: string } = {}): Promise<Response> {
   const startTime = Date.now();
+  const locale = extractLocaleFromPath(path) || 'en';
 
-  // In development, render through the Vite dev server so SSR components and
-  // CSS use the same HMR pipeline as the browser.
-  if (!options.preview && !options.previewToken) {
-    const proxied = await proxyToThemeDev(c);
-    if (proxied) return proxied;
-  }
-  const requestId = c.get('requestId') || crypto.randomUUID();
+  return withSpan(
+    'ssr.render',
+    {
+      attributes: {
+        'okcms.ssr.locale': locale,
+        'okcms.ssr.preview': Boolean(options.preview || options.previewToken),
+      },
+    },
+    async (span) => {
+      // In development, render through the Vite dev server so SSR components and
+      // CSS use the same HMR pipeline as the browser.
+      if (!options.preview && !options.previewToken) {
+        const proxied = await proxyToThemeDev(c);
+        if (proxied) {
+          span.setAttribute('okcms.ssr.mode', 'dev_proxy');
+          return proxied;
+        }
+      }
+      const requestId = c.get('requestId') || crypto.randomUUID();
 
-  try {
-    // Determine locale from path
-    const locale = extractLocaleFromPath(path) || 'en';
+      try {
+        // Get user if authenticated
+        let user: TokenPayload | null = null;
+        const accessToken = getCookie(c.req, 'access_token');
+        if (accessToken) {
+          user = await withSpan('ssr.auth_user', {}, () => verifyAccessToken(accessToken));
+        }
 
-    // Get user if authenticated
-    let user: TokenPayload | null = null;
-    const accessToken = getCookie(c.req, 'access_token');
-    if (accessToken) {
-      user = await verifyAccessToken(accessToken);
-    }
-
-    // Fetch user profile if authenticated
-    let userData = null;
-    if (user) {
-      const dbUser = await db.query.users.findFirst({
-        where: eq(users.id, user.sub),
-        with: {
-          userRoles: {
+        // Fetch user profile if authenticated
+        let userData = null;
+        if (user) {
+          const dbUser = await db.query.users.findFirst({
+            where: eq(users.id, user.sub),
             with: {
-              role: {
+              userRoles: {
                 with: {
-                  rolePermissions: { with: { permission: true } },
+                  role: {
+                    with: {
+                      rolePermissions: { with: { permission: true } },
+                    },
+                  },
                 },
               },
             },
-          },
-        },
-      });
+          });
 
-      if (dbUser && dbUser.status === 'ACTIVE') {
-        const roles = dbUser.userRoles.map(ur => ur.role.slug);
-        const permissionSet = new Set<string>();
-        for (const ur of dbUser.userRoles) {
-          for (const rp of ur.role.rolePermissions) {
-            permissionSet.add(`${rp.permission.resource}:${rp.permission.action}`);
+          if (dbUser && dbUser.status === 'ACTIVE') {
+            const roles = dbUser.userRoles.map(ur => ur.role.slug);
+            const permissionSet = new Set<string>();
+            for (const ur of dbUser.userRoles) {
+              for (const rp of ur.role.rolePermissions) {
+                permissionSet.add(`${rp.permission.resource}:${rp.permission.action}`);
+              }
+            }
+
+            userData = {
+              id: dbUser.id,
+              email: dbUser.email,
+              name: dbUser.name,
+              avatarUrl: dbUser.avatarUrl,
+              roles,
+              permissions: Array.from(permissionSet),
+            };
           }
         }
 
-        userData = {
-          id: dbUser.id,
-          email: dbUser.email,
-          name: dbUser.name,
-          avatarUrl: dbUser.avatarUrl,
-          roles,
-          permissions: Array.from(permissionSet),
+        // Get active theme. Headless projects expose API + Admin only and answer
+        // public page requests with 404 instead of rendering a fallback theme.
+        const activeTheme = await withSpan('ssr.active_theme', {}, () => getActiveTheme());
+        span.setAttribute('okcms.theme', activeTheme);
+        if (isHeadlessTheme(activeTheme)) {
+          span.setAttribute('okcms.ssr.headless', true);
+          return c.json({ error: 'Not found' }, 404);
+        }
+
+        // Build page data with preview token (customer from customerAuthMiddleware)
+        const searchParams = new URL(c.req.url).searchParams;
+        const pageData = await withSpan(
+          'ssr.page_data',
+          { attributes: { 'okcms.ssr.locale': locale } },
+          () => buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken, searchParams)
+        );
+
+        // Render theme
+        const templateKey = resolveTemplateKey(path, pageData.page, locale);
+        span.setAttribute('okcms.ssr.template', templateKey);
+        const html = await withSpan(
+          'ssr.theme_render',
+          { attributes: { 'okcms.theme': activeTheme, 'okcms.ssr.template': templateKey } },
+          () => renderTheme(activeTheme, pageData, templateKey)
+        );
+
+        const duration = Date.now() - startTime;
+        const traceId = currentTraceContext()?.traceId ?? c.get('traceId') ?? requestId.replaceAll('-', '').slice(0, 32);
+        logger.info('ssr.render', `SSR render completed`, { path, locale, duration, requestId, traceId });
+
+        // Add preview headers
+        const headers: Record<string, string> = {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Request-ID': requestId,
+          'X-Trace-ID': traceId,
+          'X-Render-Time': `${duration}ms`,
         };
-      }
-    }
 
-    // Get active theme. Headless projects expose API + Admin only and answer
-    // public page requests with 404 instead of rendering a fallback theme.
-    const activeTheme = await getActiveTheme();
-    if (isHeadlessTheme(activeTheme)) {
-      return c.json({ error: 'Not found' }, 404);
-    }
+        if (options.preview) {
+          headers['X-Preview-Mode'] = 'true';
+          headers['X-Preview-Token'] = options.previewToken || '';
+        }
 
-    // Build page data with preview token (customer from customerAuthMiddleware)
-    const searchParams = new URL(c.req.url).searchParams;
-    const pageData = await buildPageData(path, userData, c.get('customer') ?? null, locale, options.previewToken, searchParams);
+        return c.html(html, 200, headers);
+      } catch (error) {
+        const duration = Date.now() - startTime;
+        logger.error('ssr.render', `SSR render failed`, error as Error, { path, duration, requestId });
 
-    // Render theme
-    const templateKey = resolveTemplateKey(path, pageData.page, locale);
-    const html = await renderTheme(activeTheme, pageData, templateKey);
-
-    const duration = Date.now() - startTime;
-    logger.info('ssr.render', `SSR render completed`, { path, locale, duration, requestId });
-
-    // Add preview headers
-    const headers: Record<string, string> = {
-      'Content-Type': 'text/html; charset=utf-8',
-      'X-Request-ID': requestId,
-      'X-Render-Time': `${duration}ms`,
-    };
-
-    if (options.preview) {
-      headers['X-Preview-Mode'] = 'true';
-      headers['X-Preview-Token'] = options.previewToken || '';
-    }
-
-    return c.html(html, 200, headers);
-
-  } catch (error) {
-    const duration = Date.now() - startTime;
-    logger.error('ssr.render', `SSR render failed`, error as Error, { path, duration, requestId });
-
-    // Return error page
-    const errorHtml = `
+        // Return error page
+        const errorHtml = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -225,8 +253,10 @@ async function renderPage(c: Context, path: string, options: { preview?: boolean
       </html>
     `;
 
-    return c.html(errorHtml, 500);
-  }
+        return c.html(errorHtml, 500);
+      }
+    }
+  );
 }
 
 function extractLocaleFromPath(path: string): string | null {

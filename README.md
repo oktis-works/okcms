@@ -238,9 +238,43 @@ OKCMS_LOG_MAX_SIZE=10485760
 OKCMS_LOG_MAX_FILES=5
 OKCMS_LOG_RETENTION_DAYS=30
 
+# --- Distributed tracing (OpenTelemetry, opt-in) ---
+OKCMS_TRACING_ENABLED="false"
+OTEL_SERVICE_NAME="okcms"
+OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"
+OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+OTEL_EXPORTER_OTLP_HEADERS=""
+OTEL_TRACES_SAMPLER="parentbased_traceidratio"
+OTEL_TRACES_SAMPLER_ARG="0.1"
+OTEL_RESOURCE_ATTRIBUTES=""
+
 # --- Webhooks ---
 WEBHOOK_SECRET="generate-secure-secret"
 ```
+
+### Distributed Tracing (OpenTelemetry)
+Tracing is **opt-in** and off by default. Set `OKCMS_TRACING_ENABLED=true` and point the
+OTLP/HTTP exporter at a collector (`OTEL_EXPORTER_OTLP_ENDPOINT` or
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). HTTP spans are created for the Hono API,
+SSR, static routes, middleware checks and WebSocket collaboration upgrades.
+Child spans cover PostgreSQL queries (application pool and pg-boss pool),
+pg-boss jobs (including cron and delayed jobs), outbound calls (webhooks, mail,
+SEO pings, dev theme proxy), storage operations, Redis collaboration calls and
+plugin hooks/loads/builds.
+
+- Logs include top-level `trace_id`, `span_id` and `trace_flags` fields and redact
+  tokens, API keys and e-mail addresses in `contextData`.
+- `X-Request-ID` and `X-Trace-ID` are returned on API and SSR responses.
+- `OTEL_TRACES_SAMPLER` accepts `parentbased_traceidratio` (default, ratio from
+  `OTEL_TRACES_SAMPLER_ARG`, default `0.1`), `traceidratio`, `always_on`,
+  `always_off`, `parentbased_always_on` and `parentbased_always_off`. Failed and
+  slow traces (over `OKCMS_TRACE_SLOW_MS`, default `1000` ms) are always exported.
+- Only OTLP/HTTP is bundled (`http/protobuf` default, `http/json` supported).
+  `grpc` falls back to `http/protobuf` with a warning.
+- CLI and maintenance commands (`migrate`, `db:seed`, `deploy`, `update`, dev
+  scripts) are separate processes and are not traced in this release.
+- To run a local collector with Docker Compose: `docker compose --profile tracing up`
+  (see `otel-collector-config.yaml`; the default exporter prints spans to the collector logs).
 
 ### Storage Drivers
 Configure in Admin → Settings → Media or via env:

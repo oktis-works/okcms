@@ -1,4 +1,6 @@
 import { logger } from '../utils/logger';
+import { context as otelContext, SpanKind, trace as otelTrace } from '@opentelemetry/api';
+import { recordSpanError, startSpan, withSpan } from '../tracing';
 import { promises as fs } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { Readable } from 'stream';
@@ -586,9 +588,15 @@ export class StorageService {
   }
 
   async testDriver(name: string): Promise<{ success: boolean; error?: string }> {
-    const driver = this.drivers.get(name);
-    if (!driver || !driver.test) return { success: false, error: 'Driver not found or not testable' };
-    return driver.test();
+    return withSpan(
+      'storage.test',
+      { kind: SpanKind.CLIENT, attributes: { 'okcms.storage.driver': name, 'okcms.storage.operation': 'test' } },
+      async () => {
+        const driver = this.drivers.get(name);
+        if (!driver || !driver.test) return { success: false, error: 'Driver not found or not testable' };
+        return driver.test();
+      }
+    );
   }
 
   configureFromSettings(settings: { driver?: string; fallback?: string[]; drivers?: Record<string, Record<string, unknown>> }): void {
@@ -644,27 +652,55 @@ export class StorageService {
   }
 
   async put(file: { key: string; stream: ReadableStream | Buffer; contentType?: string; metadata?: Record<string, string>; acl?: 'private' | 'public-read' }, driverName?: string): Promise<PutResult> {
-    const driver = this.getDriver(driverName || this.defaultDriver);
-    if (!driver) throw new Error(`Storage driver not found: ${driverName || this.defaultDriver}`);
-    return driver.put(file.key, file.stream, { contentType: file.contentType, metadata: file.metadata, acl: file.acl });
+    const name = driverName || this.defaultDriver;
+    return withSpan(
+      'storage.put',
+      { kind: SpanKind.CLIENT, attributes: { 'okcms.storage.driver': name, 'okcms.storage.operation': 'put' } },
+      async () => {
+        const driver = this.getDriver(name);
+        if (!driver) throw new Error(`Storage driver not found: ${name}`);
+        return driver.put(file.key, file.stream, { contentType: file.contentType, metadata: file.metadata, acl: file.acl });
+      }
+    );
   }
 
   async get(key: string, driverName?: string): Promise<ReadableStream | null> {
-    const driver = this.getDriver(driverName || this.defaultDriver);
-    if (!driver) throw new Error(`Storage driver not found: ${driverName || this.defaultDriver}`);
-    return driver.get(key);
+    const name = driverName || this.defaultDriver;
+    return withSpan(
+      'storage.get',
+      { kind: SpanKind.CLIENT, attributes: { 'okcms.storage.driver': name, 'okcms.storage.operation': 'get' } },
+      async () => {
+        const driver = this.getDriver(name);
+        if (!driver) throw new Error(`Storage driver not found: ${name}`);
+        return driver.get(key);
+      }
+    );
   }
 
   async delete(key: string, driverName?: string): Promise<void> {
-    const driver = this.getDriver(driverName || this.defaultDriver);
-    if (!driver) throw new Error(`Storage driver not found: ${driverName || this.defaultDriver}`);
-    return driver.delete(key);
+    const name = driverName || this.defaultDriver;
+    return withSpan(
+      'storage.delete',
+      { kind: SpanKind.CLIENT, attributes: { 'okcms.storage.driver': name, 'okcms.storage.operation': 'delete' } },
+      async () => {
+        const driver = this.getDriver(name);
+        if (!driver) throw new Error(`Storage driver not found: ${name}`);
+        return driver.delete(key);
+      }
+    );
   }
 
   async exists(key: string, driverName?: string): Promise<boolean> {
-    const driver = this.getDriver(driverName || this.defaultDriver);
-    if (!driver) throw new Error(`Storage driver not found: ${driverName || this.defaultDriver}`);
-    return driver.exists(key);
+    const name = driverName || this.defaultDriver;
+    return withSpan(
+      'storage.exists',
+      { kind: SpanKind.CLIENT, attributes: { 'okcms.storage.driver': name, 'okcms.storage.operation': 'exists' } },
+      async () => {
+        const driver = this.getDriver(name);
+        if (!driver) throw new Error(`Storage driver not found: ${name}`);
+        return driver.exists(key);
+      }
+    );
   }
 
   url(key: string, options?: UrlOptions, driverName?: string): string {
@@ -674,9 +710,28 @@ export class StorageService {
   }
 
   async *list(prefix: string, driverName?: string): AsyncIterable<FileInfo> {
-    const driver = this.getDriver(driverName || this.defaultDriver);
-    if (!driver) throw new Error(`Storage driver not found: ${driverName || this.defaultDriver}`);
-    yield* driver.list(prefix);
+    const name = driverName || this.defaultDriver;
+    const driver = this.getDriver(name);
+    if (!driver) throw new Error(`Storage driver not found: ${name}`);
+
+    const span = startSpan('storage.list', {
+      kind: SpanKind.CLIENT,
+      attributes: { 'okcms.storage.driver': name, 'okcms.storage.operation': 'list' },
+    });
+    const spanContext = otelTrace.setSpan(otelContext.active(), span);
+    const iterator = driver.list(prefix)[Symbol.asyncIterator]();
+    try {
+      while (true) {
+        const next = await otelContext.with(spanContext, () => iterator.next());
+        if (next.done) break;
+        yield next.value;
+      }
+    } catch (error) {
+      recordSpanError(span, error);
+      throw error;
+    } finally {
+      span.end();
+    }
   }
 }
 

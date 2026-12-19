@@ -22,8 +22,19 @@ import { registerCustomerAuthRoutes } from './customer-auth-routes';
 import { corsOrigins, isProduction, mailTransport } from './config';
 import { startThemeWatcher } from './theme-runtime';
 import { startAutoPersist, createCollaborationWebSocketHandler, authorizeCollaborationAccess } from './collaboration';
-import { recordRequest, renderMetrics } from './utils/metrics';
+import { recordRequest, recordWs, renderMetrics } from './utils/metrics';
 import { buildOpenApiDocument } from './openapi';
+import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
+import {
+  currentTraceContext,
+  extractTraceContext,
+  initTracing,
+  injectTraceContext,
+  normalizeRoute,
+  parseTraceparent,
+  shutdownTracing,
+  withSpan,
+} from './tracing';
 
 const app = new Hono();
 
@@ -78,30 +89,64 @@ app.use('*', async (c, next) => {
 // Resolve the client IP before anything that rate-limits or audits requests.
 app.use('*', clientIpMiddleware);
 
-// Request logging
+// Request logging and root HTTP span
 app.use('*', async (c, next) => {
   const start = Date.now();
   const requestId = crypto.randomUUID();
-  const incomingTrace = c.req.header('traceparent')?.split('-')[1];
-  const traceId = incomingTrace && /^[0-9a-f]{32}$/i.test(incomingTrace) ? incomingTrace : requestId.replaceAll('-', '').slice(0, 32);
-  c.set('requestId', requestId);
+  const method = c.req.method;
+  const incomingTrace = c.req.header('traceparent');
+  const parsedIncoming = parseTraceparent(incomingTrace);
+  const initialRoute = normalizeRoute(c.req.path);
 
-  try {
-    await next();
-  } finally {
-    const duration = Date.now() - start;
-    logger.info('http.request', `${c.req.method} ${c.req.path}`, {
-      status: c.res.status,
-      duration,
-      requestId,
-      traceId,
-      ip: c.get('clientIp'),
-      userAgent: c.req.header('user-agent'),
-    });
-    recordRequest(c.req.method, c.req.path, c.res.status, duration);
-    c.header('X-Request-ID', requestId);
-    c.header('X-Trace-ID', traceId);
-  }
+  await withSpan(
+    `${method} ${initialRoute}`,
+    {
+      kind: SpanKind.SERVER,
+      context: parsedIncoming
+        ? extractTraceContext({ traceparent: incomingTrace, tracestate: c.req.header('tracestate') })
+        : undefined,
+      attributes: {
+        'http.request.method': method,
+        'http.route': initialRoute,
+        'okcms.request_id': requestId,
+      },
+    },
+    async (span) => {
+      c.set('requestId', requestId);
+      c.set('traceId', parsedIncoming?.traceId ?? requestId.replaceAll('-', '').slice(0, 32));
+
+      try {
+        await next();
+      } finally {
+        const duration = Date.now() - start;
+        const matchedRoute = typeof (c.req as any).routePath === 'string' ? (c.req as any).routePath : undefined;
+        const routeTemplate = normalizeRoute(c.req.path, matchedRoute);
+        span.updateName(`${method} ${routeTemplate}`);
+        span.setAttribute('http.route', routeTemplate);
+        span.setAttribute('http.response.status_code', c.res.status);
+        span.setAttribute('okcms.duration_ms', duration);
+        if (c.res.status >= 500) {
+          span.setStatus({ code: SpanStatusCode.ERROR, message: `HTTP ${c.res.status}` });
+        }
+
+        const traceId = currentTraceContext()?.traceId ?? c.get('traceId');
+        c.set('traceId', traceId);
+        logger.info('http.request', `${method} ${c.req.path}`, {
+          status: c.res.status,
+          duration,
+          requestId,
+          traceId,
+          ip: c.get('clientIp'),
+          userAgent: c.req.header('user-agent'),
+        });
+        if (c.req.path !== '/metrics') {
+          recordRequest(method, routeTemplate, c.res.status, duration);
+        }
+        c.header('X-Request-ID', requestId);
+        c.header('X-Trace-ID', traceId);
+      }
+    }
+  );
 });
 
 // Rate limiting
@@ -117,15 +162,21 @@ app.use('/api/v1/*', csrfMiddleware);
 app.use('/api/v1/*', auditMiddleware);
 
 // Health check (before the SSR catch-all, otherwise it renders a page)
-app.get('/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));
-app.get('/health/ready', async (c) => {
-  try {
-    await testConnection();
-    return c.json({ status: 'ready', database: 'ok', timestamp: new Date().toISOString() });
-  } catch {
-    return c.json({ status: 'not_ready', database: 'unavailable', timestamp: new Date().toISOString() }, 503);
-  }
-});
+app.get('/health', (c) =>
+  withSpan('health.check', { attributes: { 'okcms.health.kind': 'liveness' } }, () =>
+    c.json({ status: 'ok', timestamp: new Date().toISOString() })
+  )
+);
+app.get('/health/ready', (c) =>
+  withSpan('health.check', { attributes: { 'okcms.health.kind': 'readiness' } }, async () => {
+    try {
+      await testConnection();
+      return c.json({ status: 'ready', database: 'ok', timestamp: new Date().toISOString() });
+    } catch {
+      return c.json({ status: 'not_ready', database: 'unavailable', timestamp: new Date().toISOString() }, 503);
+    }
+  })
+);
 app.get('/metrics', (c) => c.body(renderMetrics(), 200, { 'Content-Type': 'text/plain; version=0.0.4' }));
 app.get('/api/openapi.json', (c) => c.json(buildOpenApiDocument()));
 
@@ -144,6 +195,7 @@ app.onError((err, c) => {
     path: c.req.path,
     method: c.req.method,
     requestId: c.get('requestId'),
+    traceId: currentTraceContext()?.traceId ?? c.get('traceId'),
   });
   return c.json({ error: 'Internal server error' }, 500);
 });
@@ -189,7 +241,7 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
   const timed = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
     const stepStarted = Date.now();
     try {
-      const result = await fn();
+      const result = await withSpan(`server.${name}`, { kind: SpanKind.INTERNAL }, () => fn());
       logger.info('server.timing', `${name} completed in ${Date.now() - stepStarted}ms`);
       return result;
     } catch (error) {
@@ -201,6 +253,9 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
   };
 
   try {
+    if (initTracing()) {
+      logger.info('tracing.started', 'OpenTelemetry tracing enabled');
+    }
     validateProductionConfig();
 
     // Test database connection
@@ -216,12 +271,24 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
     // Load enabled plugins and their hooks
     await timed('loadActivePlugins', loadActivePlugins);
 
+    // Wrap public/customer route handlers so each has a named span inside the
+    // HTTP request span without exposing credentials.
+    const wrapRouteHandler = (routePath: string, method: string, handler: any) => {
+      const kind = routePath.startsWith('/customer/') ? 'customer.auth' : 'plugin.public_route';
+      return (c: any) =>
+        withSpan(
+          kind,
+          { attributes: { 'http.route': routePath, 'http.request.method': method.toUpperCase() } },
+          () => handler(c)
+        );
+    };
+
     // Mount public customer auth routes registered by plugins via registerPublicRoute.
     // Must be mounted after plugins are loaded so their routes are available.
     for (const route of getPublicRoutes()) {
       const middlewares = route.middlewares ?? [];
       const path = route.path as any;
-      const handler = route.handler as any;
+      const handler = wrapRouteHandler(route.path, route.method, route.handler);
       switch (route.method) {
         case 'get':
           app.get(path, ...middlewares, handler);
@@ -248,7 +315,7 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
     registerCustomerAuthRoutes((route: { method: string; path: string; handler: any; middlewares?: Array<any> }) => {
       const middlewares = route.middlewares ?? [];
       const path = route.path as any;
-      const handler = route.handler as any;
+      const handler = wrapRouteHandler(route.path, route.method, route.handler);
       switch (route.method) {
         case 'get':
           app.get(path, ...middlewares, handler);
@@ -282,24 +349,49 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
         if (url.pathname.startsWith('/api/v1/collaboration/')) {
           const upgradeHeader = request.headers.get('upgrade');
           if (upgradeHeader === 'websocket') {
-            // Verify authentication
-            const token = url.searchParams.get('token') || request.headers.get('cookie')?.split(';').find(c => c.trim().startsWith('access_token='))?.split('=')[1];
-            if (!token) {
-              return new Response('Unauthorized', { status: 401 });
-            }
-
-            const authorized = await authorizeCollaborationAccess(token);
-            if (!authorized) {
-              return new Response('Forbidden', { status: 403 });
-            }
-
-            // Upgrade to WebSocket with contentId in data
             const contentId = url.pathname.replace('/api/v1/collaboration/', '');
-            const success = server.upgrade(request, { data: { contentId } });
-            if (success) {
-              return undefined; // Upgrade successful, Bun handles the rest
-            }
-            return new Response('Upgrade failed', { status: 500 });
+            // Upgrades bypass Hono middleware, so the span starts here.
+            return withSpan(
+              'collaboration.upgrade',
+              {
+                kind: SpanKind.SERVER,
+                attributes: {
+                  'http.request.method': request.method,
+                  'http.route': '/api/v1/collaboration/:id',
+                  'okcms.collab.content_id': contentId,
+                },
+              },
+              async (span) => {
+                // Verify authentication
+                const token = url.searchParams.get('token') || request.headers.get('cookie')?.split(';').find(c => c.trim().startsWith('access_token='))?.split('=')[1];
+                if (!token) {
+                  span.setAttribute('okcms.auth.result', 'missing_token');
+                  recordWs('upgrade_unauthorized');
+                  return new Response('Unauthorized', { status: 401 });
+                }
+
+                const authorized = await withSpan('collaboration.authorize', () =>
+                  authorizeCollaborationAccess(token)
+                );
+                if (!authorized) {
+                  span.setAttribute('okcms.auth.result', 'forbidden');
+                  recordWs('upgrade_forbidden');
+                  return new Response('Forbidden', { status: 403 });
+                }
+
+                // Upgrade to WebSocket with contentId and trace context in data
+                const carrier = injectTraceContext({});
+                const success = server.upgrade(request, {
+                  data: { contentId, traceparent: carrier.traceparent },
+                });
+                if (success) {
+                  recordWs('upgrade');
+                  return undefined; // Upgrade successful, Bun handles the rest
+                }
+                span.setStatus({ code: SpanStatusCode.ERROR, message: 'WebSocket upgrade failed' });
+                return new Response('Upgrade failed', { status: 500 });
+              }
+            );
           }
         }
         // Regular HTTP request
@@ -338,10 +430,13 @@ async function start(options: { skipJobs?: boolean; skipSitemaps?: boolean } = {
 
     // Graceful shutdown
     const shutdown = async () => {
-      logger.info('server.shutdown', 'Shutting down...');
-      await stopJobs();
-      await closePool();
-      server.stop();
+      await withSpan('server.shutdown', { kind: SpanKind.INTERNAL }, async () => {
+        logger.info('server.shutdown', 'Shutting down...');
+        await withSpan('server.shutdown.jobs', () => stopJobs());
+        await withSpan('server.shutdown.db', () => closePool());
+        server.stop();
+      });
+      await shutdownTracing();
       process.exit(0);
     };
 
