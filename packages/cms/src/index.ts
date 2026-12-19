@@ -17,7 +17,7 @@ export type { AuthUser } from './server/middleware/auth';
 export { createPlugin } from './plugin-sdk';
 export type { Plugin, PluginManifest } from './plugin-sdk';
 
-export { cn, formatDate, formatNumber, formatCurrency } from './theme-sdk';
+export { cn, formatDate, formatDateTime, formatNumber, formatCurrency } from './lib/utils';
 export type { SiteSettings } from './theme-sdk';
 
 export {

@@ -190,25 +190,5 @@ export function listFieldRenderers(): string[] {
   return Array.from(fieldRenderers.keys());
 }
 
-// Helper functions
-export function formatDate(date: string | Date, locale: string, format: 'short' | 'long' | 'datetime' = 'short'): string {
-  const optionsMap = {
-    short: { day: '2-digit', month: '2-digit', year: 'numeric' } as const,
-    long: { day: 'numeric', month: 'long', year: 'numeric' } as const,
-    datetime: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } as const,
-  } as const;
-  const options = optionsMap[format];
-  return new Intl.DateTimeFormat(locale, options).format(new Date(date));
-}
-
-export function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale).format(value);
-}
-
-export function formatCurrency(value: number, locale: string, currency = 'BRL'): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
-}
-
-export function cn(...classes: (string | undefined | null | false)[]): string {
-  return classes.filter(Boolean).join(' ');
-}
+// Helper functions (re-exported from core CMS lib: src/lib/utils.ts)
+export * from '../lib/utils';

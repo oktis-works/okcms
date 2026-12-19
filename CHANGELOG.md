@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.2] - 2026-12-19
+
+### Fixed
+
+- Removed dead locale-check scripts `compare-locales.mjs` and `check-locale-keys.mjs` (they read `packages/cms/src/server/i18n/locales/en.json` which does not exist; i18n now lives entirely in the database).
+- Removed duplicate `packages/cms/plugins/customer-auth/plugin.json` (canonical manifest lives in `packages/plugins/customer-auth/`, which is an internal, non-npm package without `package.json`).
+- Removed legacy JSON locale files (`locales/en.json`) from themes blog, default, ecommerce and the theme template; themes now use the database-backed i18n system exclusively.
+- Centralized shared helpers (`cn`, `formatDate`, `formatDateTime`, `formatRelativeTime`, `truncate`, `slugify`, `getInitials`, `debounce`, `generateId`, `formatNumber`, `formatCurrency`, `readingTime`) into `packages/cms/src/lib/utils.ts`; `theme-sdk` re-exports from there and `packages/cms/src/index.ts` exports from the core lib. Admin keeps its own local copy unchanged.
+
 ## [2.6.1] - 2026-12-19
 
 ### Fixed
