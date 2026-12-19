@@ -10,7 +10,7 @@ const CATALOG_DIR =
   process.env.OKCMS_LOCALES_DIR ||
   resolve(import.meta.dir ?? '.', '../i18n/locales');
 
-const DEFAULT_LOCALE = 'pt-BR';
+const DEFAULT_LOCALE = 'en';
 
 async function readCatalog(locale: string): Promise<Record<string, unknown> | null> {
   try {

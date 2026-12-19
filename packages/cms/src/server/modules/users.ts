@@ -26,7 +26,7 @@ const userCreateSchema = z.object({
   password: z.string().min(8),
   name: z.string().min(1).max(255).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
-  locale: z.string().default('pt-BR'),
+  locale: z.string().default('en'),
   timezone: z.string().default('UTC'),
   roleIds: z.array(z.string().uuid()).optional(),
 });

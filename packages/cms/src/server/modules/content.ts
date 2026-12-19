@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
-import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, users, previewTokens, themes, contentLocks } from '../db/schema';
+import { content, contentTypes, contentMeta, contentRevisions, contentTerms, contentTypeTaxonomy, taxonomies, taxonomyTerms, fieldTypeGroups, fieldGroupFields, users, previewTokens, themes, contentLocks } from '../db/schema';
 import { eq, desc, asc, like, or, and, count, sql, inArray, gte, lte } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
@@ -74,7 +74,7 @@ const contentCreateSchema = z.object({
   seo: z.record(z.string(), z.unknown()).default({}),
   featuredImageId: z.string().uuid().optional(),
   parentId: z.string().uuid().optional(),
-  locale: z.string().default('pt-BR'),
+  locale: z.string().default('en'),
   meta: z.record(z.string(), z.unknown()).default({}),
   termIds: z.array(z.string().uuid()).optional(),
 });
@@ -87,8 +87,8 @@ const contentBulkSchema = z.object({
 });
 
 /** Replace the taxonomy terms linked to a content item. */
-async function syncContentTerms(contentId: string, termIds: string[] | undefined): Promise<void> {
-  if (termIds === undefined) return;
+export async function syncContentTerms(contentId: string, termIds: string[] | undefined | null): Promise<void> {
+  if (termIds == undefined) return;
 
   await db.delete(contentTerms).where(eq(contentTerms.contentId, contentId));
   if (termIds.length === 0) return;
@@ -96,6 +96,76 @@ async function syncContentTerms(contentId: string, termIds: string[] | undefined
   await db.insert(contentTerms)
     .values(termIds.map((taxonomyTermId) => ({ contentId, taxonomyTermId })))
     .onConflictDoNothing();
+}
+
+/**
+ * Returns field builder fields of type `taxonomy` for the given content type.
+ * These fields store their term selection in `content.meta[fieldName]` and
+ * must also be persisted to `contentTerms` (the same single source of truth
+ * used by the "Categories and Tags" section backed by `contentTypeTaxonomy`).
+ * Every taxonomy field writes to contentTerms — there is no optional flag.
+ */
+export async function getTaxonomyFields(contentTypeId: string): Promise<Array<{ fieldName: string; config: Record<string, unknown> }>> {
+  const groups = await db.query.fieldTypeGroups.findMany({
+    where: eq(fieldTypeGroups.active, true),
+  });
+
+  const result: Array<{ fieldName: string; config: Record<string, unknown> }> = [];
+
+  for (const group of groups) {
+    const fields = await db.query.fieldGroupFields.findMany({
+      where: eq(fieldGroupFields.fieldGroupId, group.id),
+    });
+
+    for (const field of fields) {
+      if (field.type === 'taxonomy') {
+        const config = field.config as Record<string, unknown>;
+        result.push({
+          fieldName: field.fieldName,
+          config,
+        });
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Extract term IDs from a field value. Accepts a single string ID, an array
+ * of string IDs, or nothing. Empty strings are ignored.
+ */
+export function extractTermIds(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((v) => typeof v === 'string' && v !== '').map(String);
+  }
+  if (typeof value === 'string' && value !== '') {
+    return [value];
+  }
+  return [];
+}
+
+/**
+ * Validates that every term ID exists and belongs to the given taxonomy.
+ * Throws a plain Error (caught by Hono's error handler) if any ID is invalid.
+ */
+export async function validateTermIds(taxonomyId: string, termIds: string[]): Promise<void> {
+  if (termIds.length === 0) return;
+
+  const terms = await db.query.taxonomyTerms.findMany({
+    where: and(
+      eq(taxonomyTerms.taxonomyId, taxonomyId),
+      inArray(taxonomyTerms.id, termIds),
+    ),
+    columns: { id: true },
+  });
+
+  const foundIds = new Set(terms.map((t) => t.id));
+  const invalid = termIds.filter((id) => !foundIds.has(id));
+
+  if (invalid.length > 0) {
+    throw new Error(`Invalid term IDs for taxonomy ${taxonomyId}: ${invalid.join(', ')}`);
+  }
 }
 
 export const contentRoutes = new Hono()
@@ -150,7 +220,6 @@ export const contentRoutes = new Hono()
         contentTypeId: content.contentTypeId,
         authorId: content.authorId,
         parentId: content.parentId,
-        translationOf: content.translationOf,
         locale: content.locale,
         title: content.title,
         slug: content.slug,
@@ -300,7 +369,21 @@ export const contentRoutes = new Hono()
     });
 
     await syncContentMeta(newContent.id, newContent.contentTypeId, data.meta);
-    await syncContentTerms(newContent.id, termIds);
+
+    // Collect all term IDs: from the payload `termIds` (Categories & Tags
+    // section backed by contentTypeTaxonomy) AND from taxonomy-type field
+    // builder fields (stored in meta). Both write to the same single source
+    // of truth: contentTerms. Every taxonomy field writes to contentTerms.
+    const taxonomyFields = await getTaxonomyFields(newContent.contentTypeId);
+    const metaTermIds: string[] = [];
+    for (const tf of taxonomyFields) {
+      const ids = extractTermIds((data.meta as Record<string, unknown>)?.[tf.fieldName]);
+      await validateTermIds(String(tf.config.taxonomy ?? ''), ids);
+      metaTermIds.push(...ids);
+    }
+
+    const allTermIds = Array.from(new Set([...(termIds ?? []), ...metaTermIds]));
+    await syncContentTerms(newContent.id, allTermIds);
     await emitHook('content.afterCreate', { content: newContent, userId: user.id });
     await fireContentWebhooks('content.created', newContent);
 
@@ -378,7 +461,20 @@ export const contentRoutes = new Hono()
       await syncContentMeta(id, updated.contentTypeId, data.meta);
     }
 
-    await syncContentTerms(id, termIds);
+    // Collect all term IDs: from the payload `termIds` (Categories & Tags
+    // section backed by contentTypeTaxonomy) AND from taxonomy-type field
+    // builder fields (stored in meta). Both write to the same single source
+    // of truth: contentTerms. Every taxonomy field writes to contentTerms.
+    const taxonomyFields = await getTaxonomyFields(updated.contentTypeId);
+    const metaTermIds: string[] = [];
+    for (const tf of taxonomyFields) {
+      const ids = extractTermIds((data.meta as Record<string, unknown>)?.[tf.fieldName]);
+      await validateTermIds(String(tf.config.taxonomy ?? ''), ids);
+      metaTermIds.push(...ids);
+    }
+
+    const allTermIds = Array.from(new Set([...(termIds ?? []), ...metaTermIds]));
+    await syncContentTerms(id, allTermIds);
 
     await emitHook('content.afterUpdate', { content: updated, userId: user.id });
     await fireContentWebhooks('content.updated', updated);
@@ -430,87 +526,7 @@ export const contentRoutes = new Hono()
     return c.json({ success: true });
   })
 
-  // GET /api/v1/content/:id/translations - List translations of a content item
-  .get('/:id/translations', requirePermission('content:read'), async (c) => {
-    const id = c.req.param('id');
 
-    const item = await db.query.content.findFirst({ where: eq(content.id, id) });
-    if (!item) {
-      return c.json({ error: 'Content not found' }, 404);
-    }
-
-    const rootId = item.translationOf ?? item.id;
-
-    const translations = await db
-      .select({
-        id: content.id,
-        locale: content.locale,
-        title: content.title,
-        slug: content.slug,
-        status: content.status,
-        translationOf: content.translationOf,
-        updatedAt: content.updatedAt,
-      })
-      .from(content)
-      .where(or(eq(content.id, rootId), eq(content.translationOf, rootId)));
-
-    return c.json({ data: translations, rootId });
-  })
-
-  // POST /api/v1/content/:id/translate - Create a translation for this content
-  .post('/:id/translate', requirePermission('content:write'), zValidator('json', z.object({
-    locale: z.string().min(2).max(10),
-    title: z.string().optional(),
-    slug: z.string().optional(),
-  })), async (c) => {
-    const id = c.req.param('id');
-    const { locale, title, slug } = c.req.valid('json');
-    const user = c.get('user');
-
-    const source = await db.query.content.findFirst({ where: eq(content.id, id) });
-    if (!source) {
-      return c.json({ error: 'Content not found' }, 404);
-    }
-
-    if (source.locale === locale) {
-      return c.json({ error: 'Source content already uses this locale' }, 400);
-    }
-
-    const rootId = source.translationOf ?? source.id;
-
-    const existing = await db.query.content.findFirst({
-      where: and(eq(content.translationOf, rootId), eq(content.locale, locale)),
-    });
-
-    if (existing) {
-      return c.json({ error: 'Translation for this locale already exists' }, 409);
-    }
-
-    const [translation] = await db.insert(content).values({
-      contentTypeId: source.contentTypeId,
-      authorId: user.id,
-      translationOf: rootId,
-      locale,
-      title: title || source.title,
-      slug: slug || `${source.slug}-${locale.toLowerCase()}`,
-      excerpt: source.excerpt,
-      body: source.body,
-      status: 'DRAFT',
-      seo: source.seo,
-      featuredImageId: source.featuredImageId,
-      meta: source.meta,
-    }).returning();
-
-    await syncContentMeta(translation.id, translation.contentTypeId, source.meta as Record<string, unknown>);
-    await emitHook('content.afterTranslate', {
-      source,
-      translation,
-      userId: user.id,
-    });
-    await fireContentWebhooks('content.translated', translation);
-
-    return c.json({ data: translation }, 201);
-  })
 
   // POST /api/v1/content/:id/publish - Publish content
   .post('/:id/publish', requirePermission('content:publish'), async (c) => {

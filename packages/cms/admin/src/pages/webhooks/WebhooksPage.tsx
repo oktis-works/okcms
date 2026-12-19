@@ -104,27 +104,27 @@ export function WebhooksPage() {
     mutationFn: (data: WebhookFormState) => api.post('/api/v1/webhooks', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success(t('webhooks.created'));
+      toast.success(t('cms.webhooks.created'));
     },
-    onError: () => { toast.error(t('common.failedToCreate')); },
+    onError: () => { toast.error(t('cms.common.failedToCreate')); },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: WebhookFormState }) => api.put(`/api/v1/webhooks/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success(t('webhooks.updated'));
+      toast.success(t('cms.webhooks.updated'));
     },
-    onError: () => { toast.error(t('common.failedToUpdate')); },
+    onError: () => { toast.error(t('cms.common.failedToUpdate')); },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/webhooks/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks'] });
-      toast.success(t('webhooks.deleted'));
+      toast.success(t('cms.webhooks.deleted'));
     },
-    onError: () => { toast.error(t('common.failedToDelete')); },
+    onError: () => { toast.error(t('cms.common.failedToDelete')); },
   });
 
   const testMutation = useMutation({
@@ -132,9 +132,9 @@ export function WebhooksPage() {
     onSuccess: () => {
       // Prefix match invalidates ['webhook-logs', id] for the webhook under test.
       queryClient.invalidateQueries({ queryKey: ['webhook-logs'] });
-      toast.success(t('webhooks.testSent'));
+      toast.success(t('cms.webhooks.testSent'));
     },
-    onError: () => { toast.error(t('webhooks.testFailed')); },
+    onError: () => { toast.error(t('cms.webhooks.testFailed')); },
   });
 
   const { data: deadLetters } = useQuery<WebhookLogsResponse>({
@@ -146,9 +146,9 @@ export function WebhooksPage() {
     mutationFn: (id: string) => api.post(`/api/v1/webhooks/dead-letter/${id}/retry`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhook-dead-letters'] });
-      toast.success(t('webhooks.retryQueued'));
+      toast.success(t('cms.webhooks.retryQueued'));
     },
-    onError: () => toast.error(t('webhooks.retryFailed')),
+    onError: () => toast.error(t('cms.webhooks.retryFailed')),
   });
 
   const openCreate = () => {
@@ -196,12 +196,12 @@ export function WebhooksPage() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <Webhook className="h-6 w-6" />
-          <h1 className="text-3xl font-bold">{t('webhooks.title')}</h1>
+          <h1 className="text-3xl font-bold">{t('cms.webhooks.title')}</h1>
         </div>
-        <p className="text-muted-foreground">{t('webhooks.description')}</p>
+        <p className="text-muted-foreground">{t('cms.webhooks.description')}</p>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {t('webhooks.addNew')}
+          {t('cms.webhooks.addNew')}
         </Button>
       </div>
 
@@ -212,7 +212,7 @@ export function WebhooksPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder={t('webhooks.searchPlaceholder')}
+          placeholder={t('cms.webhooks.searchPlaceholder')}
           className="max-w-sm"
         />
       </div>
@@ -221,32 +221,32 @@ export function WebhooksPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editingId ? t('webhooks.edit') : t('webhooks.create')}</DialogTitle>
+            <DialogTitle>{editingId ? t('cms.webhooks.edit') : t('cms.webhooks.create')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium mb-1">{t('common.name')}</label>
+              <label className="block text-sm font-medium mb-1">{t('cms.common.name')}</label>
               <Input
                 value={formData.name}
                 onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                placeholder={t('webhooks.exampleSlack')}
+                placeholder={t('cms.webhooks.exampleSlack')}
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">{t('webhooks.urlRequired')}</label>
+              <label className="block text-sm font-medium mb-1">{t('cms.webhooks.urlRequired')}</label>
               <Input
                 type="url"
                 value={formData.url}
                 onChange={e => setFormData(prev => ({ ...prev, url: e.target.value }))}
-                placeholder={t('webhooks.urlPlaceholder')}
+                placeholder={t('cms.webhooks.urlPlaceholder')}
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">{t('webhooks.events')}</label>
+              <label className="block text-sm font-medium mb-2">{t('cms.webhooks.events')}</label>
               {eventsLoading ? (
-                <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+                <p className="text-sm text-muted-foreground">{t('cms.common.loading')}</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto border rounded-lg p-4">
                   {availableEvents.map(event => (
@@ -267,23 +267,23 @@ export function WebhooksPage() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">{t('webhooks.authentication')}</label>
+              <label className="block text-sm font-medium mb-1">{t('cms.webhooks.authentication')}</label>
               <Select value={formData.authType} onValueChange={v => setFormData(prev => ({ ...prev, authType: v as Webhook['authType'] }))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">{t('webhooks.none')}</SelectItem>
-                  <SelectItem value="bearer">{t('webhooks.bearerToken')}</SelectItem>
-                  <SelectItem value="basic">{t('webhooks.basicAuth')}</SelectItem>
-                  <SelectItem value="api_key">{t('webhooks.apiKey')}</SelectItem>
-                  <SelectItem value="hmac_sha256">{t('webhooks.hmacSha256')}</SelectItem>
+                  <SelectItem value="none">{t('cms.webhooks.none')}</SelectItem>
+                  <SelectItem value="bearer">{t('cms.webhooks.bearerToken')}</SelectItem>
+                  <SelectItem value="basic">{t('cms.webhooks.basicAuth')}</SelectItem>
+                  <SelectItem value="api_key">{t('cms.webhooks.apiKey')}</SelectItem>
+                  <SelectItem value="hmac_sha256">{t('cms.webhooks.hmacSha256')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {formData.authType !== 'none' && (
               <div>
-                <label className="block text-sm font-medium mb-1">{t('webhooks.authConfigLabel')}</label>
+                <label className="block text-sm font-medium mb-1">{t('cms.webhooks.authConfigLabel')}</label>
                 <Textarea
                   value={JSON.stringify(formData.authConfig, null, 2)}
                   onChange={e => {
@@ -293,16 +293,16 @@ export function WebhooksPage() {
                       // keep the previous config while the JSON is incomplete
                     }
                   }}
-                  placeholder={t('webhooks.examplePayload')}
+                  placeholder={t('cms.webhooks.examplePayload')}
                   rows={4}
                   className="font-mono text-sm"
                 />
               </div>
             )}
             <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button type="button" variant="outline" onClick={closeForm}>{t('common.cancel')}</Button>
+              <Button type="button" variant="outline" onClick={closeForm}>{t('cms.common.cancel')}</Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving ? t('common.saving') : editingId ? t('webhooks.saveChanges') : t('webhooks.create')}
+                {isSaving ? t('cms.common.saving') : editingId ? t('cms.webhooks.saveChanges') : t('cms.webhooks.create')}
               </Button>
             </div>
           </form>
@@ -318,17 +318,17 @@ export function WebhooksPage() {
         <Card className="mb-6 border-destructive/40">
           <CardContent className="p-4 space-y-3">
             <div>
-              <h2 className="font-semibold">{t('webhooks.deadLetters')}</h2>
-              <p className="text-sm text-muted-foreground">{t('webhooks.deadLettersDescription')}</p>
+              <h2 className="font-semibold">{t('cms.webhooks.deadLetters')}</h2>
+              <p className="text-sm text-muted-foreground">{t('cms.webhooks.deadLettersDescription')}</p>
             </div>
             {deadLetters.data.map((log) => (
               <div key={log.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3">
                 <div>
                   <div className="flex items-center gap-2"><Badge variant="destructive">{log.status}</Badge><code className="text-xs">{log.event}</code></div>
-                  <p className="text-xs text-muted-foreground">{t('webhooks.attempts')}: {log.attempts} · {formatDate(log.createdAt)}</p>
+                  <p className="text-xs text-muted-foreground">{t('cms.webhooks.attempts')}: {log.attempts} · {formatDate(log.createdAt)}</p>
                   {log.errorMessage && <p className="text-xs text-destructive">{log.errorMessage}</p>}
                 </div>
-                <Button size="sm" variant="outline" onClick={() => retryMutation.mutate(log.id)} disabled={retryMutation.isPending}>{t('webhooks.retry')}</Button>
+                <Button size="sm" variant="outline" onClick={() => retryMutation.mutate(log.id)} disabled={retryMutation.isPending}>{t('cms.webhooks.retry')}</Button>
               </div>
             ))}
           </CardContent>
@@ -342,7 +342,7 @@ export function WebhooksPage() {
         ) : data?.data.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center text-muted-foreground">
-              {t('webhooks.noneConfigured')}
+              {t('cms.webhooks.noneConfigured')}
             </CardContent>
           </Card>
         ) : data?.data.map(webhook => (
@@ -352,7 +352,7 @@ export function WebhooksPage() {
             onTest={() => testMutation.mutate(webhook.id)}
             onEdit={() => openEdit(webhook)}
             onDelete={() => confirm({
-              title: t('webhooks.deleteTitle'),
+              title: t('cms.webhooks.deleteTitle'),
               description: t('webhooks.deleteConfirm', { name: webhook.name }),
               variant: 'destructive',
               onConfirm: () => deleteMutation.mutate(webhook.id),
@@ -366,10 +366,10 @@ export function WebhooksPage() {
       {data && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center mt-6 gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-            {t('common.previous')}
+            {t('cms.common.previous')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-            {t('common.next')}
+            {t('cms.common.next')}
           </Button>
         </div>
       )}
@@ -391,21 +391,21 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-3xl p-0 gap-0">
         <DialogHeader className="p-6 border-b">
-          <DialogTitle>{t('webhooks.deliveryLogs')}</DialogTitle>
+          <DialogTitle>{t('cms.webhooks.deliveryLogs')}</DialogTitle>
           <DialogDescription>{webhook.name} — {webhook.url}</DialogDescription>
         </DialogHeader>
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">{t('webhooks.loadingLogs')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.webhooks.loadingLogs')}</p>
           ) : isError ? (
-            <p className="text-sm text-destructive">{t('webhooks.couldNotLoadLogs')}</p>
+            <p className="text-sm text-destructive">{t('cms.webhooks.couldNotLoadLogs')}</p>
           ) : data && data.data.length > 0 ? (
             data.data.map(log => (
               <div key={log.id} className="border rounded-lg p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Badge variant={log.errorMessage ? 'destructive' : log.statusCode && log.statusCode < 400 ? 'default' : 'secondary'}>
-                      {log.errorMessage ? t('webhooks.error') : log.statusCode ?? t('webhooks.noResponse')}
+                      {log.errorMessage ? t('cms.webhooks.error') : log.statusCode ?? t('cms.webhooks.noResponse')}
                     </Badge>
                     <code className="text-xs">{log.event}</code>
                   </div>
@@ -422,11 +422,11 @@ function WebhookLogsModal({ webhook, onClose }: { webhook: Webhook; onClose: () 
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">{t('webhooks.noDeliveries')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.webhooks.noDeliveries')}</p>
           )}
         </div>
         <DialogFooter className="p-6 border-t">
-          <Button variant="outline" onClick={onClose}>{t('common.close')}</Button>
+          <Button variant="outline" onClick={onClose}>{t('cms.common.close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -455,12 +455,12 @@ function WebhookCard({ webhook, onTest, onEdit, onDelete, onLogs }: {
                 {webhook.active ? (
                   <Badge variant="default" className="flex items-center gap-1">
                     <CheckCircle2 className="h-3 w-3" />
-                    {t('common.active')}
+                    {t('cms.common.active')}
                   </Badge>
                 ) : (
                   <Badge variant="secondary" className="flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" />
-                    {t('common.inactive')}
+                    {t('cms.common.inactive')}
                   </Badge>
                 )}
                 <Badge variant="secondary">{webhook.authType}</Badge>
@@ -488,19 +488,19 @@ function WebhookCard({ webhook, onTest, onEdit, onDelete, onLogs }: {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onTest}>
                   <Send className="h-4 w-4 mr-2" />
-                  {t('webhooks.test')}
+                  {t('cms.webhooks.test')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onLogs}>
                   <Eye className="h-4 w-4 mr-2" />
-                  {t('webhooks.viewLogs')}
+                  {t('cms.webhooks.viewLogs')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onEdit}>
                   <Edit className="h-4 w-4 mr-2" />
-                  {t('common.edit')}
+                  {t('cms.common.edit')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onDelete} className="text-destructive">
                   <Trash2 className="h-4 w-4 mr-2" />
-                  {t('common.delete')}
+                  {t('cms.common.delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

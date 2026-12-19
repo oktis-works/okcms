@@ -14,8 +14,8 @@ import { AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const loginSchema = z.object({
-  email: z.string().email({ message: 'auth.invalidEmail' }),
-  password: z.string().min(6, { message: 'auth.passwordMinLengthLogin' }),
+  email: z.string().email({ message: 'cms.auth.invalidEmail' }),
+  password: z.string().min(6, { message: 'cms.auth.passwordMinLengthLogin' }),
   remember: z.boolean().optional(),
 });
 
@@ -43,9 +43,9 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(data.email, data.password, data.remember);
-      toast({ title: t('common.success'), description: t('auth.loginSuccess'), variant: 'success' });
+      toast({ title: t('cms.common.success'), description: t('cms.auth.loginSuccess'), variant: 'success' });
     } catch (error) {
-      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('cms.common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -56,18 +56,18 @@ export function LoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <BrandMark className="mx-auto mb-4 h-14 w-14" />
-          <CardTitle className="text-2xl font-bold">{t('auth.signInTitle')}</CardTitle>
-          <CardDescription>{t('auth.signInToAccess')}</CardDescription>
+          <CardTitle className="text-2xl font-bold">{t('cms.auth.signInTitle')}</CardTitle>
+          <CardDescription>{t('cms.auth.signInToAccess')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">{t('auth.email')}</Label>
+              <Label htmlFor="email">{t('cms.auth.email')}</Label>
               <div className="relative">
                 <Input
                   id="email"
                   type="email"
-                  placeholder={t('auth.emailPlaceholderAdmin')}
+                  placeholder={t('cms.auth.emailPlaceholderAdmin')}
                   {...register('email')}
                   disabled={isSubmitting}
                 />
@@ -82,9 +82,9 @@ export function LoginPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between">
-                <Label htmlFor="password">{t('auth.password')}</Label>
+                <Label htmlFor="password">{t('cms.auth.password')}</Label>
                 <a href="/admin/forgot-password" className="text-sm text-primary hover:underline">
-                  {t('auth.forgotPassword')}
+                  {t('cms.auth.forgotPassword')}
                 </a>
               </div>
               <div className="relative">
@@ -116,7 +116,7 @@ export function LoginPage() {
                   checked={watch('remember')}
                   onCheckedChange={(checked) => setValue('remember', checked === true)}
                 />
-                <span className="text-sm">{t('auth.rememberMe')}</span>
+                <span className="text-sm">{t('cms.auth.rememberMe')}</span>
               </label>
             </div>
 
@@ -124,10 +124,10 @@ export function LoginPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('auth.signingIn')}
+                  {t('cms.auth.signingIn')}
                 </>
               ) : (
-                t('auth.signIn')
+                t('cms.auth.signIn')
               )}
             </Button>
           </form>

@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import { Tag as TagIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/useTranslation';
+import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export interface TaxonomyFieldProps {
   fieldType?: string;
@@ -14,50 +23,58 @@ export interface TaxonomyFieldProps {
   onChange: (value: unknown) => void;
   required?: boolean;
   disabled?: boolean;
+  placeholder?: string;
 }
 
-function extractTaxonomyIds(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.filter((v) => typeof v === 'string' && v !== '').map(String);
-  }
-  if (typeof value === 'string' && value !== '') {
-    return [value];
-  }
-  return [];
+interface Term {
+  id: string;
+  name: string;
+  slug: string;
 }
 
 export function TaxonomyField({
   label,
   fieldName,
   value,
-  config: _config,
+  config,
   onChange,
   required,
   disabled = false,
+  placeholder,
 }: TaxonomyFieldProps): React.ReactElement {
   const { t } = useTranslation();
-  const [newTerm, setNewTerm] = useState('');
-
-  const multiple = _config.multiple === true || _config.allowMultiple === true;
-  const currentIds = extractTaxonomyIds(value);
+  const multiple = config.multiple === true || config.allowMultiple === true;
+  const taxonomyId = String(config.taxonomy ?? '');
   const labelId = `taxonomy-field-label-${fieldName}`;
 
-  const handleAdd = () => {
-    const trimmed = newTerm.trim();
-    if (!trimmed) return;
-    if (multiple) {
-      onChange([...currentIds, trimmed]);
-    } else {
-      onChange(trimmed);
-    }
-    setNewTerm('');
-  };
+  const { data: termsData, isLoading } = useQuery<{
+    data: Term[];
+  }>({
+    queryKey: ['taxonomy-terms-field', fieldName, taxonomyId],
+    enabled: Boolean(taxonomyId),
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/taxonomies/${taxonomyId}/terms?limit=100`);
+      return response.data as { data: Term[] };
+    },
+  });
+  const terms = termsData?.data ?? [];
 
-  const handleRemove = (index: number) => {
-    const next = [...currentIds];
-    next.splice(index, 1);
-    onChange(next);
-  };
+  const currentIds = Array.isArray(value)
+    ? value.filter((v) => typeof v === 'string' && v !== '')
+    : typeof value === 'string' && value !== ''
+      ? [value]
+      : [];
+
+  if (isLoading) {
+    return (
+      <div style={{ marginBottom: '1rem' }}>
+        <Label htmlFor={labelId} style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
+          {label}{required && ' <span style="color:red">*</span>'}
+        </Label>
+        <p className="text-xs text-muted-foreground">{t('cms.common.loading')}</p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ marginBottom: '1rem' }}>
@@ -65,76 +82,66 @@ export function TaxonomyField({
         {label}{required && ' <span style="color:red">*</span>'}
       </Label>
 
-      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
-        <Input
-          id={labelId}
-          type="text"
-          value={newTerm}
-          onChange={(e) => setNewTerm(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-          placeholder={t('fieldGroups.value')}
-          disabled={disabled}
-          style={{ flex: 1 }}
-        />
-        <Button
-          type="button"
-          onClick={handleAdd}
-          disabled={disabled || !newTerm.trim()}
-        >
-          <TagIcon className="h-4 w-4 mr-2" />
-          {t('common.add')}
-        </Button>
-      </div>
-
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-        {currentIds.map((id, idx) => (
-          <span
-            key={idx}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-              padding: '0.25rem 0.5rem',
-              background: '#e2e8f0',
-              borderRadius: '4px',
-              fontSize: '0.875rem',
+      {multiple ? (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+          {terms.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t('cms.fieldGroups.noTerms')}</p>
+          ) : (
+            terms.map((term) => (
+              <label
+                key={term.id}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  padding: '0.25rem 0.5rem',
+                  background: '#e2e8f0',
+                  borderRadius: '4px',
+                  fontSize: '0.875rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Checkbox
+                  id={`${labelId}-${term.id}`}
+                  checked={currentIds.includes(term.id)}
+                  onCheckedChange={(checked) => {
+                    const next = checked
+                      ? Array.from(new Set([...currentIds, term.id]))
+                      : currentIds.filter((cid) => cid !== term.id);
+                    onChange(next);
+                  }}
+                />
+                <span style={{ marginLeft: '0.25rem' }}>{term.name}</span>
+              </label>
+            ))
+          )}
+        </div>
+      ) : (
+        <div style={{ marginBottom: '0.5rem' }}>
+          <select
+            id={labelId}
+            disabled={disabled}
+            value={currentIds[0] ?? ''}
+            onChange={(event) => {
+              const next = event.target.value ? [event.target.value] : [];
+              onChange(next);
             }}
+            className="w-full border rounded p-2 text-sm"
           >
-            <TagIcon className="h-3 w-3 text-muted-foreground" />
-            {id}
-            <button
-              type="button"
-              onClick={() => handleRemove(idx)}
-              disabled={disabled}
-              style={{
-                marginLeft: '0.25rem',
-                background: '#ef4444',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                width: '18px',
-                height: '18px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '0.7rem',
-                lineHeight: 1,
-              }}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-        {currentIds.length === 0 && (
-          <p className="text-xs text-muted-foreground">{t('fieldGroups.noTerms')}</p>
-        )}
-      </div>
+            <option value="">{placeholder ?? t('cms.fieldGroups.value')}</option>
+            {terms.map((term) => (
+              <option key={term.id} value={term.id}>
+                {term.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <p className="text-xs text-muted-foreground">
         {multiple
-          ? t('fieldGroups.taxonomyMultipleHint')
-          : t('fieldGroups.taxonomySingleHint')}
+          ? t('cms.fieldGroups.taxonomyMultipleHint')
+          : t('cms.fieldGroups.taxonomySingleHint')}
       </p>
     </div>
   );

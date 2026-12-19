@@ -1,6 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken, getTokenExpiry, isTokenExpiringSoon } from './jwt';
 
+vi.mock('jose', () => {
+  function SignJWT(this: any, payload: any) {
+    this.payload = payload;
+    this.setProtectedHeader = vi.fn().mockReturnThis();
+    this.setIssuedAt = vi.fn().mockReturnThis();
+    this.setExpirationTime = vi.fn().mockReturnThis();
+    this.sign = vi.fn().mockResolvedValue('mock.jwt.token');
+  }
+  return {
+    SignJWT: vi.fn(SignJWT),
+    jwtVerify: vi.fn(),
+  };
+});
+
 describe('JWT Utilities', () => {
   const testPayload = {
     sub: 'user-id',
@@ -11,9 +25,8 @@ describe('JWT Utilities', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    const jose = await import('jose');
-    // Reset the mock
-    jose.jwtVerify.mockReset();
+    const { jwtVerify } = await import('jose');
+    jwtVerify.mockReset();
   });
 
   describe('signAccessToken', () => {
@@ -32,8 +45,8 @@ describe('JWT Utilities', () => {
 
   describe('verifyAccessToken', () => {
     it('should verify valid access token', async () => {
-      const jose = await import('jose');
-      jose.jwtVerify.mockResolvedValueOnce({
+      const { jwtVerify } = await import('jose');
+      jwtVerify.mockResolvedValueOnce({
         payload: {
           sub: 'user-id',
           email: 'test@okcms.local',
@@ -54,8 +67,8 @@ describe('JWT Utilities', () => {
     });
 
     it('should return null for invalid token', async () => {
-      const jose = await import('jose');
-      jose.jwtVerify.mockRejectedValueOnce(new Error('Invalid token'));
+      const { jwtVerify } = await import('jose');
+      jwtVerify.mockRejectedValueOnce(new Error('Invalid token'));
 
       const result = await verifyAccessToken('invalid.token');
       expect(result).toBeNull();
@@ -64,8 +77,8 @@ describe('JWT Utilities', () => {
 
   describe('verifyRefreshToken', () => {
     it('should verify valid refresh token', async () => {
-      const jose = await import('jose');
-      jose.jwtVerify.mockResolvedValueOnce({
+      const { jwtVerify } = await import('jose');
+      jwtVerify.mockResolvedValueOnce({
         payload: {
           sub: 'user-id',
           email: 'test@okcms.local',
@@ -86,8 +99,8 @@ describe('JWT Utilities', () => {
     });
 
     it('should return null for invalid token', async () => {
-      const jose = await import('jose');
-      jose.jwtVerify.mockRejectedValueOnce(new Error('Invalid token'));
+      const { jwtVerify } = await import('jose');
+      jwtVerify.mockRejectedValueOnce(new Error('Invalid token'));
 
       const result = await verifyRefreshToken('invalid.token');
       expect(result).toBeNull();

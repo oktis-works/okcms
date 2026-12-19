@@ -80,27 +80,27 @@ export function ContentListPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/content/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('content.movedToTrash'));
+      toast.success(t('cms.content.movedToTrash'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const publishMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/content/${id}/publish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('toast.published'));
+      toast.success(t('cms.toast.published'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const unpublishMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/content/${id}/unpublish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('toast.unpublished'));
+      toast.success(t('cms.toast.unpublished'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const bulkMutation = useMutation({
@@ -109,9 +109,9 @@ export function ContentListPage() {
     onSuccess: () => {
       setSelectedIds([]);
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast.success(t('common.success'));
+      toast.success(t('cms.common.success'));
     },
-    onError: () => toast.error(t('toast.error')),
+    onError: () => toast.error(t('cms.toast.error')),
   });
 
   const allVisibleSelected = Boolean(data?.data.length) && data!.data.every((item) => selectedIds.includes(item.id));
@@ -140,9 +140,9 @@ export function ContentListPage() {
         <Card>
           <CardContent className="p-8 text-center space-y-4">
             <FileText className="h-10 w-10 mx-auto text-muted-foreground" />
-            <p className="text-muted-foreground">{t('content.typeNotFound')}</p>
+            <p className="text-muted-foreground">{t('cms.content.typeNotFound')}</p>
             <Button asChild>
-              <Link to="/content-types/new">{t('nav.contentTypeNew')}</Link>
+              <Link to="/content-types/new">{t('cms.nav.contentTypeNew')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -176,7 +176,7 @@ export function ContentListPage() {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('content.searchPlaceholder')}
+                placeholder={t('cms.content.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -185,21 +185,21 @@ export function ContentListPage() {
             </div>
             <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder={t('common.status')} />
+                <SelectValue placeholder={t('cms.common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="PUBLISHED">{t('common.published')}</SelectItem>
-                <SelectItem value="DRAFT">{t('common.draft')}</SelectItem>
-                <SelectItem value="TRASHED">{t('common.trashed')}</SelectItem>
-                <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
+                <SelectItem value="">{t('cms.common.selectAll')}</SelectItem>
+                <SelectItem value="PUBLISHED">{t('cms.common.published')}</SelectItem>
+                <SelectItem value="DRAFT">{t('cms.common.draft')}</SelectItem>
+                <SelectItem value="TRASHED">{t('cms.common.trashed')}</SelectItem>
+                <SelectItem value="PENDING">{t('cms.common.pending')}</SelectItem>
               </SelectContent>
             </Select>
-            <Input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} aria-label={t('common.fromDate')} className="w-[160px]" />
-            <Input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} aria-label={t('common.toDate')} className="w-[160px]" />
+            <Input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} aria-label={t('cms.common.fromDate')} className="w-[160px]" />
+            <Input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} aria-label={t('cms.common.toDate')} className="w-[160px]" />
             <Button variant="outline" onClick={() => { setSearch(''); setStatus(''); setDateFrom(''); setDateTo(''); setPage(1); }}>
               <Filter className="h-4 w-4 mr-2" />
-              {t('common.clear')}
+              {t('cms.common.clear')}
             </Button>
           </div>
         </CardContent>
@@ -208,11 +208,11 @@ export function ContentListPage() {
       {selectedIds.length > 0 && (
         <Card className="mb-6">
           <CardContent className="py-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted-foreground">{t('content.bulkActions')}: {selectedIds.length}</span>
-            <Button size="sm" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'publish' })} disabled={bulkMutation.isPending}>{t('common.publish')}</Button>
-            <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'draft' })} disabled={bulkMutation.isPending}>{t('common.draft')}</Button>
-            <Button size="sm" variant="destructive" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'trash' })} disabled={bulkMutation.isPending}>{t('content.moveToTrash')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>{t('common.clear')}</Button>
+            <span className="text-sm text-muted-foreground">{t('cms.content.bulkActions')}: {selectedIds.length}</span>
+            <Button size="sm" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'publish' })} disabled={bulkMutation.isPending}>{t('cms.common.publish')}</Button>
+            <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'draft' })} disabled={bulkMutation.isPending}>{t('cms.common.draft')}</Button>
+            <Button size="sm" variant="destructive" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'trash' })} disabled={bulkMutation.isPending}>{t('cms.content.moveToTrash')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>{t('cms.common.clear')}</Button>
           </CardContent>
         </Card>
       )}
@@ -223,20 +223,20 @@ export function ContentListPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
+              <p className="mt-4 text-muted-foreground">{t('cms.common.loading')}</p>
             </div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[50px]"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => data?.data.forEach((item) => toggleSelected(item.id, checked === true))} aria-label={t('common.selectAll')} /></TableHead>
-                    <TableHead className="w-[50px]">{t('common.number')}</TableHead>
-                    <TableHead>{t('common.title')}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{t('common.author')}</TableHead>
-                    <TableHead>{t('common.status')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('common.publishedAt')}</TableHead>
-                    <TableHead className="w-[120px]">{t('common.actions')}</TableHead>
+                    <TableHead className="w-[50px]"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => data?.data.forEach((item) => toggleSelected(item.id, checked === true))} aria-label={t('cms.common.selectAll')} /></TableHead>
+                    <TableHead className="w-[50px]">{t('cms.common.number')}</TableHead>
+                    <TableHead>{t('cms.common.title')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('cms.common.author')}</TableHead>
+                    <TableHead>{t('cms.common.status')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('cms.common.publishedAt')}</TableHead>
+                    <TableHead className="w-[120px]">{t('cms.common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -259,7 +259,7 @@ export function ContentListPage() {
                       <TableCell className="hidden lg:table-cell">{item.author?.name || '—'}</TableCell>
                       <TableCell>
                         <Badge className={statusStyles[item.status]}>
-                          {item.status === 'PUBLISHED' ? t('common.published') : item.status === 'DRAFT' ? t('common.draft') : item.status === 'TRASHED' ? t('common.trashed') : t('common.pending')}
+                          {item.status === 'PUBLISHED' ? t('cms.common.published') : item.status === 'DRAFT' ? t('cms.common.draft') : item.status === 'TRASHED' ? t('cms.common.trashed') : t('cms.common.pending')}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell text-muted-foreground">
@@ -276,41 +276,41 @@ export function ContentListPage() {
                             <DropdownMenuItem asChild>
                               <Link to={`/content/edit/${item.id}`}>
                                 <Edit className="h-4 w-4 mr-2" />
-                                {t('common.edit')}
+                                {t('cms.common.edit')}
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <Link to={`/${item.contentType.slug}/${item.slug}`} target="_blank">
                                 <Eye className="h-4 w-4 mr-2" />
-                                {t('common.preview')}
+                                {t('cms.common.preview')}
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success(t('toast.copied')); }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(item.slug); toast.success(t('cms.toast.copied')); }}>
                                 <Copy className="h-4 w-4 mr-2" />
-                                {t('common.copy')}
+                                {t('cms.common.copy')}
                               </a>
                             </DropdownMenuItem>
                             {item.status === 'PUBLISHED' ? (
                               <DropdownMenuItem onClick={() => unpublishMutation.mutate(item.id)} disabled={unpublishMutation.isPending}>
                                 <Flag className="h-4 w-4 mr-2" />
-                                {t('common.unpublish')}
+                                {t('cms.common.unpublish')}
                               </DropdownMenuItem>
                             ) : item.status === 'DRAFT' ? (
                               <DropdownMenuItem onClick={() => publishMutation.mutate(item.id)} disabled={publishMutation.isPending}>
                                 <Flag className="h-4 w-4 mr-2" />
-                                {t('common.publish')}
+                                {t('cms.common.publish')}
                               </DropdownMenuItem>
                             ) : null}
                             {item.status === 'TRASHED' ? (
                               <DropdownMenuItem onClick={() => { if (confirm(t('modal.deleteConfirm', { name: 'this content' }))) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                {t('content.deletePermanently')}
+                                {t('cms.content.deletePermanently')}
                               </DropdownMenuItem>
                             ) : (
                               <DropdownMenuItem onClick={() => { if (confirm(t('modal.moveToTrashConfirm', { name: item.title }))) deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                {t('content.moveToTrash')}
+                                {t('cms.content.moveToTrash')}
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
@@ -329,10 +329,10 @@ export function ContentListPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      {t('common.previous')}
+                      {t('cms.common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      {t('common.next')}
+                      {t('cms.common.next')}
                     </Button>
                   </div>
                 </div>
@@ -347,5 +347,5 @@ export function ContentListPage() {
 
 /** Singletons hold one item, so the listing page says so instead of "Manage ...". */
 function singletonDescription(singleton: boolean, t: (key: string) => string): string {
-  return singleton ? t('content.singletonDescription') : t('content.manageTypeDescription');
+  return singleton ? t('cms.content.singletonDescription') : t('cms.content.manageTypeDescription');
 }

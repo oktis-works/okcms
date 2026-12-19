@@ -43,7 +43,6 @@ export interface ContentPage {
   contentTypeSlug: string;
   authorId: string;
   parentId: string | null;
-  translationOf: string | null;
   locale: string;
   title: string;
   slug: string;
@@ -170,7 +169,7 @@ export async function buildPageData(
   path: string,
   user: UserData | null,
   customer: CustomerUser | null,
-  locale: string = 'pt-BR',
+  locale: string = 'en',
   previewToken?: string,
   searchParams?: URLSearchParams
 ): Promise<PageData> {
@@ -454,7 +453,6 @@ async function getContentPage(contentId: string, isPreview = false): Promise<Con
     contentTypeSlug: item.contentType.slug,
     authorId: item.authorId,
     parentId: item.parentId,
-    translationOf: item.translationOf,
     locale: item.locale,
     title: item.title,
     slug: item.slug,
@@ -575,7 +573,6 @@ function buildArchivePage(input: ArchivePageInput): ContentPage {
     contentTypeSlug: contentType.slug,
     authorId: '',
     parentId: null,
-    translationOf: null,
     locale,
     title,
     slug: contentType.slug,
@@ -754,7 +751,6 @@ async function buildSearchPage(
     contentTypeSlug: 'search',
     authorId: '',
     parentId: null,
-    translationOf: null,
     locale,
     title: 'Search',
     slug: 'search',
@@ -990,8 +986,8 @@ async function getSiteSettings(): Promise<SiteSettings> {
     adminUrl: (settingsMap.get('admin_url') as string) || '/admin',
     theme: (settingsMap.get('active_theme') as string) || 'default',
     themeConfig: (settingsMap.get('theme_config') as Record<string, unknown>) || {},
-    defaultLocale: (settingsMap.get('default_locale') as string) || 'pt-BR',
-    activeLocales: (settingsMap.get('active_locales') as string[]) || ['pt-BR'],
+    defaultLocale: (settingsMap.get('default_locale') as string) || 'en',
+    activeLocales: (settingsMap.get('active_locales') as string[]) || ['en'],
     localeInUrl: (settingsMap.get('locale_in_url') as boolean) ?? true,
     timezone: (settingsMap.get('timezone') as string) || 'UTC',
     dateFormat: (settingsMap.get('date_format') as string) || 'DD/MM/YYYY',

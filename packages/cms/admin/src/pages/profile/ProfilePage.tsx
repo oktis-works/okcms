@@ -44,9 +44,9 @@ export function ProfilePage() {
         timezone,
       });
       await refreshUser();
-      toast.success(t('profile.saved'));
+      toast.success(t('cms.profile.saved'));
     } catch {
-      toast.error(t('profile.saveError'));
+      toast.error(t('cms.profile.saveError'));
     } finally {
       setIsSaving(false);
     }
@@ -54,19 +54,19 @@ export function ProfilePage() {
 
   const changePassword = async () => {
     if (newPassword !== confirmPassword) {
-      toast.error(t('profile.passwordMismatch'));
+      toast.error(t('cms.profile.passwordMismatch'));
       return;
     }
 
     setIsChangingPassword(true);
     try {
       await api.post('/api/v1/auth/me/password', { currentPassword, newPassword });
-      toast.success(t('profile.passwordChanged'));
+      toast.success(t('cms.profile.passwordChanged'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch {
-      toast.error(t('profile.passwordError'));
+      toast.error(t('cms.profile.passwordError'));
     } finally {
       setIsChangingPassword(false);
     }
@@ -77,38 +77,38 @@ export function ProfilePage() {
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">{t('profile.title')}</h1>
-        <p className="text-muted-foreground">{t('profile.subtitle')}</p>
+        <h1 className="text-3xl font-bold">{t('cms.profile.title')}</h1>
+        <p className="text-muted-foreground">{t('cms.profile.subtitle')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('profile.account')}</CardTitle>
+          <CardTitle>{t('cms.profile.account')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="profile-name">{t('profile.name')}</Label>
+              <Label htmlFor="profile-name">{t('cms.profile.name')}</Label>
               <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-email">{t('profile.email')}</Label>
+              <Label htmlFor="profile-email">{t('cms.profile.email')}</Label>
               <Input id="profile-email" value={user.email} disabled />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-avatar">{t('profile.avatarUrl')}</Label>
+              <Label htmlFor="profile-avatar">{t('cms.profile.avatarUrl')}</Label>
               <Input id="profile-avatar" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-locale">{t('profile.locale')}</Label>
+              <Label htmlFor="profile-locale">{t('cms.profile.locale')}</Label>
               <Input id="profile-locale" value={locale} onChange={(e) => setLocale(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-timezone">{t('profile.timezone')}</Label>
+              <Label htmlFor="profile-timezone">{t('cms.profile.timezone')}</Label>
               <Input id="profile-timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>{t('profile.roles')}</Label>
+              <Label>{t('cms.profile.roles')}</Label>
               <div className="flex flex-wrap gap-2 pt-2">
                 {user.roles.map((role) => (
                   <Badge key={role} variant="secondary">{role}</Badge>
@@ -119,19 +119,19 @@ export function ProfilePage() {
 
           <Button onClick={() => void saveProfile()} disabled={isSaving}>
             <Save className="h-4 w-4 mr-2" />
-            {t('profile.save')}
+            {t('cms.profile.save')}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('profile.password')}</CardTitle>
+          <CardTitle>{t('cms.profile.password')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="profile-current-password">{t('profile.currentPassword')}</Label>
+              <Label htmlFor="profile-current-password">{t('cms.profile.currentPassword')}</Label>
               <Input
                 id="profile-current-password"
                 type="password"
@@ -140,7 +140,7 @@ export function ProfilePage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-new-password">{t('profile.newPassword')}</Label>
+              <Label htmlFor="profile-new-password">{t('cms.profile.newPassword')}</Label>
               <Input
                 id="profile-new-password"
                 type="password"
@@ -149,7 +149,7 @@ export function ProfilePage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-confirm-password">{t('profile.confirmPassword')}</Label>
+              <Label htmlFor="profile-confirm-password">{t('cms.profile.confirmPassword')}</Label>
               <Input
                 id="profile-confirm-password"
                 type="password"
@@ -164,7 +164,7 @@ export function ProfilePage() {
             disabled={isChangingPassword || !currentPassword || !newPassword}
           >
             <KeyRound className="h-4 w-4 mr-2" />
-            {t('profile.password')}
+            {t('cms.profile.password')}
           </Button>
         </CardContent>
       </Card>

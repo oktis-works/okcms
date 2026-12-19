@@ -48,7 +48,7 @@ export function IconPickerField({
           type="text"
           value={current}
           onChange={(e) => handleChange(e.target.value)}
-          placeholder={t('fieldGroups.placeholder')}
+          placeholder={t('cms.fieldGroups.placeholder')}
           disabled={disabled}
           style={{ flex: 1 }}
         />
@@ -80,7 +80,7 @@ export function IconPickerField({
           onClick={() => handleChange(newIcon)}
           disabled={disabled || !newIcon.trim()}
         >
-          {t('common.add')}
+          {t('cms.common.add')}
         </Button>
       </div>
 
@@ -91,7 +91,7 @@ export function IconPickerField({
       )}
 
       <p className="text-xs text-muted-foreground">
-        {t('fieldGroups.iconPickerHint')}
+        {t('cms.fieldGroups.iconPickerHint')}
       </p>
     </div>
   );

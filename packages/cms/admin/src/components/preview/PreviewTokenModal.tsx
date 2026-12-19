@@ -95,7 +95,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
         <DialogHeader className="p-4 border-b">
           <DialogTitle className="flex items-center gap-2">
             <ExternalLink className="h-5 w-5" />
-            {t('preview.content')}
+            {t('cms.preview.content')}
           </DialogTitle>
         </DialogHeader>
 
@@ -103,7 +103,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
           {generatedUrl && (
             <Alert variant="success" className="mb-4">
               <Check className="h-4 w-4" />
-              <AlertTitle>{t('preview.tokenGenerated')}</AlertTitle>
+              <AlertTitle>{t('cms.preview.tokenGenerated')}</AlertTitle>
               <div className="flex gap-2 mt-2">
                 <Input
                   value={generatedUrl}
@@ -113,15 +113,15 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                 />
                 <Button variant="outline" size="sm" onClick={() => handleCopyUrl(generatedUrl)}>
                   <Copy className="h-4 w-4 mr-1" />
-                  {t('common.copy')}
+                  {t('cms.common.copy')}
                 </Button>
                 <Button size="sm" onClick={() => { onOpenPreview(generatedUrl); onClose(); }}>
                   <ExternalLink className="h-4 w-4 mr-1" />
-                  {t('common.open')}
+                  {t('cms.common.open')}
                 </Button>
               </div>
               <AlertDescription className="mt-2">
-                {t('preview.copyInstructions')}
+                {t('cms.preview.copyInstructions')}
               </AlertDescription>
             </Alert>
           )}
@@ -129,20 +129,20 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
           {!showNewTokenForm && tokens.length === 0 ? (
             <div className="text-center py-8">
               <ExternalLink className="h-12 w-12 mx-auto text-muted-foreground/50" />
-              <h3 className="mt-4 font-medium">{t('preview.noTokens')}</h3>
-              <p className="text-muted-foreground text-sm mt-1">{t('preview.createTokenDescription')}</p>
+              <h3 className="mt-4 font-medium">{t('cms.preview.noTokens')}</h3>
+              <p className="text-muted-foreground text-sm mt-1">{t('cms.preview.createTokenDescription')}</p>
               <Button className="mt-4" onClick={() => setShowNewTokenForm(true)}>
                 <ExternalLink className="h-4 w-4 mr-2" />
-                {t('preview.generateToken')}
+                {t('cms.preview.generateToken')}
               </Button>
             </div>
           ) : !showNewTokenForm ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-medium">{t('preview.activeTokens')}</h3>
+                <h3 className="font-medium">{t('cms.preview.activeTokens')}</h3>
                 <Button variant="outline" size="sm" onClick={() => setShowNewTokenForm(true)}>
                   <ExternalLink className="h-4 w-4 mr-1" />
-                  {t('preview.newToken')}
+                  {t('cms.preview.newToken')}
                 </Button>
               </div>
 
@@ -158,7 +158,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                     </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <span>Expira em: {formatExpiry(token.expiresAt)}</span>
-                      {token.isMultiUse && <span className="px-2 py-0.5 bg-secondary text-secondary-foreground text-xs rounded">{t('preview.multiUse')}</span>}
+                      {token.isMultiUse && <span className="px-2 py-0.5 bg-secondary text-secondary-foreground text-xs rounded">{t('cms.preview.multiUse')}</span>}
                     </div>
                     <div className="flex gap-2 mt-2">
                       <Button
@@ -168,7 +168,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                         className="flex-1"
                       >
                         <Copy className="h-4 w-4 mr-1" />
-                        {t('preview.copyUrl')}
+                        {t('cms.preview.copyUrl')}
                       </Button>
                       <Button
                         variant="outline"
@@ -177,7 +177,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                         className="flex-1"
                       >
                         <ExternalLink className="h-4 w-4 mr-1" />
-                        {t('common.open')}
+                        {t('cms.common.open')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -186,7 +186,7 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
                         disabled={isRevoking}
                         className="text-red-600 hover:text-red-700"
                       >
-                        {t('preview.revoke')}
+                        {t('cms.preview.revoke')}
                       </Button>
                     </div>
                   </div>
@@ -196,11 +196,11 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle>{t('preview.newPreviewToken')}</CardTitle>
+                <CardTitle>{t('cms.preview.newPreviewToken')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  {t('preview.generateToken')} <strong>"{contentTitle}"</strong> {t('preview.publicSiteAccess')}
+                  {t('cms.preview.generateToken')} <strong>"{contentTitle}"</strong> {t('cms.preview.publicSiteAccess')}
                 </p>
 
                 <div className="space-y-2">
@@ -231,10 +231,10 @@ export function PreviewTokenModal({ contentId, contentTitle, isOpen, onClose, on
 
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => setShowNewTokenForm(false)}>
-                    {t('common.cancel')}
+                    {t('cms.common.cancel')}
                   </Button>
                   <Button onClick={handleCreateToken} disabled={isCreating} className="flex-1">
-                    {isCreating ? t('preview.generating') : t('preview.generateToken')}
+                    {isCreating ? t('cms.preview.generating') : t('cms.preview.generateToken')}
                   </Button>
                 </div>
               </CardContent>

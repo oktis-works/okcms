@@ -23,7 +23,11 @@ const { mockDb, tableSymbols } = vi.hoisted(() => {
     insert: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
-    query: {},
+    query: {
+      contentTypes: {
+        findFirst: vi.fn(),
+      },
+    },
   };
   return { mockDb, tableSymbols };
 });
@@ -158,5 +162,27 @@ describe('GET /content/types/:id/taxonomies', () => {
     expect(response.status).toBe(200);
     expect(body.data).toHaveLength(1);
     expect(body.data[0].slug).toBe('category');
+  });
+});
+
+describe('GET /content/types/:id', () => {
+  it('returns the content type by id', async () => {
+    mockDb.query.contentTypes.findFirst.mockResolvedValue(postType);
+
+    const response = await app.request(`/content/types/${postType.id}`);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.slug).toBe('post');
+  });
+
+  it('returns 404 when content type not found', async () => {
+    mockDb.query.contentTypes.findFirst.mockResolvedValue(undefined);
+
+    const response = await app.request(`/content/types/${postType.id}`);
+    const body = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(body.error).toBe('Content type not found');
   });
 });

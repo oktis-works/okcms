@@ -80,14 +80,14 @@ export function DashboardPage() {
 
   const statsCards = [
     // All values are now real data from the API
-    { name: t('dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: stats?.changes?.users || '0%', changeType: (stats?.changeTypes?.users as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: stats?.changes?.posts || '0%', changeType: (stats?.changeTypes?.posts as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: stats?.changes?.published || '0%', changeType: (stats?.changeTypes?.published as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: stats?.changes?.drafts || '0%', changeType: (stats?.changeTypes?.drafts as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: stats?.changes?.media || '0%', changeType: (stats?.changeTypes?.media as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: stats?.changes?.comments || '0%', changeType: (stats?.changeTypes?.comments as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: stats?.changes?.pending || '0%', changeType: (stats?.changeTypes?.pending as 'up' | 'down' | 'neutral') || 'neutral' },
-    { name: t('dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: stats?.changes?.scheduled || '0%', changeType: (stats?.changeTypes?.scheduled as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.users'), value: stats?.users || 0, icon: Users, color: 'bg-[#8C681A]', change: stats?.changes?.users || '0%', changeType: (stats?.changeTypes?.users as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.posts'), value: stats?.posts || 0, icon: FileText, color: 'bg-[#B48C33]', change: stats?.changes?.posts || '0%', changeType: (stats?.changeTypes?.posts as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.published'), value: stats?.published || 0, icon: CheckCircle, color: 'bg-emerald-600', change: stats?.changes?.published || '0%', changeType: (stats?.changeTypes?.published as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.drafts'), value: stats?.drafts || 0, icon: FileText, color: 'bg-yellow-500', change: stats?.changes?.drafts || '0%', changeType: (stats?.changeTypes?.drafts as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.media'), value: stats?.media || 0, icon: ImageIcon, color: 'bg-[#D0A445]', change: stats?.changes?.media || '0%', changeType: (stats?.changeTypes?.media as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.comments'), value: stats?.comments || 0, icon: MessageSquare, color: 'bg-[#C9A24A]', change: stats?.changes?.comments || '0%', changeType: (stats?.changeTypes?.comments as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.pending'), value: stats?.pendingComments || 0, icon: AlertTriangle, color: 'bg-red-500', change: stats?.changes?.pending || '0%', changeType: (stats?.changeTypes?.pending as 'up' | 'down' | 'neutral') || 'neutral' },
+    { name: t('cms.dashboard.stats.scheduled'), value: stats?.scheduled || 0, icon: Clock, color: 'bg-[#E0C079]', change: stats?.changes?.scheduled || '0%', changeType: (stats?.changeTypes?.scheduled as 'up' | 'down' | 'neutral') || 'neutral' },
   ];
 
   if (translationsLoading) {
@@ -234,7 +234,7 @@ export function DashboardPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">{t('dashboard.overview')}</p>
+        <p className="text-muted-foreground">{t('cms.dashboard.overview')}</p>
       </div>
 
       {/* Stats Cards */}
@@ -264,25 +264,25 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Zap className="h-5 w-5 p-1 rounded bg-primary/10 text-primary" aria-hidden="true" />
-              {t('dashboard.quick')}
+              {t('cms.dashboard.quick')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Link to="/content/create" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <FileText className="h-5 w-5 text-muted-foreground" />
-              <span>{t('dashboard.newPost')}</span>
+              <span>{t('cms.dashboard.newPost')}</span>
             </Link>
             <Link to="/content/create?type=page" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <FileText className="h-5 w-5 text-muted-foreground" />
-              <span>{t('dashboard.newPage')}</span>
+              <span>{t('cms.dashboard.newPage')}</span>
             </Link>
             <Link to="/media" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <ImageIcon className="h-5 w-5 text-muted-foreground" />
-              <span>{t('dashboard.uploadMedia')}</span>
+              <span>{t('cms.dashboard.uploadMedia')}</span>
             </Link>
             <Link to="/users" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors">
               <Users className="h-5 w-5 text-muted-foreground" />
-              <span>{t('dashboard.newUser')}</span>
+              <span>{t('cms.dashboard.newUser')}</span>
             </Link>
           </CardContent>
         </Card>
@@ -292,7 +292,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 p-1 rounded bg-primary/10 text-primary" aria-hidden="true" />
-              {t('dashboard.recentContent')}
+              {t('cms.dashboard.recentContent')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -303,7 +303,7 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">{t('dashboard.noRecentContent')}</p>
+              <p className="text-sm text-muted-foreground text-center py-4">{t('cms.dashboard.noRecentContent')}</p>
             )}
           </CardContent>
         </Card>
@@ -316,7 +316,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 p-1 rounded bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" aria-hidden="true" />
-              {t('dashboard.recentActivity')}
+              {t('cms.dashboard.recentActivity')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -336,7 +336,7 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">{t('dashboard.noRecentActivity')}</p>
+              <p className="text-sm text-muted-foreground text-center py-4">{t('cms.dashboard.noRecentActivity')}</p>
             )}
           </CardContent>
         </Card>
@@ -346,7 +346,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5 p-1 rounded bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400" aria-hidden="true" />
-              {t('dashboard.recentMedia')}
+              {t('cms.dashboard.recentMedia')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -357,7 +357,7 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">{t('dashboard.noRecentMedia')}</p>
+              <p className="text-sm text-muted-foreground text-center py-4">{t('cms.dashboard.noRecentMedia')}</p>
             )}
           </CardContent>
         </Card>

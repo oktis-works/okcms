@@ -117,9 +117,9 @@ export function FieldGroupsPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/field-groups/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
-      toast.success(t('fieldGroups.deleted'));
+      toast.success(t('cms.fieldGroups.deleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   const duplicateMutation = useMutation({
@@ -140,9 +140,9 @@ export function FieldGroupsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['field-groups'] });
-      toast.success(t('fieldGroups.duplicated'));
+      toast.success(t('cms.fieldGroups.duplicated'));
     },
-    onError: () => toast.error(t('fieldGroups.failedToDuplicate')),
+    onError: () => toast.error(t('cms.fieldGroups.failedToDuplicate')),
   });
 
   function openCreate() {
@@ -162,12 +162,12 @@ export function FieldGroupsPage() {
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('fieldGroups.title')}</h1>
-          <p className="text-muted-foreground">{t('fieldGroups.description')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.fieldGroups.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.fieldGroups.description')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {t('fieldGroups.addNew')}
+          {t('cms.fieldGroups.addNew')}
         </Button>
       </div>
 
@@ -178,7 +178,7 @@ export function FieldGroupsPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('fieldGroups.searchPlaceholder')}
+                placeholder={t('cms.fieldGroups.searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -187,12 +187,12 @@ export function FieldGroupsPage() {
             </div>
             <Select value={activeFilter} onValueChange={(value) => setActiveFilter(value as 'all' | 'active' | 'inactive')}>
               <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder={t('common.status')} />
+                <SelectValue placeholder={t('cms.common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="active">{t('common.active')}</SelectItem>
-                <SelectItem value="inactive">{t('common.inactive')}</SelectItem>
+                <SelectItem value="all">{t('cms.common.selectAll')}</SelectItem>
+                <SelectItem value="active">{t('cms.common.active')}</SelectItem>
+                <SelectItem value="inactive">{t('cms.common.inactive')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -205,7 +205,7 @@ export function FieldGroupsPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
+              <p className="mt-4 text-muted-foreground">{t('cms.common.loading')}</p>
             </div>
           ) : (
             <>
@@ -218,8 +218,8 @@ export function FieldGroupsPage() {
                       <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Position</TableHead>
                       <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">Fields</TableHead>
                       <TableHead className="text-left p-4 font-medium text-muted-foreground hidden xl:table-cell">Regras</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
-                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.common.status')}</TableHead>
+                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('cms.common.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -241,7 +241,7 @@ export function FieldGroupsPage() {
                         </TableCell>
                         <TableCell className="p-4">
                           <Badge variant={group.active ? 'default' : 'secondary'}>
-                            {group.active ? t('common.active') : t('common.inactive')}
+                            {group.active ? t('cms.common.active') : t('cms.common.inactive')}
                           </Badge>
                         </TableCell>
                         <TableCell className="p-4 text-right">
@@ -254,24 +254,24 @@ export function FieldGroupsPage() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => openEditor(group)}>
                                 <Edit className="h-4 w-4 mr-2" />
-                                {t('common.edit')}
+                                {t('cms.common.edit')}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => openPreview(group)}>
                                 <Eye className="h-4 w-4 mr-2" />
-                                {t('common.preview')} {t('fieldGroups.fields')}
+                                {t('cms.common.preview')} {t('cms.fieldGroups.fields')}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => duplicateMutation.mutate(group)}>
                                 <Copy className="h-4 w-4 mr-2" />
-                                {t('common.duplicate')}
+                                {t('cms.common.duplicate')}
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => confirm({
-                                title: t('common.delete'),
+                                title: t('cms.common.delete'),
                                 description: t('fieldGroups.deleteConfirm', { name: group.name }),
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(group.id),
                               })} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                {t('common.delete')}
+                                {t('cms.common.delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -289,10 +289,10 @@ export function FieldGroupsPage() {
                     </p>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                        {t('common.previous')}
+                        {t('cms.common.previous')}
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                        {t('common.next')}
+                        {t('cms.common.next')}
                       </Button>
                     </div>
                   </div>
@@ -308,7 +308,7 @@ export function FieldGroupsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Database className="h-5 w-5" />
-            {t('fieldGroups.availableFieldTypes')}
+            {t('cms.fieldGroups.availableFieldTypes')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -317,9 +317,9 @@ export function FieldGroupsPage() {
               <TableHeader>
                 <TableRow className="border-b border-border">
                   <TableHead className="text-left p-4 font-medium text-muted-foreground">Categoria</TableHead>
-                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.type')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.common.type')}</TableHead>
                   <TableHead className="text-left p-4 font-medium text-muted-foreground">Label</TableHead>
-                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('fieldGroups.icon')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.fieldGroups.icon')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -351,9 +351,9 @@ export function FieldGroupsPage() {
             </DialogHeader>
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div>
-                <h3 className="font-medium mb-2">{t('fieldGroups.fields')}</h3>
+                <h3 className="font-medium mb-2">{t('cms.fieldGroups.fields')}</h3>
                 {previewGroup.fields?.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t('fieldGroups.noField')}</p>
+                  <p className="text-sm text-muted-foreground">{t('cms.fieldGroups.noField')}</p>
                 ) : (
                   <ul className="space-y-2">
                     {previewGroup.fields?.map((field) => (
@@ -369,9 +369,9 @@ export function FieldGroupsPage() {
                 )}
               </div>
               <div>
-                <h3 className="font-medium mb-2">{t('fieldGroups.locationRules')}</h3>
+                <h3 className="font-medium mb-2">{t('cms.fieldGroups.locationRules')}</h3>
                 {previewGroup.locationRules.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t('fieldGroups.appearsOnAllContent')}</p>
+                  <p className="text-sm text-muted-foreground">{t('cms.fieldGroups.appearsOnAllContent')}</p>
                 ) : (
                   <ul className="space-y-2">
                     {previewGroup.locationRules.map((group, index) => (
@@ -384,7 +384,7 @@ export function FieldGroupsPage() {
               </div>
             </div>
             <DialogFooter className="p-6 border-t">
-              <Button variant="outline" onClick={() => setPreviewGroup(null)}>{t('common.close')}</Button>
+              <Button variant="outline" onClick={() => setPreviewGroup(null)}>{t('cms.common.close')}</Button>
             </DialogFooter>
           </DialogContent>
         )}

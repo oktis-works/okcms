@@ -52,38 +52,38 @@ export function SchedulingPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/scheduling/${id}`),
     onSuccess: () => {
       invalidate();
-      toast.success(t('scheduler.cancelled'));
+      toast.success(t('cms.scheduler.cancelled'));
     },
-    onError: () => toast.error(t('scheduler.failedToCancel')),
+    onError: () => toast.error(t('cms.scheduler.failedToCancel')),
   });
 
   const retryMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/scheduling/${id}/retry`),
     onSuccess: () => {
       invalidate();
-      toast.success(t('scheduler.requeued'));
+      toast.success(t('cms.scheduler.requeued'));
     },
-    onError: () => toast.error(t('scheduler.errorRetrying')),
+    onError: () => toast.error(t('cms.scheduler.errorRetrying')),
   });
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{t('scheduling.title')}</h1>
-          <p className="text-muted-foreground">{t('scheduler.description')}</p>
+          <h1 className="text-2xl font-bold">{t('cms.scheduling.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.scheduler.description')}</p>
         </div>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder={t('common.status')} />
+            <SelectValue placeholder={t('cms.common.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t('scheduling.status.all')}</SelectItem>
-            <SelectItem value="pending">{t('scheduling.status.pending')}</SelectItem>
-            <SelectItem value="processing">{t('scheduling.status.processing')}</SelectItem>
-            <SelectItem value="completed">{t('scheduling.status.completed')}</SelectItem>
-            <SelectItem value="failed">{t('scheduling.status.failed')}</SelectItem>
-            <SelectItem value="cancelled">{t('scheduling.status.cancelled')}</SelectItem>
+            <SelectItem value="all">{t('cms.scheduling.status.all')}</SelectItem>
+            <SelectItem value="pending">{t('cms.scheduling.status.pending')}</SelectItem>
+            <SelectItem value="processing">{t('cms.scheduling.status.processing')}</SelectItem>
+            <SelectItem value="completed">{t('cms.scheduling.status.completed')}</SelectItem>
+            <SelectItem value="failed">{t('cms.scheduling.status.failed')}</SelectItem>
+            <SelectItem value="cancelled">{t('cms.scheduling.status.cancelled')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -97,18 +97,18 @@ export function SchedulingPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.common.loading')}</p>
           ) : !data || data.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('scheduler.notFound')}</p>
+            <p className="text-sm text-muted-foreground">{t('cms.scheduler.notFound')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('nav.content')}</TableHead>
-                  <TableHead>{t('scheduling.action')}</TableHead>
-                  <TableHead>{t('scheduling.scheduledAt')}</TableHead>
-                  <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead>{t('cms.nav.content')}</TableHead>
+                  <TableHead>{t('cms.scheduling.action')}</TableHead>
+                  <TableHead>{t('cms.scheduling.scheduledAt')}</TableHead>
+                  <TableHead>{t('cms.common.status')}</TableHead>
+                  <TableHead className="text-right">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -118,7 +118,7 @@ export function SchedulingPage() {
                       {schedule.content?.title ?? schedule.contentId}
                     </TableCell>
                     <TableCell>
-                      {schedule.action === 'publish' ? t('scheduling.action.publish') : t('scheduling.action.unpublish')}
+                      {schedule.action === 'publish' ? t('cms.scheduling.action.publish') : t('cms.scheduling.action.unpublish')}
                     </TableCell>
                     <TableCell>{new Date(schedule.scheduledAt).toLocaleString('pt-BR')}</TableCell>
                     <TableCell>
@@ -140,8 +140,8 @@ export function SchedulingPage() {
                           className="text-destructive"
                           onClick={() =>
                             confirm({
-                              title: t('scheduling.cancelConfirm'),
-                              description: t('scheduling.cancelDescription'),
+                              title: t('cms.scheduling.cancelConfirm'),
+                              description: t('cms.scheduling.cancelDescription'),
                               variant: 'destructive',
                               onConfirm: () => cancelMutation.mutate(schedule.id),
                             })

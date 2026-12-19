@@ -78,7 +78,7 @@ export function MediaMigration() {
       setDefaultDriver(response.data.default);
       setFallbackOrder(response.data.fallback);
     } catch {
-      toast.error(t('migration.failedToLoadDrivers'));
+      toast.error(t('cms.migration.failedToLoadDrivers'));
     }
   }, [toast]);
 
@@ -104,12 +104,12 @@ export function MediaMigration() {
         if (job.state === 'completed') {
           setMigrationState({ status: 'completed', migrated, failed, total });
           setJobId(null);
-          toast.success(t('migration.completed'));
+          toast.success(t('cms.migration.completed'));
         } else if (job.state === 'cancelled') {
           setMigrationState({ status: 'cancelled', migrated, failed, total });
           setJobId(null);
         } else if (job.state === 'failed') {
-          setMigrationState({ status: 'failed', migrated, failed, total, error: t('migration.jobFailed') });
+          setMigrationState({ status: 'failed', migrated, failed, total, error: t('cms.migration.jobFailed') });
           setJobId(null);
         } else {
           setMigrationState({
@@ -124,7 +124,7 @@ export function MediaMigration() {
         setMigrationState((prev) => ({
           ...prev,
           status: 'failed',
-          error: t('migration.couldNotCheckStatus'),
+          error: t('cms.migration.couldNotCheckStatus'),
         }));
         setJobId(null);
       }
@@ -141,11 +141,11 @@ export function MediaMigration() {
 
   const handleMigrate = async () => {
     if (!formData.from || !formData.to) {
-      toast.error(t('migration.selectSourceDest'));
+      toast.error(t('cms.migration.selectSourceDest'));
       return;
     }
     if (formData.from === formData.to) {
-      toast.error(t('migration.sourceDestDifferent'));
+      toast.error(t('cms.migration.sourceDestDifferent'));
       return;
     }
 
@@ -162,23 +162,23 @@ export function MediaMigration() {
           migrated: 0,
           failed: 0,
           total: 0,
-          error: t('migration.schedulerInactive'),
+          error: t('cms.migration.schedulerInactive'),
         });
-        toast.error(t('migration.schedulerInactive'));
+        toast.error(t('cms.migration.schedulerInactive'));
         return;
       }
 
       setJobId(startedJobId);
-      toast.success(response.data.message || t('migration.queued'));
+      toast.success(response.data.message || t('cms.migration.queued'));
     } catch {
       setMigrationState({
         status: 'failed',
         migrated: 0,
         failed: 0,
         total: 0,
-        error: t('migration.errorStarting'),
+        error: t('cms.migration.errorStarting'),
       });
-      toast.error(t('migration.errorStarting'));
+      toast.error(t('cms.migration.errorStarting'));
     } finally {
       setIsStarting(false);
     }
@@ -191,9 +191,9 @@ export function MediaMigration() {
       await api.delete(`/api/v1/media/migrate/${jobId}`);
       setMigrationState((prev) => ({ ...prev, status: 'cancelled' }));
       setJobId(null);
-      toast.info(t('migration.cancelled'));
+      toast.info(t('cms.migration.cancelled'));
     } catch {
-      toast.error(t('migration.failedToCancel'));
+      toast.error(t('cms.migration.failedToCancel'));
     }
   };
 
@@ -223,13 +223,13 @@ export function MediaMigration() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ArrowRight className="h-5 w-5" />
-          {t('migration.fileMigration')}
+          {t('cms.migration.fileMigration')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Driver Status */}
         <div>
-          <h4 className="font-medium mb-3">{t('migration.driversConfigured')}</h4>
+          <h4 className="font-medium mb-3">{t('cms.migration.driversConfigured')}</h4>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {drivers.map((driver) => (
               <div
@@ -246,14 +246,14 @@ export function MediaMigration() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium capitalize">{driver.driver}</p>
                   <p className="text-sm text-muted-foreground">
-                    {driver.driver === defaultDriver ? t('migration.defaultDriver') : t('migration.available')}
+                    {driver.driver === defaultDriver ? t('cms.migration.defaultDriver') : t('cms.migration.available')}
                     {!driver.success && driver.error && (
                       <span className="text-red-600"> · {driver.error}</span>
                     )}
                   </p>
                 </div>
                 {driver.driver === defaultDriver && (
-                  <Badge className="bg-primary text-primary-foreground">{t('migration.defaultDriver')}</Badge>
+                  <Badge className="bg-primary text-primary-foreground">{t('cms.migration.defaultDriver')}</Badge>
                 )}
               </div>
             ))}
@@ -269,17 +269,17 @@ export function MediaMigration() {
 
         {/* Migration Form */}
         <div>
-          <h4 className="font-medium mb-3">{t('migration.new')}</h4>
+          <h4 className="font-medium mb-3">{t('cms.migration.new')}</h4>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="fromDriver">{t('migration.sourceDriver')}</Label>
+              <Label htmlFor="fromDriver">{t('cms.migration.sourceDriver')}</Label>
               <Select
                 value={formData.from}
                 onValueChange={(value) => setFormData((prev) => ({ ...prev, from: value }))}
                 disabled={isRunning}
               >
                 <SelectTrigger id="fromDriver">
-                  <SelectValue placeholder={t('migration.selectSourceDriver')} />
+                  <SelectValue placeholder={t('cms.migration.selectSourceDriver')} />
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.map((driver) => (
@@ -292,14 +292,14 @@ export function MediaMigration() {
             </div>
 
             <div>
-              <Label htmlFor="toDriver">{t('migration.destDriver')}</Label>
+              <Label htmlFor="toDriver">{t('cms.migration.destDriver')}</Label>
               <Select
                 value={formData.to}
                 onValueChange={(value) => setFormData((prev) => ({ ...prev, to: value }))}
                 disabled={isRunning}
               >
                 <SelectTrigger id="toDriver">
-                  <SelectValue placeholder={t('migration.selectDestDriver')} />
+                  <SelectValue placeholder={t('cms.migration.selectDestDriver')} />
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.filter((driver) => driver.driver !== formData.from).map((driver) => (
@@ -312,7 +312,7 @@ export function MediaMigration() {
             </div>
 
             <div>
-              <Label htmlFor="batchSize">{t('migration.batchSize')}</Label>
+              <Label htmlFor="batchSize">{t('cms.migration.batchSize')}</Label>
               <Input
                 id="batchSize"
                 type="number"
@@ -336,7 +336,7 @@ export function MediaMigration() {
                 disabled={isRunning}
               />
               <Label htmlFor="dryRun" className="text-sm">
-                {t('migration.simulationDescription')}
+                {t('cms.migration.simulationDescription')}
               </Label>
             </div>
           </div>
@@ -350,18 +350,18 @@ export function MediaMigration() {
               {isRunning || isStarting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  {migrationState.status === 'queued' ? t('migration.queued') : t('migration.running')}
+                  {migrationState.status === 'queued' ? t('cms.migration.queued') : t('cms.migration.running')}
                 </>
               ) : (
                 <>
                   <ArrowRight className="h-4 w-4 mr-2" />
-                  {formData.dryRun ? t('migration.simulate') : t('migration.start')}
+                  {formData.dryRun ? t('cms.migration.simulate') : t('cms.migration.start')}
                 </>
               )}
             </Button>
             {isRunning && (
               <Button variant="outline" onClick={handleCancelMigration}>
-                {t('common.cancel')}
+                {t('cms.common.cancel')}
               </Button>
             )}
           </div>
@@ -382,7 +382,7 @@ export function MediaMigration() {
               <span className="text-sm text-muted-foreground">
                 {migrationState.total > 0
                   ? t('migration.progress', { processed, total: migrationState.total })
-                  : t('migration.calculating')}
+                  : t('cms.migration.calculating')}
                 {migrationState.failed > 0 && (
                   <span className="ml-2 text-red-600">{t('migration.failedCount', { count: migrationState.failed })}</span>
                 )}
@@ -390,20 +390,20 @@ export function MediaMigration() {
             </div>
             <Progress value={progress} className="h-3" />
             {migrationState.error && (
-              <p className="text-sm text-red-600">{t('migration.errorPrefix')}: {migrationState.error}</p>
+              <p className="text-sm text-red-600">{t('cms.migration.errorPrefix')}: {migrationState.error}</p>
             )}
           </div>
         )}
 
         {/* Help text */}
         <div className="p-4 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-          <p className="font-medium mb-2">{t('translations.howItWorks')}</p>
+          <p className="font-medium mb-2">{t('cms.translations.howItWorks')}</p>
           <ul className="list-disc list-inside space-y-1">
             <li>Select the source driver (where files are now) and the destination</li>
-            <li>{t('migration.preservesStructure')}</li>
-            <li>{t('common.use')} <strong>{t('migration.dryRun')}</strong> {t('migration.dryRunDescription')}</li>
-            <li>{t('migration.progressFromServer')}</li>
-            <li>{t('migration.destDriverForNewUploads')}</li>
+            <li>{t('cms.migration.preservesStructure')}</li>
+            <li>{t('cms.common.use')} <strong>{t('cms.migration.dryRun')}</strong> {t('cms.migration.dryRunDescription')}</li>
+            <li>{t('cms.migration.progressFromServer')}</li>
+            <li>{t('cms.migration.destDriverForNewUploads')}</li>
           </ul>
         </div>
       </CardContent>

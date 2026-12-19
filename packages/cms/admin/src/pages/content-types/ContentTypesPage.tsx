@@ -66,20 +66,20 @@ export function ContentTypesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
-      toast.success(editingId ? t('content.typeUpdated') : t('content.typeCreated'));
+      toast.success(editingId ? t('cms.content.typeUpdated') : t('cms.content.typeCreated'));
       setForm(emptyForm);
       setEditingId(null);
     },
-    onError: () => toast.error(t('content.saveError')),
+    onError: () => toast.error(t('cms.content.saveError')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (typeId: string) => api.delete(`/api/v1/content/types/${typeId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
-      toast.success(t('content.typeDeleted'));
+      toast.success(t('cms.content.typeDeleted'));
     },
-    onError: () => toast.error(t('content.deleteError')),
+    onError: () => toast.error(t('cms.content.deleteError')),
   });
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -106,7 +106,7 @@ export function ContentTypesPage() {
 
   const deleteType = (type: ContentType) => {
     confirm({
-      title: t('content.deleteTypeTitle'),
+      title: t('cms.content.deleteTypeTitle'),
       description: t('content.deleteTypeConfirm', { name: type.name }),
       variant: 'destructive',
       onConfirm: () => deleteMutation.mutate(type.id),
@@ -134,8 +134,8 @@ export function ContentTypesPage() {
       <div className="flex items-center gap-3">
         <FileStack className="h-6 w-6 text-primary" />
         <div>
-          <h1 className="text-2xl font-bold">{t('content.typesTitle')}</h1>
-          <p className="text-muted-foreground">{t('content.typesDescription')}</p>
+          <h1 className="text-2xl font-bold">{t('cms.content.typesTitle')}</h1>
+          <p className="text-muted-foreground">{t('cms.content.typesDescription')}</p>
         </div>
       </div>
 
@@ -145,13 +145,13 @@ export function ContentTypesPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileStack className="h-5 w-5" />
-              {editingId ? t('content.editTypeTitle', { name: pluralLabelOf(types.find(t => t.id === editingId)!) }) : t('content.newType')}
+              {editingId ? t('content.editTypeTitle', { name: pluralLabelOf(types.find(t => t.id === editingId)!) }) : t('cms.content.newType')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="ct-name">{t('common.name')}</Label>
+                <Label htmlFor="ct-name">{t('cms.common.name')}</Label>
                 <Input
                   id="ct-name"
                   value={form.name}
@@ -167,18 +167,18 @@ export function ContentTypesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ct-slug">{t('common.slug')}</Label>
+                <Label htmlFor="ct-slug">{t('cms.common.slug')}</Label>
                 <Input
                   id="ct-slug"
                   value={form.slug}
                   onChange={(event) => setForm({ ...form, slug: event.target.value })}
                   required
                   pattern="^[a-z0-9-]+$"
-                  title={t('content.slugPattern')}
+                  title={t('cms.content.slugPattern')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ct-singular">{t('content.singularLabel')}</Label>
+                <Label htmlFor="ct-singular">{t('cms.content.singularLabel')}</Label>
                 <Input
                   id="ct-singular"
                   value={form.singularLabel}
@@ -186,7 +186,7 @@ export function ContentTypesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ct-plural">{t('content.pluralLabel')}</Label>
+                <Label htmlFor="ct-plural">{t('cms.content.pluralLabel')}</Label>
                 <Input
                   id="ct-plural"
                   value={form.pluralLabel}
@@ -200,25 +200,25 @@ export function ContentTypesPage() {
                     checked={form.hasArchive}
                     onCheckedChange={(checked) => setForm({ ...form, hasArchive: checked })}
                   />
-                  {t('content.hasArchive')}
+                  {t('cms.content.hasArchive')}
                 </label>
                 <label className="flex items-center gap-2 text-sm">
                   <Switch
                     checked={form.singleton}
                     onCheckedChange={(checked) => setForm({ ...form, singleton: checked })}
                   />
-                  {t('content.isSingleton')}
+                  {t('cms.content.isSingleton')}
                 </label>
               </div>
 
               <div className="flex items-center gap-2 pt-2 border-t">
                 <Button type="submit" disabled={saveMutation.isPending} className="flex-1">
                   <Save className="h-4 w-4 mr-2" />
-                  {saveMutation.isPending ? t('common.saving') : t('common.save')}
+                  {saveMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
                 </Button>
                 {editingId && (
                   <Button type="button" variant="outline" onClick={resetForm} className="flex-1">
-                    {t('common.cancel')}
+                    {t('cms.common.cancel')}
                   </Button>
                 )}
               </div>
@@ -237,17 +237,17 @@ export function ContentTypesPage() {
           <CardContent className="p-0">
             {types.length === 0 ? (
               <div className="p-8 text-center">
-                <p className="text-muted-foreground">{t('content.noTypes')}</p>
+                <p className="text-muted-foreground">{t('cms.content.noTypes')}</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('common.name')}</TableHead>
-                    <TableHead>{t('common.slug')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('content.singularLabel')}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{t('content.pluralLabel')}</TableHead>
-                    <TableHead className="text-center w-[120px]">{t('common.actions')}</TableHead>
+                    <TableHead>{t('cms.common.name')}</TableHead>
+                    <TableHead>{t('cms.common.slug')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('cms.content.singularLabel')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('cms.content.pluralLabel')}</TableHead>
+                    <TableHead className="text-center w-[120px]">{t('cms.common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -261,20 +261,20 @@ export function ContentTypesPage() {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">{t('common.actions')}</span>
+                              <span className="sr-only">{t('cms.common.actions')}</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => startEdit(type)}>
                               <Edit className="h-4 w-4 mr-2" />
-                              {t('common.edit')}
+                              {t('cms.common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => deleteType(type)}
                               className="text-destructive"
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              {t('common.delete')}
+                              {t('cms.common.delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

@@ -46,7 +46,6 @@ export interface ContentPage {
   contentTypeSlug: string;
   authorId: string;
   parentId: string | null;
-  translationOf: string | null;
   locale: string;
   title: string;
   slug: string;

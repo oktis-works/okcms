@@ -71,10 +71,10 @@ export function TaxonomyTermsPage() {
       api.post(`/api/v1/taxonomies/${taxonomy?.id}/terms`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', taxonomy?.id] });
-      toast.success(t('taxonomies.termCreated'));
+      toast.success(t('cms.taxonomies.termCreated'));
       closeTermModal();
     },
-    onError: () => toast.error(t('common.failedToCreate')),
+    onError: () => toast.error(t('cms.common.failedToCreate')),
   });
 
   const updateTermMutation = useMutation({
@@ -82,19 +82,19 @@ export function TaxonomyTermsPage() {
       api.put(`/api/v1/taxonomies/${taxonomy?.id}/terms/${termId}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', taxonomy?.id] });
-      toast.success(t('taxonomies.termUpdated'));
+      toast.success(t('cms.taxonomies.termUpdated'));
       closeTermModal();
     },
-    onError: () => toast.error(t('common.failedToUpdate')),
+    onError: () => toast.error(t('cms.common.failedToUpdate')),
   });
 
   const deleteTermMutation = useMutation({
     mutationFn: (termId: string) => api.delete(`/api/v1/taxonomies/${taxonomy?.id}/terms/${termId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['terms', taxonomy?.id] });
-      toast.success(t('taxonomies.termDeleted'));
+      toast.success(t('cms.taxonomies.termDeleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   function openCreateTerm() {
@@ -154,9 +154,9 @@ export function TaxonomyTermsPage() {
       <Card>
         <CardContent className="p-8 text-center space-y-4">
           <Tag className="h-10 w-10 mx-auto text-muted-foreground" />
-          <p className="text-muted-foreground">{t('taxonomies.notFound')}</p>
+          <p className="text-muted-foreground">{t('cms.taxonomies.notFound')}</p>
           <Button asChild>
-            <Link to={type ? `/content/type/${type.slug}` : '/'}>{t('common.back')}</Link>
+            <Link to={type ? `/content/type/${type.slug}` : '/'}>{t('cms.common.back')}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -186,39 +186,39 @@ export function TaxonomyTermsPage() {
         </div>
         <Button onClick={openCreateTerm}>
           <Plus className="h-4 w-4 mr-2" />
-          {t('taxonomies.addTerm')}
+          {t('cms.taxonomies.addTerm')}
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('taxonomies.terms')}</CardTitle>
+          <CardTitle>{t('cms.taxonomies.terms')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
             <Table className="w-full">
               <TableHeader>
                 <TableRow className="border-b border-border">
-                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('taxonomies.termName')}</TableHead>
-                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('taxonomies.termSlug')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.taxonomies.termName')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.taxonomies.termSlug')}</TableHead>
                   {taxonomy.hierarchical && (
-                    <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('taxonomies.termParent')}</TableHead>
+                    <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('cms.taxonomies.termParent')}</TableHead>
                   )}
-                  <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('content.title')}</TableHead>
-                  <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('common.actions')}</TableHead>
+                  <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('cms.content.title')}</TableHead>
+                  <TableHead className="text-right p-4 font-medium text-muted-foreground w-[120px]">{t('cms.common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoadingTerms ? (
                   <TableRow>
                     <TableCell colSpan={5} className="p-6 text-sm text-muted-foreground">
-                      {t('common.loading')}
+                      {t('cms.common.loading')}
                     </TableCell>
                   </TableRow>
                 ) : terms.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="p-6 text-center text-sm text-muted-foreground">
-                      {t('taxonomies.noTerms')}
+                      {t('cms.taxonomies.noTerms')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -231,7 +231,7 @@ export function TaxonomyTermsPage() {
                       onEdit={openEditTerm}
                       onDelete={(target) =>
                         confirm({
-                          title: t('taxonomies.termDeleteConfirm'),
+                          title: t('cms.taxonomies.termDeleteConfirm'),
                           description: t('taxonomies.termDeleteConfirmation', { name: target.name }),
                           variant: 'destructive',
                           onConfirm: () => deleteTermMutation.mutate(target.id),
@@ -249,11 +249,11 @@ export function TaxonomyTermsPage() {
       <Dialog open={showTermModal} onOpenChange={(open) => { if (!open) closeTermModal(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingTerm ? t('taxonomies.editTerm') : t('taxonomies.addTerm')}</DialogTitle>
+            <DialogTitle>{editingTerm ? t('cms.taxonomies.editTerm') : t('cms.taxonomies.addTerm')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleTermSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="term-name">{t('taxonomies.termName')}</Label>
+              <Label htmlFor="term-name">{t('cms.taxonomies.termName')}</Label>
               <Input
                 id="term-name"
                 value={termForm.name}
@@ -262,7 +262,7 @@ export function TaxonomyTermsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="term-slug">{t('taxonomies.termSlug')}</Label>
+              <Label htmlFor="term-slug">{t('cms.taxonomies.termSlug')}</Label>
               <Input
                 id="term-slug"
                 value={termForm.slug}
@@ -271,7 +271,7 @@ export function TaxonomyTermsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="term-description">{t('taxonomies.termDescription')}</Label>
+              <Label htmlFor="term-description">{t('cms.taxonomies.termDescription')}</Label>
               <Input
                 id="term-description"
                 value={termForm.description}
@@ -280,7 +280,7 @@ export function TaxonomyTermsPage() {
             </div>
             {taxonomy.hierarchical && (
               <div className="space-y-2">
-                <Label>{t('taxonomies.termParent')}</Label>
+                <Label>{t('cms.taxonomies.termParent')}</Label>
                 <Select
                   value={termForm.parentId || 'root'}
                   onValueChange={(value) =>
@@ -291,7 +291,7 @@ export function TaxonomyTermsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="root">{t('taxonomies.termParent')}</SelectItem>
+                    <SelectItem value="root">{t('cms.taxonomies.termParent')}</SelectItem>
                     {parentOptions.map((term) => (
                       <SelectItem key={term.id} value={term.id}>
                         {term.name}
@@ -303,10 +303,10 @@ export function TaxonomyTermsPage() {
             )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={closeTermModal}>
-                {t('common.cancel')}
+                {t('cms.common.cancel')}
               </Button>
               <Button type="submit" disabled={createTermMutation.isPending || updateTermMutation.isPending}>
-                {createTermMutation.isPending || updateTermMutation.isPending ? t('common.saving') : t('common.save')}
+                {createTermMutation.isPending || updateTermMutation.isPending ? t('cms.common.saving') : t('cms.common.save')}
               </Button>
             </div>
           </form>
@@ -359,11 +359,11 @@ function TermRow({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onEdit(term)}>
               <Edit className="h-4 w-4 mr-2" />
-              {t('common.edit')}
+              {t('cms.common.edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onDelete(term)} className="text-destructive">
               <Trash2 className="h-4 w-4 mr-2" />
-              {t('common.delete')}
+              {t('cms.common.delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

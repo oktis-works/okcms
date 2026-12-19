@@ -155,7 +155,7 @@ export function GalleryField({
         onChange={handleSelect}
         multiple={true}
         accept="image/*"
-        label={t('media.selectMultipleImages')}
+        label={t('cms.media.selectMultipleImages')}
         disabled={disabled}
       />
     </div>

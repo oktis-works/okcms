@@ -204,7 +204,7 @@ async function seed(ifEmpty?: boolean, template?: string) {
         passwordHash,
         name: 'Admin User',
         status: 'ACTIVE',
-        locale: 'pt-BR',
+        locale: 'en',
         timezone: 'UTC',
       }).onConflictDoNothing();
       adminUser = await tx.query.users.findFirst({
@@ -330,8 +330,8 @@ async function seed(ifEmpty?: boolean, template?: string) {
       { optionKey: 'site_tagline', optionValue: 'Headless CMS with Admin SPA, SSR Themes, Plugins, i18n', group: 'general', type: 'string', visibility: 'public' },
       { optionKey: 'site_url', optionValue: process.env.APP_URL || 'http://localhost:3000', group: 'general', type: 'string', visibility: 'public' },
       { optionKey: 'admin_url', optionValue: '/admin', group: 'general', type: 'string', visibility: 'admin' },
-      { optionKey: 'default_locale', optionValue: 'pt-BR', group: 'i18n', type: 'string', visibility: 'admin' },
-      { optionKey: 'active_locales', optionValue: ['pt-BR', 'en'], group: 'i18n', type: 'json', visibility: 'admin' },
+      { optionKey: 'default_locale', optionValue: 'en', group: 'i18n', type: 'string', visibility: 'admin' },
+      { optionKey: 'active_locales', optionValue: ['en'], group: 'i18n', type: 'json', visibility: 'admin' },
       { optionKey: 'locale_in_url', optionValue: true, group: 'i18n', type: 'boolean', visibility: 'admin' },
       { optionKey: 'timezone', optionValue: 'UTC', group: 'general', type: 'string', visibility: 'admin' },
       { optionKey: 'date_format', optionValue: 'DD/MM/YYYY', group: 'general', type: 'string', visibility: 'admin' },
@@ -418,7 +418,7 @@ async function seed(ifEmpty?: boolean, template?: string) {
     console.log(`  Seeding ${templateName} content...`);
     const seededHome = await seedTemplateContent(tx, templateName, {
       adminUserId: adminUser.id,
-      defaultLocale: adminUser.locale || 'pt-BR',
+      defaultLocale: adminUser.locale || 'en',
       postType,
       pageType,
     });
@@ -483,7 +483,7 @@ async function seed(ifEmpty?: boolean, template?: string) {
       { type: 'page_link', label: 'Page Link', category: 'relational', icon: 'FileText', configSchema: { type: 'object', properties: { postType: { type: 'string' }, allowArchives: { type: 'boolean' }, allowTaxonomies: { type: 'boolean' }, multiple: { type: 'boolean' }, allowNull: { type: 'boolean' }, allowSave: { type: 'boolean' } } }, supportsConditions: true },
       { type: 'post_object', label: 'Post Object', category: 'relational', icon: 'FileText', configSchema: { type: 'object', properties: { postType: { type: 'string' }, taxonomy: { type: 'string' }, allowNull: { type: 'boolean' }, multiple: { type: 'boolean' }, returnFormat: { type: 'string', enum: ['array', 'object', 'id'] }, filters: { type: 'string', enum: ['search', 'post_type', 'none'] }, bidirectional: { type: 'boolean' } } }, supportsConditions: true },
       { type: 'relationship', label: 'Relationship', category: 'relational', icon: 'Link', configSchema: { type: 'object', properties: { postType: { type: 'string' }, taxonomy: { type: 'string' }, filters: { type: 'string', enum: ['search', 'post_type', 'none'] }, elements: { type: 'array', items: { type: 'string' } }, minimum: { type: 'number' }, maximum: { type: 'number' }, returnFormat: { type: 'string', enum: ['array', 'object', 'id'] }, bidirectional: { type: 'boolean' } } }, supportsConditions: true },
-      { type: 'taxonomy', label: 'Taxonomy', category: 'relational', icon: 'Tag', configSchema: { type: 'object', properties: { taxonomy: { type: 'string' }, fieldType: { type: 'string', enum: ['select', 'checkbox', 'radio', 'multi_select'] }, allowNull: { type: 'boolean' }, addTerm: { type: 'boolean' }, saveTerms: { type: 'boolean' }, loadTerms: { type: 'boolean' }, returnFormat: { type: 'string', enum: ['array', 'object', 'id'] } } }, supportsConditions: true },
+      { type: 'taxonomy', label: 'Taxonomy', category: 'relational', icon: 'Tag', configSchema: { type: 'object', properties: { taxonomy: { type: 'string' }, fieldType: { type: 'string', enum: ['select', 'checkbox', 'radio', 'multi_select'] }, allowNull: { type: 'boolean' }, addTerm: { type: 'boolean' }, multiple: { type: 'boolean' }, returnFormat: { type: 'string', enum: ['array', 'object', 'id'] } } }, supportsConditions: true },
       { type: 'user', label: 'User', category: 'relational', icon: 'User', configSchema: { type: 'object', properties: { role: { type: 'string' }, allowNull: { type: 'boolean' }, multiple: { type: 'boolean' }, returnFormat: { type: 'string', enum: ['array', 'object', 'id'] }, bidirectional: { type: 'boolean' } } }, supportsConditions: true },
 
       // --- Layout (6) ---

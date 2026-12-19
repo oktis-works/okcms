@@ -74,35 +74,35 @@ export function CommentsPage() {
     mutationFn: (id: string) => api.post(`/api/v1/comments/${id}/approve`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
-      toast.success(t('comments.approved'));
+      toast.success(t('cms.comments.approved'));
     },
-    onError: () => toast.error(t('comments.failedToApprove')),
+    onError: () => toast.error(t('cms.comments.failedToApprove')),
   });
 
   const spamMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/v1/comments/${id}/spam`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
-      toast.success(t('comments.markedAsSpam'));
+      toast.success(t('cms.comments.markedAsSpam'));
     },
-    onError: () => toast.error(t('comments.failedToMarkSpam')),
+    onError: () => toast.error(t('cms.comments.failedToMarkSpam')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/comments/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments'] });
-      toast.success(t('comments.deleted'));
+      toast.success(t('cms.comments.deleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('comments.title')}</h1>
-          <p className="text-muted-foreground">{t('comments.manage')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.comments.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.comments.manage')}</p>
         </div>
       </div>
 
@@ -113,7 +113,7 @@ export function CommentsPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('comments.searchPlaceholder')}
+                placeholder={t('cms.comments.searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -122,14 +122,14 @@ export function CommentsPage() {
             </div>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder={t('common.status')} />
+                <SelectValue placeholder={t('cms.common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="PENDING">{t('common.pending')}</SelectItem>
-                <SelectItem value="APPROVED">{t('comments.approved')}</SelectItem>
-                <SelectItem value="SPAM">{t('comments.spam')}</SelectItem>
-                <SelectItem value="TRASHED">{t('common.trashed')}</SelectItem>
+                <SelectItem value="">{t('cms.common.selectAll')}</SelectItem>
+                <SelectItem value="PENDING">{t('cms.common.pending')}</SelectItem>
+                <SelectItem value="APPROVED">{t('cms.comments.approved')}</SelectItem>
+                <SelectItem value="SPAM">{t('cms.comments.spam')}</SelectItem>
+                <SelectItem value="TRASHED">{t('cms.common.trashed')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -142,7 +142,7 @@ export function CommentsPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
+              <p className="mt-4 text-muted-foreground">{t('cms.common.loading')}</p>
             </div>
           ) : (
             <>
@@ -150,13 +150,13 @@ export function CommentsPage() {
                 <Table className="w-full">
                   <TableHeader>
                     <TableRow className="border-b border-border">
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('comments.text')}</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.author')}</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('nav.content')}</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('common.status')}</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('common.post')}</TableHead>
-                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('common.publishedAt')}</TableHead>
-                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('common.actions')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.comments.text')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('cms.common.author')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('cms.nav.content')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground">{t('cms.common.status')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden md:table-cell">{t('cms.common.post')}</TableHead>
+                      <TableHead className="text-left p-4 font-medium text-muted-foreground hidden lg:table-cell">{t('cms.common.publishedAt')}</TableHead>
+                      <TableHead className="text-right p-4 font-medium text-muted-foreground w-[140px]">{t('cms.common.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -179,7 +179,7 @@ export function CommentsPage() {
                           {comment.author ? (
                             <p className="text-sm">{comment.author.name || comment.author.email}</p>
                           ) : (
-                            <p className="text-sm text-muted-foreground">{t('comments.anonymous')}</p>
+                            <p className="text-sm text-muted-foreground">{t('cms.comments.anonymous')}</p>
                           )}
                         </TableCell>
                         <TableCell className="p-4 hidden lg:table-cell">
@@ -209,23 +209,23 @@ export function CommentsPage() {
                               {comment.status !== 'APPROVED' && (
                                 <DropdownMenuItem onClick={() => approveMutation.mutate(comment.id)} disabled={approveMutation.isPending}>
                                   <Check className="h-4 w-4 mr-2" />
-                                  {t('comments.approve')}
+                                  {t('cms.comments.approve')}
                                 </DropdownMenuItem>
                               )}
                               {comment.status !== 'SPAM' && (
                                 <DropdownMenuItem onClick={() => spamMutation.mutate(comment.id)} disabled={spamMutation.isPending}>
                                   <Flag className="h-4 w-4 mr-2" />
-                                  {t('comments.markAsSpam')}
+                                  {t('cms.comments.markAsSpam')}
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem onClick={() => confirm({
-                                title: comment.status === 'TRASHED' ? t('comments.deletePermanently') : t('comments.moveToTrash'),
-                                description: t('common.areYouSure'),
+                                title: comment.status === 'TRASHED' ? t('cms.comments.deletePermanently') : t('cms.comments.moveToTrash'),
+                                description: t('cms.common.areYouSure'),
                                 variant: 'destructive',
                                 onConfirm: () => deleteMutation.mutate(comment.id),
                               })} className="text-destructive">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                {comment.status === 'TRASHED' ? t('comments.deletePermanently') : t('comments.moveToTrash')}
+                                {comment.status === 'TRASHED' ? t('cms.comments.deletePermanently') : t('cms.comments.moveToTrash')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -248,10 +248,10 @@ export function CommentsPage() {
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      {t('common.previous')}
+                      {t('cms.common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      {t('common.next')}
+                      {t('cms.common.next')}
                     </Button>
                   </div>
                 </div>

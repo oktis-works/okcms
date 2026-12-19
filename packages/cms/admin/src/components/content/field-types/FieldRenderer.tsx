@@ -52,7 +52,6 @@ export function FieldRenderer(props: FieldRendererProps): React.ReactElement | n
       post_object: RelationshipField,
       page_link: LinkField,
       taxonomy: TaxonomyField,
-      taxonomy_term: TaxonomyField,
       repeater: RepeaterField,
       flexible_content: FlexibleContentField,
       group: GroupField,

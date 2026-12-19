@@ -426,8 +426,8 @@ function PluginSlotFallback({
       <div>Componente: {componentId}</div>
       <div className="text-xs mt-2">
         {bundleFailed
-          ? t('notifications.pluginBundleFailed')
-          : t('notifications.pluginNotRegistered')}
+          ? t('cms.notifications.pluginBundleFailed')
+          : t('cms.notifications.pluginNotRegistered')}
       </div>
     </div>
   );
@@ -440,7 +440,7 @@ export function renderSidebarSlots(): ReactNode[] {
   if (isLoading) {
     return [
       <div key="loading" className="p-2 text-center text-xs text-muted-foreground">
-        {t('common.loading')}
+        {t('cms.common.loading')}
       </div>,
     ];
   }
@@ -530,7 +530,7 @@ class SlotErrorBoundary extends Component<
       const { t } = this.props;
       return (
         <Alert variant="destructive">
-          <AlertTitle>{t('notifications.errorRenderingPlugin')}</AlertTitle>
+          <AlertTitle>{t('cms.notifications.errorRenderingPlugin')}</AlertTitle>
           <AlertDescription>
             {t('notifications.pluginRenderFailed', { componentId: this.props.componentId, pluginSlug: this.props.pluginSlug, error: this.state.error.message })}
           </AlertDescription>

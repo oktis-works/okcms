@@ -13,12 +13,12 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const registerSchema = z.object({
-  name: z.string().min(2, { message: 'auth.nameMinLength' }),
-  email: z.string().email({ message: 'auth.invalidEmail' }),
-  password: z.string().min(8, { message: 'auth.passwordMinLength' }),
+  name: z.string().min(2, { message: 'cms.auth.nameMinLength' }),
+  email: z.string().email({ message: 'cms.auth.invalidEmail' }),
+  password: z.string().min(8, { message: 'cms.auth.passwordMinLength' }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'auth.passwordsDontMatch',
+  message: 'cms.auth.passwordsDontMatch',
   path: ['confirmPassword'],
 });
 
@@ -43,9 +43,9 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await registerUser({ name: data.name, email: data.email, password: data.password });
-      toast({ title: t('common.success'), description: t('auth.accountCreated'), variant: 'success' });
+      toast({ title: t('cms.common.success'), description: t('cms.auth.accountCreated'), variant: 'success' });
     } catch (error) {
-      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('cms.common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -56,17 +56,17 @@ export function RegisterPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <BrandMark className="mx-auto mb-4 h-14 w-14" />
-          <CardTitle className="text-2xl font-bold">{t('auth.createAccount')}</CardTitle>
-          <CardDescription>{t('auth.registerToAccess')}</CardDescription>
+          <CardTitle className="text-2xl font-bold">{t('cms.auth.createAccount')}</CardTitle>
+          <CardDescription>{t('cms.auth.registerToAccess')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">{t('common.name')}</Label>
+              <Label htmlFor="name">{t('cms.common.name')}</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder={t('auth.yourName')}
+                placeholder={t('cms.auth.yourName')}
                 {...register('name')}
                 disabled={isSubmitting}
               />
@@ -74,11 +74,11 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">{t('auth.email')}</Label>
+              <Label htmlFor="email">{t('cms.auth.email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder={t('auth.emailPlaceholder')}
+                placeholder={t('cms.auth.emailPlaceholder')}
                 {...register('email')}
                 disabled={isSubmitting}
               />
@@ -86,7 +86,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{t('auth.password')}</Label>
+              <Label htmlFor="password">{t('cms.auth.password')}</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -109,7 +109,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
+              <Label htmlFor="confirmPassword">{t('cms.auth.confirmPassword')}</Label>
               <Input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
@@ -124,7 +124,7 @@ export function RegisterPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('auth.creatingAccount')}
+                  {t('cms.auth.creatingAccount')}
                 </>
               ) : (
                 'Create account'
@@ -134,7 +134,7 @@ export function RegisterPage() {
         </CardContent>
         <CardFooter className="text-center">
           <p className="text-sm text-muted-foreground">
-            {t('auth.alreadyHaveAccount')} <a href="/admin/login" className="text-primary hover:underline ml-1">{t('auth.signIn')}</a>
+            {t('cms.auth.alreadyHaveAccount')} <a href="/admin/login" className="text-primary hover:underline ml-1">{t('cms.auth.signIn')}</a>
           </p>
         </CardFooter>
       </Card>

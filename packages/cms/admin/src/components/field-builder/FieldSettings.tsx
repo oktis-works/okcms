@@ -440,8 +440,6 @@ function settingHint(key: string) {
     elements: 'Elements shown per item.',
     fieldType: 'Field type for taxonomy.',
     addTerm: 'Allow adding new terms.',
-    saveTerms: 'Save terms to taxonomy.',
-    loadTerms: 'Load terms on edit.',
     role: 'User role filter.',
     layout: 'Layout of the container.',
     buttonLabel: 'Button label for adding.',

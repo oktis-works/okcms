@@ -14,10 +14,10 @@ import { Loader2, Eye, EyeOff, Lock } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(8, { message: 'auth.passwordMinLength' }),
+  password: z.string().min(8, { message: 'cms.auth.passwordMinLength' }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'auth.passwordsDontMatch',
+  message: 'cms.auth.passwordsDontMatch',
   path: ['confirmPassword'],
 });
 
@@ -43,16 +43,16 @@ export function ResetPasswordPage() {
 
   const onSubmit = async (data: ResetPasswordForm) => {
     if (!token) {
-      toast({ title: t('common.error'), description: t('auth.invalidToken'), variant: 'destructive' });
+      toast({ title: t('cms.common.error'), description: t('cms.auth.invalidToken'), variant: 'destructive' });
       return;
     }
     setIsSubmitting(true);
     try {
       await resetPassword(token, data.password);
       setPasswordReset(true);
-      toast({ title: t('common.success'), description: t('auth.passwordChanged'), variant: 'success' });
+      toast({ title: t('cms.common.success'), description: t('cms.auth.passwordChanged'), variant: 'success' });
     } catch (error) {
-      toast({ title: t('common.error'), description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('cms.common.error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -66,12 +66,12 @@ export function ResetPasswordPage() {
             <div className="mx-auto mb-4 w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
               <Lock className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
-            <CardTitle className="text-2xl font-bold">{t('auth.passwordChanged')}</CardTitle>
-            <CardDescription>{t('auth.passwordResetSuccess')}</CardDescription>
+            <CardTitle className="text-2xl font-bold">{t('cms.auth.passwordChanged')}</CardTitle>
+            <CardDescription>{t('cms.auth.passwordResetSuccess')}</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Button onClick={() => window.location.href = '/admin/login'} className="w-full">
-              {t('auth.goToLogin')}
+              {t('cms.auth.goToLogin')}
             </Button>
           </CardContent>
         </Card>
@@ -84,12 +84,12 @@ export function ResetPasswordPage() {
       <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold text-red-600">{t('auth.invalidToken')}</CardTitle>
-            <CardDescription>{t('auth.tokenInvalidOrExpired')}</CardDescription>
+            <CardTitle className="text-2xl font-bold text-red-600">{t('cms.auth.invalidToken')}</CardTitle>
+            <CardDescription>{t('cms.auth.tokenInvalidOrExpired')}</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Button variant="outline" onClick={() => window.location.href = '/admin/forgot-password'} className="w-full">
-              {t('auth.requestNewLink')}
+              {t('cms.auth.requestNewLink')}
             </Button>
           </CardContent>
         </Card>
@@ -102,13 +102,13 @@ export function ResetPasswordPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <BrandMark className="mx-auto mb-4 h-14 w-14" />
-          <CardTitle className="text-2xl font-bold">{t('auth.resetPassword')}</CardTitle>
-          <CardDescription>{t('auth.enterNewPassword')}</CardDescription>
+          <CardTitle className="text-2xl font-bold">{t('cms.auth.resetPassword')}</CardTitle>
+          <CardDescription>{t('cms.auth.enterNewPassword')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">{t('auth.newPassword')}</Label>
+              <Label htmlFor="password">{t('cms.auth.newPassword')}</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -131,7 +131,7 @@ export function ResetPasswordPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
+              <Label htmlFor="confirmPassword">{t('cms.auth.confirmPassword')}</Label>
               <Input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
@@ -146,7 +146,7 @@ export function ResetPasswordPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('auth.resetting')}
+                  {t('cms.auth.resetting')}
                 </>
               ) : (
                 'Redefinir Password'
@@ -155,7 +155,7 @@ export function ResetPasswordPage() {
           </form>
         </CardContent>
         <CardFooter className="text-center">
-          <a href="/admin/login" className="text-primary hover:underline">{t('auth.backToLogin')}</a>
+          <a href="/admin/login" className="text-primary hover:underline">{t('cms.auth.backToLogin')}</a>
         </CardFooter>
       </Card>
     </div>

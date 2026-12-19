@@ -69,9 +69,9 @@ export function UsersPage() {
     mutationFn: (id: string) => api.delete(`/api/v1/users/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(t('users.deleted'));
+      toast.success(t('cms.users.deleted'));
     },
-    onError: () => toast.error(t('common.failedToDelete')),
+    onError: () => toast.error(t('cms.common.failedToDelete')),
   });
 
   const toggleStatusMutation = useMutation({
@@ -79,9 +79,9 @@ export function UsersPage() {
       api.put(`/api/v1/users/${id}`, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(t('users.statusUpdated'));
+      toast.success(t('cms.users.statusUpdated'));
     },
-    onError: () => toast.error(t('users.failedToUpdateStatus')),
+    onError: () => toast.error(t('cms.users.failedToUpdateStatus')),
   });
 
   const bulkMutation = useMutation({
@@ -90,9 +90,9 @@ export function UsersPage() {
     onSuccess: () => {
       setSelectedIds([]);
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(t('common.success'));
+      toast.success(t('cms.common.success'));
     },
-    onError: () => toast.error(t('common.failedToUpdate')),
+    onError: () => toast.error(t('cms.common.failedToUpdate')),
   });
 
   const toggleSelected = (id: string, checked: boolean) => {
@@ -104,9 +104,9 @@ export function UsersPage() {
       api.post(`/api/v1/users/${id}/password`, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(t('users.passwordChanged'));
+      toast.success(t('cms.users.passwordChanged'));
     },
-    onError: () => toast.error(t('users.failedToChangePassword')),
+    onError: () => toast.error(t('cms.users.failedToChangePassword')),
   });
 
   const [showForm, setShowForm] = useState(false);
@@ -138,10 +138,10 @@ export function UsersPage() {
       api.post('/api/v1/users', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(t('users.created'));
+      toast.success(t('cms.users.created'));
       closeForm();
     },
-    onError: () => toast.error(t('users.failedToCreate')),
+    onError: () => toast.error(t('cms.users.failedToCreate')),
   });
 
   const updateUserMutation = useMutation({
@@ -149,10 +149,10 @@ export function UsersPage() {
       api.put(`/api/v1/users/${id}`, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(t('users.updated'));
+      toast.success(t('cms.users.updated'));
       closeForm();
     },
-    onError: () => toast.error(t('users.failedToUpdate')),
+    onError: () => toast.error(t('cms.users.failedToUpdate')),
   });
 
   const openCreate = () => {
@@ -204,7 +204,7 @@ export function UsersPage() {
       });
     } else {
       if (form.password.length < 8) {
-        toast.error(t('users.passwordMinLength'));
+        toast.error(t('cms.users.passwordMinLength'));
         return;
       }
       createUserMutation.mutate({
@@ -222,7 +222,7 @@ export function UsersPage() {
     if (!changePasswordUser) return;
     if (!changePasswordForm.currentPassword || !changePasswordForm.newPassword) return;
     if (changePasswordForm.newPassword.length < 8) {
-      toast.error(t('users.passwordMinLength'));
+      toast.error(t('cms.users.passwordMinLength'));
       return;
     }
     changePasswordMutation.mutate({
@@ -254,19 +254,19 @@ export function UsersPage() {
       }
       document.body.removeChild(textarea);
     }
-    toast.success(t('users.emailCopied'));
+    toast.success(t('cms.users.emailCopied'));
   };
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">{t('users.title')}</h1>
-          <p className="text-muted-foreground">{t('users.manage')}</p>
+          <h1 className="text-3xl font-bold">{t('cms.users.title')}</h1>
+          <p className="text-muted-foreground">{t('cms.users.manage')}</p>
         </div>
         <Button onClick={openCreate} className="btn btn-primary">
           <Plus className="h-4 w-4 mr-2" />
-          {t('users.addNew')}
+          {t('cms.users.addNew')}
         </Button>
       </div>
 
@@ -277,7 +277,7 @@ export function UsersPage() {
             <div className="relative flex-1 min-w-[250px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('users.searchPlaceholder')}
+                placeholder={t('cms.users.searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
@@ -286,18 +286,18 @@ export function UsersPage() {
             </div>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder={t('common.status')} />
+                <SelectValue placeholder={t('cms.common.status')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">{t('common.selectAll')}</SelectItem>
-                <SelectItem value="ACTIVE">{t('users.active')}</SelectItem>
-                <SelectItem value="INACTIVE">{t('users.inactive')}</SelectItem>
+                <SelectItem value="">{t('cms.common.selectAll')}</SelectItem>
+                <SelectItem value="ACTIVE">{t('cms.users.active')}</SelectItem>
+                <SelectItem value="INACTIVE">{t('cms.users.inactive')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={role} onValueChange={(value) => { setRole(value); setPage(1); }}>
-              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('users.roles')} /></SelectTrigger>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('cms.users.roles')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="">{t('common.selectAll')}</SelectItem>
+                <SelectItem value="">{t('cms.common.selectAll')}</SelectItem>
                 {availableRoles.map((availableRole) => <SelectItem key={availableRole.id} value={availableRole.slug}>{availableRole.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -308,11 +308,11 @@ export function UsersPage() {
       {selectedIds.length > 0 && (
         <Card className="mb-6">
           <CardContent className="py-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted-foreground">{t('users.bulkActions')}: {selectedIds.length}</span>
-            <Button size="sm" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'activate' })} disabled={bulkMutation.isPending}>{t('users.activate')}</Button>
-            <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'deactivate' })} disabled={bulkMutation.isPending}>{t('users.deactivate')}</Button>
-            <Button size="sm" variant="destructive" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'delete' })} disabled={bulkMutation.isPending}>{t('common.delete')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>{t('common.clear')}</Button>
+            <span className="text-sm text-muted-foreground">{t('cms.users.bulkActions')}: {selectedIds.length}</span>
+            <Button size="sm" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'activate' })} disabled={bulkMutation.isPending}>{t('cms.users.activate')}</Button>
+            <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'deactivate' })} disabled={bulkMutation.isPending}>{t('cms.users.deactivate')}</Button>
+            <Button size="sm" variant="destructive" onClick={() => bulkMutation.mutate({ ids: selectedIds, action: 'delete' })} disabled={bulkMutation.isPending}>{t('cms.common.delete')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>{t('cms.common.clear')}</Button>
           </CardContent>
         </Card>
       )}
@@ -323,21 +323,21 @@ export function UsersPage() {
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-              <p className="mt-4 text-muted-foreground">{t('common.loading')}</p>
+              <p className="mt-4 text-muted-foreground">{t('cms.common.loading')}</p>
             </div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[50px]"><Checkbox checked={data!.data.length > 0 && data!.data.every((user) => selectedIds.includes(user.id))} onCheckedChange={(checked) => data?.data.forEach((user) => toggleSelected(user.id, checked === true))} aria-label={t('common.selectAll')} /></TableHead>
-                    <TableHead className="w-[50px]">{t('common.number')}</TableHead>
-                    <TableHead>{t('users.user')}</TableHead>
-                    <TableHead>{t('users.email')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('users.roles')}</TableHead>
-                    <TableHead>{t('common.status')}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{t('users.lastLogin')}</TableHead>
-                    <TableHead className="w-[140px]">{t('common.actions')}</TableHead>
+                    <TableHead className="w-[50px]"><Checkbox checked={data!.data.length > 0 && data!.data.every((user) => selectedIds.includes(user.id))} onCheckedChange={(checked) => data?.data.forEach((user) => toggleSelected(user.id, checked === true))} aria-label={t('cms.common.selectAll')} /></TableHead>
+                    <TableHead className="w-[50px]">{t('cms.common.number')}</TableHead>
+                    <TableHead>{t('cms.users.user')}</TableHead>
+                    <TableHead>{t('cms.users.email')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('cms.users.roles')}</TableHead>
+                    <TableHead>{t('cms.common.status')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('cms.users.lastLogin')}</TableHead>
+                    <TableHead className="w-[140px]">{t('cms.common.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -357,7 +357,7 @@ export function UsersPage() {
                             </div>
                           )}
                           <div>
-                            <p className="font-medium">{user.name || t('users.noName')}</p>
+                            <p className="font-medium">{user.name || t('cms.users.noName')}</p>
                             <p className="text-xs text-muted-foreground">{user.locale} • {user.timezone}</p>
                           </div>
                         </div>
@@ -372,11 +372,11 @@ export function UsersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge className={user.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                          {user.status === 'ACTIVE' ? t('users.active') : t('users.inactive')}
+                          {user.status === 'ACTIVE' ? t('cms.users.active') : t('cms.users.inactive')}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell text-muted-foreground">
-                        {user.lastLoginAt ? formatRelativeTime(user.lastLoginAt) : t('users.never')}
+                        {user.lastLoginAt ? formatRelativeTime(user.lastLoginAt) : t('cms.users.never')}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -388,30 +388,30 @@ export function UsersPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => openEdit(user)}>
                               <Edit className="h-4 w-4 mr-2" />
-                              {t('common.edit')}
+                              {t('cms.common.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <a href="#" onClick={(e) => { e.preventDefault(); copyEmail(user.email); }}>
                                 <Mail className="h-4 w-4 mr-2" />
-                                {t('users.copyEmail')}
+                                {t('cms.users.copyEmail')}
                               </a>
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openChangePassword(user)}>
                               <Key className="h-4 w-4 mr-2" />
-                              {t('users.changePassword')}
+                              {t('cms.users.changePassword')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => toggleStatusMutation.mutate({ id: user.id, status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })} disabled={toggleStatusMutation.isPending || changePasswordMutation.isPending}>
                               <Shield className="h-4 w-4 mr-2" />
-                              {user.status === 'ACTIVE' ? t('users.deactivate') : t('users.activate')}
+                              {user.status === 'ACTIVE' ? t('cms.users.deactivate') : t('cms.users.activate')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => confirm({
-                              title: t('users.deleteConfirmTitle'),
+                              title: t('cms.users.deleteConfirmTitle'),
                               description: t('users.deleteConfirmDescription', { name: user.name || user.email }),
                               variant: 'destructive',
                               onConfirm: () => deleteMutation.mutate(user.id),
                             })} className="text-destructive">
                               <Trash2 className="h-4 w-4 mr-2" />
-                              {t('common.delete')}
+                              {t('cms.common.delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -425,14 +425,14 @@ export function UsersPage() {
               {data && data.pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between p-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, data.pagination.total), total: data.pagination.total })} {t('users.users')}
+                    {t('pagination.showing', { from: (page - 1) * 20 + 1, to: Math.min(page * 20, data.pagination.total), total: data.pagination.total })} {t('cms.users.users')}
                   </p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      {t('common.previous')}
+                      {t('cms.common.previous')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(data!.pagination.totalPages, p + 1))} disabled={page === data.pagination.totalPages}>
-                      {t('common.next')}
+                      {t('cms.common.next')}
                     </Button>
                   </div>
                 </div>
@@ -445,11 +445,11 @@ export function UsersPage() {
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) closeForm(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingUser ? t('users.editUser') : t('users.newUser')}</DialogTitle>
+            <DialogTitle>{editingUser ? t('cms.users.editUser') : t('cms.users.newUser')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleUserSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="user-name">{t('common.name')}</Label>
+                <Label htmlFor="user-name">{t('cms.common.name')}</Label>
                 <Input
                   id="user-name"
                   value={form.name}
@@ -457,7 +457,7 @@ export function UsersPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="user-email">{t('users.emailRequired')}</Label>
+                <Label htmlFor="user-email">{t('cms.users.emailRequired')}</Label>
                 <Input
                   id="user-email"
                   type="email"
@@ -468,7 +468,7 @@ export function UsersPage() {
               </div>
               {!editingUser && (
                 <div className="space-y-2">
-                  <Label htmlFor="user-password">{t('users.passwordRequired')}</Label>
+                  <Label htmlFor="user-password">{t('cms.users.passwordRequired')}</Label>
                   <Input
                     id="user-password"
                     type="password"
@@ -480,7 +480,7 @@ export function UsersPage() {
                 </div>
               )}
               <div className="space-y-2">
-                <Label>{t('common.status')}</Label>
+                <Label>{t('cms.common.status')}</Label>
                 <Select
                   value={form.status}
                   onValueChange={(value) => setForm({ ...form, status: value as User['status'] })}
@@ -489,16 +489,16 @@ export function UsersPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ACTIVE">{t('users.active')}</SelectItem>
-                    <SelectItem value="INACTIVE">{t('users.inactive')}</SelectItem>
+                    <SelectItem value="ACTIVE">{t('cms.users.active')}</SelectItem>
+                    <SelectItem value="INACTIVE">{t('cms.users.inactive')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>{t('users.roles')}</Label>
+                <Label>{t('cms.users.roles')}</Label>
                 <div className="flex flex-wrap gap-3 border rounded-lg p-3">
                   {availableRoles.length === 0 ? (
-                    <span className="text-sm text-muted-foreground">{t('users.noRoleAvailable')}</span>
+                    <span className="text-sm text-muted-foreground">{t('cms.users.noRoleAvailable')}</span>
                   ) : (
                     availableRoles.map((role) => (
                       <label key={role.id} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -521,10 +521,10 @@ export function UsersPage() {
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={closeForm}>
-                  {t('common.cancel')}
+                  {t('cms.common.cancel')}
                 </Button>
                 <Button type="submit" disabled={createUserMutation.isPending || updateUserMutation.isPending}>
-                  {createUserMutation.isPending || updateUserMutation.isPending ? t('common.saving') : t('users.save')}
+                  {createUserMutation.isPending || updateUserMutation.isPending ? t('cms.common.saving') : t('cms.users.save')}
                 </Button>
               </div>
           </form>
@@ -535,11 +535,11 @@ export function UsersPage() {
         <Dialog open={!!changePasswordUser} onOpenChange={(open) => { if (!open) closeChangePassword(); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>{t('users.changePassword')}</DialogTitle>
+              <DialogTitle>{t('cms.users.changePassword')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="cp-current-password">{t('users.currentPassword')}</Label>
+                <Label htmlFor="cp-current-password">{t('cms.users.currentPassword')}</Label>
                 <Input
                   id="cp-current-password"
                   type="password"
@@ -549,7 +549,7 @@ export function UsersPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="cp-new-password">{t('users.newPassword')}</Label>
+                <Label htmlFor="cp-new-password">{t('cms.users.newPassword')}</Label>
                 <Input
                   id="cp-new-password"
                   type="password"
@@ -561,10 +561,10 @@ export function UsersPage() {
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={closeChangePassword}>
-                  {t('common.cancel')}
+                  {t('cms.common.cancel')}
                 </Button>
                 <Button type="submit" disabled={changePasswordMutation.isPending}>
-                  {changePasswordMutation.isPending ? t('common.saving') : t('users.save')}
+                  {changePasswordMutation.isPending ? t('cms.common.saving') : t('cms.users.save')}
                 </Button>
               </div>
             </form>
