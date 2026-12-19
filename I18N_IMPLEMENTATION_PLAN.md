@@ -1,6 +1,6 @@
 # Plano de Implementação — Sistema de i18n Definitivo do CMS
 
-**Status:** Implementado na versão 2.7.0 (branch release/v2.7.0)  
+**Status:** Implementado na versão 2.6.0 (branch release/v2.6.0)  
 **Alvo:** `packages/cms` (server Hono + admin React)  
 **Versão alvo:** Próxima minor/major (breaking na camada de locale)  
 **Autor:** Engenharia de plataforma
@@ -561,11 +561,11 @@ Plano pronto para execução. Cada fase é reversível e não bloqueia a anterio
 
 ---
 
-## 20. Status de implementação (2.7.0) e revisão de impactos
+## 20. Status de implementação (2.6.0) e revisão de impactos
 
 ### 20.1 Resultado da execução
 
-Implementado integralmente na branch `release/v2.7.0` (versão 2.7.0 sincronizada
+Implementado integralmente na branch `release/v2.6.0` (versão 2.6.0 sincronizada
 em root, `@oktis-works/okcms`, `@oktis-works/cms-admin` e `create-okcms`).
 
 Arquivos reais (alguns caminhos diferem do rascunho porque o repositório usa um

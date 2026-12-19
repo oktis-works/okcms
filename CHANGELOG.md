@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.7.0] - 2026-12-19
+## [2.6.0] - 2026-12-19
 
 ### Added
 
@@ -35,8 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Theme/plugin catalogs cleaned of invalid ICU (`{{var}}` converted to `{var}`, invalid audio/plural strings fixed), and template menus remove the non-English `pt-BR` locale entry.
 - CLI `i18n:migrate-json` exits non-zero when no JSON catalog is found; removed unused `OKCMS_I18N_NAMESPACES_PRELOAD` and `OKCMS_WEBLATE_AUTO_SYNC` variables from env/docs; added `OTEL_SERVICE_VERSION` to the base scaffold `.env.example.hbs`.
 - Updated OpenAPI contract (removed `/i18n/catalogs`, added all i18n admin routes) and API docs (removed stale `/i18n/content/*` endpoints); release verification now checks seeded i18n catalogs, the public merged catalog and the CSRF-exempt webhook route.
-
-## [2.6.0] - 2026-12-19
 
 ### Added
 
