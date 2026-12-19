@@ -5,7 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.6.0] - 2026-12-19
+## [2.6.1] - 2026-12-19
+
+### Fixed
+
+- Customer authentication triplicated across `customer-auth-routes.ts` and both `customer-auth` plugin route files: unified JWT sign/verify, password hashing (argon2 with bcrypt fallback via `utils/password.ts`) and cookie handling (`utils/cookies.ts` / `AUTH_COOKIES`) into shared utils; all three call sites now import from them.
+- Duplicate `escapeXml()`/`unescapeXml()` in `modules/seo.ts` and `modules/i18n-service.ts`: extracted into shared `utils/xml.ts`.
+- Duplicate `getCsrfToken()` in admin `useCollaboration.ts` and `lib/api.ts`: extracted into shared `admin/src/lib/csrf.ts`.
+- Duplicate `findDrizzleConfig()`/`getDatabaseUrl()` across `migrate.ts` and `migrate-or-push.ts`: extracted into shared `scripts/db-util.ts`. Restored inline `findDrizzleConfig()` in both migrate scripts so the published tarball resolves `drizzle.config.ts` correctly (fixes `verify-release` migration failure).
+- Duplicate `stopContainer()` in `deploy.ts`: removed in favor of `docker-utils.ts`.
+- Duplicate `deactivatePlugin()` wrapper in `cli/index.ts`: removed; the command imports directly from `scripts/deactivate-plugin.ts`.
+- Duplicate `loginRateLimit`/`apiRateLimit` instances in `utils/rate-limit.ts`: removed unused ones; `auth.ts` keeps using the shared `loginRateLimit`.
+- Duplicate `CustomerUser` type between `plugin-sdk` and `theme-sdk`: `plugin-sdk` now imports from `theme-sdk`.
+- Typecheck/lint/test: `verify-release.sh` passes end-to-end (server starts, migrations run, seed data present, i18n catalogs and theme assets respond, browser e2e passes).
+
+### Changed
+
+- Renamed `scripts/migrate-or-push.ts` → `scripts/migrate-run.ts` (it only runs `drizzle-kit migrate`, never `push`). Updated references in `cli/index.ts`, `dev-enhanced.ts` and `db-util.ts`.
+
 
 ### Added
 

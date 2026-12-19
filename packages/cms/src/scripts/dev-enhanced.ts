@@ -39,17 +39,17 @@ function resolveCliEntry(): string {
   throw new Error(`CLI entry not found. Checked: ${candidates.join(', ')}`);
 }
 
-// Resolves the smart migration runner script. In development the TypeScript
+// Resolves the migration runner script. In development the TypeScript
 // entry is used; when published only dist/ exists.
-function resolveMigrateOrPushEntry(): string {
+function resolveMigrateRunEntry(): string {
   const candidates = [
-    resolve(__dirname, '../scripts/migrate-or-push.js'),
-    resolve(__dirname, '../scripts/migrate-or-push.ts'),
+    resolve(__dirname, '../scripts/migrate-run.js'),
+    resolve(__dirname, '../scripts/migrate-run.ts'),
   ];
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate;
   }
-  throw new Error(`migrate-or-push entry not found. Checked: ${candidates.join(', ')}`);
+  throw new Error(`migrate-run entry not found. Checked: ${candidates.join(', ')}`);
 }
 
 // Read .env explicitly so child processes do not depend on Bun auto-loading it.
@@ -154,7 +154,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
   // drizzle-kit migrate on existing ones, with a destructive-safety layer.
   if (!skipMigrate) {
     console.log('\n🔄 Running migrations...');
-    await runCommand('bun', [resolveMigrateOrPushEntry()], childEnv);
+    await runCommand('bun', [resolveMigrateRunEntry()], childEnv);
     console.log('✅ Migrations applied');
   }
 

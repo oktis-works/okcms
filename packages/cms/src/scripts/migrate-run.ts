@@ -1,13 +1,12 @@
 #!/usr/bin/env bun
 /**
- * migrate-or-push.ts
+ * migrate-run.ts
  *
- * Wrapper ao `drizzle-kit migrate` para o fluxo `okcms migrate` / `dev` /
- * `dev:all`.
+ * Wrapper ao `drizzle-kit migrate` para o fluxo `okcms dev` / `dev:all`.
  *
- * O `drizzle-kit migrate` funciona tanto em banco vazio quanto em banco
- * existente sem gerar avisos destrutivos (`DROP TABLE` / `DROP COLUMN`), então
- * não há mais `drizzle-kit push` nem detecção de estado do banco.
+ * Executa apenas `drizzle-kit migrate` (sem `push`). Funciona tanto em banco
+ * vazio quanto em banco existente sem gerar avisos destrutivos (`DROP TABLE` /
+ * `DROP COLUMN`).
  *
  * O `drizzle.config.ts` lê o schema de `dist/server/db/schema.js`, então o
  * schema é buildado quando ainda não existe (desenvolvimento); quando o

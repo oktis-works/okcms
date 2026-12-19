@@ -3,7 +3,7 @@ import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 /**
- * Shared database utilities used by `migrate.ts` and `migrate-or-push.ts`.
+ * Shared database utilities used by `migrate.ts` and `migrate-run.ts`.
  * Kept in one place so the drizzle config location and DATABASE_URL reading
  * logic are never implemented twice.
  */

@@ -177,9 +177,9 @@ async function build() {
 
 async function migrate(push?: boolean, options?: { skipValidation?: boolean; noDbCheck?: boolean; nonInteractive?: boolean; dbUrl?: string }) {
   // O build do schema (dist/) é exigido pelo drizzle.config.ts e é encadeado
-  // antes do migrate dentro do migrate-or-push.
-  const { main: runMigrateOrPush } = await import('../scripts/migrate-or-push');
-  await runMigrateOrPush();
+  // antes do migrate dentro do migrate-run.
+  const { main: runMigrateRun } = await import('../scripts/migrate-run');
+  await runMigrateRun();
 }
 
 async function seed(ifEmpty?: boolean, template?: string) {
