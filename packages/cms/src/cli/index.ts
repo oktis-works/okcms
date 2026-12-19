@@ -107,7 +107,8 @@ program
   .description('Deactivate plugin')
   .argument('<plugin>', 'Plugin slug')
   .action(async (plugin) => {
-    await deactivatePlugin(plugin);
+    const { deactivatePlugin: runDeactivatePlugin } = await import('../scripts/deactivate-plugin');
+    await runDeactivatePlugin(plugin);
   });
 
 program
@@ -199,11 +200,6 @@ async function installPlugin(source: string, version?: string) {
 async function activatePlugin(plugin: string) {
   const { activatePlugin: runActivatePlugin } = await import('../scripts/activate-plugin');
   await runActivatePlugin(plugin);
-}
-
-async function deactivatePlugin(plugin: string) {
-  const { deactivatePlugin: runDeactivatePlugin } = await import('../scripts/deactivate-plugin');
-  await runDeactivatePlugin(plugin);
 }
 
 async function createTheme(name: string) {

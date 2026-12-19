@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { db } from '../server/db';
+import type { CustomerUser } from '../theme-sdk';
 
 // Plugin SDK types
 export interface Plugin {
@@ -186,17 +187,6 @@ export interface PublicRouteDefinition {
 }
 
 // Customer user type for public theme routes
-export interface CustomerUser {
-  id: string;
-  email: string;
-  name: string | null;
-  avatarUrl: string | null;
-  locale: string;
-  timezone: string;
-  roles: string[];
-  permissions: string[];
-}
-
 export interface AdminMenuItem {
   slug: string;
   label: string;

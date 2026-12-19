@@ -7,6 +7,7 @@ import { eq, sql, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { tracedFetch, withSpan } from '../tracing';
+import { escapeXml } from '../utils/xml';
 
 const seoConfigSchema = z.object({
   enabled: z.boolean().default(true),
@@ -472,11 +473,3 @@ async function generateSitemapsInternal() {
   }
 }
 
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}

@@ -1,6 +1,23 @@
 import { eq } from 'drizzle-orm';
-import bcrypt from 'bcryptjs';
-import { SignJWT, jwtVerify } from 'jose';
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+} from '../../../src/server/utils/jwt';
+import { hashPassword, verifyPassword } from '../../../src/server/utils/password';
+import { AUTH_COOKIES, getCookie } from '../../../src/server/utils/cookies';
+import { customerUsers, customerSessions, customerPasswordResetTokens } from '../../../src/server/db/schema';
+
+function setCookieOnResponse(c: any, name: string, value: string, maxAge: number) {
+  const secure = process.env.NODE_ENV === 'production';
+  c.header('Set-Cookie', `${name}=${value}; httpOnly; secure=${secure}; sameSite=lax; path=/; maxAge=${maxAge}`, { append: true });
+}
+
+function deleteCookieOnResponse(c: any, name: string) {
+  const secure = process.env.NODE_ENV === 'production';
+  c.header('Set-Cookie', `${name}=; httpOnly; secure=${secure}; sameSite=lax; path=/; maxAge=0`, { append: true });
+}
 
 // ---------------------------------------------------------------------------
 // Individual route handlers (registered via registerPublicRoute by the plugin
@@ -8,59 +25,6 @@ import { SignJWT, jwtVerify } from 'jose';
 // ---------------------------------------------------------------------------
 
 export function createHandlers(db: any) {
-  const JWT_SECRET = new TextEncoder().encode(
-    process.env.JWT_SECRET || 'dev-secret-change-in-development'
-  );
-  const REFRESH_SECRET = new TextEncoder().encode(
-    process.env.ADMIN_JWT_SECRET || 'dev-refresh-secret-change-in-development'
-  );
-  const ACCESS_EXPIRY = process.env.JWT_EXPIRES_IN || '15m';
-  const REFRESH_EXPIRY = process.env.REFRESH_TOKEN_EXPIRES_IN || '7d';
-
-  async function signAccessToken(payload: { sub: string; email: string; roles: string[]; permissions: string[] }): Promise<string> {
-    const jwt = await new SignJWT({ ...payload, type: 'access' })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setIssuedAt()
-      .setExpirationTime(ACCESS_EXPIRY)
-      .sign(JWT_SECRET);
-    return jwt;
-  }
-
-  async function signRefreshToken(payload: { sub: string; email: string; roles: string[]; permissions: string[] }): Promise<string> {
-    const jwt = await new SignJWT({ ...payload, type: 'refresh' })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setIssuedAt()
-      .setExpirationTime(REFRESH_EXPIRY)
-      .sign(REFRESH_SECRET);
-    return jwt;
-  }
-
-  async function verifyAccessToken(token: string): Promise<{ sub: string; email: string; roles: string[]; permissions: string[]; type: string } | null> {
-    try {
-      const { payload } = await jwtVerify(token, JWT_SECRET);
-      return payload as unknown as { sub: string; email: string; roles: string[]; permissions: string[]; type: string };
-    } catch {
-      return null;
-    }
-  }
-
-  async function verifyRefreshToken(token: string): Promise<{ sub: string; email: string; roles: string[]; permissions: string[]; type: string } | null> {
-    try {
-      const { payload } = await jwtVerify(token, REFRESH_SECRET);
-      return payload as unknown as { sub: string; email: string; roles: string[]; permissions: string[]; type: string };
-    } catch {
-      return null;
-    }
-  }
-
-  async function hashPassword(password: string): Promise<string> {
-    return bcrypt.hash(password, 12);
-  }
-
-  async function verifyPassword(password: string, hash: string): Promise<boolean> {
-    return bcrypt.compare(password, hash);
-  }
-
   async function handleLogin(c: any) {
     const { email, password } = await c.req.json();
 
@@ -103,22 +67,8 @@ export function createHandlers(db: any) {
       expiresAt,
     });
 
-    setCookie(c, 'access_token', accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 15 * 60,
-    });
-    setCookie(c, 'refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60,
-    });
-
-    console.log('customer.auth.login', 'Customer logged in', { userId: user.id });
+    setCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN, accessToken, 15 * 60);
+    setCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN, refreshToken, 7 * 24 * 60 * 60);
 
     return c.json({
       accessToken,
@@ -184,22 +134,8 @@ export function createHandlers(db: any) {
       expiresAt,
     });
 
-    setCookie(c, 'access_token', accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 15 * 60,
-    });
-    setCookie(c, 'refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60,
-    });
-
-    console.log('customer.auth.register', 'Customer registered', { userId: user.id });
+    setCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN, accessToken, 15 * 60);
+    setCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN, refreshToken, 7 * 24 * 60 * 60);
 
     return c.json({
       accessToken,
@@ -269,20 +205,8 @@ export function createHandlers(db: any) {
       expiresAt: newExpiresAt,
     });
 
-    setCookie(c, 'access_token', newAccessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 15 * 60,
-    });
-    setCookie(c, 'refresh_token', newRefreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60,
-    });
+    setCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN, newAccessToken, 15 * 60);
+    setCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN, newRefreshToken, 7 * 24 * 60 * 60);
 
     return c.json({
       accessToken: newAccessToken,
@@ -297,20 +221,8 @@ export function createHandlers(db: any) {
       await db.delete(customerSessions).where(eq(customerSessions.token, refreshToken));
     }
 
-    setCookie(c, 'access_token', '', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 0,
-    });
-    setCookie(c, 'refresh_token', '', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 0,
-    });
+    deleteCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN);
+    deleteCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN);
 
     return c.json({ ok: true });
   }
@@ -339,8 +251,6 @@ export function createHandlers(db: any) {
       tokenHash,
       expiresAt,
     });
-
-    console.log('customer.auth.forgot-password', 'Password reset token generated', { userId: user.id });
 
     return c.json({ ok: true });
   }
@@ -372,10 +282,8 @@ export function createHandlers(db: any) {
 
     await db.delete(customerSessions).where(eq(customerSessions.userId, resetToken.userId));
 
-    setCookie(c, 'access_token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
-    setCookie(c, 'refresh_token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
-
-    console.log('customer.auth.reset-password', 'Password reset completed', { userId: resetToken.userId });
+    deleteCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN);
+    deleteCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN);
 
     return c.json({ ok: true });
   }
@@ -403,15 +311,4 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
   registerPublicRoute({ method: 'post', path: '/customer/logout', handler: handleLogout });
   registerPublicRoute({ method: 'post', path: '/customer/forgot-password', handler: handleForgotPassword });
   registerPublicRoute({ method: 'post', path: '/customer/reset-password', handler: handleResetPassword });
-
-  console.log('customer.auth.plugin', 'Customer auth routes registered', {
-    routes: [
-      '/customer/login',
-      '/customer/register',
-      '/customer/refresh',
-      '/customer/logout',
-      '/customer/forgot-password',
-      '/customer/reset-password',
-    ],
-  });
 }
