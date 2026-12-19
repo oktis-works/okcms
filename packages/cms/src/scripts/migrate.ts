@@ -1,4 +1,7 @@
 import { $ } from 'bun';
+import { existsSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { 
   validatePostgresConnection, 
   getDatabaseUrl, 
@@ -6,7 +9,6 @@ import {
   autoFixDatabaseUrlPort,
   ValidationResult 
 } from './validate-db';
-import { findDrizzleConfig } from './db-util';
 import { 
   handleConnectionFailure, 
   promptExternalDatabaseUrl, 
@@ -14,6 +16,19 @@ import {
   showSuccess, 
   showInfo
 } from './prompts';
+
+const __dirname = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+function findDrizzleConfig(): string {
+  const candidates = [
+    resolve(__dirname, '../../drizzle.config.ts'),
+    resolve(__dirname, '../../../node_modules/@oktis-works/okcms/drizzle.config.ts'),
+  ];
+  for (const path of candidates) {
+    if (existsSync(path)) return path;
+  }
+  return resolve(__dirname, '../../drizzle.config.ts');
+}
 
 const CONFIG = findDrizzleConfig();
 

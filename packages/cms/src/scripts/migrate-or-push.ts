@@ -18,9 +18,22 @@ import { $ } from 'bun';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { findDrizzleConfig, getDatabaseUrl } from './db-util';
+import { getDatabaseUrl } from './db-util';
 
-const CONFIG = findDrizzleConfig([resolve(dirname(fileURLToPath(import.meta.url)), '../drizzle.config.ts')]);
+const __dirname = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+function findDrizzleConfig(): string {
+  const candidates = [
+    resolve(__dirname, '../drizzle.config.ts'),
+    resolve(__dirname, '../../../node_modules/@oktis-works/okcms/drizzle.config.ts'),
+  ];
+  for (const path of candidates) {
+    if (existsSync(path)) return path;
+  }
+  return resolve(__dirname, '../drizzle.config.ts');
+}
+
+const CONFIG = findDrizzleConfig();
 const PACKAGE_ROOT = dirname(CONFIG);
 
 async function ensureSchema(): Promise<void> {
@@ -38,7 +51,7 @@ async function ensureSchema(): Promise<void> {
 async function runMigrate(): Promise<void> {
   console.log('🗄️  Running database migrations (drizzle-kit migrate)...');
   try {
-    await $`bunx drizzle-kit migrate --config ${CONFIG}`.quiet();
+    await $`bunx drizzle-kit migrate --config ${CONFIG}`;
     console.log('✅ Migrations applied');
   } catch (error) {
     const errorMessage = String(error);
