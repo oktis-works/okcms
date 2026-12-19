@@ -55,5 +55,5 @@
   },
   "dependencies": [],
   "i18nNamespace": "plugin.{{slug}}",
-  "locales": ["pt-BR", "en"]
+  "locales": ["en"]
 }

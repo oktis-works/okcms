@@ -300,10 +300,10 @@ export default {
 - **Mapeamento de componentes Weblate**: cada namespace do CMS (`cms`, `theme.default`, `plugin.seo`) mapeia 1:1 para um componente no Weblate.
 - **Webhook (opcional, recomendado)**: Weblate notifica o CMS via `POST /api/v1/i18n/webhooks/weblate`.
   - Autenticação: header `X-Webhook-Token` com token compartilhado (configurado em `WEBLATE_WEBHOOK_TOKEN`).
-  - Payload: `{ namespace, locale, timestamp, changed_keys: string[] }`.
+  - Payload: `{ namespace, locale, timestamp, changed_keys: string[] }` ou o payload nativo do Weblate (`language`, `component`), que deriva locale/namespace e invalida caches.
   - Ação: atualiza `locale_strings` para as chaves alteradas, invalida cache L1/L2 do locale afetado.
   - Estratégia de conflito: se uma string foi editada no CMS depois da última exportação para Weblate, o webhook do Weblate **não sobrescreve** automaticamente; cria uma tarefa de revisão manual (`i18n:review-conflicts`).
-- **Sincronização automática**: opcional via `OKCMS_WEBLATE_AUTO_SYNC=true`. Quando ativo, o CMS exporta para Weblate após `i18n:extract` e importa após webhook de revisão concluída.
+- **Sem sincronização automática**: a sincronização é dirigida pelos comandos CLI (`i18n:export`, `i18n:import`).
 
 ### 8.3 Fluxo de trabalho
 1. Dev adiciona nova chave no código via `t('cms.nova.chave')`.
@@ -470,8 +470,6 @@ Após a Fase 3 (cliente ICU) ser implantada em produção, o rollback requer rev
 | `OKCMS_I18N_CACHE_TTL_SECONDS` | `300` | TTL do cache L1 em segundos. |
 | `OKCMS_I18N_DISABLE_CACHE` | `false` | Desabilita cache L1 (útil em dev). |
 | `WEBLATE_WEBHOOK_TOKEN` | — | Token compartilhado para webhook do Weblate. |
-| `OKCMS_WEBLATE_AUTO_SYNC` | `false` | Habilita sincronização automática com Weblate. |
-| `OKCMS_I18N_NAMESPACES_PRELOAD` | `cms` | Namespaces pré-carregados no mount do admin (CSV). |
 
 ## 17. Fases de execução
 
@@ -660,6 +658,6 @@ schema Drizzle único em `packages/cms/src/server/db/schema.ts`):
   tenham JSON antigo; ele migra a partir de `--file`/caminhos conhecidos.
 - `docker-compose.weblate.yml` é um exemplo funcional de self-host (imagem
   `weblate/weblate:latest`); fixe uma tag específica em produção.
-- `OKCMS_I18N_NAMESPACES_PRELOAD` é exposto como variável documentada; o admin
-  carrega `cms` por padrão e os namespaces de plugins ativos são registrados ao
-  buscar a lista de plugins (lazy loading por namespace via `namespaces` CSV).
+- O admin carrega o namespace `cms` por padrão e os namespaces de temas/plugins
+  ativos são registrados ao buscar a lista (lazy loading por namespace via
+  `namespaces` CSV).

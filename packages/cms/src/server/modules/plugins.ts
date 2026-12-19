@@ -90,11 +90,11 @@ const pluginManifestSchema = z.object({
   compatibility: z.object({
     cms: z.string().optional(),
     php: z.string().optional(),
-  }).optional(),
+  }).passthrough().optional(),
   dependencies: z.array(z.object({
     plugin: z.string(),
     versionRange: z.string(),
-  })).optional(),
+  }).passthrough()).optional(),
   admin: z.object({
     sidebar: z.object({
       pages: z.array(z.object({
@@ -102,21 +102,22 @@ const pluginManifestSchema = z.object({
         label: z.string(),
         component: z.string(),
         icon: z.string().optional(),
-      })).optional(),
-    }).optional(),
+        permission: z.string().optional(),
+      }).passthrough()).optional(),
+    }).passthrough().optional(),
     dashboardWidgets: z.array(z.object({
       componentId: z.string(),
       label: z.string(),
       columnsSpan: z.number().min(1).max(12).optional(),
-    })).optional(),
+    }).passthrough()).optional(),
     metaBoxes: z.array(z.object({
       componentId: z.string(),
       label: z.string(),
       screens: z.array(z.string()).optional(),
       context: z.string().optional(),
       priority: z.string().optional(),
-    })).optional(),
-  }).optional(),
+    }).passthrough()).optional(),
+  }).passthrough().optional(),
   settings: z.object({
     fields: z.array(z.object({
       key: z.string(),
@@ -124,9 +125,9 @@ const pluginManifestSchema = z.object({
       type: z.string(),
       required: z.boolean().optional(),
       default: z.unknown().optional(),
-    })).optional(),
-  }).optional(),
-});
+    }).passthrough()).optional(),
+  }).passthrough().optional(),
+}).passthrough();
 
 const pluginQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -271,6 +272,17 @@ export const pluginsRoutes = new Hono()
             error: `Plugin ${manifest.name} requires CMS version ${range}, but current version is ${cmsVersion}`,
           }, 400);
         }
+      }
+
+      // Persist the plugin files under plugins/<slug> so activation can load
+      // entrypoints, admin bundles and locale catalogs.
+      const sourceDir = resolve(pluginPath);
+      const pluginsRoot = resolve(process.cwd(), 'plugins');
+      const destinationDir = resolve(pluginsRoot, manifest.slug as string);
+      if (sourceDir !== destinationDir) {
+        await fs.mkdir(pluginsRoot, { recursive: true });
+        await fs.rm(destinationDir, { recursive: true, force: true });
+        await fs.cp(sourceDir, destinationDir, { recursive: true });
       }
 
       const existing = await db.query.plugins.findFirst({
@@ -418,10 +430,6 @@ export const pluginsRoutes = new Hono()
       }
     }
 
-    await db.update(plugins)
-      .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
-      .where(eq(plugins.id, id));
-
     try {
       const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
       const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
@@ -429,11 +437,15 @@ export const pluginsRoutes = new Hono()
         : namespaceForPlugin(plugin.slug);
       await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', plugin.slug));
     } catch (error) {
-      logger.warn('plugin.i18n', 'Could not import plugin translations', {
+      logger.error('plugin.i18n', 'Could not import plugin translations', error as Error, {
         pluginId: id,
-        error: (error as Error).message,
       });
+      return c.json({ error: 'Plugin translations import failed', details: (error as Error).message }, 500);
     }
+
+    await db.update(plugins)
+      .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
+      .where(eq(plugins.id, id));
 
     await fireWebhookEvent('plugin.activated', { pluginId: id });
     logger.info('plugin.activated', 'Plugin activated', { pluginId: id, requestId });

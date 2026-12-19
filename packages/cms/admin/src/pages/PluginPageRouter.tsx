@@ -66,7 +66,8 @@ export function PluginPageRouter() {
 
         // 3. Permission check - fetch manifest for page-specific permission
         const manifestResponse = await api.get(`/api/v1/plugins/${slug}`);
-        const manifest = manifestResponse.data.manifest;
+        const pluginPayload = manifestResponse.data.data ?? manifestResponse.data;
+        const manifest = pluginPayload.manifest;
         registerNamespace(manifest?.i18nNamespace?.trim() || `plugin.${slug}`);
         const pageConfig = manifest?.admin?.sidebar?.pages?.find((p: any) => p.slug === pageSlug);
 

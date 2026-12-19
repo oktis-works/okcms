@@ -399,6 +399,11 @@ program
         dryRun: options.dryRun,
         backup: options.backup,
       });
+      if (!result.file) {
+        console.error('No locale JSON file found. Pass --file <path> to migrate a legacy catalog.');
+        process.exitCode = 1;
+        return;
+      }
       console.log(JSON.stringify(result, null, 2));
     } finally {
       await cli.closeI18nCli();

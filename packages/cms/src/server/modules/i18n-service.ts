@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { parse } from '@formatjs/icu-messageformat-parser';
 import IntlMessageFormat from 'intl-messageformat';
 import { db } from '../db';
-import { localeStrings, localeFallback, localeConflicts, plugins } from '../db/schema';
+import { localeStrings, localeFallback, localeConflicts, locales, plugins, themes } from '../db/schema';
 import { cacheGet, cacheSet, invalidateI18nCache, i18nCacheKey } from '../middleware/i18n-cache';
 
 export const CORE_NAMESPACE = 'cms';
@@ -163,9 +163,19 @@ export async function getFallbackChain(locale: string): Promise<string[]> {
 }
 
 export async function getFallbackChains(): Promise<Record<string, string[]>> {
-  const locales = Object.keys(DEFAULT_FALLBACKS);
+  const known = new Set(Object.keys(DEFAULT_FALLBACKS));
+  try {
+    const fallbackRows = await db
+      .selectDistinct({ locale: localeFallback.locale })
+      .from(localeFallback);
+    for (const row of fallbackRows) known.add(row.locale);
+    const localeRows = await db.selectDistinct({ code: locales.code }).from(locales);
+    for (const row of localeRows) known.add(row.code);
+  } catch {
+    // Tables may be missing before migrations run; the defaults still apply.
+  }
   const result: Record<string, string[]> = {};
-  for (const locale of locales) {
+  for (const locale of [...known].sort()) {
     result[locale] = await getFallbackChain(locale);
   }
   return result;
@@ -289,7 +299,20 @@ export async function resolveKey(namespace: string, key: string, locale: string)
 
 /** Namespaces active for the public site: core, active theme and enabled plugins. */
 export async function getPublicNamespaces(themeName: string): Promise<string[]> {
-  const namespaces = new Set<string>([CORE_NAMESPACE, namespaceForTheme(themeName)]);
+  let themeNamespace = namespaceForTheme(themeName);
+  try {
+    const theme = await db.query.themes.findFirst({
+      where: eq(themes.slug, themeName),
+      columns: { manifest: true },
+    });
+    const manifest = (theme?.manifest ?? {}) as Record<string, unknown>;
+    if (typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()) {
+      themeNamespace = manifest.i18nNamespace.trim();
+    }
+  } catch {
+    // Theme table may be missing before migrations run.
+  }
+  const namespaces = new Set<string>([CORE_NAMESPACE, themeNamespace]);
 
   try {
     const enabledPlugins = await db
@@ -392,8 +415,28 @@ export async function upsertStrings(input: {
 
   const now = new Date();
   let obsolete = 0;
+  const existingByKey = new Map<string, typeof localeStrings.$inferSelect>();
+  if (prepared.length > 0) {
+    const existingRows = await db
+      .select()
+      .from(localeStrings)
+      .where(
+        and(
+          eq(localeStrings.namespace, namespace),
+          eq(localeStrings.locale, locale),
+          inArray(localeStrings.key, prepared.map((entry) => entry.key))
+        )
+      );
+    for (const row of existingRows) existingByKey.set(row.key, row);
+  }
+
   for (const entry of prepared) {
     if (entry.isObsolete) obsolete += 1;
+    const existing = existingByKey.get(entry.key);
+    const description = entry.description ?? existing?.description ?? null;
+    const context = entry.context ?? existing?.context ?? null;
+    const pluralRule = entry.pluralRule ?? existing?.pluralRule ?? null;
+    const updatedBy = input.updatedBy ?? existing?.updatedBy ?? null;
     await db
       .insert(localeStrings)
       .values({
@@ -401,12 +444,12 @@ export async function upsertStrings(input: {
         key: entry.key,
         locale,
         value: entry.value,
-        description: entry.description ?? null,
-        context: entry.context ?? null,
-        pluralRule: entry.pluralRule ?? null,
+        description,
+        context,
+        pluralRule,
         isObsolete: entry.isObsolete,
         checksum: entry.checksum,
-        updatedBy: input.updatedBy ?? null,
+        updatedBy,
         createdAt: now,
         updatedAt: now,
       })
@@ -414,12 +457,12 @@ export async function upsertStrings(input: {
         target: [localeStrings.namespace, localeStrings.key, localeStrings.locale],
         set: {
           value: entry.value,
-          description: entry.description ?? null,
-          context: entry.context ?? null,
-          pluralRule: entry.pluralRule ?? null,
+          description,
+          context,
+          pluralRule,
           isObsolete: entry.isObsolete,
           checksum: entry.checksum,
-          updatedBy: input.updatedBy ?? null,
+          updatedBy,
           updatedAt: now,
         },
       });
@@ -477,22 +520,7 @@ export async function cleanupNamespace(
   let deleted = 0;
   let markedObsolete = 0;
 
-  if (graceDays > 0) {
-    const cutoff = new Date(Date.now() - graceDays * 24 * 60 * 60 * 1000);
-    const result = await db
-      .delete(localeStrings)
-      .where(
-        and(
-          eq(localeStrings.namespace, normalized),
-          eq(localeStrings.isObsolete, true),
-          sql`${localeStrings.updatedAt} < ${cutoff}`
-        )
-      )
-      .returning({ id: localeStrings.id });
-    deleted = result.length;
-  }
-
-  if (options.purge && graceDays === 0) {
+  if (options.purge) {
     const result = await db
       .delete(localeStrings)
       .where(eq(localeStrings.namespace, normalized))
@@ -505,6 +533,21 @@ export async function cleanupNamespace(
       .where(and(eq(localeStrings.namespace, normalized), eq(localeStrings.isObsolete, false)))
       .returning({ id: localeStrings.id });
     markedObsolete = result.length;
+
+    if (graceDays > 0) {
+      const cutoff = new Date(Date.now() - graceDays * 24 * 60 * 60 * 1000);
+      const purged = await db
+        .delete(localeStrings)
+        .where(
+          and(
+            eq(localeStrings.namespace, normalized),
+            eq(localeStrings.isObsolete, true),
+            sql`${localeStrings.updatedAt} < ${cutoff}`
+          )
+        )
+        .returning({ id: localeStrings.id });
+      deleted = purged.length;
+    }
   }
 
   await invalidateI18nCache();
@@ -650,22 +693,43 @@ export async function exportStrings(locale: string, namespace?: string): Promise
     .where(and(...conditions))
     .orderBy(asc(localeStrings.namespace), asc(localeStrings.key));
 
-  const sourceLocale = locale === DEFAULT_LOCALE ? locale : DEFAULT_LOCALE;
-  const sourceRows = locale === DEFAULT_LOCALE
-    ? rows
-    : await db
-        .select()
-        .from(localeStrings)
-        .where(and(eq(localeStrings.locale, sourceLocale), eq(localeStrings.isObsolete, false)));
-  const sourceByKey = new Map(sourceRows.map((row) => [`${row.namespace}|${row.key}`, row.value]));
+  if (locale === DEFAULT_LOCALE) {
+    return rows.map((row) => ({
+      namespace: row.namespace,
+      key: row.key,
+      value: row.value,
+      source: row.value,
+      description: row.description,
+    }));
+  }
 
-  return rows.map((row) => ({
-    namespace: row.namespace,
-    key: row.key,
-    value: row.value,
-    source: sourceByKey.get(`${row.namespace}|${row.key}`) ?? row.value,
-    description: row.description,
-  }));
+  const sourceConditions = [eq(localeStrings.locale, DEFAULT_LOCALE), eq(localeStrings.isObsolete, false)];
+  if (namespace) sourceConditions.push(eq(localeStrings.namespace, namespace));
+  const sourceRows = await db
+    .select()
+    .from(localeStrings)
+    .where(and(...sourceConditions))
+    .orderBy(asc(localeStrings.namespace), asc(localeStrings.key));
+
+  const targetByKey = new Map(rows.map((row) => [`${row.namespace}|${row.key}`, row]));
+  const sourceByKey = new Map(sourceRows.map((row) => [`${row.namespace}|${row.key}`, row]));
+  const keys = new Set<string>([
+    ...rows.map((row) => `${row.namespace}|${row.key}`),
+    ...sourceRows.map((row) => `${row.namespace}|${row.key}`),
+  ]);
+
+  return [...keys].sort().map((composite) => {
+    const target = targetByKey.get(composite);
+    const source = sourceByKey.get(composite);
+    const row = target ?? source!;
+    return {
+      namespace: row.namespace,
+      key: row.key,
+      value: target?.value ?? '',
+      source: source?.value ?? target?.value ?? '',
+      description: target?.description ?? source?.description ?? null,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------

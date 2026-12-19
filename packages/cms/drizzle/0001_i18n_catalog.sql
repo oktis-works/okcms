@@ -36,10 +36,10 @@ CREATE TABLE "locale_strings" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "content" DROP CONSTRAINT "content_translation_of_content_id_fk";
+ALTER TABLE "content" DROP CONSTRAINT IF EXISTS "content_translation_of_content_id_fk";
 --> statement-breakpoint
-DROP INDEX "idx_content_translation";--> statement-breakpoint
-DROP INDEX "idx_content_locale";--> statement-breakpoint
+DROP INDEX IF EXISTS "idx_content_translation";--> statement-breakpoint
+DROP INDEX IF EXISTS "idx_content_locale";--> statement-breakpoint
 ALTER TABLE "field_type_groups" ADD COLUMN "hidden_default_fields" text[] DEFAULT '{}' NOT NULL;--> statement-breakpoint
 ALTER TABLE "locale_conflicts" ADD CONSTRAINT "locale_conflicts_resolved_by_users_id_fk" FOREIGN KEY ("resolved_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "locale_strings" ADD CONSTRAINT "locale_strings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -53,7 +53,7 @@ CREATE INDEX "locale_strings_namespace_idx" ON "locale_strings" USING btree ("na
 CREATE INDEX "locale_strings_locale_idx" ON "locale_strings" USING btree ("locale");--> statement-breakpoint
 CREATE INDEX "locale_strings_obsolete_idx" ON "locale_strings" USING btree ("is_obsolete");--> statement-breakpoint
 CREATE INDEX "locale_strings_namespace_locale_idx" ON "locale_strings" USING btree ("namespace","locale");--> statement-breakpoint
-ALTER TABLE "content" DROP COLUMN "translation_of";
+ALTER TABLE "content" DROP COLUMN IF EXISTS "translation_of";
 --> statement-breakpoint
 INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum") VALUES
 ('cms', 'cms.apiKeys.addNew', 'en', 'Create API Key', 'e133f431df938989b5c8ffa7c6210406eb98374762399194c38aae50790f6b3e'),
@@ -965,3 +965,124 @@ INSERT INTO "locale_fallback" ("locale", "fallback_locale", "priority") VALUES
 ON CONFLICT ("locale", "priority") DO NOTHING;--> statement-breakpoint
 
 INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum") VALUES ('cms', 'cms.webhooks.examplePayload', 'en', '''{'' "token": "your-token" ''}''', '571681010dd74f89be945af74a7849331dbf1e0fbbd1806cfb86c7c757d66470') ON CONFLICT ("namespace", "key", "locale") DO NOTHING;--> statement-breakpoint
+INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum") VALUES
+('cms', 'cms.apiKeys.revokeConfirmWithName', 'en', 'Revoke API key "{name}"?', 'b17ad21321e5e9b9de049b442239caf118f5d2b81b206b4a78c6dda6942d3cbd'),
+('cms', 'cms.auditLogs.actionsCount', 'en', '{count} action(s)', '07eaaebba580efea497a8fd22000a5af8931c09cff6f201ff9cbf2f63986dedc'),
+('cms', 'cms.auditLogs.paginationInfo', 'en', 'Showing {from}-{to} of {total}', 'd173c63f0b9a3fadc12e99afdb188e058e454b4152cf92fe72c1cd86bae9d0e8'),
+('cms', 'cms.common.date', 'en', 'Date', '99c40ab405926cb5ad1def9cff4d7ce624f8f8abfff4e85f655347fcb949d08e'),
+('cms', 'cms.fieldGroups.hideDefaultFields', 'en', 'Hide default fields', '4723c0ba2679ed6a3bd69d6bce85167627e3e82b8cd37ff101d9610afe0c525c'),
+('cms', 'cms.fieldGroups.hideDefaultFieldsDescription', 'en', 'Choose which default ContentPage fields are hidden for this group.', '138f21c2b836da6abdc7e4a2258c951ed941ff9a05d55c21435977b7e1160762'),
+('cms', 'cms.fieldGroups.iconPickerHint', 'en', 'Choose an icon from the selected icon library.', 'ef364a5b89b5f4f746af42152c6372606c853e62c890d233d70b102d4791af87'),
+('cms', 'cms.fieldGroups.noHidableFields', 'en', 'No default fields can be hidden for this content type.', '0fc201c4fe7922aa739fa2e8ce6fb3d7b108678fb21e1c7c79a9167dbc43a3b9'),
+('cms', 'cms.fieldGroups.noTerms', 'en', 'No terms found.', '721353ba9e705731c0458b00c777c3e20efaa77e34a05082aae958d01420c9b5'),
+('cms', 'cms.fieldGroups.placeholder', 'en', 'Select an option', 'fb1cbc38fb4060f4a648fbe213f1910915d66229d9f2b7753b7e68be1a17689f'),
+('cms', 'cms.fieldGroups.position.after_title', 'en', 'After title', 'eca684f978cf88360516ed52527d28ac9f7345c1f85964f172f925cd8ff0c588'),
+('cms', 'cms.fieldGroups.position.normal', 'en', 'Normal', 'a7248eeb45eb1ce247f81693283e22e8b39e8a50890cecd22d02e75025547d90'),
+('cms', 'cms.fieldGroups.position.side', 'en', 'Side', '630ef00b7c4f54d25b8712cb4ebb5b04264b037a8fcdac9754f21df0036881d1'),
+('cms', 'cms.fieldGroups.style.grouped', 'en', 'Grouped', '89731456c31c326cb3a150953a08f01cd0d28911db57317d94d85e99f8b68c32'),
+('cms', 'cms.fieldGroups.style.seamless', 'en', 'Seamless', 'b1e45c3cdfb23b4fd440a0e9416aaf1e70a2365fd2240db5f7ed72f6f40bda68'),
+('cms', 'cms.fieldGroups.style.standard', 'en', 'Standard', 'ef6691545d2c5523efed00424407cb261aeb0037d165ca5792f7f8bac3381362'),
+('cms', 'cms.fieldGroups.taxonomyMultipleHint', 'en', 'Select one or more terms.', '5350f8169dbf2ae8847dbb941c51850494191113bba0e971fb1749cbae715786'),
+('cms', 'cms.fieldGroups.taxonomySingleHint', 'en', 'Select a term.', 'd040848cf88aefd78e537f635255760970693b0cdc54b8153ca20ed45ab7b9ec'),
+('cms', 'cms.media.clearSelection', 'en', 'Clear selection', 'cea4d2e010b8fd52bc28a66eca24ff0d616b2c7d982545757780c196c5cc04c7'),
+('cms', 'cms.media.noMediaFound', 'en', 'No media found', '73f718db9053468960e264403cddc05d7c9068ab404f24b2f9661e3e2f20508a'),
+('cms', 'cms.media.searchMedia', 'en', 'Search media', '725725143ef69d250d8fa208f60b18f969cdc84cfeb7b62bba3b602187c4b2a9'),
+('cms', 'cms.media.selectMedia', 'en', 'Select media', 'c49026b38f4be6022d19b0e00eaae73d60e043b4e5953e14176d43e57a4d08ee'),
+('cms', 'cms.media.selectMultiple', 'en', 'Select multiple', '9d238c920ef860b17f177330cb09b734b1549b57fc49f3bd92e784634591135f'),
+('cms', 'cms.media.selectOne', 'en', 'Select one', 'a63b6a7cef35d33659446cbf6ed881ef5062f09fa2d20e13db747bd6cfedab3f'),
+('cms', 'cms.scheduling.action.publish', 'en', 'Publish', '859390eb495b2ead7f05f0f799546c71435b2db31dbe082adecc3426fffc3391'),
+('cms', 'cms.scheduling.action.unpublish', 'en', 'Unpublish', '2db04a54fa743150aac9259ab21824c61a166edc57138c0c9781dd3de3f1c559'),
+('cms', 'cms.scheduling.frequency.daily', 'en', 'Daily', 'b36c2611dcdfa190ede846948d9aba8f39581de0177cbd98586506019f979b75'),
+('cms', 'cms.scheduling.frequency.monthly', 'en', 'Monthly', '9b11f6b707d2a03e0265465f32520bc1bc213de121de958539662d0ec1453fcb'),
+('cms', 'cms.scheduling.frequency.weekly', 'en', 'Weekly', '2975132481a7a6957cfa95055d04e706f21f1a613f448d0a17463f2eacca4636'),
+('cms', 'cms.scheduling.mode.range.desc', 'en', 'Publish between start and end dates.', '10a8ac37eb9091bb7063e01337e70899fc1f3c4c26e83d2df25704481add2ec9'),
+('cms', 'cms.scheduling.mode.recurring.desc', 'en', 'Publish on a recurring schedule.', '85fc6db57d115f8e5a9be55cf2b954e1c207a757bad7d7422ea1009458b0e062'),
+('cms', 'cms.scheduling.mode.single.desc', 'en', 'Publish once at a specific time.', 'b6a6bc92b639fb8aee80116fd47a300155ea1daf92a85c22249fd2e993128034'),
+('cms', 'cms.scheduling.status.all', 'en', 'All', 'a52ace420f2175d08b1577a1bea5445e36801229c074ef9ed6c55a73401fd9c2'),
+('cms', 'cms.scheduling.status.cancelled', 'en', 'Cancelled', 'd353a99eb4556847ceeb3c306ac886cf6b4fa13043eb1864b9aeb0607fd5f2cc'),
+('cms', 'cms.scheduling.status.completed', 'en', 'Completed', '22a970d2e5b1cc233e462be7c7b64e135a275bb09d83d87683bf4236c43113a1'),
+('cms', 'cms.scheduling.status.failed', 'en', 'Failed', '031a8f0f659df890dfd53c92e45295b0f14c997185bae46e168831e403b273f7'),
+('cms', 'cms.scheduling.status.pending', 'en', 'Pending', '331551b0de4157c9abc7b72b61b96a2a928fd6db3cdf029c1fc44b08ad633aa6'),
+('cms', 'cms.scheduling.status.processing', 'en', 'Processing', 'c8e3e92a62ecf1811c7f4d5ec6efb3244e1bba785c5152b6cfac1af8eecbe2ae'),
+('cms', 'cms.collab.online', 'en', 'Online', '0d21bd52022ca7f7e97109d28d327da1e68cc0bedd9713b2dc2b49d3aa104392'),
+('cms', 'cms.content.deleteTypeConfirm', 'en', 'Delete this content type?', '367c91a19b7ada45b10175cf331738548787e03153ff3e1edefd1b179b5e156f'),
+('cms', 'cms.content.editItem', 'en', 'Edit item', '9f84eeebf87f5b9b0b2daaab2a9b989fa5894da5d6a21d8571e532648307a076'),
+('cms', 'cms.content.editTypeTitle', 'en', 'Edit content type', '79122b5047b9f003767e56c06773529880610084a985b6b98d89abe38895db40'),
+('cms', 'cms.content.existingTypes', 'en', 'Existing types', '245a140d3585302ec3d81aa3339a9c062df131834c7c4481520d9a225c174312'),
+('cms', 'cms.content.noItems', 'en', 'No items found', '949da6a3278e2d66078bda0e06f569110d872e46548e354c508af456e3c18715'),
+('cms', 'cms.emailTemplates.deleteConfirm', 'en', 'Delete this email template?', 'cf0ba23ba1eb9907d258635368ae6a36ee8542cad51b245f87291394641b5d48'),
+('cms', 'cms.fieldGroups.deleteConfirm', 'en', 'Delete this field group?', '15a5257e285a203bc642be8d5d51cff3dfaa25e8eb8d29d732d52fc22b60e952'),
+('cms', 'cms.fieldGroups.fieldsCount', 'en', '{count} field(s)', '7bfab4e11df5c9586d6d1b30586e4a193ca55dc10303f899a736758479a7b9eb'),
+('cms', 'cms.fieldGroups.pluginField', 'en', 'Plugin field', '0f827c5684641af77205b3e5ea660ca750bc24aa889f942a0d6e5041732826fd'),
+('cms', 'cms.fieldGroups.ruleGroup', 'en', 'Rule group', 'b9a840c1394a5089c32adf4c14bd2a82bbbb2451acd09327079a5294e3bda0d6'),
+('cms', 'cms.fieldGroups.ruleGroupsCount', 'en', '{count} rule group(s)', '0113f37795a6cbadf098d4264354c0655f2a66f2abca12bc0abd2ad0ba5ffc78'),
+('cms', 'cms.media.paginationInfo', 'en', 'Showing {from}-{to} of {total}', 'd173c63f0b9a3fadc12e99afdb188e058e454b4152cf92fe72c1cd86bae9d0e8'),
+('cms', 'cms.media.uploading', 'en', 'Uploading...', '72cb29c90ccd8361ee82d02fabe81a3f01605c7b8fea4c9996fc01d84e3fbb48'),
+('cms', 'cms.migration.failedCount', 'en', '{count} failed', 'cd8f5051cba3686a4506eaa275f7fbb7776bc93045e74642e38338450eb05d8e'),
+('cms', 'cms.migration.fallbackOrder', 'en', 'Fallback order', 'a8c981995c7a7a9cbef4482cfde35572e46f49243c2ae893e89d6a2193102886'),
+('cms', 'cms.migration.progress', 'en', 'Migration progress', '3e0a281010f3c04bfbd07f3b95ae83ac03a6eb4b378f90ec39dc7e8ba3cf529b'),
+('cms', 'cms.modal.deleteConfirm', 'en', 'Delete this item?', '600276ed40c659ccdcfc06ba01c271b58c36047e8a7df66b6283246ccfdcf3ff'),
+('cms', 'cms.modal.moveToTrashConfirm', 'en', 'Move this item to trash?', 'edbd62a91ed028f4afef2863985f77ac4ca1523dd5f7e77c38815dfa2ad440bf'),
+('cms', 'cms.notifications.pluginRenderFailed', 'en', 'Could not render {componentId} from plugin {pluginSlug}: {error}', 'f3c786afb8d0015fb1e8f929ab914b1b041c5b80001c61c5700f307755cfa214'),
+('cms', 'cms.pagination.showing', 'en', 'Showing {from} to {to} of {total} results', '4a07c266c735bd7689347a82347a155a7cbd377a3a07941f3882a7febb81f819'),
+('cms', 'cms.plugin.loadError', 'en', 'Could not load the plugin page', '0b22ee01d6273beb676fcb4f60a5782a9b4a3bfa4171d5c6d99bcbf9f4767747'),
+('cms', 'cms.plugin.pageNotFound', 'en', 'Plugin page not found', 'ce964ef7d18debb956046f49f08645a48337eeac9c86743b0ddd2bc1636bc482'),
+('cms', 'cms.plugin.pageNotFoundDesc', 'en', 'The page "{page}" was not found in plugin "{plugin}".', '0c44bab343a29c221257a2bf1a5aff4ee6a365c282dc9dbd147fbd29659d3083'),
+('cms', 'cms.plugin.reload', 'en', 'Reload', 'bdc090ec61e3fcfc65f469951dfe00f3f2ecfc6003c44deac8e05b7237092de6'),
+('cms', 'cms.plugins.by', 'en', 'by {author}', '5be0b65ad624c00ccc0cac92c8ae5aff2ae3031ff911fed715f56565312589a4'),
+('cms', 'cms.plugins.uninstallConfirm', 'en', 'Uninstall this plugin?', 'a5839f1754ddb2be94d4c6d88a5ed344907b2c58e2bf6d2874cd3934e216f66a'),
+('cms', 'cms.roles.permissionsCount', 'en', '{count} permission(s)', 'cbc5173294837424047dfc771ac8544f46ca8274696166475bfa6989203df91b'),
+('cms', 'cms.roles.titleWithCount', 'en', 'Roles ({count})', '75b01f9e1e3369536f50624f4e616ab0c5517ca92321d2c57928d6ac189d20b1'),
+('cms', 'cms.scheduling.attemptsLabel', 'en', 'Attempts', '06e70139fcf5e5c7d86a965b24b3cec519c1a1679b5dde917114925594726371'),
+('cms', 'cms.scheduling.count', 'en', '{count} schedule(s)', 'b92a72d7ce33ee0ca0c606368dfe7842a8b4c8efc2dc41a1943be122388c080a'),
+('cms', 'cms.scheduling.executedAt', 'en', 'Executed at', '3a1587c0e0817e13741bb30edb910b6376f5c1ed30e39c8a3bdf1e65b91b7f23'),
+('cms', 'cms.scheduling.intervalLabel', 'en', 'Interval', '6f45b0005e3b7c18ecd474b906b61876b7bb18e969e89d8728187e4417c364f8'),
+('cms', 'cms.scheduling.more', 'en', 'More', 'd47d7cb0e4f8fd2be5ee07826694c18917d83ca77d0a01698582d05f432db996'),
+('cms', 'cms.scheduling.pageOf', 'en', 'Page {page} of {total}', 'd746a867988f8812e38c18d6484cbe1ce83069579ee8cfb99a556f1436e633f2'),
+('cms', 'cms.scheduling.preview.everyN', 'en', 'Every {n}', '7c66b3b9afbcb7b57d418a4b782737615c485f2904de1a59de0ba361afd81e4d'),
+('cms', 'cms.scheduling.preview.max', 'en', 'Until', '7caf856e8015823f6e194f9886fb55a4b49565f8bf81b0f2e54ea3d92e4dd096'),
+('cms', 'cms.scheduling.preview.monthly', 'en', 'Monthly on day {day}', '001f92cc45c691aeb1b4f00304a7d0b76b75016369627a8b36b68db6304a5095'),
+('cms', 'cms.scheduling.preview.until', 'en', 'Until {date}', 'c53a7c94eaa4ab9a896d751ac80fcd6c8a6feda1c6255d5fac1f342de0158dc2'),
+('cms', 'cms.scheduling.preview.weekly', 'en', 'Weekly on {day}', 'd544e62400a78becfb82bbfcba74b39c2068a6586c60cd689228d5e803dada66'),
+('cms', 'cms.scheduling.scheduled', 'en', 'Scheduled', '4724f344c1c0e4a1c5e4085610cc31bf67d0959dfda9793d4605b7b329399775'),
+('cms', 'cms.scheduling.scheduledFor', 'en', 'Scheduled for {date}', '59a630c7c928588b6596e97d332a9ed0b1d6ca0fdfaab63be9406d22c70f0d4d'),
+('cms', 'cms.settingsHistory.changesRecorded', 'en', 'Changes recorded', '4168edb8b87310df2462ab59bbcc0823e048a1c82b818a58c07f3fc5b96a5f53'),
+('cms', 'cms.sidebar.newOf', 'en', 'New {name}', 'c209e460a845a6aeaf39b3da296564c61898abc57e0a7c9d59ed7d61cb4234bc'),
+('cms', 'cms.sidebar.toggleSection', 'en', 'Toggle {name}', '8601786ef2b7ac8d54c886dd4f77754c08db4ba486a4e70035a3e0b63e87840b'),
+('cms', 'cms.storage.driverConnected', 'en', 'Storage driver connected', '6519955d8787da67ec0bb409267f65a40999663c6b516ae3155a72fa4906f951'),
+('cms', 'cms.storage.driverFailure', 'en', 'Storage driver failed', 'e6a15d2661ab8c2c87ab11f601841f9854c00ef3ae502a1dcf13a697daa4230b'),
+('cms', 'cms.taxonomies.deleteConfirmation', 'en', 'Delete this taxonomy?', '00e29a6fa8cb3c851e5b9f85c56cdc84884a669b36cd47889f19896f3c28c142'),
+('cms', 'cms.taxonomies.termDeleteConfirmation', 'en', 'Delete this term?', 'dcdd64ee90c1ebec6a2e0cebe1841c45267e0adf9f2b6fe3c95f4b06b38c01ff'),
+('cms', 'cms.taxonomies.termsOf', 'en', 'Terms of {taxonomy}', '8f3b64cf53c2391778cb2b47b155de2e6bb9fad19de8c6d554ad7ae45e7b3313'),
+('cms', 'cms.themes.deleteConfirm', 'en', 'Delete this theme?', '847da5b67a4f2b569b8d1fe5b865701ed503a7b02f71aaec923358e8a441c75d'),
+('cms', 'cms.themes.removeTheme', 'en', 'Remove theme', 'a8eda1a6cc57780f5cbdbf10736fbdf0692cb6c321410fe31a129ca258a2bb76'),
+('cms', 'cms.users.deleteConfirmDescription', 'en', 'Delete this user? This action cannot be undone.', '7f3e9b3b585a7736a07936c07d09ff8db0902b5bff24563f55d56e1e385fcdd3'),
+('cms', 'cms.webhooks.deleteConfirm', 'en', 'Delete this webhook?', 'c7a2529a3aaa7205c62c1d72e526b2ae96cf475becbbf182fcb8c2a2e29774dd'),
+('cms', 'cms.webhooks.more', 'en', 'More', 'd47d7cb0e4f8fd2be5ee07826694c18917d83ca77d0a01698582d05f432db996')
+ON CONFLICT ("namespace", "key", "locale") DO NOTHING;--> statement-breakpoint
+INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum") VALUES
+('cms', 'cms.common.all', 'en', 'All', 'a52ace420f2175d08b1577a1bea5445e36801229c074ef9ed6c55a73401fd9c2'),
+('cms', 'cms.common.export', 'en', 'Export', '3664895579f0a7e68c4aa09c91316e20239bc74499010e6423ece40cad7c28f7'),
+('cms', 'cms.common.format', 'en', 'Format', '2f343666aaa88c44430b12e6ab8a29591a069de76541125e83ff1b5acc367bf2'),
+('cms', 'cms.common.import', 'en', 'Import', '2cff9baabf56ca002610e113bc94deb6ededddfc3c130365b6e88ed5195bf774'),
+('cms', 'cms.common.noResults', 'en', 'No results found', '7d7e360586090927c7aeee67c8a46d8354694e7aa4b722ff5b421347f798057a'),
+('cms', 'cms.common.refresh', 'en', 'Refresh', '0e91610117029a62a478b7fa7df0b8598bebe3ab1e192d4b1882e310719c9671'),
+('cms', 'cms.common.saved', 'en', 'Saved', 'b5c120b316c237a0deab3140267aebedba61947d3ae268d708a53d5be119e9fb'),
+('cms', 'cms.common.search', 'en', 'Search', '49c266baaaa70981ea188fa714d5c40cf13830d786a861c9943ae0d26a7f3fe9'),
+('cms', 'cms.i18n.cleanup', 'en', 'Clean up', 'f938c3286fd72925a5ebf7dc7249fee0036304b113346b3abd05b4c4c1843e49'),
+('cms', 'cms.i18n.cmsValue', 'en', 'CMS value', 'd579b598c251ef555c7fe4f764c417326ce55d1c772238afd6c440e993bf171a'),
+('cms', 'cms.i18n.conflicts', 'en', 'Conflicts', '9f5ea35dc7f91d40a6037d922bd9af2fe2457c23ccda5ef8095d5c0d481b616d'),
+('cms', 'cms.i18n.fallbacks', 'en', 'Fallback chains', '3ed537d973019435219e5aa5c70957efa3e1fa13956ec9ff745030e4c23b2f12'),
+('cms', 'cms.i18n.incomingValue', 'en', 'Incoming value', '5742e287c279ec615ae760d31b6f50b57b772fdaa07b475994fb133380ea8a7f'),
+('cms', 'cms.i18n.key', 'en', 'Key', '99a52df3ff3d499488e2fa28150c4106a2cb5e928891a830a9aa3922b2d32160'),
+('cms', 'cms.i18n.locale', 'en', 'Locale', 'ca3dc612f47e3913b79f68eac655d590812439eec5865189c38a0d7623efa0aa'),
+('cms', 'cms.i18n.namespace', 'en', 'Namespace', 'c4e4e7abda206b07f8f017e706795f5fe305d5df2d99923d92a8ed0ab1d40cf8'),
+('cms', 'cms.i18n.namespaces', 'en', 'Namespaces', '3a1c7ed96cb7898c8be87f0df7b03067995bf3772c705c4c01e42461721deb3d'),
+('cms', 'cms.i18n.page', 'en', 'Page', '0a30a815d67d7dd2018fe18f4e995a26f3b753369cd4327e9b6034b50a2cd153'),
+('cms', 'cms.i18n.resolveIncoming', 'en', 'Use incoming', 'd6ebdd4d862010bd1d1d2e97e44d1816eb7c4d2961502ffce312a0d3fb44cb4f'),
+('cms', 'cms.i18n.resolveLocal', 'en', 'Keep local', '82b0b50c131190601563dafdef921324f74054c11f8285ebdef833aff03f813c'),
+('cms', 'cms.i18n.search', 'en', 'Search keys or values', '2d0a70e7798f179e26c776ae3446df62d402058dd0e2251392268d8409036dc7'),
+('cms', 'cms.i18n.strings', 'en', 'Strings', '31058086b35a14d971dc55cd96f5d82c57d22aa8ab462172d66677ede215a25d'),
+('cms', 'cms.i18n.value', 'en', 'Value', '8e37953d23daca5ff01b8282c33f4e0a2152f1d1885f94c06418617e3ee1d24e'),
+('cms', 'cms.nav.translations', 'en', 'Translations', '266a41b90d4f831ea1626e6188606e9ba4fe3f9f72bdb65cb1626d364d212162')
+ON CONFLICT ("namespace", "key", "locale") DO NOTHING;--> statement-breakpoint

@@ -12,6 +12,7 @@ const EXEMPT_PATHS = [
   '/api/v1/auth/forgot-password',
   '/api/v1/auth/reset-password',
   '/api/v1/media/upload', // Multipart uploads handled separately
+  '/api/v1/i18n/webhooks/weblate', // Authenticated by X-Webhook-Token in the route
 ];
 
 export const csrfMiddleware: MiddlewareHandler = async (c, next) => {

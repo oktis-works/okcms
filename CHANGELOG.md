@@ -22,6 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `loadTranslationCatalog()` now resolves core, active theme and enabled plugin strings from the database; the duplicate JSON route `modules/i18n-translations.ts` was removed and its `/catalogs` behavior is covered by `/namespaces`.
 - Plugin uninstall and theme/plugin deactivation mark translation rows as obsolete instead of leaving them active.
+- Admin: new Translations page (`/translations`, permission `i18n:read`) to list/edit strings, add keys, import/export JSON and XLIFF, resolve conflicts, edit fallback chains and clean up namespaces.
+- Theme `LocaleProvider`s now set their manifest namespace as `defaultNamespace`, and bundled theme headers use translated labels.
+
+### Fixed
+
+- `0001_i18n_catalog` migration now uses `DROP ... IF EXISTS` for removed content translation tables, so fresh databases migrate cleanly. Added 117 catalog keys (93 previously unresolved admin keys plus 24 keys for the new Translations page).
+- Weblate webhook is exempt from CSRF (still token-authenticated); accepts the native Weblate payload (`language`, `component`) to derive locale/namespace and invalidate caches, validates timestamps, and no longer returns UUID 500 errors for malformed string/conflict ids.
+- Translation service: fallback chains include `localeFallback` entries and active `locales`; string upserts preserve existing description/context/pluralRule; cleanup purge honors the grace period; export includes untranslated source keys; public namespaces honor the theme manifest `i18nNamespace`; Redis cache retries after a failed initialization.
+- Theme activation imports catalogs before activating and returns an error when the import fails, and updates the `active_theme` option; `getSiteSettings` resolves the active theme from the `themes` table. Plugin activation/install and `db:seed` fail loudly on catalog import errors; plugin install copies the plugin files to `plugins/<slug>`.
+- Plugin manifest schema preserves extra admin fields (`admin.*`, permissions) and `PluginPageRouter` reads the manifest response correctly and enforces page permissions. Removed invalid `useTranslation()` calls from non-hook component registry helpers.
+- Theme/plugin catalogs cleaned of invalid ICU (`{{var}}` converted to `{var}`, invalid audio/plural strings fixed), and template menus remove the non-English `pt-BR` locale entry.
+- CLI `i18n:migrate-json` exits non-zero when no JSON catalog is found; removed unused `OKCMS_I18N_NAMESPACES_PRELOAD` and `OKCMS_WEBLATE_AUTO_SYNC` variables from env/docs; added `OTEL_SERVICE_VERSION` to the base scaffold `.env.example.hbs`.
+- Updated OpenAPI contract (removed `/i18n/catalogs`, added all i18n admin routes) and API docs (removed stale `/i18n/content/*` endpoints); release verification now checks seeded i18n catalogs, the public merged catalog and the CSRF-exempt webhook route.
 
 ## [2.6.0] - 2026-12-19
 

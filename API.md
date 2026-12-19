@@ -711,21 +711,12 @@ Resolve a conflict (`{ "resolution": "local" | "incoming" }`). Requires `i18n:wr
 
 ### POST /api/v1/i18n/webhooks/weblate
 Weblate webhook. Requires header `X-Webhook-Token` matching `WEBLATE_WEBHOOK_TOKEN`
-(returns 503 when unset, 401 when invalid). Payload:
-`{ namespace, locale, timestamp?, changed_keys?, strings? }`. Local edits newer than
-`timestamp` are stored as conflicts instead of overwritten.
-
-### GET /api/v1/i18n/content/:id/translations
-List content translations.
-
-### POST /api/v1/i18n/content/:id/translate
-Create content translation.
-
-### PUT /api/v1/i18n/content/:id/translations/:locale
-Update one translation.
-
-### DELETE /api/v1/i18n/content/:id/translations/:locale
-Remove one translation.
+(returns 503 when unset, 401 when invalid). Exempt from CSRF.
+Payload: `{ namespace?, locale?, timestamp?, changed_keys?, strings? }`.
+The native Weblate payload fields `language` (string or `{ code }`) and `component`
+(string or `{ slug }`) are accepted as well; they derive `locale` / `namespace` and
+invalidate the translation cache. Without `strings`, only cache invalidation runs.
+Local edits newer than `timestamp` are stored as conflicts instead of overwritten.
 
 ---
 

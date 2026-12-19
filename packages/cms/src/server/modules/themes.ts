@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../db';
-import { themes, themeConfigHistory, previewTokens } from '../db/schema';
+import { themes, themeConfigHistory, previewTokens, options } from '../db/schema';
 import { eq, desc, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { fireWebhookEvent } from '../utils/webhook-events';
@@ -167,6 +167,21 @@ export const themesRoutes = new Hono()
       return c.json({ error: 'Theme not found' }, 404);
     }
 
+    // Import translations before mutating state so a broken catalog does not
+    // leave the theme active with a half-imported namespace.
+    try {
+      const manifest = (theme.manifest ?? {}) as Record<string, unknown>;
+      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
+        ? manifest.i18nNamespace.trim()
+        : namespaceForTheme(theme.slug);
+      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'themes', theme.slug));
+    } catch (error) {
+      logger.error('theme.i18n', 'Could not import theme translations', error as Error, {
+        themeId: id,
+      });
+      return c.json({ error: 'Theme translations import failed', details: (error as Error).message }, 500);
+    }
+
     // Deactivate current active theme
     await db.update(themes)
       .set({ status: 'INSTALLED' })
@@ -177,18 +192,17 @@ export const themesRoutes = new Hono()
       .set({ status: 'ACTIVE', activatedAt: new Date(), updatedAt: new Date() })
       .where(eq(themes.id, id));
 
-    try {
-      const manifest = (theme.manifest ?? {}) as Record<string, unknown>;
-      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
-        ? manifest.i18nNamespace.trim()
-        : namespaceForTheme(theme.slug);
-      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'themes', theme.slug));
-    } catch (error) {
-      logger.warn('theme.i18n', 'Could not import theme translations', {
-        themeId: id,
-        error: (error as Error).message,
-      });
-    }
+    // Keep the active_theme option aligned with the themes table.
+    await db.insert(options).values({
+      optionKey: 'active_theme',
+      optionValue: theme.slug,
+      group: 'theme',
+      type: 'string',
+      visibility: 'admin',
+    }).onConflictDoUpdate({
+      target: options.optionKey,
+      set: { optionValue: theme.slug, updatedAt: new Date() },
+    });
 
     await fireWebhookEvent('theme.activated', { themeId: id });
     logger.info('theme.activated', 'Theme activated', { themeId: id, userId: user.id, requestId });

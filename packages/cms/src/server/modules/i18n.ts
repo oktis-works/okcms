@@ -128,12 +128,24 @@ const cleanupSchema = z.object({
 });
 
 const weblateSchema = z.object({
-  namespace: z.string().min(1),
-  locale: z.string().min(1),
+  namespace: z.string().min(1).optional(),
+  locale: z.string().min(1).optional(),
   timestamp: z.string().optional(),
   changed_keys: z.array(z.string()).optional(),
   strings: z.record(z.string(), z.string()).optional(),
-});
+  // Native Weblate webhook fields (used for cache invalidation).
+  language: z.union([
+    z.string(),
+    z.object({ code: z.string() }).passthrough(),
+  ]).optional(),
+  component: z.union([
+    z.string(),
+    z.object({ slug: z.string() }).passthrough(),
+  ]).optional(),
+  translation: z.string().optional(),
+}).passthrough();
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseNamespaces(value?: string): string[] | undefined {
   if (!value) return undefined;
@@ -310,6 +322,7 @@ export const i18nRoutes = new Hono()
   // PUT /api/v1/i18n/strings/:id - Update one string by id
   .put('/strings/:id', requirePermission('i18n:write'), zValidator('json', updateStringSchema), async (c) => {
     const id = c.req.param('id');
+    if (!UUID_PATTERN.test(id)) return c.json({ error: 'String not found' }, 404);
     const body = c.req.valid('json');
     const user = c.get('user');
     try {
@@ -477,6 +490,7 @@ export const i18nRoutes = new Hono()
     resolution: z.enum(['local', 'incoming']),
   })), async (c) => {
     const id = c.req.param('id');
+    if (!UUID_PATTERN.test(id)) return c.json({ error: 'Conflict not found' }, 404);
     const { resolution } = c.req.valid('json');
     const user = c.get('user');
     const result = await resolveConflict(id, resolution, user?.id ?? null);
@@ -496,10 +510,26 @@ export const i18nRoutes = new Hono()
     }
 
     const body = c.req.valid('json');
-    const namespace = normalizeNamespace(body.namespace);
-    const locale = normalizeLocale(body.locale);
-    const timestamp = body.timestamp ? new Date(body.timestamp) : null;
+    const nativeLanguage = typeof body.language === 'string'
+      ? body.language
+      : body.language?.code;
+    const nativeComponent = typeof body.component === 'string'
+      ? body.component
+      : body.component?.slug;
+    const namespace = normalizeNamespace(body.namespace ?? nativeComponent ?? CORE_NAMESPACE);
+    const locale = normalizeLocale(body.locale ?? nativeLanguage ?? '');
+    let timestamp: Date | null = null;
+    if (body.timestamp) {
+      timestamp = new Date(body.timestamp);
+      if (Number.isNaN(timestamp.getTime())) {
+        return c.json({ error: 'Invalid timestamp' }, 400);
+      }
+    }
     const entries = body.strings ? normalizeEntries(body.strings) : [];
+
+    if (entries.length > 0 && !locale) {
+      return c.json({ error: 'locale is required when strings are provided' }, 400);
+    }
 
     try {
       let upserted = 0;
@@ -545,7 +575,7 @@ export const i18nRoutes = new Hono()
         }
       }
 
-      await invalidateI18nCache(locale);
+      await invalidateI18nCache(locale || undefined);
       logger.info('i18n.weblate.webhook', 'Weblate webhook processed', {
         namespace,
         locale,

@@ -254,9 +254,7 @@ OTEL_RESOURCE_ATTRIBUTES=""
 # --- i18n (database-backed UI catalog) ---
 OKCMS_I18N_CACHE_TTL_SECONDS="300"
 OKCMS_I18N_DISABLE_CACHE="false"
-OKCMS_I18N_NAMESPACES_PRELOAD="cms"
 WEBLATE_WEBHOOK_TOKEN=""
-OKCMS_WEBLATE_AUTO_SYNC="false"
 
 # --- Webhooks ---
 WEBHOOK_SECRET="generate-secure-secret"
@@ -305,9 +303,10 @@ use `plugin.<slug>`. Values use ICU MessageFormat (variables, plural, select).
   `i18n:review-conflicts`. `i18n:validate` exits non-zero on missing keys or
   invalid ICU strings.
 - Weblate: `POST /api/v1/i18n/webhooks/weblate` with `X-Webhook-Token`
-  (`WEBLATE_WEBHOOK_TOKEN`); local edits newer than the payload timestamp create
-  conflicts for `i18n:review-conflicts`. Example stack:
-  `docker compose -f docker-compose.weblate.yml up -d`.
+  (`WEBLATE_WEBHOOK_TOKEN`). Accepts the custom payload or the native Weblate
+  payload (`language`, `component`) to invalidate caches; local edits newer than
+  the payload timestamp create conflicts for `i18n:review-conflicts`. Example
+  stack: `docker compose -f docker-compose.weblate.yml up -d`.
 - Full guide for theme/plugin developers: `docs/i18n-for-theme-plugin-devs.md`.
 
 ### Storage Drivers

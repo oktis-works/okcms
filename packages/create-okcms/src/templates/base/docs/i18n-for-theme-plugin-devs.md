@@ -244,7 +244,7 @@ build.
    Weblate component per namespace. Import translations back with
    `okcms i18n:import --format=xliff`.
 
-Webhook payload:
+Webhook payload (custom format):
 
 ```json
 {
@@ -256,15 +256,19 @@ Webhook payload:
 }
 ```
 
+The native Weblate webhook payload is accepted as well: `language` (string or
+`{ "code": "pt-BR" }`) and `component` (string or `{ "slug": "plugin.seo" }`)
+derive `locale` and `namespace`. Unknown extra fields are ignored.
+
 - The endpoint requires `WEBLATE_WEBHOOK_TOKEN` (returns 503 when unset, 401 on
-  a wrong `X-Webhook-Token`) and is rate-limited by the public API bucket.
+  a wrong `X-Webhook-Token`), is exempt from CSRF and is rate-limited by the
+  public API bucket.
 - When a CMS row was updated after the payload timestamp, the incoming value is
   not overwritten. A pending row is stored in `locale_conflicts` and resolved
-  later with `i18n:review-conflicts`.
+  later with `i18n:review-conflicts` or the admin Translations page.
 - When `strings` is omitted, the webhook only invalidates caches; use
-  `i18n:import` to bring the translated files in.
-- `OKCMS_WEBLATE_AUTO_SYNC=true` is reserved for automated pipelines; sync is
-  driven by the CLI commands.
+  `i18n:import` to bring the translated files in. Sync is driven by the CLI
+  commands.
 
 ## 6. API summary
 
@@ -296,9 +300,7 @@ obsolete.
 | --- | --- | --- |
 | `OKCMS_I18N_CACHE_TTL_SECONDS` | `300` | L1/L2 cache TTL. |
 | `OKCMS_I18N_DISABLE_CACHE` | `false` | Disable memory and Redis cache. |
-| `OKCMS_I18N_NAMESPACES_PRELOAD` | `cms` | Namespaces preloaded by the admin on mount (CSV). |
 | `WEBLATE_WEBHOOK_TOKEN` | — | Shared token for the Weblate webhook. |
-| `OKCMS_WEBLATE_AUTO_SYNC` | `false` | Reserved flag for automated Weblate pipelines. |
 
 ## 8. Troubleshooting
 

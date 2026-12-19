@@ -566,11 +566,16 @@ async function seedTranslationCatalogs(templateName: string): Promise<void> {
   const projectRoot = process.cwd();
   const themeDir = resolve(projectRoot, 'themes', templateName);
   if (existsSync(themeDir)) {
+    let themeNamespace = namespaceForTheme(templateName);
     try {
-      await importNamespaceFromDirectory(namespaceForTheme(templateName), themeDir);
-    } catch (error) {
-      console.warn(`⚠️  Could not import theme translations: ${(error as Error).message}`);
+      const manifest = JSON.parse(readFileSync(resolve(themeDir, 'theme.json'), 'utf-8'));
+      if (typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()) {
+        themeNamespace = manifest.i18nNamespace.trim();
+      }
+    } catch {
+      // Fall back to the slug-based namespace when the manifest is unavailable.
     }
+    await importNamespaceFromDirectory(themeNamespace, themeDir);
   }
 
   const pluginsDir = resolve(projectRoot, 'plugins');
@@ -592,7 +597,7 @@ async function seedTranslationCatalogs(templateName: string): Promise<void> {
     try {
       await importNamespaceFromDirectory(namespace, pluginDir);
     } catch (error) {
-      console.warn(`⚠️  Could not import translations for plugin ${entry.name}: ${(error as Error).message}`);
+      throw new Error(`Could not import translations for plugin ${entry.name}: ${(error as Error).message}`);
     }
   }
 }

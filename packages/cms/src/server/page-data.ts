@@ -1,5 +1,5 @@
 import { db } from './db';
-import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, contentTerms, taxonomyTerms, taxonomies, contentTypeTaxonomy } from './db/schema';
+import { content, contentTypes, contentMeta, menuItems, options, locales, fieldTypeGroups, previewTokens, users, contentTerms, taxonomyTerms, taxonomies, contentTypeTaxonomy, themes } from './db/schema';
 import { eq, desc, asc, and, or, inArray, count, sql, like } from 'drizzle-orm';
 import { mergeFieldTypeGroupsWithValuesAsync, ResolvedFieldNode } from './utils/field-type-merger';
 import { resolveFieldGroupTree } from './modules/field-groups';
@@ -979,12 +979,25 @@ async function getSiteSettings(): Promise<SiteSettings> {
 
   const settingsMap = new Map(settings.map(s => [s.optionKey, s.optionValue]));
 
+  // The themes table is the source of truth for the active theme (same source
+  // used by SSR). Fall back to the option for databases without theme rows.
+  let activeTheme: string | null = null;
+  try {
+    const activeRow = await db.query.themes.findFirst({
+      where: eq(themes.status, 'ACTIVE'),
+      columns: { slug: true },
+    });
+    activeTheme = activeRow?.slug ?? null;
+  } catch {
+    // Keep the option fallback when the themes table is unavailable.
+  }
+
   return {
     title: (settingsMap.get('site_title') as string) || 'OkCMS',
     tagline: (settingsMap.get('site_tagline') as string) || '',
     url: (settingsMap.get('site_url') as string) || process.env.APP_URL || 'http://localhost:3000',
     adminUrl: (settingsMap.get('admin_url') as string) || '/admin',
-    theme: (settingsMap.get('active_theme') as string) || 'default',
+    theme: activeTheme || (settingsMap.get('active_theme') as string) || 'default',
     themeConfig: (settingsMap.get('theme_config') as Record<string, unknown>) || {},
     defaultLocale: (settingsMap.get('default_locale') as string) || 'en',
     activeLocales: (settingsMap.get('active_locales') as string[]) || ['en'],

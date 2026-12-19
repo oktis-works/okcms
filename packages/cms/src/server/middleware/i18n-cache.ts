@@ -22,6 +22,8 @@ const memory = new Map<string, CacheEntry>();
 let redisPublisher: any = null;
 let redisSubscriber: any = null;
 let redisInit: Promise<void> | null = null;
+let redisRetryAfter = 0;
+const REDIS_RETRY_DELAY_MS = 30000;
 
 export function i18nCacheDisabled(): boolean {
   return process.env.OKCMS_I18N_DISABLE_CACHE === 'true';
@@ -47,6 +49,7 @@ function clearMemory(locale?: string): void {
 
 async function ensureRedis(): Promise<void> {
   if (redisInit) return redisInit;
+  if (Date.now() < redisRetryAfter) return;
   redisInit = (async () => {
     const url = process.env.REDIS_URL;
     if (!url) return;
@@ -81,12 +84,15 @@ async function ensureRedis(): Promise<void> {
     } catch (error) {
       redisPublisher = null;
       redisSubscriber = null;
+      redisInit = null;
+      redisRetryAfter = Date.now() + REDIS_RETRY_DELAY_MS;
       logger.debug('i18n.cache.redis', 'Redis cache unavailable, using memory only', {
         error: (error as Error).message,
       });
     }
   })();
-  return redisInit;
+  await redisInit;
+  if (!redisPublisher) redisInit = null;
 }
 
 async function deleteRedisKeys(locale?: string): Promise<void> {
@@ -164,6 +170,7 @@ export async function closeI18nCache(): Promise<void> {
   redisPublisher = null;
   redisSubscriber = null;
   redisInit = null;
+  redisRetryAfter = 0;
   memory.clear();
 }
 

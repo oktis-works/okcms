@@ -99,7 +99,6 @@ function subscribeAdminComponents(listener: () => void): () => void {
 export function registerAdminComponents(
   components: Record<string, ComponentType<Record<string, unknown>>>
 ): void {
-  const { t: _t } = useTranslation();
   let registered = 0;
   for (const [key, component] of Object.entries(components)) {
     if (typeof component !== 'function' && typeof component !== 'object') continue;
@@ -112,12 +111,10 @@ export function registerAdminComponents(
 export function getAdminComponent(
   key: string
 ): ComponentType<Record<string, unknown>> | undefined {
-  const { t: _t } = useTranslation();
   return pluginComponents.get(key);
 }
 
 export function getAllAdminComponents(): Record<string, ComponentType<Record<string, unknown>>> {
-  const { t: _t } = useTranslation();
   return Object.fromEntries(pluginComponents);
 }
 
@@ -178,7 +175,6 @@ const loadingBundles = new Map<string, Promise<void>>();
 const failedBundles = new Set<string>();
 
 export function getFailedBundles(): string[] {
-  const { t: _t } = useTranslation();
   return [...failedBundles];
 }
 

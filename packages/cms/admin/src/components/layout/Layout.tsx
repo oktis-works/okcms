@@ -72,6 +72,7 @@ const staticNavigation: NavigationItem[] = [
     { name: 'nav.themes.configHistory', href: '/themes/history' },
   ]},
   { name: 'nav.plugins', href: '/plugins', icon: Package, permission: 'plugins:read' },
+  { name: 'nav.translations', href: '/translations', icon: Database, permission: 'i18n:read' },
   { name: 'nav.webhooks', href: '/webhooks', icon: Webhook, permission: 'webhooks:read' },
   { name: 'nav.apiKeys', href: '/api-keys', icon: Key, permission: 'api-keys:read' },
   { name: 'nav.auditLogs', href: '/audit-logs', icon: History, permission: 'audit:read' },

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useTranslations } from '../lib/LocaleProvider';
 
 interface HeaderProps {
   menus: any[];
@@ -6,6 +7,7 @@ interface HeaderProps {
 }
 
 export function Header({ menus, user }: HeaderProps) {
+  const t = useTranslations();
   return (
     <header className="editorial-header">
       <div className="editorial-shell">
@@ -16,6 +18,7 @@ export function Header({ menus, user }: HeaderProps) {
         <div className="flex items-center justify-between gap-6 py-4">
           <Link
             to="/"
+            aria-label={t('common.home')}
             className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
           >
             Editorial<span className="text-primary">.</span>
@@ -39,7 +42,7 @@ export function Header({ menus, user }: HeaderProps) {
                 to="/login"
                 className="rounded-sm border border-foreground px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground transition-colors hover:bg-foreground hover:text-background"
               >
-                Subscribe
+                {t('common.login')}
               </Link>
             )}
           </div>
