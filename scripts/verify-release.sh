@@ -157,20 +157,15 @@ if grep -q "Could not import translations" "$LOG" 2>/dev/null; then
 fi
 echo "✅ Seed data present (post, page, admin user, seed $SEED_MARKER)"
 
-# i18n catalog regressions: migration seed rows, theme catalog import and the
+# i18n catalog regressions: migration seed rows and the
 # CSRF-exempt public webhook/catalog endpoints.
 echo "🌐 Checking i18n catalogs..."
 CMS_STRINGS="$(docker compose exec -T postgres psql -U postgres -d "$PROJECT_NAME" -tAc "select count(*) from locale_strings where namespace = 'cms' and locale = 'en'")"
-THEME_STRINGS="$(docker compose exec -T postgres psql -U postgres -d "$PROJECT_NAME" -tAc "select count(*) from locale_strings where namespace = 'theme.default'")"
 if [ "${CMS_STRINGS:-0}" -lt 980 ]; then
     echo "❌ FAIL: expected at least 980 cms/en strings, found ${CMS_STRINGS:-0}"
     exit 1
 fi
-if [ "${THEME_STRINGS:-0}" -lt 1 ]; then
-    echo "❌ FAIL: expected theme.default strings imported by seed, found ${THEME_STRINGS:-0}"
-    exit 1
-fi
-I18N_STATUS="$(curl -s -o "$TEST_ROOT/i18n.json" -w '%{http_code}' "$BASE_URL/api/v1/i18n/translations/en?namespaces=cms,theme.default")"
+I18N_STATUS="$(curl -s -o "$TEST_ROOT/i18n.json" -w '%{http_code}' "$BASE_URL/api/v1/i18n/translations/en?namespaces=cms")"
 if [ "$I18N_STATUS" != "200" ] || ! grep -q '"cms.nav.translations"' "$TEST_ROOT/i18n.json"; then
     echo "❌ FAIL: public merged catalog is unavailable or missing cms keys"
     exit 1
@@ -180,7 +175,7 @@ if [ "$WEBHOOK_STATUS" = "403" ] || [ "$WEBHOOK_STATUS" = "404" ]; then
     echo "❌ FAIL: Weblate webhook returned $WEBHOOK_STATUS (expected CSRF exemption)"
     exit 1
 fi
-echo "✅ i18n catalogs and webhook route respond (cms=$CMS_STRINGS, theme=$THEME_STRINGS)"
+echo "✅ i18n catalogs and webhook route respond (cms=$CMS_STRINGS)"
 
 # Theme + admin regressions (2.1.30). These were invisible to the old gate,
 # which only checked /health and the table count.

@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { parse } from '@formatjs/icu-messageformat-parser';
 import IntlMessageFormat from 'intl-messageformat';
 import { db } from '../db';
-import { localeStrings, localeFallback, localeConflicts, locales, plugins, themes } from '../db/schema';
+import { localeStrings, localeFallback, localeConflicts, locales, plugins } from '../db/schema';
 import { cacheGet, cacheSet, invalidateI18nCache, i18nCacheKey } from '../middleware/i18n-cache';
 import { escapeXml, unescapeXml } from '../utils/xml';
 
@@ -299,21 +299,8 @@ export async function resolveKey(namespace: string, key: string, locale: string)
 }
 
 /** Namespaces active for the public site: core, active theme and enabled plugins. */
-export async function getPublicNamespaces(themeName: string): Promise<string[]> {
-  let themeNamespace = namespaceForTheme(themeName);
-  try {
-    const theme = await db.query.themes.findFirst({
-      where: eq(themes.slug, themeName),
-      columns: { manifest: true },
-    });
-    const manifest = (theme?.manifest ?? {}) as Record<string, unknown>;
-    if (typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()) {
-      themeNamespace = manifest.i18nNamespace.trim();
-    }
-  } catch {
-    // Theme table may be missing before migrations run.
-  }
-  const namespaces = new Set<string>([CORE_NAMESPACE, themeNamespace]);
+export async function getPublicNamespaces(_themeName: string): Promise<string[]> {
+  const namespaces = new Set<string>([CORE_NAMESPACE]);
 
   try {
     const enabledPlugins = await db

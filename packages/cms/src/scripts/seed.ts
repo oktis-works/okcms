@@ -547,7 +547,7 @@ async function seed(ifEmpty?: boolean, template?: string) {
     console.log('⚠️  Please change the default password after first login!');
     });
 
-    // Import theme and plugin seed catalogs into the database (JSON files are
+    // Import plugin seed catalogs into the database (JSON files are
     // only seed sources; runtime always reads from `locale_strings`).
     await seedTranslationCatalogs(templateName);
   } catch (error) {
