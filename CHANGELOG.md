@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `PublishScheduler` passed date patterns (`'DD/MM/YYYY HH:mm'`, `'DD/MM/YYYY'`) as the **locale** argument of `formatDate`, which made `Intl.DateTimeFormat` throw: the schedules list fell back to raw ISO timestamps and a recurrence end date crashed the scheduling page. Now uses `formatDateTime`/`formatDate` with the default locale.
 - Admin sidebar i18n: `t()` returned raw keys ("chave flatten") instead of translated text for navigation entries (`nav.dashboard`, `nav.media`, `nav.users`, `nav.settings`, etc.) because 33 keys were missing from the `locale_strings` database catalog. Added missing `cms.nav.*`, `cms.settings.tab*`, `cms.sidebar.allOf`, `cms.sidebar.typeSettings`, `cms.locale.pt-BR`, `cms.locale.en` keys via migration `0002_i18n_sidebar_keys.sql`.
 - Prefixed sidebar translation keys with `cms.` in `packages/cms/admin/src/components/layout/Layout.tsx`, `packages/cms/admin/src/pages/content/ContentEditPage.tsx` and `packages/cms/admin/src/pages/content/ContentListPage.tsx` so they resolve through the database-backed catalog instead of falling back to the raw key.
 - Removed JSON locale remnants: deleted broken `check-categories.mjs` (referenced non-existent paths), deleted `packages/cms/src/scripts/templates/plugin/locales/en.json` template, removed `'locales/en.json'` copy line from `packages/cms/src/scripts/create-plugin.ts`.
@@ -32,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Admin initial locale is now `en` instead of `pt-BR`: `TranslationProvider` default, `LocaleProvider` state and `okcms_locale` fallback, and the `index.html` `lang` attribute. The PT/EN toggle still switches between the two, and returning users keep their stored `okcms_locale` choice.
+- `formatDate`, `formatDateTime` and `formatRelativeTime` in `admin/src/lib/utils.ts` now default to the `en` locale instead of `pt-BR`, so dates render in the same language as the rest of the admin UI.
 - The key extraction scan no longer includes `themes/*/src`: the `locale_strings` catalog serves the admin UI only (core `cms` namespace plus plugin management pages on demand).
 - Bumped all package versions to 2.6.3 (root `package.json`, `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json`).
 

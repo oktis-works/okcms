@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cn, formatDate } from '@/lib/utils';
+import { cn, formatDate, formatDateTime } from '@/lib/utils';
 import { useScheduling, ScheduleConfig, ScheduledAction } from '@/hooks/useScheduling';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -117,7 +117,8 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
 
   const formatScheduledAt = (dateStr: string) => {
     try {
-      return formatDate(new Date(dateStr), 'DD/MM/YYYY HH:mm');
+      // Second argument of formatDate is a locale, not a date pattern.
+      return formatDateTime(new Date(dateStr));
     } catch {
       return dateStr;
     }
@@ -315,7 +316,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                         ? t('scheduling.preview.monthly', { day: config.recurrence.dayOfMonth ?? 1 })
                         : t('cms.scheduling.preview.configure')}
                       {config.recurrence?.interval && config.recurrence.interval > 1 && t('scheduling.preview.everyN', { n: config.recurrence.interval ?? 1 })}
-                      {config.recurrence?.endDate && t('scheduling.preview.until', { date: formatDate(new Date(config.recurrence.endDate), 'DD/MM/YYYY') })}
+                      {config.recurrence?.endDate && t('scheduling.preview.until', { date: formatDate(new Date(config.recurrence.endDate)) })}
                       {config.recurrence?.maxOccurrences && t('scheduling.preview.max', { count: config.recurrence.maxOccurrences ?? 0 })}
                     </p>
                   </div>

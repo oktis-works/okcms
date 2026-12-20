@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(date: string | Date, locale = 'pt-BR'): string {
+export function formatDate(date: string | Date, locale = 'en'): string {
   return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: '2-digit',
@@ -13,7 +13,7 @@ export function formatDate(date: string | Date, locale = 'pt-BR'): string {
   }).format(new Date(date));
 }
 
-export function formatDateTime(date: string | Date, locale = 'pt-BR'): string {
+export function formatDateTime(date: string | Date, locale = 'en'): string {
   return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: '2-digit',
@@ -23,7 +23,7 @@ export function formatDateTime(date: string | Date, locale = 'pt-BR'): string {
   }).format(new Date(date));
 }
 
-export function formatRelativeTime(date: string | Date, locale = 'pt-BR'): string {
+export function formatRelativeTime(date: string | Date, locale = 'en'): string {
   const now = new Date();
   const then = new Date(date);
   const diffMs = now.getTime() - then.getTime();
