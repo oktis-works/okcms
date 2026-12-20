@@ -110,10 +110,10 @@ okcms i18n:types --output=packages/cms/admin/src/i18n/keys.generated.ts
 okcms i18n:export --locale=pt-BR --namespace=plugin.seo --format=xliff --output=./i18n-export/seo-pt-BR.xliff
 okcms i18n:import --format=xliff --locale=pt-BR --file=./i18n-import/seo-pt-BR.xliff
 
-# 4. Clean obsolete strings
+# 5. Clean obsolete strings
 okcms i18n:cleanup --namespace=plugin.seo --grace-period-days=30
 
-# 5. Review CMS/Weblate conflicts
+# 6. Review CMS/Weblate conflicts
 okcms i18n:review-conflicts --locale=pt-BR
 okcms i18n:review-conflicts --id=<conflict-id> --resolve=incoming --locale=pt-BR
 ```
@@ -199,7 +199,8 @@ obsolete.
 ## 8. Troubleshooting
 
 - **Raw key shown for a theme/plugin string:** check that the key includes the
-  namespace prefix, that the theme/plugin is active, and run
+  namespace prefix, that the string exists in `locale_strings` for the requested
+  locale, that the theme/plugin is active, and run
   `okcms i18n:validate --namespace=<namespace>`.
 - **Changes do not appear immediately:** the server caches catalogs for
   `OKCMS_I18N_CACHE_TTL_SECONDS`. Writes through the API/CLI invalidate L1 and

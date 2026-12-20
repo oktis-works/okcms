@@ -996,7 +996,7 @@ okcms i18n:validate --namespace=plugin.meu-plugin --locale=en
 okcms i18n:cleanup --namespace=plugin.meu-plugin --grace-period-days=30
 ```
 
-> Guia completo: `docs/i18n-for-theme-plugin-devs.md`.
+> Full guide: `docs/i18n-for-theme-plugin-devs.md`.
 
 ---
 
