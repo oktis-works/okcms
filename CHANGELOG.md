@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.4] - 2026-12-20
+
+### Fixed
+
+- Sidebar now renders dynamic content types (page, post, etc. from seed) via `buildNavigation(contentTypes)` instead of an empty array.
+- Settings > Reading page selector now lists existing contents dynamically (title/slug) instead of two hardcoded static options.
+- Field Groups: `GET /api/v1/field-groups/types/list` permission changed from `content:read` to `field-types:read`, consistent with all other routes in the module; removed duplicate dead route registration.
+- Theme default header: replaced `t('theme.search')` (missing translation key, rendered raw key) with literal `Search`.
+- Settings > History: fixed infinite loading spinner when accessing without `?key=` parameter by initializing `loading` as `false`.
+- Settings > Timezone combobox: now closes when clicking outside and toggles open/closed when clicking the wrapper again.
+
 ## [2.6.3] - 2026-12-19
 
 ### Fixed
