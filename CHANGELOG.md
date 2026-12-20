@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Theme default header: replaced `t('theme.search')` (missing translation key, rendered raw key) with literal `Search`.
 - Settings > History: fixed infinite loading spinner when accessing without `?key=` parameter by initializing `loading` as `false`.
 - Settings > Timezone combobox: now closes when clicking outside and toggles open/closed when clicking the wrapper again.
+- Field Groups: `GET /api/v1/field-groups/hidden-default-fields` no longer 500s when a plugin's `config_schema.hidable_default_fields` is not an array (null, string, object, number) or contains invalid items; each extension is validated defensively and skipped gracefully so the endpoint always returns the core fields plus any valid plugin fields.
 
 ## [2.6.3] - 2026-12-19
 
