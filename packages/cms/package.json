@@ -29,12 +29,18 @@
     "./plugin-sdk": {
       "import": "./dist/plugin-sdk/index.js",
       "types": "./dist/plugin-sdk/index.d.ts"
+    },
+    "./lib/utils": {
+      "import": "./dist/lib/utils.js",
+      "types": "./dist/lib/utils.d.ts"
     }
   },
   "files": [
     "dist",
     "themes/default",
     "themes/minimal",
+    "themes/blog",
+    "themes/ecommerce",
     "drizzle",
     "drizzle.config.ts"
   ],

@@ -14,6 +14,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed legacy JSON locale files (`locales/en.json`) from themes blog, default, ecommerce and the theme template; themes now use the database-backed i18n system exclusively.
 - Centralized shared helpers (`cn`, `formatDate`, `formatDateTime`, `formatRelativeTime`, `truncate`, `slugify`, `getInitials`, `debounce`, `generateId`, `formatNumber`, `formatCurrency`, `readingTime`) into `packages/cms/src/lib/utils.ts`; `theme-sdk` re-exports from there and `packages/cms/src/index.ts` exports from the core lib. Admin keeps its own local copy unchanged.
 
+### Added
+
+- Created `packages/cms/src/lib/plugin-theme-types.ts` — shared types between `plugin-sdk` and `theme-sdk` (CustomerUser, User, UserData, TranslationMap, FieldRendererProps, FieldRendererComponent, SiteSettings, ThemePageData, ContentPage, MenuData, MenuItemData, SeoData), eliminating direct coupling between SDKs.
+- Created `packages/cms/src/lib/db-types.ts` — abstract `DbClient` interface for `PluginAPI` injection, so `plugin-sdk` no longer imports from `server/db`.
+- Created `packages/cms/src/theme-sdk/types.ts` — theme types re-exported from `lib/plugin-theme-types.ts` for subpath compatibility.
+- Created `packages/cms/src/theme-sdk/cn.ts` — `cn` with `filter(Boolean).join(' ')` (no twMerge), keeping compatibility with `theme-sdk.test.ts`.
+- Rewrote `packages/cms/src/theme-sdk/index.ts` — re-exports function-by-function from core lib (no `export *`), removed stubs that threw errors, removed duplicated type definitions.
+- Rewrote `packages/cms/src/plugin-sdk/index.ts` — removed `import { db } from '../server/db'`, removed `import { Hono } from 'hono'`, removed `db: typeof db` from `PluginAPI`, removed duplicated type definitions, imports from `lib/plugin-theme-types.ts`.
+- Rewrote `packages/cms/src/index.ts` — added stability comments separating public API, utilities, and internal; `SiteSettings` exported from `lib/plugin-theme-types.ts`.
+- Added `./lib/utils` subpath to `packages/cms/package.json` exports for direct consumption of core utilities.
+- Added `themes/blog` and `themes/ecommerce` to `packages/cms/package.json` files array.
+- Added `okcms theme:eject <name>` CLI command in `packages/cms/src/cli/index.ts` — copies a canonical theme into the consumer project.
+- Fixed `packages/cms/src/server/modules/public-routes.ts` — `customerAuthMiddleware` now reads `access_token` cookie, verifies it, and loads the customer from `customer_users` table instead of being a no-op.
+- Fixed `packages/cms/src/server/modules/ssr.ts` — applies `customerAuthMiddleware` to SSR routes so `pageData.customer` is populated for authenticated customers.
+- Fixed `packages/cms/src/server/customer-auth-routes.ts` — generates session IDs with `crypto.randomUUID()` instead of relying on `pgcrypto` default.
+- Added `packages/cms/admin/src/env.d.ts` — type declarations for `.svg` and `.css` assets.
+- Updated `scripts/sync-version.mjs` — fills `{{okcmsVersion}}` placeholder in `.hbs` templates.
+- Rewrote `packages/cms/tests/e2e/customer-auth.spec.ts` and `packages/cms/tests/e2e/theme.spec.ts` — use API-based auth + cookie injection helper for reliable e2e testing of plugin-registered customer auth routes.
+- Added `packages/cms/tests/e2e/helpers/auth-helper.ts` — login/register helper that injects session cookies into the browser context.
+
 ## [2.6.1] - 2026-12-19
 
 ### Fixed

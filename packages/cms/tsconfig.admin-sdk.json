@@ -10,10 +10,11 @@
     "rootDir": ".",
     "outDir": "dist/types",
     "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
     // Admin sources are browser code: DOM lib is required (window, document)
     // and makes Response.json() resolve to `any` like the admin tsconfig does.
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src/admin-sdk/**/*"],
+  "include": ["src/admin-sdk/**/*", "src/admin-sdk-internal/**/*"],
   "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts"]
 }

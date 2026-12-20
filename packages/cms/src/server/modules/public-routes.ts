@@ -5,6 +5,12 @@
  * through the admin auth middleware.
  */
 
+import { verifyAccessToken } from '../utils/jwt';
+import { db } from '../db';
+import { eq } from 'drizzle-orm';
+import { customerUsers } from '../db/schema';
+import { getCookie } from '../utils/cookies';
+
 export interface CustomerUser {
   id: string;
   email: string;
@@ -54,19 +60,45 @@ export function getPublicRoutes(): PublicRouteDefinition[] {
 }
 
 /**
- * Optional middleware that fills c.get('customer') from the session token.
- * Customer-auth plugins can use it or their own middleware.
+ * Middleware that fills c.get('customer') from the session token.
+ * Reads the access_token cookie, verifies it, and loads the customer
+ * from the customer_users table. Sets c.get('customer') to null when
+ * no valid session exists.
  *
- * When no customer auth is configured (no customer_users table or no active
- * customer routes registered), this is a safe no-op: it sets c.get('customer')
- * to null without querying the database. This avoids forcing admin tables into
- * the public request path and keeps customer auth fully plugin-extensible.
+ * Customer-auth plugins can use it or register their own middleware
+ * via registerPublicRoute({ middlewares: [customerAuthMiddleware] }).
  */
 export async function customerAuthMiddleware(c: any, next: () => Promise<void>) {
-  // Safe no-op when customer auth is not configured.
-  // Plugins that need customer auth should register their own middleware
-  // via registerPublicRoute({ middlewares: [customerAuthMiddleware] }) and
-  // ensure the customer tables exist.
-  c.set('customer', null);
+  const token = getCookie(c.req, 'access_token');
+  if (!token) {
+    c.set('customer', null);
+    return next();
+  }
+
+  const payload = await verifyAccessToken(token);
+  if (!payload?.sub) {
+    c.set('customer', null);
+    return next();
+  }
+
+  const user = await db.query.customerUsers.findFirst({
+    where: eq(customerUsers.id, payload.sub),
+  });
+
+  if (!user || user.status !== 'ACTIVE') {
+    c.set('customer', null);
+    return next();
+  }
+
+  c.set('customer', {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    avatarUrl: user.avatarUrl,
+    locale: user.locale,
+    timezone: user.timezone,
+    roles: ['customer'],
+    permissions: ['content:read'],
+  });
   return next();
 }

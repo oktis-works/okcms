@@ -12,6 +12,12 @@ const PACKAGES = [
   { name: '@oktis-works/okcms', path: 'cms' },
   { name: '@oktis-works/cms-admin', path: 'cms/admin' },
   { name: 'create-okcms', path: 'create-okcms' },
+  // SDKs mantidos como subpaths do @oktis-works/okcms (Opção B para admin-sdk,
+  // theme-sdk e plugin-sdk permanecem no pacote principal).
+  // Descomentar se futuramente forem separados em pacotes npm próprios:
+  // { name: '@oktis-works/okcms-admin-sdk', path: 'cms/admin-sdk' },
+  // { name: '@oktis-works/okcms-theme-sdk', path: 'cms/theme-sdk' },
+  // { name: '@oktis-works/okcms-plugin-sdk', path: 'cms/plugin-sdk' },
 ];
 
 function readVersion(pkgPath) {
@@ -81,6 +87,17 @@ async function main() {
     rootPkg.version = newVersion;
     writeFileSync(resolve(ROOT, 'package.json'), JSON.stringify(rootPkg, null, 2) + '\n');
     console.log(`✅ root package.json → ${newVersion}`);
+
+    // 5. Preencher {{okcmsVersion}} nos templates .hbs do create-okcms
+    const hbsFiles = [
+      resolve(ROOT, 'packages/create-okcms/src/templates/base/package.json.hbs'),
+    ];
+    for (const hbsPath of hbsFiles) {
+      let content = readFileSync(hbsPath, 'utf-8');
+      content = content.replace(/{{okcmsVersion}}/g, newVersion);
+      writeFileSync(hbsPath, content);
+      console.log(`✅ ${hbsPath} → {{okcmsVersion}} preenchido com ${newVersion}`);
+    }
   } else {
     console.log(`\n📋 Current version: ${coreVersion}`);
     if (bumpType) console.log(`   Next (${bumpType}): ${newVersion}`);

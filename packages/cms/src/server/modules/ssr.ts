@@ -5,12 +5,19 @@ import { buildPageData } from '../page-data';
 import { logger } from '../utils/logger';
 import { getCookie } from '../utils/cookies';
 import { verifyAccessToken, TokenPayload } from '../utils/jwt';
+import { customerAuthMiddleware } from './public-routes';
 import { db } from '../db';
 import { users, previewTokens } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { currentTraceContext, tracedFetch, withSpan } from '../tracing';
 
 export const ssrRoutes = new Hono()
+
+  // Customer auth middleware: populates c.get('customer') from access_token cookie
+  // so SSR pageData includes the authenticated customer.
+  .use('*', async (c, next) => {
+    await customerAuthMiddleware(c, next);
+  })
 
   // Preview mode
   .get('/preview/:token', async (c) => {

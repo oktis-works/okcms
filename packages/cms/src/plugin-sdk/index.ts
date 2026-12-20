@@ -1,12 +1,12 @@
-import { Hono } from 'hono';
-import { db } from '../server/db';
-import type { CustomerUser } from '../theme-sdk';
+import type { CustomerUser, User, FieldRendererComponent } from '../lib/plugin-theme-types';
+import type { DbClient } from '../lib/db-types';
+import React from 'react';
 
 // Plugin SDK types
 export interface Plugin {
   name: string;
   version: string;
-  routes?: Hono;
+  routes?: any;
   hooks?: Record<string, HookHandler>;
   jobs?: Record<string, JobDefinition>;
   onLoad(api: PluginAPI): Promise<void>;
@@ -119,61 +119,53 @@ export interface JobDefinition {
   handler: (payload: unknown) => Promise<void>;
 }
 
-export interface User {
-  id: string;
-  email: string;
-  name: string | null;
-  roles: string[];
-  permissions: string[];
-}
-
 // Plugin API provided to plugins
 export interface PluginAPI {
-  // Database access
-  db: typeof db;
-  
+  // Database access (injetado pelo servidor em runtime, não importado aqui)
+  db: DbClient;
+
   // Register field type (persists the field type extension in the database)
   registerFieldType: (definition: FieldTypeDefinition) => void | Promise<void>;
-  
+
   // Register admin component
   registerAdminComponent: (componentId: string, component: React.ComponentType<any>) => void;
-  
+
   // Add admin menu item
   addAdminMenuItem: (item: AdminMenuItem) => void;
-  
+
   // Add dashboard widget
   addDashboardWidget: (widget: DashboardWidget) => void;
-  
+
   // Add meta box
   addMetaBox: (metaBox: MetaBox) => void;
-  
+
   // Add content column
   addContentColumn: (column: ContentColumn) => void;
-  
+
   // Add action link
   addActionLink: (link: ActionLink) => void;
-  
+
   // Register editor
   registerEditor: (editor: Editor) => void;
-  
+
   // Register hook
   registerHook: (name: string, handler: HookHandler) => void;
-  
+
   // Register job
   registerJob: (name: string, definition: JobDefinition) => void;
-  
+
   // Register webhook
   registerWebhook: (webhook: WebhookRegistration) => void;
-  
+
   // Register public route (for customer auth, public API, etc.)
   registerPublicRoute: (route: PublicRouteDefinition) => void;
-  
+
   // Get setting
   getSetting: (key: string) => Promise<unknown>;
-  
+
   // Set setting
   setSetting: (key: string, value: unknown) => Promise<void>;
-  
+
   // Log
   log: (level: 'debug' | 'info' | 'warn' | 'error', context: string, message: string, data?: Record<string, unknown>) => void;
 }
@@ -186,7 +178,6 @@ export interface PublicRouteDefinition {
   middlewares?: Array<any>;
 }
 
-// Customer user type for public theme routes
 export interface AdminMenuItem {
   slug: string;
   label: string;
@@ -242,20 +233,13 @@ export function createPlugin(plugin: Plugin): Plugin {
 
 // Types for admin components
 export interface FieldTypeComponent<P = Record<string, unknown>> {
-  (props: P & { 
-    value: unknown; 
-    config: Record<string, unknown>; 
-    onChange: (value: unknown) => void; 
-    required?: boolean; 
-    disabled?: boolean; 
+  (props: P & {
+    value: unknown;
+    config: Record<string, unknown>;
+    onChange: (value: unknown) => void;
+    required?: boolean;
+    disabled?: boolean;
   }): React.ReactElement;
-}
-
-export interface FieldRendererComponent<P = Record<string, unknown>> {
-  (props: P & { 
-    value: unknown; 
-    config: Record<string, unknown>; 
-  }): React.ReactElement | null;
 }
 
 export interface DashboardWidgetComponent<P = Record<string, unknown>> {
@@ -265,6 +249,3 @@ export interface DashboardWidgetComponent<P = Record<string, unknown>> {
 export interface MetaBoxComponent<P = Record<string, unknown>> {
   (props: { value: P; onChange: (value: P) => void }): React.ReactElement;
 }
-
-// React import for types
-import React from 'react';
