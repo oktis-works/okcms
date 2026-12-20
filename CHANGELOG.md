@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.3] - 2026-12-19
+
+### Fixed
+
+- Admin sidebar i18n: `t()` returned raw keys ("chave flatten") instead of translated text for navigation entries (`nav.dashboard`, `nav.media`, `nav.users`, `nav.settings`, etc.) because 33 keys were missing from the `locale_strings` database catalog. Added missing `cms.nav.*`, `cms.settings.tab*`, `cms.sidebar.allOf`, `cms.sidebar.typeSettings`, `cms.locale.pt-BR`, `cms.locale.en` keys via migration `0002_i18n_sidebar_keys.sql`.
+- Prefixed sidebar translation keys with `cms.` in `packages/cms/admin/src/components/layout/Layout.tsx`, `packages/cms/admin/src/pages/content/ContentEditPage.tsx` and `packages/cms/admin/src/pages/content/ContentListPage.tsx` so they resolve through the database-backed catalog instead of falling back to the raw key.
+- Removed JSON locale remnants: deleted broken `check-categories.mjs` (referenced non-existent paths), deleted `packages/cms/src/scripts/templates/plugin/locales/en.json` template, removed `'locales/en.json'` copy line from `packages/cms/src/scripts/create-plugin.ts`.
+
+### Added
+
+- Migration `packages/cms/drizzle/0002_i18n_sidebar_keys.sql` — inserts 33 missing sidebar/navigation/settings i18n keys into the `locale_strings` table (namespace `cms`, locale `en`). Database remains the single source of truth; no JSON files are read at runtime.
+
+### Changed
+
+- Bumped all package versions to 2.6.3 (root `package.json`, `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json`).
+
 ## [2.6.2] - 2026-12-19
 
 ### Fixed
