@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 
 import {
   Command,
@@ -29,6 +29,18 @@ export function TimezoneCombobox({
 }: TimezoneComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Close the popover when clicking outside the component
+  useEffect(() => {
+    const handleMouseDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, []);
 
   const allTimezones = useMemo(
     () =>
@@ -54,7 +66,11 @@ export function TimezoneCombobox({
   );
 
   return (
-    <div className="relative inline-block w-full">
+    <div
+      ref={containerRef}
+      className="relative inline-block w-full"
+      onClick={() => setOpen((prev) => !prev)}
+    >
       <div className="flex items-center gap-2">
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Input

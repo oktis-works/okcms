@@ -28,6 +28,7 @@ interface Settings {
   site_url: string;
   admin_url: string;
   default_locale: string;
+  home_page_id?: string;
   active_locales: string[];
   locale_in_url: boolean;
   timezone: string;
@@ -102,6 +103,22 @@ export function SettingsPage() {
         (settingsMap as any)[item.optionKey] = item.optionValue;
       }
       return settingsMap;
+    },
+  });
+
+  const { data: allContent = [] } = useQuery({
+    queryKey: ['content'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/content');
+      return response.data.data || [];
+    },
+  });
+
+  const { data: availableLocales = [] } = useQuery({
+    queryKey: ['i18n-locales'],
+    queryFn: async () => {
+      const response = await api.get('/api/v1/i18n/locales');
+      return response.data.data || [];
     },
   });
 
@@ -303,13 +320,17 @@ export function SettingsPage() {
             <CardContent className="space-y-4">
               <div>
                 <Label htmlFor="home_page_id">{t('cms.settings.homePage')}</Label>
-                <Select>
+                <Select value={settings.home_page_id ?? ''} onValueChange={v => handleChange('home_page_id', v)}>
                   <SelectTrigger>
                     <SelectValue placeholder={t('cms.settings.selectPage')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">{t('cms.settings.latestPosts')}</SelectItem>
-                    <SelectItem value="page-1">{t('cms.settings.examplePage')}</SelectItem>
+                    {allContent.map((item: { id: string; title?: string; slug?: string }) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.title ?? item.slug ?? item.id}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -397,34 +418,38 @@ export function SettingsPage() {
               <div className="grid gap-4 md:grid-cols-3">
                 <div>
                   <Label htmlFor="default_locale">{t('cms.settings.defaultLocale')}</Label>
-                  <Select value={settings.default_locale || 'pt-BR'} onValueChange={v => handleChange('default_locale', v)}>
+                  <Select value={settings.default_locale || 'en'} onValueChange={v => handleChange('default_locale', v)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pt-BR">{t('cms.settings.localePtBR')}</SelectItem>
-                      <SelectItem value="en">{t('cms.settings.localeEn')}</SelectItem>
-                      <SelectItem value="es-ES">{t('cms.settings.spanish')}</SelectItem>
+                      {availableLocales.map((locale: { code: string }) => (
+                        <SelectItem key={locale.code} value={locale.code}>
+                          <Globe className="mr-2 h-3 w-3" />
+                          {locale.code}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>{t('cms.settings.activeLocales')}</Label>
                   <div className="mt-2 grid max-h-40 gap-2 overflow-y-auto rounded-md border p-3 md:grid-cols-2">
-                    {['pt-BR', 'en', 'es-ES', 'fr-FR', 'de-DE', 'it-IT', 'pt-PT', 'ru-RU', 'zh-CN', 'ja-JP', 'ko-KR', 'ar-SA', 'he-IL', 'fa-IR'].map((code) => {
+                    {availableLocales.map((locale: { code: string }) => {
                       const active = Array.isArray(settings.active_locales) ? settings.active_locales : ['pt-BR', 'en'];
                       return (
-                        <label key={code} className="flex items-center gap-2 text-sm">
+                        <label key={locale.code} className="flex items-center gap-2 text-sm">
                           <Checkbox
-                            checked={active.includes(code)}
+                            checked={active.includes(locale.code)}
                             onCheckedChange={(checked) => {
                               const next = checked
-                                ? [...active, code]
-                                : active.filter((item) => item !== code);
+                                ? [...active, locale.code]
+                                : active.filter((item) => item !== locale.code);
                               handleChange('active_locales', next);
                             }}
                           />
-                          {code}
+                          <Globe className="mr-1 h-3 w-3" />
+                          {locale.code}
                         </label>
                       );
                     })}

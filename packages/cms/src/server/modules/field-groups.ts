@@ -1032,7 +1032,7 @@ export const fieldGroupsRoutes = new Hono()
   })
 
   // GET /api/v1/field-groups/types/list - List field types
-  .get('/types/list', requirePermission('content:read'), async (c) => {
+  .get('/types/list', requirePermission('field-types:read'), async (c) => {
     const types = await db.query.fieldTypeExtensions.findMany({
       orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.label)],
     });
@@ -1146,32 +1146,6 @@ export const fieldGroupsRoutes = new Hono()
     }
 
     return c.json({ data: resolvedGroups });
-  })
-
-  // GET /api/v1/field-groups/types/list - List all field types (core + plugins)
-  .get('/types/list', requirePermission('field-types:read'), async (c) => {
-    const types = await db.query.fieldTypeExtensions.findMany({
-      orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.type)],
-    });
-
-    return c.json({
-      data: types.map((t) => ({
-        type: t.type,
-        label: t.label,
-        category: t.category,
-        icon: t.icon ?? null,
-        adminComponentId: t.adminComponentId ?? null,
-        adminComponentPath: t.adminComponentPath ?? null,
-        configSchema: t.configSchema ?? {},
-        valueSchema: t.valueSchema ?? {},
-        version: t.version ?? 1,
-        supportsConditions: t.supportsConditions,
-        supportsChildren: t.supportsChildren,
-        maxNestingDepth: t.maxNestingDepth ?? null,
-        isPluginType: t.isPluginType,
-        pluginName: t.pluginName ?? null,
-      })),
-    });
   })
 
   // GET /api/v1/field-groups/hidden-default-fields - List default ContentPage fields that can be

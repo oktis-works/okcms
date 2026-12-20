@@ -35,7 +35,7 @@ export function SettingsHistoryPage() {
   const navigate = useNavigate();
   const [history, setHistory] = useState<OptionHistoryEntry[]>([]);
   const [option, setOption] = useState<OptionInfo | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const optionKey = searchParams.get('key');

@@ -55,7 +55,7 @@ export function Header({ menus, user }: HeaderProps) {
 
         <div className="flex items-center gap-3">
           <Link to="/search" className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline">
-            {t('theme.search')}
+            Search
           </Link>
           {user && (
             <div className="relative">
