@@ -298,7 +298,32 @@ export async function resolveKey(namespace: string, key: string, locale: string)
   return null;
 }
 
-/** Namespaces active for the public site: core and active theme only.
+/** Namespace prefixes the admin lookup treats as already qualified; such keys
+ * never fall back to another namespace. Keep in sync with `resolveRaw` in
+ * `admin/src/hooks/translation-context.tsx`. */
+const KNOWN_NAMESPACE_PREFIXES = ['cms.', 'theme.', 'plugin.'];
+
+/**
+ * Resolves a key against the loaded catalog exactly like the admin UI does:
+ * exact match, then the core namespace for unprefixed keys, then a unique
+ * suffix across the loaded namespaces. Ambiguous suffixes are not guessed.
+ *
+ * `i18n:validate` uses this so a key that resolves at runtime is not reported
+ * as missing, while a key with a wrong prefix still is.
+ */
+export function resolveCatalogKey(loadedKeys: Iterable<string>, key: string): string | undefined {
+  const keys = loadedKeys instanceof Set ? loadedKeys : new Set(loadedKeys);
+  if (keys.has(key)) return key;
+  if (KNOWN_NAMESPACE_PREFIXES.some((prefix) => key.startsWith(prefix))) return undefined;
+  const coreKey = `${CORE_NAMESPACE}.${key}`;
+  if (keys.has(coreKey)) return coreKey;
+  const suffix = `.${key}`;
+  const matches: string[] = [];
+  for (const candidate of keys) if (candidate.endsWith(suffix)) matches.push(candidate);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/** Namespaces active for the public site: core only.
  * Plugin translations are loaded on demand in the admin UI only when the
  * user navigates to a plugin's management page (/plugins/:slug/*). They are
  * never part of the public SSR catalog or the public i18n API. */
@@ -344,6 +369,143 @@ export async function getNamespaces(): Promise<Array<{ namespace: string; string
 export interface UpsertResult {
   upserted: number;
   obsolete: number;
+}
+
+export interface PluginCatalogFile {
+  path: string;
+  format: 'json' | 'xliff';
+  locale?: string;
+}
+
+function isCatalogArtifact(name: string): boolean {
+  return (
+    name === 'en.json' ||
+    name.startsWith('en.') ||
+    name.endsWith('.json') ||
+    name.endsWith('.xliff') ||
+    name.endsWith('.xlf')
+  );
+}
+
+/**
+ * Finds the translation artifacts a plugin package ships: JSON and XLIFF
+ * catalogs under `i18n/`, plus the legacy `locales/` folder.
+ */
+export function findPluginCatalogFiles(pluginDir: string): PluginCatalogFile[] {
+  const found: PluginCatalogFile[] = [];
+  for (const dirName of ['i18n', 'locales']) {
+    const dir = join(pluginDir, dirName);
+    if (!existsSync(dir)) continue;
+    let names: string[];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const name of names.sort()) {
+      const lower = name.toLowerCase();
+      const isJson = lower.endsWith('.json');
+      const isXliff = lower.endsWith('.xliff') || lower.endsWith('.xlf');
+      if (!isJson && !isXliff) continue;
+      if (dirName === 'i18n' && !isCatalogArtifact(name)) continue;
+      const base = name.replace(/\.(json|xliff|xlf)$/i, '');
+      // Locale comes from the file name when it looks like one (en, pt-BR);
+      // otherwise XLIFF target-language decides and JSON is skipped.
+      const locale = /^[a-z]{2}(-[A-Za-z0-9]+)?$/.test(base) ? base : undefined;
+      found.push({ path: join(dir, name), format: isXliff ? 'xliff' : 'json', locale });
+    }
+  }
+  return found;
+}
+
+/** Parses one plugin catalog artifact into locale + fully qualified entries. */
+export function parsePluginCatalogFile(
+  content: string,
+  format: 'json' | 'xliff',
+  localeFromFile?: string
+): { locale: string; entries: CatalogEntryInput[] } {
+  if (format === 'xliff') {
+    const parsed = parseXliff(content);
+    const locale = localeFromFile ?? parsed.locale;
+    if (!locale) throw new Error('XLIFF has no target-language and the file name carries no locale');
+    return {
+      locale,
+      entries: parsed.units.map((unit) => ({
+        key: unit.key,
+        value: unit.value,
+        description: unit.description || undefined,
+      })),
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch (error) {
+    throw new Error(`Invalid JSON: ${(error as Error).message}`);
+  }
+  if (!localeFromFile) throw new Error('JSON catalog file name must carry the locale (e.g. pt-BR.json)');
+  // normalizeEntries also flattens nested objects at runtime, which its
+  // flat-record type does not express.
+  return { locale: localeFromFile, entries: normalizeEntries(parsed as Record<string, string>) };
+}
+
+/** Namespace a catalog key belongs to: `plugin.<slug>` for plugin keys. */
+function namespaceOfKey(key: string): string {
+  const parts = key.split('.');
+  if (parts.length > 2 && parts[0] === 'plugin') return `${parts[0]}.${parts[1]}`;
+  return parts[0];
+}
+
+export interface PluginImportResult {
+  imported: number;
+  warnings: string[];
+}
+
+/**
+ * Imports every translation artifact shipped by a plugin into `locale_strings`.
+ * Best effort: unreadable or invalid files are reported as warnings and never
+ * abort the import, because plugin activation must not fail over translations.
+ */
+export async function importPluginCatalog(
+  pluginDir: string,
+  options: { updatedBy?: string | null } = {}
+): Promise<PluginImportResult> {
+  let imported = 0;
+  const warnings: string[] = [];
+
+  for (const file of findPluginCatalogFiles(pluginDir)) {
+    try {
+      const { locale, entries } = parsePluginCatalogFile(
+        readFileSync(file.path, 'utf-8'),
+        file.format,
+        file.locale
+      );
+      if (entries.length === 0) {
+        warnings.push(`${file.path}: no entries`);
+        continue;
+      }
+      const grouped = new Map<string, CatalogEntryInput[]>();
+      for (const entry of entries) {
+        const bucket = grouped.get(namespaceOfKey(entry.key)) ?? [];
+        bucket.push(entry);
+        grouped.set(namespaceOfKey(entry.key), bucket);
+      }
+      for (const [namespace, namespaceEntries] of grouped) {
+        await upsertStrings({
+          namespace,
+          locale,
+          entries: namespaceEntries,
+          updatedBy: options.updatedBy ?? null,
+        });
+        imported += namespaceEntries.length;
+      }
+    } catch (error) {
+      warnings.push(`${file.path}: ${(error as Error).message}`);
+    }
+  }
+
+  return { imported, warnings };
 }
 
 export async function upsertStrings(input: {
@@ -688,59 +850,44 @@ export async function exportStrings(locale: string, namespace?: string): Promise
   });
 }
 
-// ---------------------------------------------------------------------------
-// Theme/plugin seed files and code key extraction
-// ---------------------------------------------------------------------------
+/** Matches `t('key')`, `t("key", "Default")`, `tp(...)` and `translate(...)`,
+ * capturing an optional literal second argument used as the default text. */
+const KEY_CALL_REGEX =
+  /(?:\b|\()(?:t|tp|translate)\(\s*(['"`])([^'"`]+)\1(?:\s*,\s*(['"`])((?:[^'"`\\]|\\.)*)\3)?/g;
 
-/** Imports every `<dir>/locales/<locale>.json` seed catalog into the database. */
-export async function importNamespaceFromDirectory(
-  namespace: string,
-  directory: string,
-  options: { allowInvalidIcu?: boolean } = {}
-): Promise<{ locales: string[]; upserted: number }> {
-  const localesDir = resolve(directory, 'locales');
-  if (!existsSync(localesDir)) return { locales: [], upserted: 0 };
-
-  const files = readdirSync(localesDir).filter((file) => file.endsWith('.json'));
-  const locales: string[] = [];
-  let upserted = 0;
-
-  for (const file of files) {
-    const locale = file.replace(/\.json$/, '');
-    try {
-      const content = JSON.parse(readFileSync(join(localesDir, file), 'utf-8')) as Record<string, unknown>;
-      const entries = normalizeEntries(flattenTranslations(content));
-      if (entries.length === 0) continue;
-      const result = await upsertStrings({
-        namespace,
-        locale,
-        entries,
-        allowInvalidIcu: options.allowInvalidIcu,
-      });
-      locales.push(locale);
-      upserted += result.upserted;
-    } catch (error) {
-      if (error instanceof IcuValidationError) throw error;
-      // Ignore malformed locale files but keep importing the others.
-    }
-  }
-
-  return { locales, upserted };
+export interface ExtractedEntry {
+  key: string;
+  /** Literal default text passed as the second argument of the call. */
+  defaultValue?: string;
 }
 
-const KEY_CALL_REGEX = /(?:\b|\()(?:t|tp|translate)\(\s*(['"`])([^'"`]+)\1/g;
+/** Unescapes the quote/backslash escapes a string literal may carry. */
+function unescapeLiteral(value: string): string {
+  return value.replace(/\\(['"`\\])/g, '$1');
+}
 
-/** Extracts literal translation keys from a source string. */
-export function extractKeysFromSource(source: string): string[] {
-  const keys = new Set<string>();
+/** Extracts literal translation keys and their optional literal defaults. */
+export function extractEntriesFromSource(source: string): ExtractedEntry[] {
+  const entries = new Map<string, string | undefined>();
   for (const match of source.matchAll(KEY_CALL_REGEX)) {
     const key = match[2].trim();
     if (!key || key.includes('${')) continue;
     if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(key)) continue;
     if (!key.includes('.')) continue;
-    keys.add(key);
+    const literal = match[4];
+    const defaultValue =
+      literal !== undefined && !literal.includes('${') ? unescapeLiteral(literal) : undefined;
+    if (!entries.has(key)) entries.set(key, defaultValue);
+    else if (entries.get(key) === undefined && defaultValue !== undefined) entries.set(key, defaultValue);
   }
-  return [...keys];
+  return [...entries].map(([key, defaultValue]) =>
+    defaultValue === undefined ? { key } : { key, defaultValue }
+  );
+}
+
+/** Extracts literal translation keys from a source string. */
+export function extractKeysFromSource(source: string): string[] {
+  return extractEntriesFromSource(source).map((entry) => entry.key);
 }
 
 export function inferNamespaceFromPath(filePath: string, projectRoot: string = process.cwd()): string {
@@ -766,6 +913,8 @@ function walkSourceFiles(dir: string, output: string[]): void {
 export interface ExtractedKeys {
   namespace: string;
   keys: string[];
+  /** Literal defaults found next to the keys, keyed by translation key. */
+  defaults: Record<string, string>;
 }
 
 /** Scans admin sources, themes and plugins for `t('key')` style calls. */
@@ -778,13 +927,8 @@ export function extractKeysFromProject(projectRoot: string = process.cwd()): Ext
       break;
     }
   }
-  const themesDir = join(projectRoot, 'themes');
-  if (existsSync(themesDir)) {
-    for (const slug of readdirSync(themesDir)) {
-      const src = join(themesDir, slug, 'src');
-      if (existsSync(src)) roots.push({ dir: src, namespace: namespaceForTheme(slug) });
-    }
-  }
+  // The catalog only serves the admin UI (core + plugin management pages),
+  // so theme sources are deliberately not scanned.
   const pluginsDir = join(projectRoot, 'plugins');
   if (existsSync(pluginsDir)) {
     for (const slug of readdirSync(pluginsDir)) {
@@ -795,22 +939,27 @@ export function extractKeysFromProject(projectRoot: string = process.cwd()): Ext
     }
   }
 
-  const byNamespace = new Map<string, Set<string>>();
+  const byNamespace = new Map<string, { keys: Set<string>; defaults: Record<string, string> }>();
   for (const root of roots) {
     const files: string[] = [];
     walkSourceFiles(root.dir, files);
     for (const file of files) {
       const namespace = root.namespace ?? inferNamespaceFromPath(file, projectRoot);
-      const keys = extractKeysFromSource(readFileSync(file, 'utf-8'));
-      if (keys.length === 0) continue;
-      const bucket = byNamespace.get(namespace) ?? new Set<string>();
-      for (const key of keys) bucket.add(key);
+      const entries = extractEntriesFromSource(readFileSync(file, 'utf-8'));
+      if (entries.length === 0) continue;
+      const bucket = byNamespace.get(namespace) ?? { keys: new Set<string>(), defaults: {} };
+      for (const entry of entries) {
+        bucket.keys.add(entry.key);
+        if (entry.defaultValue !== undefined && bucket.defaults[entry.key] === undefined) {
+          bucket.defaults[entry.key] = entry.defaultValue;
+        }
+      }
       byNamespace.set(namespace, bucket);
     }
   }
 
   return [...byNamespace.entries()]
-    .map(([namespace, keys]) => ({ namespace, keys: [...keys].sort() }))
+    .map(([namespace, bucket]) => ({ namespace, keys: [...bucket.keys].sort(), defaults: bucket.defaults }))
     .sort((a, b) => a.namespace.localeCompare(b.namespace));
 }
 

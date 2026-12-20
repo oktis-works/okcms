@@ -67,12 +67,12 @@ As traduções de interface ficam no banco (`locale_strings`), com namespaces
 `cms` (core), `theme.<slug>` e `plugin.<slug>`. Valores usam ICU MessageFormat
 (`{name}`, `{count, plural, one {# item} other {# items}}`).
 
-- Tema: declare `i18nNamespace` em `themes/<slug>/theme.json` e coloque os seed
-  files em `themes/<slug>/locales/<locale>.json` com chaves prefixadas
-  (`theme.<slug>.*`). A ativação do tema importa os arquivos para o banco.
-- Plugin: declare `i18nNamespace` e `locales` em `plugins/<slug>/plugin.json` e
-  coloque os seed files em `plugins/<slug>/locales/<locale>.json` (`plugin.<slug>.*`).
-  A ativação importa; a desativação marca as strings como obsoletas.
+- Tema: declare `i18nNamespace` em `themes/<slug>/theme.json`. As strings do
+  tema são gerenciadas via Admin (página Translations) ou importadas diretamente
+  no banco via `locale_strings` — não há mais seed de arquivos JSON.
+- Plugin: declare `i18nNamespace` em `plugins/<slug>/plugin.json`. As strings do
+  plugin são gerenciadas via Admin ou importadas diretamente no banco — não há
+  mais seed de arquivos JSON.
 - No tema, use `useTranslations()` de `./lib/LocaleProvider` (ICU via
   `@oktis-works/okcms/theme-sdk`). No admin de plugins, use
   `OkCMSAdminSDK.useTranslation()` e `OkCMSAdminSDK.registerNamespace('plugin.<slug>')`.
@@ -80,9 +80,9 @@ As traduções de interface ficam no banco (`locale_strings`), com namespaces
   fallback (`pt-BR → pt → en`) e cache em memória, Redis (se `REDIS_URL`) e
   `sessionStorage` no admin.
 - CLI: `bun run i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`,
-  `i18n:export` (JSON/XLIFF), `i18n:migrate-json`, `i18n:cleanup` e
-  `i18n:review-conflicts`. Variables in `.env.example` (`OKCMS_I18N_*`,
-  `WEBLATE_WEBHOOK_TOKEN`). Example Weblate stack: `docker compose -f docker-compose.weblate.yml up -d`.
+  `i18n:export` (JSON/XLIFF), `i18n:cleanup` e `i18n:review-conflicts`.
+  Variables in `.env.example` (`OKCMS_I18N_*`, `WEBLATE_WEBHOOK_TOKEN`).
+  Example Weblate stack: `docker compose -f docker-compose.weblate.yml up -d`.
 - Guia completo para devs de temas e plugins: `docs/i18n-for-theme-plugin-devs.md`.
 
 ## Scripts
@@ -107,7 +107,6 @@ As traduções de interface ficam no banco (`locale_strings`), com namespaces
 | `bun run i18n:types` | Gera tipos TypeScript `LocaleKey` |
 | `bun run i18n:import` | Importa traduções JSON/XLIFF |
 | `bun run i18n:export` | Exporta traduções JSON/XLIFF |
-| `bun run i18n:migrate-json` | Migra um JSON de locale legado para o banco |
 | `bun run i18n:cleanup` | Marca/remove strings obsoletas de um namespace |
 | `bun run i18n:review-conflicts` | Lista/resolve conflitos CMS x Weblate |
 | `bun run typecheck` | Verifica tipos TypeScript |

@@ -17,6 +17,7 @@ export function devCommand(program: Command) {
     .option('-t, --theme <theme>', 'Theme name', 'default')
     .option('--skip-migrate', 'Skip database migrations')
     .option('--skip-seed', 'Skip database seed')
+    .option('--skip-i18n', 'Skip i18n key extraction')
     .option('--skip-theme', 'Skip theme build')
     .option('--skip-jobs', 'Skip job scheduler startup')
     .option('--skip-sitemaps', 'Skip initial sitemap generation')
@@ -27,6 +28,7 @@ export function devCommand(program: Command) {
           theme: options.theme,
           skipMigrate: options.skipMigrate,
           skipSeed: options.skipSeed,
+          skipI18n: options.skipI18n,
           skipThemeBuild: options.skipTheme,
           skipJobs: options.skipJobs,
           skipSitemaps: options.skipSitemaps,

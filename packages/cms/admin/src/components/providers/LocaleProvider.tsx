@@ -29,7 +29,7 @@ export const LOCALES = [
 ];
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState('pt-BR');
+  const [locale, setLocaleState] = useState('en');
   const { t, translations, locale: hookLocale, setLocale: hookSetLocale, loadTranslations, isLoading } = useI18nTranslation();
 
   const applyLocale = async (newLocale: string) => {
@@ -41,7 +41,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const stored = localStorage.getItem('okcms_locale') || 'pt-BR';
+    const stored = localStorage.getItem('okcms_locale') || 'en';
     void applyLocale(stored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

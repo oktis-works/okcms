@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.3] - 2026-12-19
+
+### Fixed
+
+- `PublishScheduler` passed date patterns (`'DD/MM/YYYY HH:mm'`, `'DD/MM/YYYY'`) as the **locale** argument of `formatDate`, which made `Intl.DateTimeFormat` throw: the schedules list fell back to raw ISO timestamps and a recurrence end date crashed the scheduling page. Now uses `formatDateTime`/`formatDate` with the default locale.
+- Admin sidebar i18n: `t()` returned raw keys ("chave flatten") instead of translated text for navigation entries (`nav.dashboard`, `nav.media`, `nav.users`, `nav.settings`, etc.) because 33 keys were missing from the `locale_strings` database catalog. Added missing `cms.nav.*`, `cms.settings.tab*`, `cms.sidebar.allOf`, `cms.sidebar.typeSettings`, `cms.locale.pt-BR`, `cms.locale.en` keys via migration `0002_i18n_sidebar_keys.sql`.
+- Prefixed sidebar translation keys with `cms.` in `packages/cms/admin/src/components/layout/Layout.tsx`, `packages/cms/admin/src/pages/content/ContentEditPage.tsx` and `packages/cms/admin/src/pages/content/ContentListPage.tsx` so they resolve through the database-backed catalog instead of falling back to the raw key.
+- Removed JSON locale remnants: deleted broken `check-categories.mjs` (referenced non-existent paths), deleted `packages/cms/src/scripts/templates/plugin/locales/en.json` template, removed `'locales/en.json'` copy line from `packages/cms/src/scripts/create-plugin.ts`.
+- Removed `importNamespaceFromDirectory()` from `packages/cms/src/server/modules/i18n-service.ts` and its call sites in `packages/cms/src/scripts/seed.ts`, `packages/cms/src/scripts/activate-plugin.ts` and `packages/cms/src/server/modules/plugins.ts` — theme/plugin activation no longer reads `locales/*.json` from disk.
+- Removed the `okcms i18n:migrate-json` CLI command (`packages/cms/src/cli/index.ts`) and the legacy migration script `packages/cms/src/scripts/migrate-i18n-json-to-db.ts` plus its test; the catalog is seeded by migrations only.
+- Removed leftover empty `locales/` directories from the theme and plugin templates and from `plugins/customer-auth`.
+- Docs cleanup: `README.md`, `CLI.md`, `THEME.md`, `PLUGIN.md`, `FUNCIONALIDADES.md`, `docs/i18n-for-theme-plugin-devs.md` and the `create-okcms` scaffold templates (`README.md.hbs`, `THEME.md`, `PLUGIN.md`, `docs/i18n-for-theme-plugin-devs.md`) no longer describe JSON locale files; all documentation is in English per `AGENTS.md`. Deleted obsolete plan/report documents (`I18N_IMPLEMENTATION_PLAN.md`, `RELATORIO_AUDITORIA_PONYTAIL.md`, `PLANO_REFACTOR_FRONTEIRA_DUAS_CAMADAS.md`).
+- Migration `0002_i18n_sidebar_keys.sql` was never registered in the Drizzle journal, so it never ran on a fresh database; registered it in `drizzle/meta/_journal.json` with a mirrored snapshot (`0002_snapshot.json`).
+- `i18n:validate` reported 53 false-positive missing keys because it only did exact matching. It now resolves keys the way the admin catalog does (exact match → `cms.` prefix → unique suffix, ambiguous suffixes not guessed) via `resolveCatalogKey()`, and scoped validation (`--namespace`) resolves against that namespace only.
+- `PluginPageRouter` called `t('plugin.pageNotFound')`, `t('plugin.pageNotFoundDesc')`, `t('plugin.loadError')` and `t('plugin.reload')` with a prefix that never resolves in the admin (those keys live under `cms.plugin.*`); fixed the four calls and the test fixture, and regenerated `keys.generated.ts` (drops obsolete unprefixed/theme entries, adds the `cms.nav.*`/`cms.locale.*` keys).
+
+### Added
+
+- Migration `packages/cms/drizzle/0002_i18n_sidebar_keys.sql` — inserts 33 missing sidebar/navigation/settings i18n keys into the `locale_strings` table (namespace `cms`, locale `en`). Database remains the single source of truth; no JSON files are read at runtime.
+- `i18n:extract` now reads literal default values from `t('key', 'Default text')` calls (`extractEntriesFromSource()`) and uses them for new keys instead of the humanized key guess; defaults flow through `ExtractedKeys.defaults`.
+- Plugin activation imports the catalog files shipped by the plugin — `i18n/<locale>.json`, `i18n/<locale>.xliff|.xlf` and legacy `locales/<locale>.json` — into `locale_strings` (best effort: broken files are logged as warnings and never block activation). Wired into both the admin activate route (`plugins.ts`) and `okcms plugin:activate` via `importPluginCatalog()`.
+- `okcms dev` runs `i18n:extract` after the seed (best effort, non-blocking) so new `t()` keys reach the database automatically; new `--skip-i18n` flag documented in `CLI.md`.
+- `i18n:*` scripts (`extract`, `validate`, `types`, `import`, `export`, `cleanup`, `review-conflicts`) in the root and `packages/cms/package.json`, mirroring the scaffold's `package.json.hbs`.
+- `scripts/verify-release.sh` runs `i18n:validate --namespace cms` against the gate database, so missing admin keys or invalid ICU strings fail the release gate.
+- **Date/Time Settings decoupled from locale:** new `packages/cms/src/lib/datetime.ts` zero-dependency engine (Intl with explicit `timeZone`, closed token set `YYYY MM DD HH hh mm a`) renders and parses dates in the configured IANA timezone, fully isolated from UI locale/translation. Admin mirror at `packages/cms/admin/src/lib/datetime.ts` with `configureDateTime()`/`getDateTimeSettings()` runtime configuration.
+- `packages/cms/drizzle/0003_settings_datetime_visibility.sql` flips `timezone`, `date_format`, `time_format` options from `visibility = 'admin'` to `'public'`, so `GET /api/v1/settings/groups/public` serves them to the global `SettingsProvider`. Registered in `drizzle/meta/_journal.json` with `0003_snapshot.json`; seed rows now default to `visibility: 'public'`.
+- `packages/cms/src/server/utils/datetime-settings.ts`: `getDateTimeSettings()` reads the trio from the options table with per-field default fallback (never throws); `parseDateTimeInput()` converts naive `YYYY-MM-DDTHH:mm` / `YYYY-MM-DD` strings to UTC instants interpreted in the configured timezone, passes `Z`/offset values through, and rejects garbage (→ 400).
+- Admin `formatDate`/`formatDateTime`/`formatRelativeTime` in `admin/src/lib/utils.ts` now delegate to the configured datetime engine (timezone + pattern from settings), replacing the static-locale `Intl` calls that rendered in the viewer's device timezone.
+- `PublishScheduler.tsx`: default schedule date and `min` attribute are now wall times in the configured timezone; on submit, wall times convert to UTC ISO via `zonedWallTimeToUtc()` before being sent to the server.
+- `APIKeysPage.tsx`: expiry `datetime-local` input converts to UTC ISO before submit.
+- Server `scheduling.ts` and `api-keys.ts`: `scheduledAt`, `recurrence.endDate` and `expiresAt` accept `Z`, offset and naive strings (relaxed zod schema mirrored in `openapi-generated.ts`); naive values interpreted via `parseDateTimeInput()` in the configured timezone.
+- `TimezoneCombobox.tsx` (searchable timezone picker over `Intl.supportedValuesOf('timeZone')`, UTC first) and `command.tsx` (shadcn Command primitive) in the admin Settings page, plus a live preview line under the date/time trio showing the unsaved form values.
+- `t()` now accepts a literal default string (`t('key', 'Default text')`) — type and runtime fallback — completing i18n item 2 (extractor half already existed).
+
+### Changed
+
+- Admin initial locale is now `en` instead of `pt-BR`: `TranslationProvider` default, `LocaleProvider` state and `okcms_locale` fallback, and the `index.html` `lang` attribute. The PT/EN toggle still switches between the two, and returning users keep their stored `okcms_locale` choice.
+- `formatDate`, `formatDateTime` and `formatRelativeTime` in `admin/src/lib/utils.ts` now default to the `en` locale instead of `pt-BR`, so dates render in the same language as the rest of the admin UI.
+- `SettingsPage.tsx` save success now calls `refreshSettings()` so the global `SettingsProvider` re-fetches and pushes the new timezone/date/time into the configured engine immediately — no page reload required.
+- The key extraction scan no longer includes `themes/*/src`: the `locale_strings` catalog serves the admin UI only (core `cms` namespace plus plugin management pages on demand).
+- Bumped all package versions to 2.6.3 (root `package.json`, `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json`).
+
 ## [2.6.2] - 2026-12-19
 
 ### Fixed

@@ -23,10 +23,10 @@ vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => ({
     t: (k: string, params?: Record<string, string | number>) => {
       const translations: Record<string, string> = {
-        'plugin.pageNotFound': 'Page not found',
-        'plugin.pageNotFoundDesc': 'The page "{page}" does not exist in plugin "{plugin}".',
-        'plugin.loadError': 'Failed to load plugin',
-        'plugin.reload': 'Reload',
+        'cms.plugin.pageNotFound': 'Page not found',
+        'cms.plugin.pageNotFoundDesc': 'The page "{page}" does not exist in plugin "{plugin}".',
+        'cms.plugin.loadError': 'Failed to load plugin',
+        'cms.plugin.reload': 'Reload',
         'common.back': 'Back',
       };
       let translation = translations[k] || k;

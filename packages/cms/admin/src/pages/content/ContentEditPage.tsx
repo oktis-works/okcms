@@ -383,7 +383,7 @@ export function ContentEditPage() {
             <h1 className="text-3xl font-bold">
               {isEditing
                 ? t('content.editItem', { name: typeItemLabel })
-                : t('sidebar.newOf', { name: typeItemLabel })}
+                : t('cms.sidebar.newOf', { name: typeItemLabel })}
             </h1>
             <p className="text-muted-foreground">{isEditing ? t('cms.content.editDescription') : t('cms.content.createDescription')}</p>
           </div>

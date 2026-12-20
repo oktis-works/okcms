@@ -84,6 +84,7 @@ interface DevEnhancedOptions {
   port?: number;
   skipMigrate?: boolean;
   skipSeed?: boolean;
+  skipI18n?: boolean;
   skipThemeBuild?: boolean;
   skipJobs?: boolean;
   skipSitemaps?: boolean;
@@ -135,6 +136,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     port = 3000,
     skipMigrate = false,
     skipSeed = false,
+    skipI18n = false,
     skipThemeBuild = false,
     skipJobs = false,
     skipSitemaps = false,
@@ -165,7 +167,19 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     console.log('✅ Seed completed');
   }
 
-  // 3. Theme build em watch mode (skipped for headless projects)
+  // 3. i18n extract (best effort): keeps locale_strings in sync with the t()
+  //    calls written since the last run. A failure never blocks the dev server.
+  if (!skipI18n) {
+    console.log('\n🌐 Extracting i18n keys...');
+    try {
+      await runCommand('bun', [cliEntry, 'i18n:extract'], childEnv);
+      console.log('✅ i18n keys extracted');
+    } catch {
+      console.warn('⚠️  i18n:extract failed (non-blocking); run it manually to see the error');
+    }
+  }
+
+  // 4. Theme build em watch mode (skipped for headless projects)
   let themeProcess: ReturnType<typeof spawn> | null = null;
   if (!skipThemeBuild && theme) {
     console.log('\n🎨 Starting theme:build (watch mode)...');
@@ -182,7 +196,7 @@ async function devEnhanced(options: DevEnhancedOptions = {}) {
     console.log('\n📭 No public theme found; starting in headless mode (API + Admin only)');
   }
 
-  // 4. Start the main server
+  // 5. Start the main server
   console.log('\n🌐 Starting main server...');
   process.env.PORT = String(port);
   process.env.NODE_ENV = 'development';

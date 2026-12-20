@@ -285,6 +285,19 @@ List the options whose visibility is `public`. No session required; the admin SP
 ### PATCH /api/v1/settings/bulk
 Batch update settings.
 
+#### Date/Time Settings
+Three public options control date/time presentation and interpretation across the admin:
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `timezone` | string | `UTC` | IANA timezone name (e.g. `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Asia/Kathmandu`). Invalid values fall back to `UTC`. |
+| `date_format` | string | `DD/MM/YYYY` | Date pattern using the closed token set `YYYY`, `MM`, `DD` plus literal separators (`/ - :` space `,`). Unknown tokens fall back to the default. |
+| `time_format` | string | `HH:mm` | Time pattern using the closed token set `HH`, `hh`, `mm`, `a` plus literal separators. Unknown tokens fall back to the default. |
+
+These are served by `GET /api/v1/settings/groups/public` (`visibility = 'public'`). They are **completely isolated from UI locale/translation** — changing the admin language never changes the timezone or date formats, and vice versa.
+
+All timestamps are stored in the database as UTC and exchanged over the API as UTC ISO 8601 strings (`...Z`). Naive `datetime-local` values (`YYYY-MM-DDTHH:mm`, no offset) sent by the admin are interpreted in the configured `timezone` before being stored as UTC.
+
 ---
 
 ## Settings History
@@ -425,10 +438,12 @@ Create API key.
 ```json
 {
   "name": "My Key",
-  "expiresAt": "2025-12-31T00:00:00Z",
+  "expiresAt": "2026-12-31T23:59",
   "oneTime": false
 }
 ```
+
+**`expiresAt` format:** Accepts UTC ISO 8601 (`2026-12-31T23:59:00Z`), explicit offset (`2026-12-31T23:59:00+02:00`), or naive wall time (`2026-12-31T23:59`). Naive values are interpreted in the configured `timezone` setting (default `UTC`) and stored as UTC.
 
 ### GET /api/v1/api-keys/:id
 Get API key details.
@@ -606,6 +621,24 @@ List scheduled actions.
 
 ### POST /api/v1/scheduling
 Create scheduled action.
+
+**Request body:**
+```json
+{
+  "contentId": "uuid",
+  "action": "publish",
+  "scheduledAt": "2026-06-15T09:30",
+  "recurrence": {
+    "frequency": "daily",
+    "interval": 1,
+    "endDate": "2026-12-31",
+    "daysOfWeek": [1, 3, 5],
+    "dayOfMonth": 1
+  }
+}
+```
+
+**`scheduledAt` / `recurrence.endDate` format:** Accepts UTC ISO 8601 (`2026-06-15T09:30:00Z`), explicit offset (`2026-06-15T09:30:00+02:00`), or naive wall time (`2026-06-15T09:30` or `2026-12-31` for date-only). Naive values are interpreted in the configured `timezone` setting (default `UTC`) and stored as UTC. `recurrence.endDate` is normalized to midnight UTC at the configured timezone; no recurrence expansion is performed by the backend.
 
 ### GET /api/v1/scheduling/:id
 Get scheduled action details.

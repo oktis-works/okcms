@@ -14,9 +14,9 @@ import type { PluginManifest } from '../../plugin-sdk';
 import { $ } from 'bun';
 import { withSpan } from '../tracing';
 import {
-  importNamespaceFromDirectory,
   namespaceForPlugin,
   cleanupNamespace,
+  importPluginCatalog,
 } from './i18n-service';
 
 export async function downloadNpmPackage(packageSpec: string, version?: string): Promise<string> {
@@ -430,22 +430,37 @@ export const pluginsRoutes = new Hono()
       }
     }
 
-    try {
-      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
-      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
-        ? manifest.i18nNamespace.trim()
-        : namespaceForPlugin(plugin.slug);
-      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', plugin.slug));
-    } catch (error) {
-      logger.error('plugin.i18n', 'Could not import plugin translations', error as Error, {
-        pluginId: id,
-      });
-      return c.json({ error: 'Plugin translations import failed', details: (error as Error).message }, 500);
-    }
-
     await db.update(plugins)
       .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
       .where(eq(plugins.id, id));
+
+    // Best effort: plugin packages may ship XLIFF/JSON catalogs, and a broken
+    // file must never block activation.
+    try {
+      const rawMeta = plugin.meta ?? {};
+      const meta = typeof rawMeta === 'string' ? JSON.parse(rawMeta) : rawMeta;
+      const installPath =
+        (meta.installPath as string) || resolve(process.cwd(), 'plugins', plugin.slug);
+      const { imported, warnings } = await importPluginCatalog(installPath, {
+        updatedBy: 'plugin-activation',
+      });
+      for (const warning of warnings) {
+        logger.warn('plugin.i18n', warning, { pluginId: id, requestId });
+      }
+      if (imported > 0) {
+        logger.info('plugin.i18n', 'Plugin translations imported', {
+          pluginId: id,
+          imported,
+          requestId,
+        });
+      }
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Plugin translation import failed', {
+        pluginId: id,
+        requestId,
+        error: (error as Error).message,
+      });
+    }
 
     await fireWebhookEvent('plugin.activated', { pluginId: id });
     logger.info('plugin.activated', 'Plugin activated', { pluginId: id, requestId });

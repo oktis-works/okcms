@@ -123,7 +123,7 @@ export async function fetchCatalog(locale: string, namespaces: string[]): Promis
 interface TranslationContextType {
   locale: string;
   translations: Record<string, string>;
-  t: (key: string, params?: Record<string, string | number>) => string;
+  t: (key: string, params?: Record<string, string | number> | string) => string;
   setLocale: (locale: string) => Promise<void>;
   loadTranslations: (locale: string, namespaces?: string[]) => Promise<void>;
   isLoading: boolean;
@@ -131,7 +131,7 @@ interface TranslationContextType {
 
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
-export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { children: ReactNode; initialLocale?: string }) {
+export function TranslationProvider({ children, initialLocale = 'en' }: { children: ReactNode; initialLocale?: string }) {
   const [locale, setLocale] = useState(initialLocale);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -158,17 +158,24 @@ export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { chi
     }
   }, []);
 
-  const t = useCallback((key: string, params?: Record<string, string | number>): string => {
-    const raw = resolveRaw(translations, key);
-    if (raw === undefined) {
-      const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
-      if (isDev) {
-        console.warn(`[i18n] Missing translation key: ${key} (${localeRef.current})`);
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number> | string): string => {
+      const raw = resolveRaw(translations, key);
+      if (raw === undefined) {
+        // Literal default fallback (i18n item 2 runtime half): t(key, 'Default text')
+        if (typeof params === 'string') {
+          return params;
+        }
+        const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+        if (isDev) {
+          console.warn(`[i18n] Missing translation key: ${key} (${localeRef.current})`);
+        }
+        return key;
       }
-      return key;
-    }
-    return formatMessage(localeRef.current, raw, params);
-  }, [translations]);
+      return formatMessage(localeRef.current, raw, params as Record<string, string | number> | undefined);
+    },
+    [translations]
+  );
 
   const setLocaleFn = useCallback(async (newLocale: string) => {
     setLocale(newLocale);

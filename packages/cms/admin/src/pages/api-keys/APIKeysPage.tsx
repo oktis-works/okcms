@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { getDateTimeSettings, zonedWallTimeToUtc } from '@/lib/datetime';
 
 interface ApiKey {
   id: string;
@@ -84,9 +85,15 @@ export function APIKeysPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.name) {
+      let expiresAt: string | undefined = formData.expiresAt || undefined;
+      if (expiresAt) {
+        // Convert wall time (naive, in configured tz) to UTC ISO before sending.
+        const { timezone } = getDateTimeSettings();
+        expiresAt = zonedWallTimeToUtc(expiresAt, timezone).toISOString();
+      }
       createMutation.mutate({
         name: formData.name,
-        expiresAt: formData.expiresAt || undefined,
+        expiresAt,
         oneTime: formData.oneTime,
       });
       setShowCreate(false);

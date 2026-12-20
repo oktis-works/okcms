@@ -7,7 +7,6 @@ import {
 } from '../server/db/schema';
 import {
   DEFAULT_FALLBACKS,
-  importNamespaceFromDirectory,
   namespaceForPlugin,
 } from '../server/modules/i18n-service';
 import { closeI18nCache } from '../server/middleware/i18n-cache';
@@ -339,9 +338,9 @@ async function seed(ifEmpty?: boolean, template?: string) {
       { optionKey: 'default_locale', optionValue: 'en', group: 'i18n', type: 'string', visibility: 'admin' },
       { optionKey: 'active_locales', optionValue: ['en'], group: 'i18n', type: 'json', visibility: 'admin' },
       { optionKey: 'locale_in_url', optionValue: true, group: 'i18n', type: 'boolean', visibility: 'admin' },
-      { optionKey: 'timezone', optionValue: 'UTC', group: 'general', type: 'string', visibility: 'admin' },
-      { optionKey: 'date_format', optionValue: 'DD/MM/YYYY', group: 'general', type: 'string', visibility: 'admin' },
-      { optionKey: 'time_format', optionValue: 'HH:mm', group: 'general', type: 'string', visibility: 'admin' },
+      { optionKey: 'timezone', optionValue: 'UTC', group: 'general', type: 'string', visibility: 'public' },
+      { optionKey: 'date_format', optionValue: 'DD/MM/YYYY', group: 'general', type: 'string', visibility: 'public' },
+      { optionKey: 'time_format', optionValue: 'HH:mm', group: 'general', type: 'string', visibility: 'public' },
       { optionKey: 'posts_per_page', optionValue: 10, group: 'reading', type: 'number', visibility: 'admin' },
       { optionKey: 'active_theme', optionValue: templateName, group: 'theme', type: 'string', visibility: 'admin' },
       { optionKey: 'theme_config', optionValue: {}, group: 'theme', type: 'json', visibility: 'admin' },
@@ -580,11 +579,6 @@ async function seedTranslationCatalogs(templateName: string): Promise<void> {
       }
     } catch {
       // Ignore malformed manifests; plugin install reports them.
-    }
-    try {
-      await importNamespaceFromDirectory(namespace, pluginDir);
-    } catch (error) {
-      throw new Error(`Could not import translations for plugin ${entry.name}: ${(error as Error).message}`);
     }
   }
 }

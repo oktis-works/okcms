@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
+import { configureDateTime } from '@/lib/datetime';
 
 interface Settings {
   site_title: string;
@@ -60,6 +61,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   };
+
+  // Push the datetime trio into the configured engine whenever settings change,
+  // so admin dates render in the configured timezone/format without a reload.
+  useEffect(() => {
+    const { timezone, date_format, time_format } = settings;
+    if (
+      typeof timezone === 'string' &&
+      typeof date_format === 'string' &&
+      typeof time_format === 'string'
+    ) {
+      configureDateTime({ timezone, dateFormat: date_format, timeFormat: time_format });
+    }
+  }, [settings]);
 
   useEffect(() => {
     fetchSettings();

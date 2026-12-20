@@ -1084,5 +1084,8 @@ INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum")
 ('cms', 'cms.i18n.search', 'en', 'Search keys or values', '2d0a70e7798f179e26c776ae3446df62d402058dd0e2251392268d8409036dc7'),
 ('cms', 'cms.i18n.strings', 'en', 'Strings', '31058086b35a14d971dc55cd96f5d82c57d22aa8ab462172d66677ede215a25d'),
 ('cms', 'cms.i18n.value', 'en', 'Value', '8e37953d23daca5ff01b8282c33f4e0a2152f1d1885f94c06418617e3ee1d24e'),
-('cms', 'cms.nav.translations', 'en', 'Translations', '266a41b90d4f831ea1626e6188606e9ba4fe3f9f72bdb65cb1626d364d212162')
+('cms', 'cms.nav.translations', 'en', 'Translations', '266a41b90d4f831ea1626e6188606e9ba4fe3f9f72bdb65cb1626d364d212162'),
+('cms', 'cms.settings.datetimePreview', 'en', 'Preview', '324b134f57c70c729ae3dc4d298bb451656717d70523e942c1ce667b8024ea07'),
+('cms', 'cms.settings.timezoneSearch', 'en', 'Search timezones', '5882a30ecafc4288d64e0409d5bd833ddc887f324c2364fed10adcacc2e8b5b8'),
+('cms', 'cms.settings.missingKey', 'en', 'Fallback text', '6c55d21d3259c0d2f5e9bec4869c3d0fe4193821eab3fb8af568a9400a95aa75')
 ON CONFLICT ("namespace", "key", "locale") DO NOTHING;--> statement-breakpoint

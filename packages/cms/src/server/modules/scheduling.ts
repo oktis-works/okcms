@@ -8,6 +8,15 @@ import { logger } from '../utils/logger';
 import { createNotification } from '../utils/notifications';
 import { requirePermission } from '../middleware/auth';
 import { queueJob, queueJobLater, cancelJob } from '../jobs';
+import { parseDateTimeInput } from '../utils/datetime-settings';
+
+// Accept Z / offset / naive 'YYYY-MM-DDTHH:mm' / 'YYYY-MM-DD' strings.
+// Real validation + timezone interpretation happens in parseDateTimeInput.
+const datetimeInputSchema = z.string().refine(
+  (v) =>
+    /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v),
+  { message: 'Invalid datetime format' }
+);
 
 const scheduleQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -20,11 +29,11 @@ const scheduleQuerySchema = z.object({
 const scheduleCreateSchema = z.object({
   contentId: z.string().uuid(),
   action: z.enum(['publish', 'unpublish']),
-  scheduledAt: z.string().datetime(),
+  scheduledAt: datetimeInputSchema,
   recurrence: z.object({
     frequency: z.enum(['daily', 'weekly', 'monthly']),
     interval: z.number().min(1).max(365).default(1),
-    endDate: z.string().datetime().optional(),
+    endDate: datetimeInputSchema.optional(),
     daysOfWeek: z.array(z.number().min(0).max(6)).optional(),
     dayOfMonth: z.number().min(1).max(31).optional(),
   }).optional(),
@@ -135,7 +144,13 @@ export const schedulingRoutes = new Hono()
       return c.json({ error: 'Content is not published' }, 400);
     }
 
-    const scheduledAt = new Date(data.scheduledAt);
+    // Interpret scheduledAt in the configured timezone (naive) or as-is (Z/offset).
+    let scheduledAt: Date;
+    try {
+      scheduledAt = await parseDateTimeInput(data.scheduledAt);
+    } catch {
+      return c.json({ error: 'Invalid datetime input' }, 400);
+    }
     if (scheduledAt <= new Date()) {
       return c.json({ error: 'Scheduled time must be in the future' }, 400);
     }
@@ -181,7 +196,12 @@ export const schedulingRoutes = new Hono()
     const updateData: Record<string, unknown> = { ...data, updatedAt: new Date() };
 
     if (data.scheduledAt) {
-      const scheduledAt = new Date(data.scheduledAt);
+      let scheduledAt: Date;
+      try {
+        scheduledAt = await parseDateTimeInput(data.scheduledAt);
+      } catch {
+        return c.json({ error: 'Invalid datetime input' }, 400);
+      }
       if (scheduledAt <= new Date()) {
         return c.json({ error: 'Scheduled time must be in the future' }, 400);
       }
@@ -195,13 +215,14 @@ export const schedulingRoutes = new Hono()
 
     // Reschedule job if time changed
     if (data.scheduledAt) {
+      const scheduledAt = await parseDateTimeInput(data.scheduledAt).catch(() => null);
       // Cancel the old job if it exists
       await cancelJob('content.scheduled-action', existing.id);
       await queueJobLater('content.scheduled-action', {
         scheduleId: updated.id,
         contentId: updated.contentId,
         action: updated.action,
-      }, new Date(data.scheduledAt).getTime() - Date.now());
+      }, scheduledAt ? scheduledAt.getTime() - Date.now() : 0);
     }
 
     logger.info('scheduling.updated', 'Scheduled action updated', { scheduleId: id, userId: c.get('user').id, requestId });

@@ -15,6 +15,7 @@ import {
   parseXliff,
   exportStrings,
   exportUnitsToXliff,
+  resolveCatalogKey,
   upsertStrings,
   listStrings,
   cleanupNamespace,
@@ -22,7 +23,6 @@ import {
   resolveConflict,
   validateIcuMessage,
   IcuValidationError,
-  getNamespaces,
 } from '../server/modules/i18n-service';
 import { closeI18nCache } from '../server/middleware/i18n-cache';
 import { closePool } from '../server/db';
@@ -82,7 +82,8 @@ export async function i18nExtract(options: {
         locale,
         entries: missing.map((key) => ({
           key,
-          value: humanizeKey(key),
+          // A literal default written next to the call beats the humanizer.
+          value: group.defaults[key] ?? humanizeKey(key),
           description: 'Extracted from code',
         })),
       });
@@ -111,15 +112,37 @@ export async function i18nValidate(options: {
   const root = options.root ?? process.cwd();
   const locale = options.locale ?? DEFAULT_LOCALE;
   const extracted = extractKeysFromProject(root);
-  const namespaces = new Map<string, string[]>();
+  const byNamespace = new Map<string, string[]>();
   for (const group of extracted) {
     if (options.namespace && group.namespace !== options.namespace) continue;
-    namespaces.set(group.namespace, group.keys);
+    byNamespace.set(group.namespace, group.keys);
   }
+
+  const rows = await db
+    .select({ namespace: localeStrings.namespace, key: localeStrings.key, value: localeStrings.value })
+    .from(localeStrings)
+    .where(
+      and(
+        eq(localeStrings.locale, locale),
+        eq(localeStrings.isObsolete, false),
+        // Scoped validation resolves against the scoped catalog only, which is
+        // what the admin has registered for that namespace.
+        ...(options.namespace ? [eq(localeStrings.namespace, options.namespace)] : [])
+      )
+    );
+
   if (!options.namespace) {
-    for (const ns of await getNamespaces()) {
-      if (!namespaces.has(ns.namespace)) namespaces.set(ns.namespace, []);
+    for (const row of rows) {
+      if (!byNamespace.has(row.namespace)) byNamespace.set(row.namespace, []);
     }
+  }
+
+  const loaded = new Set(rows.map((row) => row.key));
+  const rowsByNamespace = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const bucket = rowsByNamespace.get(row.namespace) ?? [];
+    bucket.push(row);
+    rowsByNamespace.set(row.namespace, bucket);
   }
 
   const result: Record<string, { missingInDb: string[]; unused: string[]; invalidIcu: Array<{ key: string; error: string }> }> = {};
@@ -127,20 +150,23 @@ export async function i18nValidate(options: {
   let unusedTotal = 0;
   let invalidTotal = 0;
 
-  for (const [namespace, keys] of namespaces) {
-    const rows = await db
-      .select({ key: localeStrings.key, value: localeStrings.value })
-      .from(localeStrings)
-      .where(
-        and(
-          eq(localeStrings.namespace, namespace),
-          eq(localeStrings.locale, locale),
-          eq(localeStrings.isObsolete, false)
-        )
-      );
+  for (const [namespace, keys] of byNamespace) {
+    const nsRows = rowsByNamespace.get(namespace) ?? [];
+    const { missingInDb: unresolved, unused: exactUnused } = diffExtractedKeys(keys, nsRows.map((row) => row.key));
 
-    const { missingInDb, unused } = diffExtractedKeys(keys, rows.map((row) => row.key));
-    const invalidIcu = rows
+    // A key the admin resolves at runtime is present even when it is stored
+    // under another name: unprefixed keys live in the `cms` namespace.
+    const resolved = new Set<string>();
+    const missingInDb = unresolved
+      .filter((key) => {
+        const match = resolveCatalogKey(loaded, key);
+        if (!match) return true;
+        resolved.add(match);
+        return false;
+      })
+      .sort();
+    const unused = exactUnused.filter((key) => !resolved.has(key));
+    const invalidIcu = nsRows
       .map((row) => ({ key: row.key, error: validateIcuMessage(row.value).error ?? '' }))
       .filter((item) => item.error.length > 0);
 

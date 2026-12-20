@@ -45,31 +45,7 @@ Add the namespace and supported locales to `plugins/<slug>/plugin.json`:
 
 `i18nNamespace` is optional; the default is `plugin.<slug>`.
 
-### 2.2 Seed files
-
-Put catalogs in `plugins/<slug>/locales/<locale>.json`:
-
-```json
-{
-  "plugin.seo.settings": {
-    "title": "SEO settings",
-    "saved": "Settings saved"
-  }
-}
-```
-
-Strings are imported when the plugin is activated, when it is installed through
-`okcms plugin:install`, and during `okcms db:seed`.
-
-Lifecycle rules:
-
-- **Activation:** imports the plugin catalog and reactivates obsolete strings.
-- **Deactivation:** marks the namespace strings as `is_obsolete = true`; rows
-  stay in the database.
-- **Uninstall:** marks the namespace strings as obsolete. Purge later with
-  `okcms i18n:cleanup --namespace=plugin.seo --grace-period-days=30`.
-
-### 2.3 Admin UI components (on demand)
+### 2.2 Admin UI components (on demand)
 
 Plugin admin bundles get the admin SDK through `window.OkCMSAdminSDK`. The
 `useTranslation()` hook accepts full keys; the hook and the `registerNamespace`
@@ -100,6 +76,21 @@ Keys without a namespace prefix (`t('settings.title')`) first try the core
 namespace and then a unique suffix match across loaded namespaces. Always prefer
 the full `plugin.<slug>.*` key to avoid ambiguity.
 
+### 2.3 Shipping catalog files
+
+A plugin package may ship its translations. On activation OkCMS imports every
+catalog artifact found in the plugin directory, best effort — a broken file is
+logged as a warning and never blocks activation:
+
+- `i18n/<locale>.json` — flat or nested JSON map (locale taken from the file name)
+- `i18n/<locale>.xliff` / `i18n/<locale>.xlf` — XLIFF 1.2 (`target-language`
+  decides when the file name carries no locale)
+- `locales/<locale>.json` — legacy location
+
+Strings are written to `locale_strings` under `plugin.<slug>` (or the namespace
+the key itself declares). Deactivation only marks the rows obsolete;
+reactivation reimports the files and revives them.
+
 ### 2.4 Server-side strings
 
 Plugin strings are not loaded server-side for public pages or SSR. If a plugin's
@@ -120,7 +111,7 @@ recipient locale through `getFallbackChain(locale)` and `resolveKey` against the
 ## 4. CLI workflow
 
 ```bash
-# 1. Find keys used in admin, themes and plugins; create missing keys (English)
+# 1. Find keys used in the admin and plugins; create missing keys (English)
 okcms i18n:extract --locale=en
 okcms i18n:extract --locale=en --dry-run
 
@@ -134,13 +125,10 @@ okcms i18n:types --output=packages/cms/admin/src/i18n/keys.generated.ts
 okcms i18n:export --locale=pt-BR --namespace=plugin.seo --format=xliff --output=./i18n-export/seo-pt-BR.xliff
 okcms i18n:import --format=xliff --locale=pt-BR --file=./i18n-import/seo-pt-BR.xliff
 
-# 5. Migrate a legacy JSON catalog into the database
-okcms i18n:migrate-json --file=./en.json --namespace=cms --locale=en
-
-# 6. Clean obsolete strings
+# 5. Clean obsolete strings
 okcms i18n:cleanup --namespace=plugin.seo --grace-period-days=30
 
-# 7. Review CMS/Weblate conflicts
+# 6. Review CMS/Weblate conflicts
 okcms i18n:review-conflicts --locale=pt-BR
 okcms i18n:review-conflicts --id=<conflict-id> --resolve=incoming --locale=pt-BR
 ```
@@ -226,8 +214,9 @@ obsolete.
 ## 8. Troubleshooting
 
 - **Raw key shown for a theme/plugin string:** check that the key includes the
-  namespace prefix, that `locales/<locale>.json` exists, that the theme/plugin is
-  active, and run `okcms i18n:validate --namespace=<namespace>`.
+  namespace prefix, that the string exists in `locale_strings` for the requested
+  locale, that the theme/plugin is active, and run
+  `okcms i18n:validate --namespace=<namespace>`.
 - **Changes do not appear immediately:** the server caches catalogs for
   `OKCMS_I18N_CACHE_TTL_SECONDS`. Writes through the API/CLI invalidate L1 and
   publish invalidation over Redis. Check `REDIS_URL` when multiple instances run.

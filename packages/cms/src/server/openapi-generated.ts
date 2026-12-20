@@ -10,6 +10,14 @@ const byId = z.object({ id: uuid() });
 const byKey = z.object({ key: z.string() });
 const byLocale = z.object({ locale: z.string().min(2).max(10) });
 
+// Accept Z / offset / naive 'YYYY-MM-DDTHH:mm' / 'YYYY-MM-DD' strings.
+// Real validation + timezone interpretation happens server-side in parseDateTimeInput.
+const datetimeInputSchema = z.string().refine(
+  (v) =>
+    /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v),
+  { message: 'Invalid datetime format' }
+);
+
 /** Zod sources used to generate every request schema in the public contract. */
 export const openApiSchemas = {
   LoginRequest: z.object({ email: z.string().email(), password: z.string().min(1), rememberMe: z.boolean().optional() }),
@@ -51,7 +59,7 @@ export const openApiSchemas = {
   WebhookUpdateRequest: z.object({ name: z.string().min(1).max(100).optional(), url: z.string().url().optional(), events: z.array(z.string()).optional(), authType: z.enum(['none', 'bearer', 'basic', 'api_key', 'hmac_sha256']).optional(), authConfig: json().optional() }),
   LogsQuery: z.object({ limit: z.coerce.number().int().min(1).max(100).default(20), offset: z.coerce.number().int().min(0).default(0) }),
   ApiKeyQuery: z.object({ page: z.coerce.number().min(1).default(1), limit: z.coerce.number().min(1).max(100).default(20) }),
-  ApiKeyCreateRequest: z.object({ name: z.string().min(1).max(100), expiresAt: z.string().datetime().optional(), oneTime: z.boolean().default(false) }),
+  ApiKeyCreateRequest: z.object({ name: z.string().min(1).max(100), expiresAt: datetimeInputSchema.optional(), oneTime: z.boolean().default(false) }),
   CommentQuery: z.object({ page: z.coerce.number().min(1).default(1), limit: z.coerce.number().min(1).max(100).default(20), status: z.enum(['PENDING', 'APPROVED', 'SPAM', 'TRASHED']).optional(), contentId: uuid().optional(), search: z.string().optional() }),
   CommentCreateRequest: z.object({ contentId: uuid(), content: z.string().min(1).max(10000), authorName: z.string().min(1).max(255).optional(), authorEmail: z.string().email().optional() }),
   CommentUpdateRequest: z.object({ status: z.enum(['PENDING', 'APPROVED', 'SPAM', 'TRASHED']).optional(), content: z.string().optional() }),
@@ -82,7 +90,7 @@ export const openApiSchemas = {
   RevisionQuery: z.object({ page: z.coerce.number().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) }),
   RestoreRevisionRequest: z.object({ revisionId: uuid() }),
   ScheduleQuery: z.object({ page: z.coerce.number().min(1).default(1), limit: z.coerce.number().min(1).max(100).default(20), status: z.enum(['pending', 'processing', 'completed', 'failed', 'cancelled']).optional(), action: z.enum(['publish', 'unpublish']).optional(), contentId: uuid().optional() }),
-  ScheduleRequest: z.object({ contentId: uuid(), action: z.enum(['publish', 'unpublish']), scheduledAt: z.string().datetime(), recurrence: z.object({ frequency: z.enum(['daily', 'weekly', 'monthly']), interval: z.number().min(1).max(365).default(1), endDate: z.string().datetime().optional(), daysOfWeek: z.array(z.number().min(0).max(6)).optional(), dayOfMonth: z.number().min(1).max(31).optional() }).optional() }),
+  ScheduleRequest: z.object({ contentId: uuid(), action: z.enum(['publish', 'unpublish']), scheduledAt: datetimeInputSchema, recurrence: z.object({ frequency: z.enum(['daily', 'weekly', 'monthly']), interval: z.number().min(1).max(365).default(1), endDate: datetimeInputSchema.optional(), daysOfWeek: z.array(z.number().min(0).max(6)).optional(), dayOfMonth: z.number().min(1).max(31).optional() }).optional() }),
   CollaborationConfigRequest: z.object({ enabled: z.boolean() }),
   EmailTemplateRequest: z.object({ source: z.string().min(1) }),
   NotificationQuery: z.object({ page: z.coerce.number().min(1).default(1), limit: z.coerce.number().min(1).max(100).default(20), unreadOnly: z.enum(['true', 'false']).optional() }),

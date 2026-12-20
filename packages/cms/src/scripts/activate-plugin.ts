@@ -1,11 +1,8 @@
-import { resolve } from 'path';
 import { db } from '../server/db';
 import { plugins } from '../server/db/schema';
 import { eq } from 'drizzle-orm';
-import {
-  importNamespaceFromDirectory,
-  namespaceForPlugin,
-} from '../server/modules/i18n-service';
+import { resolve } from 'path';
+import { importPluginCatalog } from '../server/modules/i18n-service';
 
 export async function activatePlugin(plugin: string) {
   const target = await db.query.plugins.findFirst({
@@ -34,14 +31,25 @@ export async function activatePlugin(plugin: string) {
   }
 
   const manifest = (target.manifest ?? {}) as Record<string, unknown>;
-  const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
-    ? manifest.i18nNamespace.trim()
-    : namespaceForPlugin(target.slug);
-  await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', target.slug));
 
   await db.update(plugins)
     .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
     .where(eq(plugins.id, target.id));
 
   console.log(`Plugin "${plugin}" activated`);
+
+  // Best effort: a broken catalog file must never block activation.
+  try {
+    const rawMeta = target.meta ?? {};
+    const meta = typeof rawMeta === 'string' ? JSON.parse(rawMeta) : rawMeta;
+    const installPath =
+      (meta.installPath as string) || resolve(process.cwd(), 'plugins', plugin);
+    const { imported, warnings } = await importPluginCatalog(installPath, {
+      updatedBy: 'plugin-activation',
+    });
+    for (const warning of warnings) console.warn(`i18n: ${warning}`);
+    if (imported > 0) console.log(`i18n: imported ${imported} strings`);
+  } catch (error) {
+    console.warn(`i18n: import failed: ${(error as Error).message}`);
+  }
 }
