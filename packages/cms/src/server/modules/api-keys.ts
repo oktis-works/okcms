@@ -7,6 +7,13 @@ import { eq, desc, count } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { requirePermission } from '../middleware/auth';
 import { randomBytes } from 'crypto';
+import { parseDateTimeInput } from '../utils/datetime-settings';
+
+const datetimeInputSchema = z.string().refine(
+  (v) =>
+    /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v),
+  { message: 'Invalid datetime format' }
+);
 
 const apiKeyQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -15,7 +22,7 @@ const apiKeyQuerySchema = z.object({
 
 const apiKeyCreateSchema = z.object({
   name: z.string().min(1).max(100),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: datetimeInputSchema.optional(),
   oneTime: z.boolean().default(false),
 });
 
@@ -103,13 +110,22 @@ export const apiKeysRoutes = new Hono()
     const keyPrefix = fullKey.slice(0, 14);
     const keyHash = await Bun.password.hash(fullKey, { algorithm: 'bcrypt', cost: 10 });
 
+    let expiresAt: Date | null = null;
+    if (data.expiresAt) {
+      try {
+        expiresAt = await parseDateTimeInput(data.expiresAt);
+      } catch {
+        return c.json({ error: 'Invalid datetime input' }, 400);
+      }
+    }
+
     const [newKey] = await db.insert(apiKeys).values({
       userId: user.id,
       name: data.name,
       keyPrefix,
       keyHash,
       oneTime: data.oneTime,
-      expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+      expiresAt,
     }).returning();
 
     logger.info('api_key.created', 'API key created', { keyId: newKey.id, requestId });
