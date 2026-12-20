@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn, formatDate, formatDateTime } from '@/lib/utils';
+import { getDateTimeSettings, zonedWallTimeToUtc, utcToZonedWallTime } from '@/lib/datetime';
 import { useScheduling, ScheduleConfig, ScheduledAction } from '@/hooks/useScheduling';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -33,13 +34,16 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
     recurrence: undefined,
   });
 
-  // Default publishAt to tomorrow 9am if empty
+  // Default publishAt to tomorrow 9am in the configured timezone
   useEffect(() => {
     if (!config.publishAt && config.mode !== 'recurring') {
-      const tomorrow = new Date();
+      const { timezone } = getDateTimeSettings();
+      const nowWall = utcToZonedWallTime(new Date(), timezone);
+      const [datePart, timePart] = nowWall.split('T');
+      const tomorrow = new Date(datePart + 'T' + timePart);
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(9, 0, 0, 0);
-      setConfig(prev => ({ ...prev, publishAt: tomorrow.toISOString().slice(0, 16) }));
+      setConfig(prev => ({ ...prev, publishAt: utcToZonedWallTime(tomorrow, timezone) }));
     }
   }, [config.mode]);
 
@@ -79,7 +83,16 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isFormValid()) return;
-    createSchedule(config, contentId);
+    const { timezone } = getDateTimeSettings();
+    // Convert wall time (naive, in configured tz) to UTC ISO before sending.
+    const utcConfig: ScheduleConfig = { ...config };
+    if (config.publishAt) {
+      utcConfig.publishAt = zonedWallTimeToUtc(config.publishAt, timezone).toISOString();
+    }
+    if (config.unpublishAt) {
+      utcConfig.unpublishAt = zonedWallTimeToUtc(config.unpublishAt, timezone).toISOString();
+    }
+    createSchedule(utcConfig, contentId);
     // Reset form after successful creation
     setConfig(prev => ({ ...prev, publishAt: '', unpublishAt: '', recurrence: undefined }));
     setActiveTab('list');
@@ -186,7 +199,7 @@ export function PublishScheduler({ contentId, currentStatus }: PublishSchedulerP
                       value={config.publishAt}
                       onChange={e => handlePublishAtChange(e.target.value)}
                       required
-                      min={new Date().toISOString().slice(0, 16)}
+                      min={utcToZonedWallTime(new Date(), getDateTimeSettings().timezone)}
                     />
                     <p className="text-xs text-muted-foreground mt-1">
                       {t('cms.scheduler.publishAuto')}
