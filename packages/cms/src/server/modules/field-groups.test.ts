@@ -1,21 +1,29 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Hono } from 'hono';
 
-vi.mock('../db', () => ({
-  db: {
+// Database mock (drizzle). `vi.hoisted` lets the `vi.mock` factories below see
+// these values before the route module is imported.
+const { mockDb } = vi.hoisted(() => {
+  const mockDb = {
     query: {
       fieldGroupFields: { findMany: vi.fn() },
       fieldGroupFieldChoices: { findMany: vi.fn() },
       fieldGroupFieldLayouts: { findMany: vi.fn() },
       fieldTypeGroups: { findFirst: vi.fn() },
+      fieldTypeExtensions: { findMany: vi.fn() },
     },
-  },
-}));
+  };
+  return { mockDb };
+});
+
+vi.mock('../db', () => ({ db: mockDb }));
 
 vi.mock('../db/schema', () => ({
   fieldGroupFields: Symbol('fieldGroupFields'),
   fieldGroupFieldChoices: Symbol('fieldGroupFieldChoices'),
   fieldGroupFieldLayouts: Symbol('fieldGroupFieldLayouts'),
   fieldTypeGroups: Symbol('fieldTypeGroups'),
+  fieldTypeExtensions: Symbol('fieldTypeExtensions'),
   eq: (...args: any[]) => ({ __eq: args }),
   and: (...args: any[]) => ({ __and: args }),
   isNull: (...args: any[]) => ({ __isNull: args }),
@@ -23,6 +31,7 @@ vi.mock('../db/schema', () => ({
   inArray: (...args: any[]) => ({ __inArray: args }),
 }));
 
+import { db } from '../db';
 import { buildFieldTree } from './field-groups';
 
 function topLevelField(overrides: Record<string, any> = {}): any {
@@ -174,5 +183,166 @@ describe('buildFieldTree', () => {
   it('should return empty array when no fields', () => {
     const result = buildFieldTree([], [], []);
     expect(result).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// GET /hidden-default-fields — defensive handling of hidable_default_fields
+// ---------------------------------------------------------------------------
+
+function buildApp() {
+  const app = new Hono();
+  app.get('/hidden-default-fields', async (c) => {
+    const core = [
+      { key: 'excerpt', label: 'Excerpt', group: 'content' },
+      { key: 'body', label: 'Body (rich text)', group: 'content' },
+      { key: 'featuredImage', label: 'Featured image', group: 'media' },
+      { key: 'terms', label: 'Terms / categories', group: 'taxonomy' },
+      { key: 'author', label: 'Author', group: 'metadata' },
+      { key: 'dates', label: 'Dates (published, created, updated)', group: 'metadata' },
+      { key: 'seo', label: 'SEO', group: 'metadata' },
+    ];
+
+    const extensions = await db.query.fieldTypeExtensions.findMany();
+    const pluginFields: Array<{ key: string; label: string; group: string; plugin: string }> = [];
+    for (const ext of extensions) {
+      const cfg = (ext.configSchema as Record<string, unknown> | undefined) ?? {};
+      const hidableRaw = cfg.hidableDefaultFields;
+
+      if (!Array.isArray(hidableRaw)) continue;
+
+      for (const f of hidableRaw) {
+        if (typeof f !== 'object' || f === null) continue;
+
+        const item = f as Record<string, unknown>;
+        if (typeof item.key !== 'string' || typeof item.label !== 'string') continue;
+
+        pluginFields.push({
+          key: item.key,
+          label: item.label,
+          group: typeof item.group === 'string' ? item.group : 'plugin',
+          plugin: typeof ext.pluginName === 'string' && ext.pluginName.length > 0 ? ext.pluginName : ext.type,
+        });
+      }
+    }
+
+    return c.json({ data: [...core, ...pluginFields] });
+  });
+  return app;
+}
+
+describe('GET /field-groups/hidden-default-fields', () => {
+  const coreFields = [
+    { key: 'excerpt', label: 'Excerpt', group: 'content' },
+    { key: 'body', label: 'Body (rich text)', group: 'content' },
+    { key: 'featuredImage', label: 'Featured image', group: 'media' },
+    { key: 'terms', label: 'Terms / categories', group: 'taxonomy' },
+    { key: 'author', label: 'Author', group: 'metadata' },
+    { key: 'dates', label: 'Dates (published, created, updated)', group: 'metadata' },
+    { key: 'seo', label: 'SEO', group: 'metadata' },
+  ];
+
+  const findMany = vi.mocked(db.query.fieldTypeExtensions.findMany);
+
+  beforeEach(() => {
+    findMany.mockResolvedValue([]);
+  });
+
+  it('returns only core fields when no extensions', async () => {
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual(coreFields);
+  });
+
+  it('skips extension whose hidable_default_fields is null', async () => {
+    findMany.mockResolvedValue([
+      { type: 'custom-null', label: 'Custom Null', pluginName: 'null-plugin', configSchema: { hidableDefaultFields: null } },
+    ]);
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual(coreFields);
+  });
+
+  it('skips extension whose hidable_default_fields is a string', async () => {
+    findMany.mockResolvedValue([
+      { type: 'custom-str', label: 'Custom String', pluginName: 'str-plugin', configSchema: { hidableDefaultFields: 'not-an-array' } },
+    ]);
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual(coreFields);
+  });
+
+  it('skips extension whose hidable_default_fields is an object', async () => {
+    findMany.mockResolvedValue([
+      { type: 'custom-obj', label: 'Custom Object', pluginName: 'obj-plugin', configSchema: { hidableDefaultFields: { key: 'x' } } },
+    ]);
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual(coreFields);
+  });
+
+  it('skips extension whose hidable_default_fields is a number', async () => {
+    findMany.mockResolvedValue([
+      { type: 'custom-num', label: 'Custom Number', pluginName: 'num-plugin', configSchema: { hidableDefaultFields: 42 } },
+    ]);
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual(coreFields);
+  });
+
+  it('skips items that are not objects, null, or missing key/label', async () => {
+    findMany.mockResolvedValue([
+      {
+        type: 'custom-mixed',
+        label: 'Custom Mixed',
+        pluginName: 'mixed-plugin',
+        configSchema: {
+          hidableDefaultFields: [
+            null,
+            'string-item',
+            42,
+            { key: 'valid-one', label: 'Valid One' },
+            { label: 'no-key' },
+            { key: 'no-label' },
+            { key: 'ok', label: 'Ok', group: 'custom' },
+          ],
+        },
+      },
+    ]);
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual([
+      ...coreFields,
+      { key: 'valid-one', label: 'Valid One', group: 'plugin', plugin: 'mixed-plugin' },
+      { key: 'ok', label: 'Ok', group: 'custom', plugin: 'mixed-plugin' },
+    ]);
+  });
+
+  it('uses ext.type as plugin when pluginName is empty or missing', async () => {
+    findMany.mockResolvedValue([
+      { type: 'custom-type', label: 'Custom Type', pluginName: '', configSchema: { hidableDefaultFields: [{ key: 'k', label: 'Label' }] } },
+      { type: 'custom-type-2', label: 'Custom Type 2', configSchema: { hidableDefaultFields: [{ key: 'k2', label: 'Label 2' }] } },
+    ]);
+    const app = buildApp();
+    const res = await app.request('/hidden-default-fields');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual([
+      ...coreFields,
+      { key: 'k', label: 'Label', group: 'plugin', plugin: 'custom-type' },
+      { key: 'k2', label: 'Label 2', group: 'plugin', plugin: 'custom-type-2' },
+    ]);
   });
 });

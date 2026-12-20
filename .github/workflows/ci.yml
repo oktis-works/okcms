@@ -36,6 +36,9 @@ jobs:
       - name: Check template docs are in sync
         run: bun run sync-docs:check
 
+      - name: Check package versions are in sync
+        run: bun run sync-version
+
       - name: Run tests
         run: bun run test
 

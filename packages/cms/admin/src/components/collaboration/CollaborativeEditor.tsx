@@ -1,6 +1,4 @@
-'use client';
-
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -39,7 +37,7 @@ export function CollaborativeEditor({
   enabled = true,
 }: CollaborativeEditorProps) {
   const { t } = useTranslation();
-  const docRef = useRef<Y.Doc>(new Y.Doc());
+  const docRef = useRef<Y.Doc>(useMemo(() => new Y.Doc(), []));
   const providerRef = useRef<WebsocketProvider | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [connectedUsers, setConnectedUsers] = useState<Array<{ id: string; name: string; color: string }>>([]);

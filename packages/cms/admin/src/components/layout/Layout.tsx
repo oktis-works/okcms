@@ -249,7 +249,7 @@ export function Layout() {
     }
 
     // Merge plugin items after the "Plugins" menu item
-    const staticBase = buildNavigation([])
+    const staticBase = buildNavigation(contentTypes)
       .filter((item) => canSee(item.permission))
       .map((item) => ({
         ...item,

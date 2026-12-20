@@ -1032,7 +1032,7 @@ export const fieldGroupsRoutes = new Hono()
   })
 
   // GET /api/v1/field-groups/types/list - List field types
-  .get('/types/list', requirePermission('content:read'), async (c) => {
+  .get('/types/list', requirePermission('field-types:read'), async (c) => {
     const types = await db.query.fieldTypeExtensions.findMany({
       orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.label)],
     });
@@ -1148,32 +1148,6 @@ export const fieldGroupsRoutes = new Hono()
     return c.json({ data: resolvedGroups });
   })
 
-  // GET /api/v1/field-groups/types/list - List all field types (core + plugins)
-  .get('/types/list', requirePermission('field-types:read'), async (c) => {
-    const types = await db.query.fieldTypeExtensions.findMany({
-      orderBy: [asc(fieldTypeExtensions.category), asc(fieldTypeExtensions.type)],
-    });
-
-    return c.json({
-      data: types.map((t) => ({
-        type: t.type,
-        label: t.label,
-        category: t.category,
-        icon: t.icon ?? null,
-        adminComponentId: t.adminComponentId ?? null,
-        adminComponentPath: t.adminComponentPath ?? null,
-        configSchema: t.configSchema ?? {},
-        valueSchema: t.valueSchema ?? {},
-        version: t.version ?? 1,
-        supportsConditions: t.supportsConditions,
-        supportsChildren: t.supportsChildren,
-        maxNestingDepth: t.maxNestingDepth ?? null,
-        isPluginType: t.isPluginType,
-        pluginName: t.pluginName ?? null,
-      })),
-    });
-  })
-
   // GET /api/v1/field-groups/hidden-default-fields - List default ContentPage fields that can be
   // hidden when a field group is applied. Core fields plus any extra fields registered by plugins
   // through field type extensions (config.hidableDefaultFields).
@@ -1192,13 +1166,25 @@ export const fieldGroupsRoutes = new Hono()
     const pluginFields: Array<{ key: string; label: string; group: string; plugin: string }> = [];
     for (const ext of extensions) {
       const cfg = (ext.configSchema as Record<string, unknown> | undefined) ?? {};
-      const hidable = (cfg.hidableDefaultFields as Array<{ key: string; label: string; group?: string }> | undefined) ?? [];
-      for (const f of hidable) {
+      const hidableRaw = cfg.hidableDefaultFields;
+
+      // Defesa 1: hidable_default_fields deve ser um array; senão, ignora a extensão com segurança.
+      if (!Array.isArray(hidableRaw)) continue;
+
+      for (const f of hidableRaw) {
+        // Defesa 2: cada item deve ser um objeto não nulo.
+        if (typeof f !== 'object' || f === null) continue;
+
+        const item = f as Record<string, unknown>;
+
+        // Defesa 3: key e label devem ser strings.
+        if (typeof item.key !== 'string' || typeof item.label !== 'string') continue;
+
         pluginFields.push({
-          key: f.key,
-          label: f.label,
-          group: f.group ?? 'plugin',
-          plugin: ext.pluginName ?? ext.type,
+          key: item.key,
+          label: item.label,
+          group: typeof item.group === 'string' ? item.group : 'plugin',
+          plugin: typeof ext.pluginName === 'string' && ext.pluginName.length > 0 ? ext.pluginName : ext.type,
         });
       }
     }

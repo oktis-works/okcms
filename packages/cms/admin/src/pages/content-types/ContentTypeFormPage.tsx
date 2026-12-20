@@ -17,6 +17,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useTranslation } from '@/hooks/useTranslation';
 import {
   useContentTypes,
+  useContentTypeById,
   CONTENT_TYPES_QUERY_KEY,
   pluralLabelOf,
   type ContentTypeTaxonomy,
@@ -58,21 +59,20 @@ export function ContentTypeFormPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
 
-  const { data: types = [], isLoading } = useContentTypes();
-  const type = types.find((candidate) => candidate.id === id);
+  const { data: typeById, isLoading: typeLoading } = useContentTypeById(id);
   const [form, setForm] = useState<FormState>(emptyForm);
 
   useEffect(() => {
-    if (!type) return;
+    if (!typeById) return;
     setForm({
-      name: type.name,
-      slug: type.slug,
-      pluralLabel: type.pluralLabel ?? '',
-      singularLabel: type.singularLabel ?? '',
-      hasArchive: type.hasArchive,
-      singleton: type.singleton,
+      name: typeById.name,
+      slug: typeById.slug,
+      pluralLabel: typeById.pluralLabel ?? '',
+      singularLabel: typeById.singularLabel ?? '',
+      hasArchive: typeById.hasArchive,
+      singleton: typeById.singleton,
     });
-  }, [type]);
+  }, [typeById]);
 
   const { data: allTaxonomies = [] } = useQuery({
     queryKey: ['taxonomies-all'],
@@ -93,12 +93,12 @@ export function ContentTypeFormPage() {
         hasArchive: values.hasArchive,
         singleton: values.singleton,
       };
-      if (type) return api.put(`/api/v1/content/types/${type.id}`, payload);
+      if (typeById) return api.put(`/api/v1/content/types/${typeById.id}`, payload);
       return api.post('/api/v1/content/types', payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
-      toast.success(type ? t('cms.content.typeUpdated') : t('cms.content.typeCreated'));
+      toast.success(typeById ? t('cms.content.typeUpdated') : t('cms.content.typeCreated'));
       navigate(form.slug ? `/content/type/${form.slug}` : '/');
     },
     onError: () => toast.error(t('cms.content.saveError')),
@@ -117,17 +117,17 @@ export function ContentTypeFormPage() {
   const attachMutation = useMutation({
     mutationFn: ({ taxonomyId, attach }: { taxonomyId: string; attach: boolean }) =>
       attach
-        ? api.post(`/api/v1/taxonomies/${taxonomyId}/content-types`, { contentTypeId: type?.id })
-        : api.delete(`/api/v1/taxonomies/${taxonomyId}/content-types/${type?.id}`),
+        ? api.post(`/api/v1/taxonomies/${taxonomyId}/content-types`, { contentTypeId: typeById?.id })
+        : api.delete(`/api/v1/taxonomies/${taxonomyId}/content-types/${typeById?.id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
     },
     onError: () => toast.error(t('cms.common.error')),
   });
 
-  const attachedIds = new Set((type?.taxonomies ?? []).map((taxonomy) => taxonomy.id));
+  const attachedIds = new Set((typeById?.taxonomies ?? []).map((taxonomy) => taxonomy.id));
 
-  if (isEditing && isLoading && !type) {
+  if (isEditing && typeLoading) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-1/3" />
@@ -136,7 +136,7 @@ export function ContentTypeFormPage() {
     );
   }
 
-  if (isEditing && !type) {
+  if (isEditing && !typeLoading && !typeById) {
     return (
       <div className="container mx-auto px-4 py-6">
         <Card>
@@ -163,21 +163,21 @@ export function ContentTypeFormPage() {
           <FileStack className="h-6 w-6 text-primary" />
           <div>
             <h1 className="text-2xl font-bold">
-              {type ? t('content.editTypeTitle', { name: pluralLabelOf(type) }) : t('cms.content.newType')}
+              {typeById ? t('content.editTypeTitle', { name: pluralLabelOf(typeById) }) : t('cms.content.newType')}
             </h1>
             <p className="text-muted-foreground">{t('cms.content.typesDescription')}</p>
           </div>
         </div>
-        {type && (
+        {typeById && (
           <Button
             variant="outline"
             className="text-destructive"
             onClick={() =>
               confirm({
                 title: t('cms.content.deleteTypeTitle'),
-                description: t('content.deleteTypeConfirm', { name: type.name }),
+                description: t('content.deleteTypeConfirm', { name: typeById.name }),
                 variant: 'destructive',
-                onConfirm: () => deleteMutation.mutate(type.id),
+                onConfirm: () => deleteMutation.mutate(typeById.id),
               })
             }
           >
@@ -272,7 +272,7 @@ export function ContentTypeFormPage() {
         </Card>
       </form>
 
-      {type && (
+      {typeById && (
         <Card>
           <CardHeader>
             <CardTitle>{t('cms.taxonomies.title')}</CardTitle>
@@ -303,7 +303,7 @@ export function ContentTypeFormPage() {
                       {taxonomy.hierarchical && <Badge variant="secondary">{t('cms.taxonomies.hierarchical')}</Badge>}
                       {attached && (
                         <Button variant="ghost" size="sm" asChild>
-                          <Link to={`/content/type/${type.slug}/taxonomy/${taxonomy.slug}`}>
+                          <Link to={`/content/type/${typeById.slug}/taxonomy/${taxonomy.slug}`}>
                             <Plus className="h-4 w-4 mr-1" />
                             {t('cms.taxonomies.terms')}
                           </Link>
