@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { parse } from '@formatjs/icu-messageformat-parser';
 import IntlMessageFormat from 'intl-messageformat';
 import { db } from '../db';
-import { localeStrings, localeFallback, localeConflicts, locales, plugins } from '../db/schema';
+import { localeStrings, localeFallback, localeConflicts, locales } from '../db/schema';
 import { cacheGet, cacheSet, invalidateI18nCache, i18nCacheKey } from '../middleware/i18n-cache';
 import { escapeXml, unescapeXml } from '../utils/xml';
 
@@ -298,36 +298,21 @@ export async function resolveKey(namespace: string, key: string, locale: string)
   return null;
 }
 
-/** Namespaces active for the public site: core, active theme and enabled plugins. */
-export async function getPublicNamespaces(_themeName: string): Promise<string[]> {
-  const namespaces = new Set<string>([CORE_NAMESPACE]);
-
-  try {
-    const enabledPlugins = await db
-      .select({ slug: plugins.slug, manifest: plugins.manifest })
-      .from(plugins)
-      .where(eq(plugins.enabled, true));
-    for (const plugin of enabledPlugins) {
-      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
-      const configured = typeof manifest.i18nNamespace === 'string' ? manifest.i18nNamespace : '';
-      namespaces.add(configured || namespaceForPlugin(plugin.slug));
-    }
-  } catch {
-    // ignore
-  }
-
-  return [...namespaces];
+/** Namespaces active for the public site: core and active theme only.
+ * Plugin translations are loaded on demand in the admin UI only when the
+ * user navigates to a plugin's management page (/plugins/:slug/*). They are
+ * never part of the public SSR catalog or the public i18n API. */
+export async function getPublicNamespaces(): Promise<string[]> {
+  return [CORE_NAMESPACE];
 }
 
 /**
- * Loads the merged public catalog used by SSR: core UI strings, active theme
- * strings and enabled plugin strings (all from the database).
- */
+ * Loads the merged public catalog used by SSR: core UI strings
+ * (plugin translations are loaded on demand in the admin UI only). */
 export async function loadTranslationCatalog(
-  locale: string,
-  themeName: string = 'default'
+  locale: string
 ): Promise<Record<string, string>> {
-  const namespaces = await getPublicNamespaces(themeName);
+  const namespaces = await getPublicNamespaces();
   return loadCatalog(locale, namespaces);
 }
 

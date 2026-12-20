@@ -6,7 +6,7 @@ Este documento lista todas as funcionalidades e regras de negócio extraídas do
 
 ## 1. Autenticação e Sessão
 
-*Diagrama:* [`diagramas/autenticacao.mmd`](diagramas/autenticacao.mmd)
+*Diagrama:* [`diagrams/autenticacao.mmd`](diagrams/autenticacao.mmd)
 
 - Login com e-mail e senha
 - Logout
@@ -27,7 +27,7 @@ Este documento lista todas as funcionalidades e regras de negócio extraídas do
 
 ## 1.5. Autenticação de Cliente (Cliente Público)
 
-*Diagrama:* [`diagramas/autenticacao.mmd`](diagramas/autenticacao.mmd)
+*Diagrama:* [`diagrams/autenticacao.mmd`](diagrams/autenticacao.mmd)
 
 O CMS suporta autenticação de clientes no site público via plugins. Um plugin de autenticação de cliente pode registrar rotas públicas (fora do prefixo `/api/v1` com auth do admin) usando `registerPublicRoute` no plugin SDK:
 
@@ -100,7 +100,7 @@ O `customerAuthMiddleware` popula `c.get('customer')` automaticamente a partir d
 
 ## 3. Conteúdo (Posts, Pages e Custom Post Types)
 
-*Diagrama:* [`diagramas/conteudo.mmd`](diagramas/conteudo.mmd)
+*Diagrama:* [`diagrams/conteudo.mmd`](diagrams/conteudo.mmd)
 
 - Criação de Content Types (tipos de conteúdo personalizados)
 - CRUD de conteúdo (criar, listar, editar, excluir, visualizar)
@@ -125,7 +125,7 @@ O `customerAuthMiddleware` popula `c.get('customer')` automaticamente a partir d
 
 ## 4. Mídia
 
-*Diagrama:* [`diagramas/midia.mmd`](diagramas/midia.mmd)
+*Diagrama:* [`diagrams/midia.mmd`](diagrams/midia.mmd)
 
 - Upload de arquivos (imagem, vídeo, documento, etc.)
 - Lista de mídia com paginação, busca e filtro por tipo MIME
@@ -330,7 +330,7 @@ class MediaService {
 
 ## 7. Comentários
 
-*Diagrama:* [`diagramas/comentarios.mmd`](diagramas/comentarios.mmd)
+*Diagrama:* [`diagrams/comentarios.mmd`](diagrams/comentarios.mmd)
 
 - Listagem de comentários com paginação, busca, filtro por status
 - Status do comentário: PENDING, APPROVED, SPAM, TRASHED
@@ -346,7 +346,7 @@ class MediaService {
 
 ## 8. Configurações (estilo WordPress `options`)
 
-*Diagrama:* [`diagramas/configuracoes.mmd`](diagramas/configuracoes.mmd)
+*Diagrama:* [`diagrams/configuracoes.mmd`](diagrams/configuracoes.mmd)
 
 - Tabela de configurações chave-valor (options)
 - Grupos de configurações: general, reading, seo, etc.
@@ -364,7 +364,7 @@ class MediaService {
 
 ## 9. Field Types (Field Types / Field Type Groups)
 
-*Diagrama:* [`diagramas/field-types.mmd`](diagramas/field-types.mmd)
+*Diagrama:* [`diagrams/field-types.mmd`](diagrams/field-types.mmd)
 
 ### 9.1 Conceito Fundamental: Desacoplamento Total dos Content Types
 
@@ -833,7 +833,7 @@ app.get('*', async (c) => {
 
 ## 10. Internacionalização (i18n) — 14 Locales com Suporte RTL/LTR
 
-*Diagrama:* [`diagramas/i18n.mmd`](diagramas/i18n.mmd)
+*Diagrama:* [`diagrams/i18n.mmd`](diagrams/i18n.mmd)
 
 ### 10.1 Visão Geral
 
@@ -1141,7 +1141,7 @@ CREATE UNIQUE INDEX idx_content_translation ON content(translation_of, locale) W
 
 ## 11. Temas
 
-*Diagrama:* [`diagramas/tema.mmd`](diagramas/tema.mmd)
+*Diagrama:* [`diagrams/tema.mmd`](diagrams/tema.mmd)
 
 - Listagem de temas instalados
 - Ativar/desativar tema
@@ -1187,7 +1187,7 @@ CREATE UNIQUE INDEX idx_content_translation ON content(translation_of, locale) W
 
 ## 12. Plugins
 
-*Diagrama:* [`diagramas/plugin.mmd`](diagramas/plugin.mmd)
+*Diagrama:* [`diagrams/plugin.mmd`](diagrams/plugin.mmd)
 
 - Listagem de plugins instalados
 - Instalar plugin (a partir de manifesto)
@@ -1207,7 +1207,7 @@ CREATE UNIQUE INDEX idx_content_translation ON content(translation_of, locale) W
 
 ## 13. Webhooks
 
-*Diagrama:* [`diagramas/webhooks.mmd`](diagramas/webhooks.mmd)
+*Diagrama:* [`diagrams/webhooks.mmd`](diagrams/webhooks.mmd)
 
 - Criação de webhooks (URL, eventos, auth_type)
 - Eventos: conteúdo criado/atualizado/publicado, usuário criado, comentário aprovado, etc.
@@ -1224,7 +1224,7 @@ CREATE UNIQUE INDEX idx_content_translation ON content(translation_of, locale) W
 
 ## 14. API Keys
 
-*Diagrama:* [`diagramas/api-keys.mmd`](diagramas/api-keys.mmd)
+*Diagrama:* [`diagrams/api-keys.mmd`](diagrams/api-keys.mmd)
 
 - Criação de chave de API para clientes externos
 - Nome da chave, usuário dono, expiração, uso único (one-time)
@@ -1562,7 +1562,7 @@ Rastreamento imutável de ações administrativas, armazenado na tabela `audit_l
 
 ## 17. Dashboard
 
-*Diagrama:* [`diagramas/dashboard.mmd`](diagramas/dashboard.mmd)
+*Diagrama:* [`diagrams/dashboard.mmd`](diagrams/dashboard.mmd)
 
 - Widget "At a Glance" (contagem de posts, pages, mídia, usuários, armazenamento)
 - Widget "Quick Draft" (criar rascunho rápido)
@@ -1614,7 +1614,7 @@ Rastreamento imutável de ações administrativas, armazenado na tabela `audit_l
 
 ## 21. Sitemap & Robots.txt — SEO Technical
 
-*Diagrama:* [`diagramas/sitemap-robots.mmd`](diagramas/sitemap-robots.mmd)
+*Diagrama:* [`diagrams/sitemap-robots.mmd`](diagrams/sitemap-robots.mmd)
 
 ### 21.1 Visão Geral
 

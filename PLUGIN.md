@@ -908,7 +908,12 @@ O plugin armazena dados em tabelas próprias via Drizzle ORM e usa o sistema de 
 ## 14. Locales do Plugin
 
 O catálogo de UI dos plugins vive no banco (`locale_strings`) com namespace
-isolado. Declare o namespace e os locales suportados no manifesto:
+isolado (`plugin.<slug>` ou `i18nNamespace` do manifesto). As traduções de
+plugin são **apenas para a UI de admin** — telas de gestão do próprio plugin
+em `/admin/plugins/:slug/*`. Elas **não** são entregues no site público, nem
+no SSR, nem no endpoint público de i18n.
+
+Declare o namespace e os locales suportados no manifesto:
 
 ```json
 // plugin.json
@@ -957,11 +962,12 @@ locales/
 - Desinstalar marca o namespace como obsoleto. Use
   `okcms i18n:cleanup --namespace=plugin.<slug> --grace-period-days=30` para
   aplicar período de carência e remover linhas antigas.
-- O endpoint público `GET /api/v1/i18n/translations/:locale` retorna o catálogo
-  mesclado (core + tema ativo + plugins ativos). No SSR, `pageData.translations`
-  já traz esse catálogo.
+- O endpoint público `GET /api/v1/i18n/translations/:locale` retorna **apenas**
+  o catálogo do core (`cms`). Namespaces de `plugin.*` nunca são expostos
+  publicamente e não fazem parte do SSR (`pageData.translations` não inclui
+  strings de plugin).
 
-### Uso no admin
+### Uso no admin (sob demanda)
 
 Componentes admin do plugin recebem o SDK em `window.OkCMSAdminSDK`:
 
@@ -972,16 +978,27 @@ export function MeuWidget() {
   const { t } = sdk.useTranslation();
   return <h2>{t('plugin.meu-plugin.widget.title')}</h2>;
 }
+```
 
-// Registro manual (o loader padrão registra automaticamente plugins ativos)
+O registro do namespace de tradução acontece **sob demanda**, apenas quando o
+usuário abre uma página de gestão do plugin em
+`/admin/plugins/:slug/*`. O admin **não** carrega automaticamente os
+namespaces de todos os plugins ativos na inicialização.
+
+Registro manual opcional (o loader de página de plugin já registra
+automaticamente):
+
+```tsx
 sdk.registerNamespace('plugin.meu-plugin');
 ```
 
-O admin registra automaticamente `plugin.<slug>` (ou `i18nNamespace` do
-manifesto) para plugins ativos e ao abrir páginas em `/admin/plugins/:slug/*`.
 Sempre prefira a chave completa com prefixo do namespace.
 
 ### Uso no servidor
+
+Strings de plugin **não** são carregadas no servidor para o site público nem
+para SSR. Se precisar ler strings de plugin no servidor (ex.: em uma rota
+própria do plugin), use explicitamente o namespace:
 
 ```ts
 import { loadCatalog, resolveKey } from '@oktis-works/okcms';
@@ -989,6 +1006,14 @@ import { loadCatalog, resolveKey } from '@oktis-works/okcms';
 const catalog = await loadCatalog('pt-BR', ['plugin.meu-plugin']);
 const title = await resolveKey('plugin.meu-plugin', 'plugin.meu-plugin.widget.title', 'pt-BR');
 ```
+
+### Cache Redis
+
+O catálogo de i18n (incluindo namespaces de plugin carregados sob demanda)
+usa a camada de cache de dois níveis do CMS: L1 (memória) + L2 (Redis, via
+`REDIS_URL`), com TTL configurável por `OKCMS_I18N_CACHE_TTL_SECONDS`
+(default 300s) e invalidação via pub/sub Redis quando strings são atualizadas
+pela API de i18n.
 
 ### CLI
 
@@ -1246,7 +1271,7 @@ DEBUG=hono:* okcms dev
 - [ ] `src/index.ts` exports plugin with `routes`, `hooks`, `jobs`
 - [ ] `src/admin/index.ts` registers all components
 - [ ] `src/admin/styles.css` with Tailwind
-- [ ] `locales/` with `pt-BR.json` and `en.json` minimum
+- [ ] `locales/` with `pt-BR.json` and `en.json` minimum (seed source for `locale_strings`; optional if strings are imported via CLI/API)
 - [ ] `plugin.json` → `fieldTypes` compatible with JSON Schema
 - [ ] `plugin.json` → `admin` declarative slots correct
 - [ ] `src/server/routes.ts` with `authMiddleware`
