@@ -665,8 +665,9 @@ Get locale details. Requires `i18n:read`.
 Update locale. Requires `i18n:write`; invalidates translation cache.
 
 ### GET /api/v1/i18n/translations/:locale
-Public merged catalog (core + active theme + enabled plugins) with fallback
-resolution. Query params: `namespaces` (CSV, e.g. `cms,theme.default`), `limit`,
+Public catalog (core `cms` namespace only). Plugin namespaces are never exposed
+publicly and are loaded on demand in the admin UI per plugin page.
+Query params: `namespaces` (CSV, e.g. `cms`), `limit`,
 `offset`. Response: `{ data, locale, fallbacks, updatedAt, pagination? }`. Rate
 limited to 60 requests/min per IP.
 
