@@ -18,7 +18,9 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useSettings } from '@/hooks/useSettings';
 
 import { StorageSettings } from '@/components/settings/StorageSettings';
+import { TimezoneCombobox } from '@/components/settings/TimezoneCombobox';
 import { MediaMigration } from '@/components/media/MediaMigration';
+import { configureDateTime, formatDateTime, getDateTimeSettings } from '@/lib/datetime';
 
 interface Settings {
   site_title: string;
@@ -228,17 +230,25 @@ export function SettingsPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <Label htmlFor="timezone">{t('cms.settings.timezone')}</Label>
-                  <Select value={settings.timezone || 'UTC'} onValueChange={v => handleChange('timezone', v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder={t('cms.settings.utc')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                      <SelectItem value="America/Sao_Paulo">America/Sao_Paulo (BRT)</SelectItem>
-                      <SelectItem value="America/New_York">America/New_York (EST)</SelectItem>
-                      <SelectItem value="Europe/London">Europe/London (GMT)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <TimezoneCombobox
+                    value={settings.timezone || 'UTC'}
+                    onChange={(v) => handleChange('timezone', v)}
+                  />
+                </div>
+                <div className="flex items-end gap-2 px-2">
+                  <Label className="text-xs text-muted-foreground">
+                    {t('cms.settings.datetimePreview', 'Preview')}
+                  </Label>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {formatDateTime(
+                      new Date(),
+                      {
+                        timezone: settings.timezone || 'UTC',
+                        dateFormat: settings.date_format || 'DD/MM/YYYY',
+                        timeFormat: settings.time_format || 'HH:mm',
+                      },
+                    )}
+                  </span>
                 </div>
                 <div>
                   <Label htmlFor="date_format">{t('cms.settings.dateFormat')}</Label>
