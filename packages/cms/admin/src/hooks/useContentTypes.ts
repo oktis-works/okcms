@@ -62,3 +62,17 @@ export function useContentType(identifier?: string) {
     : undefined;
   return { ...query, type };
 }
+
+/** Resolve one type by id via dedicated API call. Primary source in edit mode. */
+export function useContentTypeById(id?: string) {
+  return useQuery({
+    queryKey: ['content-type', id],
+    queryFn: async () => {
+      const response = await api.get(`/api/v1/content/types/${id}`);
+      const data = (response.data.data ?? response.data) as ContentType;
+      return { ...data, taxonomies: data.taxonomies ?? [] };
+    },
+    enabled: Boolean(id),
+    staleTime: 1000 * 60 * 5,
+  });
+}
