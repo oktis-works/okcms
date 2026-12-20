@@ -91,7 +91,7 @@ Failure modes the spec implies but no happy-path test catches — each is pinned
 | Create: `packages/cms/src/lib/datetime.test.ts` | Engine tests (runs in CI, no DB). |
 | Create: `packages/cms/src/server/utils/datetime-settings.ts` | Server reader: `getDateTimeSettings()` (options rows + defaults), `parseDateTimeInput()` (incoming string → UTC `Date`). |
 | Create: `packages/cms/src/server/utils/datetime-settings.test.ts` | Reader/parser tests (mocked db rows / pure parse branches). |
-| Create: `packages/cms/src/server/db/timestamp-utc.test.ts` | UTC storage regression pin (skips without `DATABASE_URL`). |
+| Create: `packages/cms/src/server/db/timestamp-utc.test.ts` | UTC storage regression pin (gated on DB connectivity probe — CI has no Postgres). |
 | Create: `packages/cms/src/server/db/drizzle-journal.test.ts` | Every `drizzle/*.sql` has a journal entry (and vice versa). |
 | Modify: `packages/cms/src/server/db/index.ts` | `pool.on('connect')` → `SET TIME ZONE 'UTC'`. |
 | Create: `packages/cms/admin/src/lib/datetime.ts` | Admin copy of the engine + `configureDateTime()` / `getDateTimeSettings()` module state (admin never imports core — house convention). |
@@ -288,7 +288,7 @@ export function utcToZonedWallTime(date: Date | string, timeZone: string): strin
 ### Task 4: Make the settings trio publicly readable (seed + migration + journal guard)
 
 **Files:**
-- Modify: `packages/cms/src/scripts/seed.ts` (lines 340-342: `visibility: 'admin'` → `'public'` for `timezone`, `date_format`, `time_format`)
+- Modify: `packages/cms/src/scripts/seed.ts` (lines 341-343: `visibility: 'admin'` → `'public'` for `timezone`, `date_format`, `time_format`)
 - Create: `packages/cms/drizzle/0003_settings_datetime_visibility.sql`
 - Create: `packages/cms/drizzle/meta/0003_snapshot.json` + register `0003` in `drizzle/meta/_journal.json`
 - Create: `packages/cms/src/server/db/drizzle-journal.test.ts`
