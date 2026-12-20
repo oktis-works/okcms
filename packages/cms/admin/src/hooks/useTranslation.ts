@@ -8,7 +8,10 @@ import type { LocaleKey } from '../i18n/keys.generated';
  * with bound methods instead of a raw function from context.
  */
 export function useTranslation(): {
-  t: (key: LocaleKey | (string & {}), params?: Record<string, string | number>) => string;
+  t: (
+    key: LocaleKey | (string & {}),
+    params?: Record<string, string | number> | string
+  ) => string;
   tp: (key: LocaleKey | (string & {}), count: number, params?: Record<string, string | number>) => string;
   locale: string;
   translations: Record<string, string>;
@@ -20,7 +23,8 @@ export function useTranslation(): {
 
   // Create stable, bound methods that TypeScript tracks in callbacks
   const translate = useCallback(
-    (key: LocaleKey | (string & {}), params?: Record<string, string | number>) => t(key, params),
+    (key: LocaleKey | (string & {}), params?: Record<string, string | number> | string) =>
+      t(key, params),
     [t]
   );
 
