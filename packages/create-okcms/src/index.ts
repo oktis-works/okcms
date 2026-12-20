@@ -26,8 +26,9 @@ program
   .option('-d, --description <text>', 'Project description')
   .option('-a, --author <name>', 'Author name')
   .action(async (projectName, options) => {
-    // Pass a range that resolves to latest published 2.1.x, not the exact local version
-    const okcmsRange = '^2.1.0';
+    // Pass a range that resolves to the latest published version of this CLI's
+    // okcms dependency, so new projects start on the current release line.
+    const okcmsRange = `^${pkg.version}`;
     await initCommand(projectName, options, okcmsRange, pkg.version);
   });
 
@@ -41,7 +42,9 @@ program
   .option('-d, --description <text>', 'Project description')
   .option('-a, --author <name>', 'Author name')
   .action(async (projectName, options) => {
-    const okcmsRange = '^2.1.0';
+    // Pass a range that resolves to the latest published version of this CLI's
+    // okcms dependency, so new projects start on the current release line.
+    const okcmsRange = `^${pkg.version}`;
     await initCommand(projectName, options, okcmsRange, pkg.version);
   });
 
