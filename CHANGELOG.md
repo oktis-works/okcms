@@ -29,11 +29,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `okcms dev` runs `i18n:extract` after the seed (best effort, non-blocking) so new `t()` keys reach the database automatically; new `--skip-i18n` flag documented in `CLI.md`.
 - `i18n:*` scripts (`extract`, `validate`, `types`, `import`, `export`, `cleanup`, `review-conflicts`) in the root and `packages/cms/package.json`, mirroring the scaffold's `package.json.hbs`.
 - `scripts/verify-release.sh` runs `i18n:validate --namespace cms` against the gate database, so missing admin keys or invalid ICU strings fail the release gate.
+- **Date/Time Settings decoupled from locale:** new `packages/cms/src/lib/datetime.ts` zero-dependency engine (Intl with explicit `timeZone`, closed token set `YYYY MM DD HH hh mm a`) renders and parses dates in the configured IANA timezone, fully isolated from UI locale/translation. Admin mirror at `packages/cms/admin/src/lib/datetime.ts` with `configureDateTime()`/`getDateTimeSettings()` runtime configuration.
+- `packages/cms/drizzle/0003_settings_datetime_visibility.sql` flips `timezone`, `date_format`, `time_format` options from `visibility = 'admin'` to `'public'`, so `GET /api/v1/settings/groups/public` serves them to the global `SettingsProvider`. Registered in `drizzle/meta/_journal.json` with `0003_snapshot.json`; seed rows now default to `visibility: 'public'`.
+- `packages/cms/src/server/utils/datetime-settings.ts`: `getDateTimeSettings()` reads the trio from the options table with per-field default fallback (never throws); `parseDateTimeInput()` converts naive `YYYY-MM-DDTHH:mm` / `YYYY-MM-DD` strings to UTC instants interpreted in the configured timezone, passes `Z`/offset values through, and rejects garbage (→ 400).
+- Admin `formatDate`/`formatDateTime`/`formatRelativeTime` in `admin/src/lib/utils.ts` now delegate to the configured datetime engine (timezone + pattern from settings), replacing the static-locale `Intl` calls that rendered in the viewer's device timezone.
+- `PublishScheduler.tsx`: default schedule date and `min` attribute are now wall times in the configured timezone; on submit, wall times convert to UTC ISO via `zonedWallTimeToUtc()` before being sent to the server.
+- `APIKeysPage.tsx`: expiry `datetime-local` input converts to UTC ISO before submit.
+- Server `scheduling.ts` and `api-keys.ts`: `scheduledAt`, `recurrence.endDate` and `expiresAt` accept `Z`, offset and naive strings (relaxed zod schema mirrored in `openapi-generated.ts`); naive values interpreted via `parseDateTimeInput()` in the configured timezone.
+- `TimezoneCombobox.tsx` (searchable timezone picker over `Intl.supportedValuesOf('timeZone')`, UTC first) and `command.tsx` (shadcn Command primitive) in the admin Settings page, plus a live preview line under the date/time trio showing the unsaved form values.
+- `t()` now accepts a literal default string (`t('key', 'Default text')`) — type and runtime fallback — completing i18n item 2 (extractor half already existed).
 
 ### Changed
 
 - Admin initial locale is now `en` instead of `pt-BR`: `TranslationProvider` default, `LocaleProvider` state and `okcms_locale` fallback, and the `index.html` `lang` attribute. The PT/EN toggle still switches between the two, and returning users keep their stored `okcms_locale` choice.
 - `formatDate`, `formatDateTime` and `formatRelativeTime` in `admin/src/lib/utils.ts` now default to the `en` locale instead of `pt-BR`, so dates render in the same language as the rest of the admin UI.
+- `SettingsPage.tsx` save success now calls `refreshSettings()` so the global `SettingsProvider` re-fetches and pushes the new timezone/date/time into the configured engine immediately — no page reload required.
 - The key extraction scan no longer includes `themes/*/src`: the `locale_strings` catalog serves the admin UI only (core `cms` namespace plus plugin management pages on demand).
 - Bumped all package versions to 2.6.3 (root `package.json`, `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json`).
 
