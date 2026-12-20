@@ -9,7 +9,6 @@ import {
   DEFAULT_FALLBACKS,
   importNamespaceFromDirectory,
   namespaceForPlugin,
-  namespaceForTheme,
 } from '../server/modules/i18n-service';
 import { closeI18nCache } from '../server/middleware/i18n-cache';
 import { hashPassword } from '../server/utils/password';
@@ -563,21 +562,9 @@ async function seed(ifEmpty?: boolean, template?: string) {
 }
 
 async function seedTranslationCatalogs(templateName: string): Promise<void> {
+  // Themes no longer ship translation files - they use database content only.
+  // Admin UI translations are handled separately in the admin layer.
   const projectRoot = process.cwd();
-  const themeDir = resolve(projectRoot, 'themes', templateName);
-  if (existsSync(themeDir)) {
-    let themeNamespace = namespaceForTheme(templateName);
-    try {
-      const manifest = JSON.parse(readFileSync(resolve(themeDir, 'theme.json'), 'utf-8'));
-      if (typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()) {
-        themeNamespace = manifest.i18nNamespace.trim();
-      }
-    } catch {
-      // Fall back to the slug-based namespace when the manifest is unavailable.
-    }
-    await importNamespaceFromDirectory(themeNamespace, themeDir);
-  }
-
   const pluginsDir = resolve(projectRoot, 'plugins');
   if (!existsSync(pluginsDir)) return;
   for (const entry of readdirSync(pluginsDir, { withFileTypes: true })) {
