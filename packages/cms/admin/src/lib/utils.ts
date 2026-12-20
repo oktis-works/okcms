@@ -1,29 +1,33 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+import {
+  configureDateTime,
+  getDateTimeSettings,
+  formatDate as engineFormatDate,
+  formatDateTime as engineFormatDateTime,
+} from '@/lib/datetime';
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(date: string | Date, locale = 'en'): string {
-  return new Intl.DateTimeFormat(locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(new Date(date));
+/** Format a date using the configured timezone and date format. */
+export function formatDate(date: string | Date): string {
+  return engineFormatDate(date, getDateTimeSettings());
 }
 
-export function formatDateTime(date: string | Date, locale = 'en'): string {
-  return new Intl.DateTimeFormat(locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(date));
+/** Format a date+time using the configured timezone and time format. */
+export function formatDateTime(date: string | Date): string {
+  return engineFormatDateTime(date, getDateTimeSettings());
 }
 
-export function formatRelativeTime(date: string | Date, locale = 'en'): string {
+/**
+ * Relative time wording follows the browser language (<7 days) via
+ * Intl.RelativeTimeFormat(undefined) — language, not date settings.
+ * Falls back to the configured date format for older dates.
+ */
+export function formatRelativeTime(date: string | Date): string {
   const now = new Date();
   const then = new Date(date);
   const diffMs = now.getTime() - then.getTime();
@@ -35,7 +39,7 @@ export function formatRelativeTime(date: string | Date, locale = 'en'): string {
   if (diffMins < 60) return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-diffMins, 'minute');
   if (diffHours < 24) return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-diffHours, 'hour');
   if (diffDays < 7) return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-diffDays, 'day');
-  return formatDate(date, locale);
+  return formatDate(date);
 }
 
 export function truncate(str: string, length: number): string {

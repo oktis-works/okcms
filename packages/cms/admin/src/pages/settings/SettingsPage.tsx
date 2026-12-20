@@ -15,6 +15,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useSettings } from '@/hooks/useSettings';
 
 import { StorageSettings } from '@/components/settings/StorageSettings';
 import { MediaMigration } from '@/components/media/MediaMigration';
@@ -67,6 +68,7 @@ const tabs = [
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const { refreshSettings } = useSettings();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -116,6 +118,7 @@ export function SettingsPage() {
     onSuccess: (data) => {
       setSettings(prev => ({ ...prev, ...data }));
       queryClient.invalidateQueries({ queryKey: ['settings'] });
+      void refreshSettings();
       toast.success(t('cms.settings.saved'));
     },
     onError: () => toast.error(t('cms.common.failedToSave')),
