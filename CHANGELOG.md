@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.7] - 2026-12-20
+
+### Fixed
+
+- `create-okcms` scaffold: replaced hardcoded `'^2.1.0'` okcms version range with `^${pkg.version}` in both CLI actions so new projects resolve to the current release line instead of an outdated 2.1.x range. The `package.json.hbs` template now injects `{{okcmsVersion}}` so scaffolded projects start on the correct published version.
+- `drizzle.config.ts` path resolution: fixed `findDrizzleConfig()` in `migrate.ts`, `db-util.ts` and `migrate-run.ts` to resolve `drizzle.config.ts` correctly both in monorepo dev and in the published npm package (`node_modules/@oktis-works/okcms/dist/`). Removed dead candidate path that pointed to a non-existent nested `@oktis-works/okcms/drizzle.config.ts`.
+
 ## [2.6.4] - 2026-12-20
 
 ### Fixed

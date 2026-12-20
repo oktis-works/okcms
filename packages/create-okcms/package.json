@@ -1,6 +1,6 @@
 {
   "name": "create-okcms",
-  "version": "2.6.6",
+  "version": "2.6.7",
   "description": "Scaffolding CLI for OkCMS projects",
   "repository": {
     "type": "git",
