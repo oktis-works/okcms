@@ -2,7 +2,7 @@
 import { Command } from 'commander';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync, promises as fs } from 'fs';
 
 import { devCommand } from './commands/dev';
 import { deployCommand } from './commands/deploy';
@@ -145,6 +145,15 @@ program
     await devTheme(theme, options.port);
   });
 
+// Theme eject (copia tema canônico para o projeto do consumidor)
+program
+  .command('theme:eject')
+  .description('Eject a canonical theme into the consumer project')
+  .argument('<name>', 'Theme name (blog, default, ecommerce)')
+  .action(async (name) => {
+    await ejectTheme(name);
+  });
+
 // Update (packages + migrations)
 program
   .command('update')
@@ -220,6 +229,25 @@ async function buildTheme(theme: string) {
 async function devTheme(theme: string, port: string) {
   const { devTheme: runDevTheme } = await import('../scripts/dev-theme');
   await runDevTheme(theme, port);
+}
+
+async function ejectTheme(name: string) {
+  const ROOT = resolve(__dirname, '../..');
+  const srcTheme = resolve(ROOT, 'themes', name);
+  const destTheme = resolve(process.cwd(), 'themes', name);
+
+  if (!existsSync(srcTheme)) {
+    console.error(`❌ Tema canônico "${name}" não encontrado em packages/cms/themes/`);
+    process.exit(1);
+  }
+
+  if (existsSync(destTheme)) {
+    console.error(`❌ Tema "${name}" já existe em themes/${name}. Não sobrescrevendo.`);
+    process.exit(1);
+  }
+
+  await fs.cp(srcTheme, destTheme, { recursive: true });
+  console.log(`✅ Tema "${name}" ejetado para themes/${name}/`);
 }
 
 async function syncVersion(options: { write?: boolean; bump?: string }) {

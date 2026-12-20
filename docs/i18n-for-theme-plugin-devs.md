@@ -1,18 +1,22 @@
 # i18n for Theme and Plugin Developers
 
 The OkCMS UI catalog is stored in the `locale_strings` database table. Every
-theme and plugin owns a namespace and contributes its own strings to that
-namespace. Runtime code never reads locale JSON files; JSON files are only seed
+plugin owns a namespace and contributes its own strings to that namespace.
+Runtime code never reads locale JSON files; JSON files are only seed
 sources imported into the database.
+
+> **Note on themes:** themes no longer ship translation files or a dedicated
+> i18n namespace. Theme management in the admin UI uses core (`cms`) strings
+> only. Plugin translations are the only third-party namespaces.
 
 ## 1. How it works
 
 - **Source of truth:** `locale_strings` (`namespace`, `key`, `locale`, `value`,
   `description`, `checksum`, `is_obsolete`, `updated_at`).
-- **Namespaces:** `cms` (core), `theme.<slug>` (themes), `plugin.<slug>` (plugins).
+- **Namespaces:** `cms` (core) and `plugin.<slug>` (plugins).
 - **Keys:** a key always contains its namespace prefix, for example
-  `theme.default.theme.search` or `plugin.seo.settings.title`. The same key can
-  exist in another namespace without colliding because the unique constraint is
+  `plugin.seo.settings.title`. The same key can exist in another namespace
+  without colliding because the unique constraint is
   `(namespace, key, locale)`.
 - **Format:** every value is an ICU MessageFormat string (`{name}`,
   `{count, plural, one {# item} other {# items}}`,
@@ -25,99 +29,9 @@ sources imported into the database.
   default 300 seconds), Redis cache plus pub/sub invalidation (L2) when
   `REDIS_URL` is set, and `sessionStorage` in the admin client.
 
-## 2. Themes
+## 2. Plugins
 
-### 2.1 Declare the namespace
-
-Add `i18nNamespace` to `themes/<slug>/theme.json`:
-
-```json
-{
-  "name": "My Theme",
-  "slug": "my-theme",
-  "i18nNamespace": "theme.my-theme"
-}
-```
-
-If omitted, the namespace defaults to `theme.<slug>`.
-
-### 2.2 Seed files
-
-Put seed catalogs under `themes/<slug>/locales/<locale>.json`. Keys must include
-the full namespace prefix:
-
-```json
-{
-  "theme.my-theme.header": {
-    "search": "Search",
-    "results": "{count, plural, one {# result} other {# results}}"
-  }
-}
-```
-
-When the theme is activated (or during `okcms db:seed`), OkCMS imports every
-`locales/*.json` file into `locale_strings` under the theme namespace. Imported
-rows are marked active again, so a theme that was deactivated and later
-activated recovers its strings automatically.
-
-Use the CLI to import a single locale without activating the theme:
-
-```bash
-okcms i18n:import --format=json --namespace=theme.my-theme --locale=en --file=themes/my-theme/locales/en.json
-```
-
-### 2.3 Use translations in components
-
-`LocaleProvider` receives the already-merged catalog from SSR (`PageData.translations`)
-and exposes ICU formatting through the shared theme SDK translator:
-
-```tsx
-import { useTranslations } from '../lib/LocaleProvider';
-
-export function Header() {
-  const t = useTranslations();
-  return (
-    <header>
-      <h1>{t('theme.my-theme.header.search')}</h1>
-      <p>{t('theme.my-theme.header.results', { count: 3 })}</p>
-    </header>
-  );
-}
-```
-
-You can also pass `defaultNamespace="theme.my-theme"` to `LocaleProvider` and call
-short keys such as `t('header.search')`.
-
-For a custom entry point or server-side helpers, use the SDK directly:
-
-```ts
-import { createTranslator, formatIcuMessage } from '@oktis-works/okcms/theme-sdk';
-
-const t = createTranslator(pageData.translations, pageData.locale, 'theme.my-theme');
-const title = t('header.search');
-const label = formatIcuMessage('{count, plural, one {# item} other {# items}}', 'en', { count: 2 });
-```
-
-### 2.4 SSR and hydration
-
-`GET /api/v1/i18n/translations/:locale` returns core, active theme and enabled
-plugin strings. `buildPageData()` calls `loadTranslationCatalog()` and puts the
-flat map in `pageData.translations`; the theme HTML embeds the same payload for
-hydration, so the first render has no raw keys.
-
-### 2.5 Escape literal braces
-
-ICU treats `{` and `}` as argument syntax. To print literal braces, quote them:
-
-```json
-{
-  "theme.my-theme.example": "'{' \"token\": \"value\" '}'"
-}
-```
-
-## 3. Plugins
-
-### 3.1 Manifest
+### 2.1 Manifest
 
 Add the namespace and supported locales to `plugins/<slug>/plugin.json`:
 
@@ -131,7 +45,7 @@ Add the namespace and supported locales to `plugins/<slug>/plugin.json`:
 
 `i18nNamespace` is optional; the default is `plugin.<slug>`.
 
-### 3.2 Seed files
+### 2.2 Seed files
 
 Put catalogs in `plugins/<slug>/locales/<locale>.json`:
 
@@ -155,7 +69,7 @@ Lifecycle rules:
 - **Uninstall:** marks the namespace strings as obsolete. Purge later with
   `okcms i18n:cleanup --namespace=plugin.seo --grace-period-days=30`.
 
-### 3.3 Admin UI components
+### 2.3 Admin UI components (on demand)
 
 Plugin admin bundles get the admin SDK through `window.OkCMSAdminSDK`. The
 `useTranslation()` hook accepts full keys; the hook and the `registerNamespace`
@@ -173,18 +87,24 @@ export function SeoSettingsPage() {
 sdk.registerNamespace('plugin.seo');
 ```
 
-The admin SPA registers `plugin.<slug>` (or the manifest's `i18nNamespace`)
-automatically for every enabled plugin and for plugin pages opened through
-`/admin/plugins/:slug/*`. Registering a namespace triggers a translation reload.
+The admin SPA registers the plugin namespace **on demand**, only when the user
+opens a plugin management page at `/admin/plugins/:slug/*`. The admin does **not**
+load namespaces of all enabled plugins at startup. Registering a namespace
+triggers a translation reload.
+
+Plugin translations are **not** part of the public site, SSR, or the public
+`GET /api/v1/i18n/translations/:locale` catalog. They exist only in the admin
+UI for the plugin's own management screens.
 
 Keys without a namespace prefix (`t('settings.title')`) first try the core
 namespace and then a unique suffix match across loaded namespaces. Always prefer
 the full `plugin.<slug>.*` key to avoid ambiguity.
 
-### 3.4 Server-side strings
+### 2.4 Server-side strings
 
-Server routes can read the catalog or resolve a key with the same database
-service:
+Plugin strings are not loaded server-side for public pages or SSR. If a plugin's
+own server route needs to read plugin strings, resolve them explicitly by
+namespace:
 
 ```ts
 import { loadCatalog, resolveKey } from '@oktis-works/okcms';
@@ -194,7 +114,8 @@ const title = await resolveKey('plugin.seo', 'plugin.seo.settings.title', 'pt-BR
 ```
 
 E-mail templates and notifications that render on the server should resolve the
-recipient locale through `getFallbackChain(locale)` and `resolveKey`.
+recipient locale through `getFallbackChain(locale)` and `resolveKey` against the
+`cms` namespace only.
 
 ## 4. CLI workflow
 
@@ -274,7 +195,7 @@ derive `locale` and `namespace`. Unknown extra fields are ignored.
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/api/v1/i18n/translations/:locale` | public | Merged catalog (`?namespaces=a,b`, `?limit=&offset=`) |
+| GET | `/api/v1/i18n/translations/:locale` | public | Core catalog only (`?namespaces=cms`, `?limit=&offset=`). Plugin namespaces are never exposed publicly. |
 | GET | `/api/v1/i18n/namespaces` | `i18n:read` | Namespaces with counts and locales |
 | GET | `/api/v1/i18n/strings` | `i18n:read` | Filter/paginate strings (`namespace`, `locale`, `search`, `includeObsolete`, `page`, `limit`) |
 | POST | `/api/v1/i18n/strings` | `i18n:write` | Upsert one string |

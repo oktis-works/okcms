@@ -10,12 +10,6 @@ import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
 import { randomUUID } from 'crypto';
-import {
-  importNamespaceFromDirectory,
-  namespaceForTheme,
-  cleanupNamespace,
-} from './i18n-service';
-
 const themeQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(50).default(20),
@@ -167,21 +161,6 @@ export const themesRoutes = new Hono()
       return c.json({ error: 'Theme not found' }, 404);
     }
 
-    // Import translations before mutating state so a broken catalog does not
-    // leave the theme active with a half-imported namespace.
-    try {
-      const manifest = (theme.manifest ?? {}) as Record<string, unknown>;
-      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
-        ? manifest.i18nNamespace.trim()
-        : namespaceForTheme(theme.slug);
-      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'themes', theme.slug));
-    } catch (error) {
-      logger.error('theme.i18n', 'Could not import theme translations', error as Error, {
-        themeId: id,
-      });
-      return c.json({ error: 'Theme translations import failed', details: (error as Error).message }, 500);
-    }
-
     // Deactivate current active theme
     await db.update(themes)
       .set({ status: 'INSTALLED' })
@@ -226,19 +205,6 @@ export const themesRoutes = new Hono()
     await db.update(themes)
       .set({ status: 'INSTALLED', activatedAt: null, updatedAt: new Date() })
       .where(eq(themes.id, id));
-
-    try {
-      const manifest = (theme.manifest ?? {}) as Record<string, unknown>;
-      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
-        ? manifest.i18nNamespace.trim()
-        : namespaceForTheme(theme.slug);
-      await cleanupNamespace(namespace, {});
-    } catch (error) {
-      logger.warn('theme.i18n', 'Could not mark theme translations as obsolete', {
-        themeId: id,
-        error: (error as Error).message,
-      });
-    }
 
     logger.info('theme.deactivated', 'Theme deactivated', { themeId: id, requestId });
 

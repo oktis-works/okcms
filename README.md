@@ -51,8 +51,8 @@
 - **3 RTL Languages**: Arabic, Hebrew, Persian with full CSS logical properties
 - **Content Translations**: Per-content translation with hreflang support
 - **Locale Detection**: URL → Cookie → Accept-Language → Config → Fallback
-- **Database-backed UI catalog**: `locale_strings` table is the source of truth with namespaces (`cms`, `theme.<slug>`, `plugin.<slug>`), ICU MessageFormat, configurable fallback chains (`pt-BR → pt → en`), L1 memory + Redis L2 cache and `sessionStorage` client cache
-- **Extensible Catalogs**: Themes and plugins seed their own locales from `locales/*.json` into isolated namespaces on activation; merged at `GET /api/v1/i18n/translations/:locale` (core + active theme + enabled plugins) and injected in SSR
+- **Database-backed UI catalog**: `locale_strings` table is the source of truth with namespaces (`cms`, `plugin.<slug>`), ICU MessageFormat, configurable fallback chains (`pt-BR → pt → en`), L1 memory + Redis L2 cache and `sessionStorage` client cache
+- **Extensible Catalogs**: Plugins seed their own locales from `locales/*.json` into isolated namespaces on activation; merged at `GET /api/v1/i18n/translations/:locale` (core only publicly; plugin namespaces are admin-only and loaded on demand per plugin page)
 - **Translation tooling**: `okcms i18n:*` CLI (extract, validate, types, import, export, migrate-json, cleanup, review-conflicts), JSON/XLIFF exchange, Weblate webhook and self-hosted compose; see `docs/i18n-for-theme-plugin-devs.md`
 
 ### Plugin System
@@ -286,12 +286,14 @@ plugin hooks/loads/builds.
 
 ### Internationalization (i18n)
 UI strings are stored in the `locale_strings` database table instead of bundled
-JSON files. The core namespace is `cms`; themes use `theme.<slug>` and plugins
-use `plugin.<slug>`. Values use ICU MessageFormat (variables, plural, select).
+JSON files. The core namespace is `cms`; plugins use `plugin.<slug>`. Values use
+ICU MessageFormat (variables, plural, select).
 
 - `GET /api/v1/i18n/translations/:locale` returns the merged catalog with the
   configured fallback chain (`locale_fallback`, default `pt-BR → pt → en`),
-  optional `namespaces` CSV and `limit`/`offset` pagination.
+  optional `namespaces` CSV and `limit`/`offset` pagination. Public endpoint
+  exposes only the `cms` namespace; plugin namespaces are loaded on demand in
+  the admin UI only when the user opens a plugin management page.
 - Cache: server memory (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`, default 300s), Redis
   L2 plus pub/sub invalidation (`okcms:i18n:invalidated`) when `REDIS_URL` is set,
   and `sessionStorage` in the admin. `OKCMS_I18N_DISABLE_CACHE=true` disables it.

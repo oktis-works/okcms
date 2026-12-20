@@ -56,6 +56,10 @@
     // src/admin-sdk is typechecked/emitted by tsconfig.admin-sdk.json (it
     // reaches into admin/, outside this config's rootDir).
     "src/admin-sdk",
+    // src/admin-sdk-internal is a barrel that re-exports from ../../admin/src/
+    // (outside this config's rootDir). It is typechecked by
+    // tsconfig.admin-sdk.json which includes admin/**/* with rootDir: ".".
+    "src/admin-sdk-internal",
     "**/*.test.ts",
     "**/*.spec.ts",
     "src/scripts/templates/**"

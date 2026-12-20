@@ -20,6 +20,6 @@
       "@/blocks/*": ["../src/blocks/*"]
     }
   },
-  "include": ["src"],
+  "include": ["src", "src/env.d.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

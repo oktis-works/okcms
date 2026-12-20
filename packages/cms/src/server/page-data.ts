@@ -1009,8 +1009,8 @@ async function getSiteSettings(): Promise<SiteSettings> {
   };
 }
 
-async function getTranslations(locale: string, themeName: string = 'default'): Promise<TranslationMap> {
-  return loadTranslationCatalog(locale, themeName);
+async function getTranslations(locale: string, _themeName: string = 'default'): Promise<TranslationMap> {
+  return loadTranslationCatalog(locale);
 }
 
 async function getUserProfile(userId: string): Promise<UserData | null> {

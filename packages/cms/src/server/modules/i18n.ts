@@ -11,6 +11,7 @@ import { invalidateI18nCache } from '../middleware/i18n-cache';
 import {
   loadCatalogWithMeta,
   loadTranslationCatalog,
+  getPublicNamespaces,
   getNamespaces,
   getFallbackChain,
   getFallbackChains,
@@ -593,10 +594,16 @@ export const i18nRoutes = new Hono()
   })
 
   // GET /api/v1/i18n/translations/:locale - Public translation catalog
+  // Only public namespaces (cms) are exposed. Plugin namespaces are never
+  // part of the public catalog, even if the client requests them.
   .get('/translations/:locale', zValidator('query', translationsQuerySchema), async (c) => {
     const locale = c.req.param('locale');
     const { namespaces, limit, offset } = c.req.valid('query');
-    const namespaceList = parseNamespaces(namespaces);
+    const requested = parseNamespaces(namespaces);
+    const publicNamespaces = await getPublicNamespaces();
+    const namespaceList = requested
+      ? requested.filter((ns) => publicNamespaces.includes(ns))
+      : publicNamespaces;
 
     const catalog = await loadCatalogWithMeta(locale, namespaceList);
 

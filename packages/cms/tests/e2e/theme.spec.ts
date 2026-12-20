@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { registerAndInjectCookies } from './helpers/auth-helper';
 
-test.describe('Theme SSR Rendering', () => {
+test.describe.serial('Theme SSR Rendering', () => {
   test('should render home page with active theme', async ({ page }) => {
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
@@ -19,10 +20,13 @@ test.describe('Theme SSR Rendering', () => {
     expect(title.length).toBeGreaterThan(0);
   });
 
-  test('should include customer in pageData when authenticated', async ({ page }) => {
-    // Login first
-    await page.request.post('/customer/register', {
-      data: { email: 'e2e@example.com', password: 'securepassword123', name: 'E2E Customer' },
+  test('should include customer in pageData when authenticated', async ({ page, request }) => {
+    // Register via API and inject session cookies into the browser context
+    const email = `e2e-${Date.now()}@example.com`;
+    await registerAndInjectCookies(request, page, {
+      email,
+      password: 'securepassword123',
+      name: 'E2E Customer',
     });
 
     const response = await page.goto('/');
@@ -33,6 +37,6 @@ test.describe('Theme SSR Rendering', () => {
     });
 
     expect(customer).not.toBeNull();
-    expect(customer.email).toBe('e2e@example.com');
+    expect(customer.email).toBe(email);
   });
 });

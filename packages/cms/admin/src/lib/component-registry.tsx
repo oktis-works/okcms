@@ -15,7 +15,6 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/hooks/useTranslation';
-import { registerNamespace } from '@/hooks/translation-context';
 
 export type SlotName =
   | 'sidebar'
@@ -263,8 +262,6 @@ export function SlotProvider({ children }: { children: ReactNode }) {
     const slugs = new Set<string>();
     for (const plugin of plugins) {
       if (!plugin.enabled) continue;
-      const i18nNamespace = plugin.manifest?.i18nNamespace?.trim() || `plugin.${plugin.slug}`;
-      registerNamespace(i18nNamespace);
       if ((plugin.slots ?? []).length > 0) slugs.add(plugin.slug);
     }
 

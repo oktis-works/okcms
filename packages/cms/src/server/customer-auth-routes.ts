@@ -26,7 +26,7 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const accessToken = await signAccessToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const refreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await db.insert(customerSessions).values({ userId: user.id, token: refreshToken, type: 'customer', expiresAt });
+    await db.insert(customerSessions).values({ id: crypto.randomUUID(), userId: user.id, token: refreshToken, type: 'customer', expiresAt });
     setCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN, accessToken, 15 * 60);
     setCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN, refreshToken, 7 * 24 * 60 * 60);
     return c.json({ accessToken, refreshToken, customer: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl, locale: user.locale, timezone: user.timezone, roles: ['customer'], permissions: ['content:read'] } });
@@ -42,7 +42,7 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const accessToken = await signAccessToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const refreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await db.insert(customerSessions).values({ userId: user.id, token: refreshToken, type: 'customer', expiresAt });
+    await db.insert(customerSessions).values({ id: crypto.randomUUID(), userId: user.id, token: refreshToken, type: 'customer', expiresAt });
     setCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN, accessToken, 15 * 60);
     setCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN, refreshToken, 7 * 24 * 60 * 60);
     return c.json({ accessToken, refreshToken, customer: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl, locale: user.locale, timezone: user.timezone, roles: ['customer'], permissions: ['content:read'] } }, 201);
@@ -62,7 +62,7 @@ export function registerCustomerAuthRoutes(registerPublicRoute: (route: { method
     const newAccessToken = await signAccessToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const newRefreshToken = await signRefreshToken({ sub: user.id, email: user.email, roles: ['customer'], permissions: ['content:read'] });
     const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await db.insert(customerSessions).values({ userId: user.id, token: newRefreshToken, type: 'customer', expiresAt: newExpiresAt });
+    await db.insert(customerSessions).values({ id: crypto.randomUUID(), userId: user.id, token: newRefreshToken, type: 'customer', expiresAt: newExpiresAt });
     setCookieOnResponse(c, AUTH_COOKIES.ACCESS_TOKEN, newAccessToken, 15 * 60);
     setCookieOnResponse(c, AUTH_COOKIES.REFRESH_TOKEN, newRefreshToken, 7 * 24 * 60 * 60);
     return c.json({ accessToken: newAccessToken, refreshToken: newRefreshToken });
