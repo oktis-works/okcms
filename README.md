@@ -52,8 +52,13 @@
 - **Content Translations**: Per-content translation with hreflang support
 - **Locale Detection**: URL → Cookie → Accept-Language → Config → Fallback
 - **Database-backed UI catalog**: `locale_strings` table is the source of truth with namespaces (`cms`, `plugin.<slug>`), ICU MessageFormat, configurable fallback chains (`pt-BR → pt → en`), L1 memory + Redis L2 cache and `sessionStorage` client cache
-- **Extensible Catalogs**: Plugins seed their own locales from `locales/*.json` into isolated namespaces on activation; merged at `GET /api/v1/i18n/translations/:locale` (core only publicly; plugin namespaces are admin-only and loaded on demand per plugin page)
-- **Translation tooling**: `okcms i18n:*` CLI (extract, validate, types, import, export, migrate-json, cleanup, review-conflicts), JSON/XLIFF exchange, Weblate webhook and self-hosted compose; see `docs/i18n-for-theme-plugin-devs.md`
+- **Extensible Catalogs**: Plugins register isolated namespaces (`plugin.<slug>`)
+  in the database (`locale_strings`) on activation; merged at
+  `GET /api/v1/i18n/translations/:locale` (core only publicly; plugin
+  namespaces are admin-only and loaded on demand per plugin page)
+- **Translation tooling**: `okcms i18n:*` CLI (extract, validate, types,
+  import, export, cleanup, review-conflicts), JSON/XLIFF exchange, Weblate
+  webhook and self-hosted compose; see `docs/i18n-for-theme-plugin-devs.md`
 
 ### Plugin System
 - **Declarative Manifests**: `plugin.json` with slots (sidebar, dashboard, meta boxes, columns, field types)
@@ -297,11 +302,11 @@ ICU MessageFormat (variables, plural, select).
 - Cache: server memory (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`, default 300s), Redis
   L2 plus pub/sub invalidation (`okcms:i18n:invalidated`) when `REDIS_URL` is set,
   and `sessionStorage` in the admin. `OKCMS_I18N_DISABLE_CACHE=true` disables it.
-- Theme activation, plugin activation and `okcms db:seed` import `locales/*.json`
-  files into their namespaces. Deactivation marks strings as obsolete; use
+- Strings live only in the `locale_strings` table; there is no JSON locale file
+  read at runtime. Deactivation marks strings as obsolete; use
   `okcms i18n:cleanup` to purge after a grace period.
 - CLI: `okcms i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`,
-  `i18n:export` (JSON/XLIFF), `i18n:migrate-json`, `i18n:cleanup`,
+  `i18n:export` (JSON/XLIFF), `i18n:cleanup`,
   `i18n:review-conflicts`. `i18n:validate` exits non-zero on missing keys or
   invalid ICU strings.
 - Weblate: `POST /api/v1/i18n/webhooks/weblate` with `X-Webhook-Token`
@@ -398,7 +403,6 @@ bunx okcms i18n:validate [--namespace <ns>] [--locale en]
 bunx okcms i18n:types [--output <path>] [--from-json <file>]
 bunx okcms i18n:import --format <json|xliff> --file <path> [--namespace <ns>] [--locale <locale>]
 bunx okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json|xliff>] [--output <path>]
-bunx okcms i18n:migrate-json [--file <path>] [--dry-run]
 bunx okcms i18n:cleanup --namespace <ns> [--grace-period-days <n>] [--purge]
 bunx okcms i18n:review-conflicts [--locale <locale>] [--id <id> --resolve <local|incoming>]
 

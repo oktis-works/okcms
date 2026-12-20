@@ -403,38 +403,6 @@ program
   });
 
 program
-  .command('i18n:migrate-json')
-  .description('Migrate a legacy locale JSON file into the database')
-  .option('--file <path>', 'Locale JSON file')
-  .option('--namespace <namespace>', 'Namespace', 'cms')
-  .option('--locale <locale>', 'Locale', 'en')
-  .option('--allow-invalid-icu', 'Store invalid ICU strings as obsolete instead of skipping')
-  .option('--dry-run', 'Only report what would be imported')
-  .option('--no-backup', 'Keep the JSON file in place')
-  .action(async (options) => {
-    const cli = await import('../scripts/i18n-cli');
-    const migrate = await import('../scripts/migrate-i18n-json-to-db');
-    try {
-      const result = await migrate.migrateI18nJsonToDb({
-        file: options.file,
-        namespace: options.namespace,
-        locale: options.locale,
-        allowInvalidIcu: options.allowInvalidIcu,
-        dryRun: options.dryRun,
-        backup: options.backup,
-      });
-      if (!result.file) {
-        console.error('No locale JSON file found. Pass --file <path> to migrate a legacy catalog.');
-        process.exitCode = 1;
-        return;
-      }
-      console.log(JSON.stringify(result, null, 2));
-    } finally {
-      await cli.closeI18nCli();
-    }
-  });
-
-program
   .command('i18n:cleanup')
   .description('Mark or purge a namespace catalog')
   .requiredOption('--namespace <namespace>', 'Namespace')

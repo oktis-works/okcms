@@ -50,9 +50,6 @@ plugins/meu-plugin/
 │   │   ├── jobs.ts           # pg-boss jobs
 │   │   └── services.ts       # Business logic
 │   └── types.ts              # Shared types
-├── locales/                  # Plugin translations
-│   ├── pt-BR.json
-│   └── en.json
 └── dist/                     # Build output
     ├── server/               # Server bundle
     ├── admin/                # Admin bundle
@@ -926,46 +923,23 @@ Declare o namespace e os locales suportados no manifesto:
 
 `i18nNamespace` é opcional; o padrão é `plugin.<slug>`.
 
-```
-locales/
-├── pt-BR.json
-├── en.json
-├── es-ES.json
-└── ar-SA.json
-```
+Plugin strings are managed via Admin (Translations page) or inserted directly
+into the database in the `locale_strings` table under the `plugin.<slug>`
+namespace. There is no more JSON file seeding — keys are added manually or via
+the CLI `okcms i18n:import`.
 
-```json
-// locales/pt-BR.json
-{
-  "plugin.meu-plugin.dashboard": {
-    "title": "Painel",
-    "stats": "Estatísticas"
-  },
-  "plugin.meu-plugin.widget": {
-    "title": "Meu Widget"
-  },
-  "plugin.meu-plugin.settings": {
-    "title": "Configurações",
-    "saved": "Configurações salvas",
-    "items": "{count, plural, one {# item} other {# itens}}"
-  }
-}
-```
+### Lifecycle
 
-### Carregamento e ciclo de vida
-
-- Os arquivos `plugins/{slug}/locales/{locale}.json` são fontes de seed. A
-  ativação do plugin (API, CLI `plugin:activate` e `db:seed`) importa os
-  arquivos para `locale_strings` no namespace do plugin, validando ICU.
-- Desativar o plugin marca as strings do namespace como `is_obsolete = true`
-  sem apagar; reativar importa os arquivos novamente e reativa as linhas.
-- Desinstalar marca o namespace como obsoleto. Use
-  `okcms i18n:cleanup --namespace=plugin.<slug> --grace-period-days=30` para
-  aplicar período de carência e remover linhas antigas.
-- O endpoint público `GET /api/v1/i18n/translations/:locale` retorna **apenas**
-  o catálogo do core (`cms`). Namespaces de `plugin.*` nunca são expostos
-  publicamente e não fazem parte do SSR (`pageData.translations` não inclui
-  strings de plugin).
+- **Activation:** imports the plugin catalog and reactivates obsolete strings.
+- **Deactivation:** marks the namespace strings as `is_obsolete = true`; rows
+  stay in the database.
+- **Uninstall:** marks the namespace as obsolete. Use
+  `okcms i18n:cleanup --namespace=plugin.<slug> --grace-period-days=30` to
+  apply the grace period and remove old rows.
+- The public endpoint `GET /api/v1/i18n/translations/:locale` returns **only**
+  the core catalog (`cms`). `plugin.*` namespaces are never exposed publicly
+  and are not part of SSR (`pageData.translations` does not include plugin
+  strings).
 
 ### Uso no admin (sob demanda)
 
@@ -1018,7 +992,6 @@ pela API de i18n.
 ### CLI
 
 ```bash
-okcms i18n:import --format=json --namespace=plugin.meu-plugin --locale=pt-BR --file=plugins/meu-plugin/locales/pt-BR.json
 okcms i18n:validate --namespace=plugin.meu-plugin --locale=en
 okcms i18n:cleanup --namespace=plugin.meu-plugin --grace-period-days=30
 ```
@@ -1271,7 +1244,7 @@ DEBUG=hono:* okcms dev
 - [ ] `src/index.ts` exports plugin with `routes`, `hooks`, `jobs`
 - [ ] `src/admin/index.ts` registers all components
 - [ ] `src/admin/styles.css` with Tailwind
-- [ ] `locales/` with `pt-BR.json` and `en.json` minimum (seed source for `locale_strings`; optional if strings are imported via CLI/API)
+- [ ] `plugin.json` → `i18nNamespace` declared (strings managed via Admin or `locale_strings`)
 - [ ] `plugin.json` → `fieldTypes` compatible with JSON Schema
 - [ ] `plugin.json` → `admin` declarative slots correct
 - [ ] `src/server/routes.ts` with `authMiddleware`

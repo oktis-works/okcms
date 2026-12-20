@@ -688,46 +688,6 @@ export async function exportStrings(locale: string, namespace?: string): Promise
   });
 }
 
-// ---------------------------------------------------------------------------
-// Theme/plugin seed files and code key extraction
-// ---------------------------------------------------------------------------
-
-/** Imports every `<dir>/locales/<locale>.json` seed catalog into the database. */
-export async function importNamespaceFromDirectory(
-  namespace: string,
-  directory: string,
-  options: { allowInvalidIcu?: boolean } = {}
-): Promise<{ locales: string[]; upserted: number }> {
-  const localesDir = resolve(directory, 'locales');
-  if (!existsSync(localesDir)) return { locales: [], upserted: 0 };
-
-  const files = readdirSync(localesDir).filter((file) => file.endsWith('.json'));
-  const locales: string[] = [];
-  let upserted = 0;
-
-  for (const file of files) {
-    const locale = file.replace(/\.json$/, '');
-    try {
-      const content = JSON.parse(readFileSync(join(localesDir, file), 'utf-8')) as Record<string, unknown>;
-      const entries = normalizeEntries(flattenTranslations(content));
-      if (entries.length === 0) continue;
-      const result = await upsertStrings({
-        namespace,
-        locale,
-        entries,
-        allowInvalidIcu: options.allowInvalidIcu,
-      });
-      locales.push(locale);
-      upserted += result.upserted;
-    } catch (error) {
-      if (error instanceof IcuValidationError) throw error;
-      // Ignore malformed locale files but keep importing the others.
-    }
-  }
-
-  return { locales, upserted };
-}
-
 const KEY_CALL_REGEX = /(?:\b|\()(?:t|tp|translate)\(\s*(['"`])([^'"`]+)\1/g;
 
 /** Extracts literal translation keys from a source string. */

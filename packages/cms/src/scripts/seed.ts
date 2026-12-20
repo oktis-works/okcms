@@ -7,7 +7,6 @@ import {
 } from '../server/db/schema';
 import {
   DEFAULT_FALLBACKS,
-  importNamespaceFromDirectory,
   namespaceForPlugin,
 } from '../server/modules/i18n-service';
 import { closeI18nCache } from '../server/middleware/i18n-cache';
@@ -580,11 +579,6 @@ async function seedTranslationCatalogs(templateName: string): Promise<void> {
       }
     } catch {
       // Ignore malformed manifests; plugin install reports them.
-    }
-    try {
-      await importNamespaceFromDirectory(namespace, pluginDir);
-    } catch (error) {
-      throw new Error(`Could not import translations for plugin ${entry.name}: ${(error as Error).message}`);
     }
   }
 }

@@ -14,7 +14,6 @@ import type { PluginManifest } from '../../plugin-sdk';
 import { $ } from 'bun';
 import { withSpan } from '../tracing';
 import {
-  importNamespaceFromDirectory,
   namespaceForPlugin,
   cleanupNamespace,
 } from './i18n-service';
@@ -428,19 +427,6 @@ export const pluginsRoutes = new Hono()
       if (!depPlugin || !depPlugin.enabled) {
         return c.json({ error: `Dependency ${dep.dependsOnPluginId} not satisfied` }, 400);
       }
-    }
-
-    try {
-      const manifest = (plugin.manifest ?? {}) as Record<string, unknown>;
-      const namespace = typeof manifest.i18nNamespace === 'string' && manifest.i18nNamespace.trim()
-        ? manifest.i18nNamespace.trim()
-        : namespaceForPlugin(plugin.slug);
-      await importNamespaceFromDirectory(namespace, resolve(process.cwd(), 'plugins', plugin.slug));
-    } catch (error) {
-      logger.error('plugin.i18n', 'Could not import plugin translations', error as Error, {
-        pluginId: id,
-      });
-      return c.json({ error: 'Plugin translations import failed', details: (error as Error).message }, 500);
     }
 
     await db.update(plugins)

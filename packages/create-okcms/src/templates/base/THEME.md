@@ -34,10 +34,6 @@ themes/meu-tema/
 │   ├── lib/                  # Utils, helpers
 │   └── styles/               # CSS modules, globals
 ├── public/                   # Assets estáticos (favicons, images)
-├── locales/                  # Traduções do tema
-│   ├── pt-BR.json
-│   ├── en.json
-│   └── ...
 └── dist/                     # Gerado pelo build (não commitar)
     ├── server/entry.js       # SSR bundle
     ├── client/entry.js       # Client bundle
@@ -697,37 +693,6 @@ O catálogo de UI vive no banco (`locale_strings`). Cada tema tem um namespace
 }
 ```
 
-### Estrutura dos arquivos de seed
-```
-locales/
-├── pt-BR.json
-├── en.json
-├── es-ES.json
-├── ar-SA.json
-└── ...
-```
-
-### en.json (seed)
-```json
-{
-  "theme.meu-tema.theme": {
-    "readMore": "Read more",
-    "publishedOn": "Published on {date}",
-    "byAuthor": "By {author}",
-    "relatedPosts": "Related posts",
-    "noPosts": "No posts found",
-    "search": "Search",
-    "categories": "Categories",
-    "tags": "Tags",
-    "items": "{count, plural, one {# item} other {# items}}"
-  }
-}
-```
-
-As chaves devem incluir o prefixo completo do namespace (`theme.<slug>.*`) e os
-valores usam ICU MessageFormat. Chaves literais `{` e `}` devem ser escapadas com
-aspas simples (`'{'` ... `'}'`).
-
 ### Uso
 ```tsx
 import { useTranslations } from '../lib/LocaleProvider';
@@ -750,11 +715,11 @@ export function PostMeta({ date, author }) {
 como `t('theme.search')`.
 
 ### Ciclo de vida
-- Ao ativar o tema, `themes/<slug>/locales/*.json` é importado para o banco.
+- As strings do tema são gerenciadas via Admin (página Translations) ou
+  inseridas diretamente no banco no namespace `theme.<slug>`.
 - O catálogo é resolvido com a cadeia de fallback configurada (`pt-BR → pt → en`
   por padrão) e chaves sem tradução retornam a própria chave.
-- Desativar o tema marca as strings do namespace como obsoletas; reativar
-  reativa os arquivos de seed.
+- Desativar o tema marca as strings do namespace como obsoletas.
 - SSR injeta o catálogo mesclado (core + tema ativo + plugins ativos) em
   `PageData.translations` e no payload de hidratação.
 
@@ -886,7 +851,7 @@ DEBUG=hono:* okcms dev
 - [ ] `react-router-dom` e `react-helmet-async` nas dependências do tema
 - [ ] Todos os 6 templates: `home`, `single`, `page`, `archive`, `404`, `search`
 - [ ] `theme.css` com Tailwind + variáveis CSS
-- [ ] `locales/` com pelo menos `pt-BR.json` e `en.json`
+- [ ] `theme.json` → `i18nNamespace` declared (strings managed via Admin or `locale_strings`)
 - [ ] `theme.json` → `settings` funcional no Admin
 - [ ] Build `okcms theme:build` sem erros
 - [ ] `okcms dev` → HMR funcionando

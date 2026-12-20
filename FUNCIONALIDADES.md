@@ -860,118 +860,47 @@ O sistema de internacionalização é **nativo do core**, não um plugin. Suport
 
 ### 10.3 Arquitetura de Tradução
 
-**Estrutura de Arquivos (por locale):**
+**Source of truth (banco de dados):**
+
+Todas as strings de UI vivem na tabela `locale_strings` (chave, locale,
+namespace, valor, flags de revisão). Não há mais arquivos `locales/*.json`
+lidos em runtime.
+
 ```
-src/i18n/locales/
-├── pt-BR.json
-├── en.json
-├── es-ES.json
-├── ...
-└── fa-IR.json
+locale_strings
+├── namespace: cms | plugin.<slug> | theme.<slug>
+├── locale:    pt-BR | en | es-ES | ... | fa-IR
+├── key:       cms.nav.content, cms.settings.tabGeneral, ...
+└── value:     "Conteúdo", "General", ... (ICU MessageFormat)
 ```
 
-**Estrutura do JSON (exemplo `pt-BR.json`):**
-```json
-{
-  "common": {
-    "save": "Salvar",
-    "cancel": "Cancelar",
-    "delete": "Excluir",
-    "edit": "Editar",
-    "close": "Fechar",
-    "confirm": "Confirmar",
-    "loading": "Carregando…",
-    "yes": "Sim",
-    "no": "Não"
-  },
-  "login": {
-    "title": "Login",
-    "subtitle": "Entre na sua conta",
-    "email": "E-mail",
-    "password": "Senha",
-    "submit": "Entrar",
-    "failed": "E-mail ou senha inválidos"
-  },
-  "dashboard": {
-    "widgets": {
-      "atGlance": "Visão Geral",
-      "quickDraft": "Rascunho Rápido",
-      "activity": "Atividade Recente"
-    }
-  },
-  "content": {
-    "list": {
-      "title": "Conteúdo",
-      "addNew": "Adicionar Novo",
-      "search": "Buscar",
-      "filter": "Filtrar",
-      "columns": {
-        "title": "Título",
-        "author": "Autor",
-        "status": "Status",
-        "date": "Data"
-      }
-    }
-  },
-  "date": {
-    "formats": {
-      "short": "DD/MM/YYYY",
-      "long": "D [de] MMMM [de] YYYY",
-      "time": "HH:mm",
-      "datetime": "DD/MM/YYYY HH:mm"
-    },
-    "relative": {
-      "justNow": "agora mesmo",
-      "minutesAgo": "{count} min atrás",
-      "hoursAgo": "{count}h atrás",
-      "daysAgo": "{count}d atrás"
-    }
-  },
-  "number": {
-    "decimal": ",",
-    "thousands": ".",
-    "currency": "BRL",
-    "currencyFormat": "R$ {value}"
-  }
-}
-```
+**Exemplo de conteúdo (namespace `cms`, locale `pt-BR`):**
+
+| key | value |
+|-----|-------|
+| `cms.common.save` | `Salvar` |
+| `cms.common.cancel` | `Cancelar` |
+| `cms.login.title` | `Login` |
+| `cms.dashboard.widgets.atGlance` | `Visão Geral` |
+| `cms.content.list.title` | `Conteúdo` |
+
+Chaves sem tradução no locale solicitado caem na cadeia de fallback
+(`pt-BR → pt → en`) e, por último, retornam a própria chave.
 
 ### 10.4 Sistema de Carregamento (Lazy + Cache)
 
 **Carregamento no Admin (React):**
+
 ```typescript
-// src/i18n/index.ts
-const localeCache = new Map<string, TranslationMap>();
-
-export async function loadLocale(locale: Locale): Promise<TranslationMap> {
-  if (localeCache.has(locale)) return localeCache.get(locale)!;
-  
-  const response = await fetch(`/admin/assets/i18n/${locale}.json`);
-  const translations = await response.json();
-  localeCache.set(locale, translations);
-  return translations;
-}
-
-// Hook React para componentes
-export function useTranslation() {
-  const [locale, setLocale] = useState<Locale>(getInitialLocale());
-  const [translations, setTranslations] = useState<TranslationMap>({});
-  const [isLoading, setIsLoading] = useState(true);
-  
-  useEffect(() => {
-    loadLocale(locale).then(t => {
-      setTranslations(t);
-      setIsLoading(false);
-    });
-  }, [locale]);
-  
-  const t = useCallback((key: string, params?: Record<string, string | number>) => {
-    return translate(key, translations, params);
-  }, [translations]);
-  
-  return { t, locale, isLoading, setLocale: async (l) => { setLocale(l); await loadLocale(l); } };
-}
+// Admin fetches the catalog once per locale from the API and caches it.
+const response = await fetch(`/api/v1/i18n/translations/${locale}`);
+const { translations } = await response.json();
 ```
+
+- Endpoint: `GET /api/v1/i18n/translations/:locale` (catálogo do core `cms`).
+- Cache: memória do servidor (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`), Redis L2 com
+  invalidação pub/sub e `sessionStorage` no cliente.
+- Hook React `useTranslation()`/`t(key, params)` resolve via ICU MessageFormat.
 
 **Carregamento no Site Público (SSR):**
 - O tema ativo define o locale via configuração
@@ -1104,13 +1033,13 @@ CREATE UNIQUE INDEX idx_content_translation ON content(translation_of, locale) W
 ### 10.9 Tradução de Strings de Tema e Plugin
 
 **Temas:**
-- Arquivo `locales/{locale}.json` dentro do tema
+- Strings no namespace `theme.<slug>` da tabela `locale_strings`
 - Função `t(key)` disponível no contexto do tema
 - Fallback automático para locale padrão do tema
 
 **Plugins:**
 - Manifest declara `locales: ['pt-BR', 'en', 'ar-SA']`
-- Arquivos em `plugin/locales/{locale}.json`
+- Strings no namespace `plugin.<slug>` da tabela `locale_strings`
 - Carregamento lazy junto com o admin bundle do plugin
 
 ### 10.10 Configuração de Locale do Site
