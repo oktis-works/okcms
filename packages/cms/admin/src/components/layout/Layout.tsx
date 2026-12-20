@@ -42,41 +42,41 @@ interface NavigationItem extends NavigationChild {
 
 /** Static entries. Content types are appended from the API in `buildNavigation`. */
 const staticNavigation: NavigationItem[] = [
-  { name: 'nav.dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'nav.media', href: '/media', icon: ImageIcon, permission: 'media:read' },
-  { name: 'nav.comments', href: '/comments', icon: MessageSquare, permission: 'comments:read' },
-  { name: 'nav.users', href: '/users', icon: Users, permission: 'users:read', children: [
-    { name: 'nav.users.list', href: '/users' },
-    { name: 'nav.users.roles', href: '/roles' },
+  { name: 'cms.nav.dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'cms.nav.media', href: '/media', icon: ImageIcon, permission: 'media:read' },
+  { name: 'cms.nav.comments', href: '/comments', icon: MessageSquare, permission: 'comments:read' },
+  { name: 'cms.nav.users', href: '/users', icon: Users, permission: 'users:read', children: [
+    { name: 'cms.nav.users.list', href: '/users' },
+    { name: 'cms.nav.users.roles', href: '/roles' },
   ]},
-  { name: 'nav.menus', href: '/menus', icon: List, permission: 'menus:read' },
-  { name: 'nav.fieldGroups', href: '/field-groups', icon: Database, permission: 'field-types:read' },
-  { name: 'nav.taxonomyTypes', href: '/taxonomies', icon: Tags, permission: 'taxonomies:read' },
-  { name: 'nav.contentTypeNew', href: '/content-types/new', icon: Plus, permission: 'content:write' },
-  { name: 'nav.scheduling', href: '/scheduling', icon: CalendarClock, permission: 'content:read', children: [
-    { name: 'nav.scheduling.list', href: '/scheduling/list' },
+  { name: 'cms.nav.menus', href: '/menus', icon: List, permission: 'menus:read' },
+  { name: 'cms.nav.fieldGroups', href: '/field-groups', icon: Database, permission: 'field-types:read' },
+  { name: 'cms.nav.taxonomyTypes', href: '/taxonomies', icon: Tags, permission: 'taxonomies:read' },
+  { name: 'cms.nav.contentTypeNew', href: '/content-types/new', icon: Plus, permission: 'content:write' },
+  { name: 'cms.nav.scheduling', href: '/scheduling', icon: CalendarClock, permission: 'content:read', children: [
+    { name: 'cms.nav.scheduling.list', href: '/scheduling/list' },
   ]},
-  { name: 'nav.settings', href: '/settings?tab=general', icon: Settings, permission: 'settings:read', children: [
-    { name: 'settings.tabGeneral', href: '/settings?tab=general' },
-    { name: 'settings.tabReading', href: '/settings?tab=reading' },
-    { name: 'settings.tabWriting', href: '/settings?tab=writing' },
-    { name: 'settings.tabMedia', href: '/settings?tab=media' },
-    { name: 'settings.tabI18n', href: '/settings?tab=i18n' },
-    { name: 'settings.tabSeo', href: '/settings?tab=seo' },
-    { name: 'settings.tabSecurity', href: '/settings?tab=security' },
-    { name: 'settings.history', href: '/settings/history' },
-    { name: 'settings.emailTemplates', href: '/settings/email-templates' },
+  { name: 'cms.nav.settings', href: '/settings?tab=general', icon: Settings, permission: 'settings:read', children: [
+    { name: 'cms.settings.tabGeneral', href: '/settings?tab=general' },
+    { name: 'cms.settings.tabReading', href: '/settings?tab=reading' },
+    { name: 'cms.settings.tabWriting', href: '/settings?tab=writing' },
+    { name: 'cms.settings.tabMedia', href: '/settings?tab=media' },
+    { name: 'cms.settings.tabI18n', href: '/settings?tab=i18n' },
+    { name: 'cms.settings.tabSeo', href: '/settings?tab=seo' },
+    { name: 'cms.settings.tabSecurity', href: '/settings?tab=security' },
+    { name: 'cms.settings.history', href: '/settings/history' },
+    { name: 'cms.settings.emailTemplates', href: '/settings/email-templates' },
   ]},
-  { name: 'nav.themes', href: '/themes', icon: Palette, permission: 'themes:read', children: [
-    { name: 'nav.themes.list', href: '/themes' },
-    { name: 'nav.themes.configHistory', href: '/themes/history' },
+  { name: 'cms.nav.themes', href: '/themes', icon: Palette, permission: 'themes:read', children: [
+    { name: 'cms.nav.themes.list', href: '/themes' },
+    { name: 'cms.nav.themes.configHistory', href: '/themes/history' },
   ]},
-  { name: 'nav.plugins', href: '/plugins', icon: Package, permission: 'plugins:read' },
-  { name: 'nav.translations', href: '/translations', icon: Database, permission: 'i18n:read' },
-  { name: 'nav.webhooks', href: '/webhooks', icon: Webhook, permission: 'webhooks:read' },
-  { name: 'nav.apiKeys', href: '/api-keys', icon: Key, permission: 'api-keys:read' },
-  { name: 'nav.auditLogs', href: '/audit-logs', icon: History, permission: 'audit:read' },
-  { name: 'nav.collaboration', href: '/collaboration', icon: Users2, permission: 'content:read' },
+  { name: 'cms.nav.plugins', href: '/plugins', icon: Package, permission: 'plugins:read' },
+  { name: 'cms.nav.translations', href: '/translations', icon: Database, permission: 'i18n:read' },
+  { name: 'cms.nav.webhooks', href: '/webhooks', icon: Webhook, permission: 'webhooks:read' },
+  { name: 'cms.nav.apiKeys', href: '/api-keys', icon: Key, permission: 'api-keys:read' },
+  { name: 'cms.nav.auditLogs', href: '/audit-logs', icon: History, permission: 'audit:read' },
+  { name: 'cms.nav.collaboration', href: '/collaboration', icon: Users2, permission: 'content:read' },
 ];
 
 /**
@@ -92,10 +92,10 @@ function buildNavigation(contentTypes: ContentType[]): NavigationItem[] {
     const singular = singularLabelOf(type);
 
     const children: NavigationChild[] = [
-      { name: 'sidebar.allOf', params: { name: plural }, href: base, exact: true },
+      { name: 'cms.sidebar.allOf', params: { name: plural }, href: base, exact: true },
     ];
     if (!type.singleton) {
-      children.push({ name: 'sidebar.newOf', params: { name: singular }, href: `${base}/new`, permission: 'content:write' });
+      children.push({ name: 'cms.sidebar.newOf', params: { name: singular }, href: `${base}/new`, permission: 'content:write' });
     }
     type.taxonomies.forEach((taxonomy, index) => {
       children.push({
@@ -107,7 +107,7 @@ function buildNavigation(contentTypes: ContentType[]): NavigationItem[] {
       });
     });
     children.push({
-      name: 'sidebar.typeSettings',
+      name: 'cms.sidebar.typeSettings',
       href: `/content-types/${type.id}`,
       permission: 'content:write',
       dividerBefore: type.taxonomies.length > 0,
@@ -433,7 +433,7 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
               type="button"
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
-              aria-label={t('sidebar.toggleSection', { name: label(item) })}
+              aria-label={t('cms.sidebar.toggleSection', { name: label(item) })}
               className="p-2 text-muted-foreground hover:text-foreground"
             >
               <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
