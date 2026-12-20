@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Admin initial locale is now `en` instead of `pt-BR`: `TranslationProvider` default, `LocaleProvider` state and `okcms_locale` fallback, and the `index.html` `lang` attribute. The PT/EN toggle still switches between the two, and returning users keep their stored `okcms_locale` choice.
 - The key extraction scan no longer includes `themes/*/src`: the `locale_strings` catalog serves the admin UI only (core `cms` namespace plus plugin management pages on demand).
 - Bumped all package versions to 2.6.3 (root `package.json`, `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json`).
 

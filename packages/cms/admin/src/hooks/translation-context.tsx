@@ -131,7 +131,7 @@ interface TranslationContextType {
 
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
-export function TranslationProvider({ children, initialLocale = 'pt-BR' }: { children: ReactNode; initialLocale?: string }) {
+export function TranslationProvider({ children, initialLocale = 'en' }: { children: ReactNode; initialLocale?: string }) {
   const [locale, setLocale] = useState(initialLocale);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
