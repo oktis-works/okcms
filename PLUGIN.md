@@ -923,14 +923,18 @@ Declare o namespace e os locales suportados no manifesto:
 
 `i18nNamespace` é opcional; o padrão é `plugin.<slug>`.
 
-Plugin strings are managed via Admin (Translations page) or inserted directly
-into the database in the `locale_strings` table under the `plugin.<slug>`
-namespace. There is no more JSON file seeding — keys are added manually or via
-the CLI `okcms i18n:import`.
+Plugin strings are managed via Admin (Translations page), imported from the
+catalog files the plugin ships (see Lifecycle below) or inserted directly into
+the database in the `locale_strings` table under the `plugin.<slug>` namespace.
+There is no JSON file seeding from the package at build time — the database is
+the only source of truth at runtime.
 
 ### Lifecycle
 
-- **Activation:** imports the plugin catalog and reactivates obsolete strings.
+- **Activation:** imports the catalog files shipped by the plugin
+  (`i18n/<locale>.json|.xliff|.xlf` and legacy `locales/<locale>.json`) and
+  reactivates obsolete strings. The import is best effort: a broken file is
+  logged as a warning and never blocks activation.
 - **Deactivation:** marks the namespace strings as `is_obsolete = true`; rows
   stay in the database.
 - **Uninstall:** marks the namespace as obsolete. Use

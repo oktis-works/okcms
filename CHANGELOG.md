@@ -16,13 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the `okcms i18n:migrate-json` CLI command (`packages/cms/src/cli/index.ts`) and the legacy migration script `packages/cms/src/scripts/migrate-i18n-json-to-db.ts` plus its test; the catalog is seeded by migrations only.
 - Removed leftover empty `locales/` directories from the theme and plugin templates and from `plugins/customer-auth`.
 - Docs cleanup: `README.md`, `CLI.md`, `THEME.md`, `PLUGIN.md`, `FUNCIONALIDADES.md`, `docs/i18n-for-theme-plugin-devs.md` and the `create-okcms` scaffold templates (`README.md.hbs`, `THEME.md`, `PLUGIN.md`, `docs/i18n-for-theme-plugin-devs.md`) no longer describe JSON locale files; all documentation is in English per `AGENTS.md`. Deleted obsolete plan/report documents (`I18N_IMPLEMENTATION_PLAN.md`, `RELATORIO_AUDITORIA_PONYTAIL.md`, `PLANO_REFACTOR_FRONTEIRA_DUAS_CAMADAS.md`).
+- Migration `0002_i18n_sidebar_keys.sql` was never registered in the Drizzle journal, so it never ran on a fresh database; registered it in `drizzle/meta/_journal.json` with a mirrored snapshot (`0002_snapshot.json`).
+- `i18n:validate` reported 53 false-positive missing keys because it only did exact matching. It now resolves keys the way the admin catalog does (exact match → `cms.` prefix → unique suffix, ambiguous suffixes not guessed) via `resolveCatalogKey()`, and scoped validation (`--namespace`) resolves against that namespace only.
+- `PluginPageRouter` called `t('plugin.pageNotFound')`, `t('plugin.pageNotFoundDesc')`, `t('plugin.loadError')` and `t('plugin.reload')` with a prefix that never resolves in the admin (those keys live under `cms.plugin.*`); fixed the four calls and the test fixture, and regenerated `keys.generated.ts` (drops obsolete unprefixed/theme entries, adds the `cms.nav.*`/`cms.locale.*` keys).
 
 ### Added
 
 - Migration `packages/cms/drizzle/0002_i18n_sidebar_keys.sql` — inserts 33 missing sidebar/navigation/settings i18n keys into the `locale_strings` table (namespace `cms`, locale `en`). Database remains the single source of truth; no JSON files are read at runtime.
+- `i18n:extract` now reads literal default values from `t('key', 'Default text')` calls (`extractEntriesFromSource()`) and uses them for new keys instead of the humanized key guess; defaults flow through `ExtractedKeys.defaults`.
+- Plugin activation imports the catalog files shipped by the plugin — `i18n/<locale>.json`, `i18n/<locale>.xliff|.xlf` and legacy `locales/<locale>.json` — into `locale_strings` (best effort: broken files are logged as warnings and never block activation). Wired into both the admin activate route (`plugins.ts`) and `okcms plugin:activate` via `importPluginCatalog()`.
+- `okcms dev` runs `i18n:extract` after the seed (best effort, non-blocking) so new `t()` keys reach the database automatically; new `--skip-i18n` flag documented in `CLI.md`.
+- `i18n:*` scripts (`extract`, `validate`, `types`, `import`, `export`, `cleanup`, `review-conflicts`) in the root and `packages/cms/package.json`, mirroring the scaffold's `package.json.hbs`.
+- `scripts/verify-release.sh` runs `i18n:validate --namespace cms` against the gate database, so missing admin keys or invalid ICU strings fail the release gate.
 
 ### Changed
 
+- The key extraction scan no longer includes `themes/*/src`: the `locale_strings` catalog serves the admin UI only (core `cms` namespace plus plugin management pages on demand).
 - Bumped all package versions to 2.6.3 (root `package.json`, `packages/create-okcms/package.json`, `packages/cms/package.json`, `packages/cms/admin/package.json`).
 
 ## [2.6.2] - 2026-12-19

@@ -110,9 +110,9 @@ export function PluginPageRouter() {
         <Card className="w-full max-w-md">
           <CardContent className="text-center py-8">
             <AlertCircle className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h2 className="text-xl font-semibold mb-2">{t('plugin.pageNotFound')}</h2>
+            <h2 className="text-xl font-semibold mb-2">{t('cms.plugin.pageNotFound')}</h2>
             <p className="text-muted-foreground mb-6">
-              {t('plugin.pageNotFoundDesc', { page: pageSlug, plugin: slug })}
+              {t('cms.plugin.pageNotFoundDesc', { page: pageSlug, plugin: slug })}
             </p>
             <Button variant="outline" onClick={() => navigate(-1)}>
               {t('cms.common.back')}
@@ -129,11 +129,11 @@ export function PluginPageRouter() {
         <Card className="w-full max-w-md">
           <CardContent className="text-center py-8">
             <AlertCircle className="h-12 w-12 mx-auto text-destructive mb-4" />
-            <h2 className="text-xl font-semibold mb-2">{t('plugin.loadError')}</h2>
+            <h2 className="text-xl font-semibold mb-2">{t('cms.plugin.loadError')}</h2>
             <p className="text-muted-foreground mb-6">{error}</p>
             <Button onClick={() => window.location.reload()}>
               <RefreshCw className="h-4 w-4 mr-2" />
-              {t('plugin.reload')}
+              {t('cms.plugin.reload')}
             </Button>
           </CardContent>
         </Card>

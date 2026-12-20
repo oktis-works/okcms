@@ -511,6 +511,7 @@ Os comandos `okcms dev` e `okcms dev:all` aceitam as seguintes flags para aceler
 | `--skip-sitemaps` | Pula a geração inicial de sitemaps (SEO). Os sitemaps podem ser gerados depois via `POST /api/v1/seo/sitemap/generate`. |
 | `--skip-migrate` | Pula a execução de migrations do banco. |
 | `--skip-seed` | Pula o seed do banco. Sem a flag, o seed idempotente roda sempre e aborta a subida se falhar. |
+| `--skip-i18n` | Pula a extração de chaves i18n (`i18n:extract`) que roda após o seed. |
 | `--skip-theme` | Pula o `theme:build` em modo watch. |
 
 Exemplos:

@@ -16,6 +16,7 @@ import { withSpan } from '../tracing';
 import {
   namespaceForPlugin,
   cleanupNamespace,
+  importPluginCatalog,
 } from './i18n-service';
 
 export async function downloadNpmPackage(packageSpec: string, version?: string): Promise<string> {
@@ -432,6 +433,34 @@ export const pluginsRoutes = new Hono()
     await db.update(plugins)
       .set({ enabled: true, status: 'ACTIVE', updatedAt: new Date() })
       .where(eq(plugins.id, id));
+
+    // Best effort: plugin packages may ship XLIFF/JSON catalogs, and a broken
+    // file must never block activation.
+    try {
+      const rawMeta = plugin.meta ?? {};
+      const meta = typeof rawMeta === 'string' ? JSON.parse(rawMeta) : rawMeta;
+      const installPath =
+        (meta.installPath as string) || resolve(process.cwd(), 'plugins', plugin.slug);
+      const { imported, warnings } = await importPluginCatalog(installPath, {
+        updatedBy: 'plugin-activation',
+      });
+      for (const warning of warnings) {
+        logger.warn('plugin.i18n', warning, { pluginId: id, requestId });
+      }
+      if (imported > 0) {
+        logger.info('plugin.i18n', 'Plugin translations imported', {
+          pluginId: id,
+          imported,
+          requestId,
+        });
+      }
+    } catch (error) {
+      logger.warn('plugin.i18n', 'Plugin translation import failed', {
+        pluginId: id,
+        requestId,
+        error: (error as Error).message,
+      });
+    }
 
     await fireWebhookEvent('plugin.activated', { pluginId: id });
     logger.info('plugin.activated', 'Plugin activated', { pluginId: id, requestId });

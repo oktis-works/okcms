@@ -177,6 +177,20 @@ if [ "$WEBHOOK_STATUS" = "403" ] || [ "$WEBHOOK_STATUS" = "404" ]; then
 fi
 echo "✅ i18n catalogs and webhook route respond (cms=$CMS_STRINGS)"
 
+# Every t() key the admin uses must exist in the catalog this gate migrated
+# and seeded; missing keys or invalid ICU strings fail the release.
+echo "🔍 Validating translation keys against the catalog..."
+GATE_DB_URL="$(grep -E '^DATABASE_URL=' "$PROJECT_DIR/.env" | tail -1 | cut -d= -f2- | tr -d '"' || true)"
+if [ -z "$GATE_DB_URL" ]; then
+    echo "❌ FAIL: could not read DATABASE_URL from the scaffolded project"
+    exit 1
+fi
+if ! (cd "$REPO_ROOT/packages/cms" && DATABASE_URL="$GATE_DB_URL" bun run src/cli/index.ts i18n:validate --namespace cms); then
+    echo "❌ FAIL: i18n:validate reported missing or invalid keys"
+    exit 1
+fi
+echo "✅ All admin translation keys exist in the catalog"
+
 # Theme + admin regressions (2.1.30). These were invisible to the old gate,
 # which only checked /health and the table count.
 echo "🎨 Checking theme assets..."

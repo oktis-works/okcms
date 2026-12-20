@@ -24,7 +24,7 @@ describe('i18n-cli helpers', () => {
     expect(result.unused).toEqual(['cms.old']);
   });
 
-  it('scans themes and plugins for translation calls', async () => {
+  it('scans plugins for translation calls but leaves themes out', async () => {
     tempRoot = await fs.mkdtemp(join(tmpdir(), 'okcms-i18n-'));
     await fs.mkdir(join(tempRoot, 'themes', 'demo', 'src'), { recursive: true });
     await fs.mkdir(join(tempRoot, 'plugins', 'seo', 'src'), { recursive: true });
@@ -37,10 +37,28 @@ describe('i18n-cli helpers', () => {
       `const label = t('plugin.seo.settings');`
     );
 
+    // The catalog only serves the admin UI, so theme sources are not scanned.
     const extracted = extractKeysFromProject(tempRoot);
     expect(extracted).toEqual([
-      { namespace: 'plugin.seo', keys: ['plugin.seo.settings'] },
-      { namespace: 'theme.demo', keys: ['theme.demo.title'] },
+      { namespace: 'plugin.seo', keys: ['plugin.seo.settings'], defaults: {} },
+    ]);
+  });
+
+  it('carries literal default values through the project scan', async () => {
+    tempRoot = await fs.mkdtemp(join(tmpdir(), 'okcms-i18n-'));
+    await fs.mkdir(join(tempRoot, 'admin', 'src'), { recursive: true });
+    await fs.writeFile(
+      join(tempRoot, 'admin', 'src', 'Page.tsx'),
+      `const a = t('cms.sidebar.allOf', 'All of them');\nconst b = t('cms.sidebar.collapse');`
+    );
+
+    const extracted = extractKeysFromProject(tempRoot);
+    expect(extracted).toEqual([
+      {
+        namespace: 'cms',
+        keys: ['cms.sidebar.allOf', 'cms.sidebar.collapse'],
+        defaults: { 'cms.sidebar.allOf': 'All of them' },
+      },
     ]);
   });
 });

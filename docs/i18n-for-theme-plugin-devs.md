@@ -76,6 +76,21 @@ Keys without a namespace prefix (`t('settings.title')`) first try the core
 namespace and then a unique suffix match across loaded namespaces. Always prefer
 the full `plugin.<slug>.*` key to avoid ambiguity.
 
+### 2.3 Shipping catalog files
+
+A plugin package may ship its translations. On activation OkCMS imports every
+catalog artifact found in the plugin directory, best effort — a broken file is
+logged as a warning and never blocks activation:
+
+- `i18n/<locale>.json` — flat or nested JSON map (locale taken from the file name)
+- `i18n/<locale>.xliff` / `i18n/<locale>.xlf` — XLIFF 1.2 (`target-language`
+  decides when the file name carries no locale)
+- `locales/<locale>.json` — legacy location
+
+Strings are written to `locale_strings` under `plugin.<slug>` (or the namespace
+the key itself declares). Deactivation only marks the rows obsolete;
+reactivation reimports the files and revives them.
+
 ### 2.4 Server-side strings
 
 Plugin strings are not loaded server-side for public pages or SSR. If a plugin's
@@ -96,7 +111,7 @@ recipient locale through `getFallbackChain(locale)` and `resolveKey` against the
 ## 4. CLI workflow
 
 ```bash
-# 1. Find keys used in admin, themes and plugins; create missing keys (English)
+# 1. Find keys used in the admin and plugins; create missing keys (English)
 okcms i18n:extract --locale=en
 okcms i18n:extract --locale=en --dry-run
 
