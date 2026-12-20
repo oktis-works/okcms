@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings > History: fixed infinite loading spinner when accessing without `?key=` parameter by initializing `loading` as `false`.
 - Settings > Timezone combobox: now closes when clicking outside and toggles open/closed when clicking the wrapper again.
 - Field Groups: `GET /api/v1/field-groups/hidden-default-fields` no longer 500s when a plugin's `config_schema.hidable_default_fields` is not an array (null, string, object, number) or contains invalid items; each extension is validated defensively and skipped gracefully so the endpoint always returns the core fields plus any valid plugin fields.
+- CollaborativeEditor: fixed React error `Cannot read properties of null (reading 'useRef')` caused by duplicate React instances in the bundle and `new Y.Doc()` being created during render. Removed the no-op `'use client'` directive (Vite does not recognize it), moved `new Y.Doc()` into `useMemo`, and added a `react` alias in `vite.config.ts` to force a single React instance across all dependencies.
 
 ## [2.6.3] - 2026-12-19
 
