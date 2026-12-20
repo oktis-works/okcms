@@ -14,6 +14,14 @@ export const pool = new Pool({
   connectionTimeoutMillis: 2000,
 });
 
+// Force UTC session timezone on every connection so defaultNow() and all
+// timestamp handling are independent of the database server's configured
+// timezone. Timestamps are stored as UTC everywhere; conversion to the
+// configured site timezone happens only at the presentation edge.
+pool.on('connect', (client) => {
+  void client.query("SET TIME ZONE 'UTC'");
+});
+
 pool.on('error', (err) => {
   console.error('Unexpected error on idle client', err);
   process.exit(-1);
