@@ -1,10 +1,10 @@
 import { join, resolve } from 'path';
 import { existsSync, mkdirSync, readFileSync, cpSync } from 'fs';
 import { execSync } from 'child_process';
-import { fileURLToPath } from 'url';
 
-const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../../..');
+// Commands run in the user's project, not in the package directory: plugins,
+// node_modules and temp files belong to the project.
+const ROOT = process.cwd();
 
 const PLUGINS_DIR = resolve(ROOT, 'plugins');
 
@@ -16,7 +16,7 @@ export async function installPlugin(source: string, version?: string) {
     if (source.startsWith('./') || source.startsWith('/') || source.startsWith('../')) {
       // Local path: use the existing build-plugin
       const { buildPlugin } = await import('./build-plugin');
-      await buildPlugin(source);
+      await buildPlugin(resolve(ROOT, source));
       console.log(`✅ Plugin ${source} installed successfully`);
       return;
     }
@@ -70,7 +70,8 @@ async function installFromNpm(packageName: string, version?: string) {
   if (!packageNamePart) {
     throw new Error(`Could not determine the package name: ${packageName}`);
   }
-  const pluginDir = resolve(ROOT, 'node_modules', packageNamePart);
+  // Scoped packages keep the scope in the node_modules path.
+  const pluginDir = resolve(ROOT, 'node_modules', packageName);
   const manifestPath = join(pluginDir, 'plugin.json');
 
   if (existsSync(manifestPath)) {

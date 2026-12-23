@@ -1,8 +1,23 @@
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 
-// Works both from src/scripts and dist/scripts (same nesting depth).
-const ROOT = resolve(__dirname, '../../../..');
+/**
+ * Locate the workspace root. In the monorepo this is four levels above the
+ * script; in the published package __dirname lives inside node_modules, so use
+ * the current project when it has the workspace layout and fall back to the
+ * module path otherwise.
+ */
+function findWorkspaceRoot(): string {
+  const fromModule = resolve(__dirname, '../../../..');
+  for (const candidate of [process.cwd(), fromModule]) {
+    if (existsSync(resolve(candidate, 'packages', 'cms', 'package.json'))) {
+      return candidate;
+    }
+  }
+  return fromModule;
+}
+
+const ROOT = findWorkspaceRoot();
 const PKG_ROOT = resolve(ROOT, 'packages');
 
 const PACKAGES = [

@@ -35,6 +35,13 @@ async function build() {
     console.log('📦 Building server...');
     await $`bunx tsc --project ${ROOT}/tsconfig.json`;
 
+    // Ship the skeleton templates with the compiled scripts so `theme:create`
+    // and `plugin:create` work from the published package. tsc excludes them,
+    // so they are copied after compilation.
+    console.log('📋 Copying script templates...');
+    await $`rm -rf ${DIST_DIR}/scripts/templates`;
+    await $`cp -r ${ROOT}/src/scripts/templates ${DIST_DIR}/scripts/templates`;
+
     // Build the admin-sdk entry: a typed facade over the admin hooks. The
     // admin SPA exposes the same API as the OkCMSAdminSDK global, and plugin
     // bundles externalize this specifier to that global.
