@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.8] - 2026-12-23
+
+### Fixed
+
+- Path resolution in project-facing CLI commands now uses the current project directory instead of the package location: `okcms plugin:build` resolves local plugin paths, `<project>/plugins/<slug>` and the monorepo `packages/plugins/` layout, and writes to `<project>/dist/plugins`; `okcms plugin:install` uses `<project>/plugins`, `<project>/node_modules` (including scoped packages) and `<project>/tmp`.
+- `okcms build` copies `src/scripts/templates` to `dist/scripts/templates`, so `okcms theme:create` and `okcms plugin:create` work from the published package; `create-plugin` now defines `__dirname` explicitly for ESM.
+- `okcms sync-version` finds the workspace root from the project directory when it has the workspace layout, instead of relying only on the package location.
+- Plugin install API reads the okcms version from the package's own `package.json` for compatibility checks (not the project version) and resolves local plugin paths against the project directory.
+- `create-okcms init` finds the template directory both when running from `src/commands` and from the published `dist` bundle.
+
 ## [2.6.7] - 2026-12-20
 
 ### Fixed

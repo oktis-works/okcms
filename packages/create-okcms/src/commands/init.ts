@@ -1,6 +1,6 @@
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { randomBytes } from 'crypto';
@@ -16,6 +16,19 @@ function generateSecret(): string {
 }
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
+
+/**
+ * Locate the bundled template directory. In development the command runs from
+ * `src/commands/` (templates at `../templates`); in the published dist bundle
+ * it runs from `dist/` (templates copied from `src/templates`).
+ */
+function resolveTemplatesDir(): string {
+  const candidates = [
+    resolve(__dirname, '../templates'),
+    resolve(__dirname, '../src/templates'),
+  ];
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0];
+}
 
 export async function initCommand(
   projectName: string,
@@ -55,9 +68,10 @@ export async function initCommand(
   config.template = template;
 
   // 4. Copy base template
-  const templatePath = resolve(__dirname, '../src/templates', template);
+  const templatesDir = resolveTemplatesDir();
+  const templatePath = resolve(templatesDir, template);
   await copyTemplate(
-    resolve(__dirname, '../src/templates/base'),
+    resolve(templatesDir, 'base'),
     cwd,
     { projectName, ...config }
   );

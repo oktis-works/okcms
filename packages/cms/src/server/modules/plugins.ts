@@ -8,11 +8,12 @@ import { logger } from '../utils/logger';
 import { fireWebhookEvent } from '../utils/webhook-events';
 import { requirePermission } from '../middleware/auth';
 import { promises as fs } from 'fs';
-import { join, resolve } from 'path';
+import { isAbsolute, join, resolve } from 'path';
 import semver from 'semver';
 import type { PluginManifest } from '../../plugin-sdk';
 import { $ } from 'bun';
 import { withSpan } from '../tracing';
+import { PACKAGE_ROOT } from '../config';
 import {
   namespaceForPlugin,
   cleanupNamespace,
@@ -213,8 +214,9 @@ export const pluginsRoutes = new Hono()
     const requestId = c.get('requestId');
 
     try {
-      // Get CMS version from package.json
-      const pkgJsonPath = resolve(process.cwd(), 'package.json');
+      // Get CMS version from the okcms package, not from the project's own
+      // package.json (its version is the project version).
+      const pkgJsonPath = resolve(PACKAGE_ROOT, 'package.json');
       const pkgJsonContent = await fs.readFile(pkgJsonPath, 'utf-8');
       const pkgJson = JSON.parse(pkgJsonContent);
       const cmsVersion = pkgJson.version || '1.0.0';
@@ -224,8 +226,8 @@ export const pluginsRoutes = new Hono()
       let tempDir: string | null = null;
 
       if (source.startsWith('./') || source.startsWith('/')) {
-        // Local path
-        pluginPath = source;
+        // Local path, resolved against the project directory
+        pluginPath = isAbsolute(source) ? source : resolve(process.cwd(), source);
         const manifestPath = join(pluginPath, 'plugin.json');
         const manifestContent = await fs.readFile(manifestPath, 'utf-8');
         manifest = JSON.parse(manifestContent) as PluginManifest;

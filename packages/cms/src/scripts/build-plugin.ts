@@ -1,10 +1,10 @@
-import { join, resolve } from 'path';
+import { isAbsolute, join, resolve } from 'path';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { build } from 'vite';
-import { fileURLToPath } from 'url';
 
-const __dirname = resolve(fileURLToPath(import.meta.url), '..');
-const ROOT = resolve(__dirname, '../../..');
+// Commands run in the user's project, not in the package directory: plugins and
+// their build output belong to the project.
+const ROOT = process.cwd();
 
 function adminGlobalName(slug: string): string {
   return `${slug.replace(/[^a-zA-Z0-9_$]/g, '_')}Admin`;
@@ -26,12 +26,21 @@ interface PluginManifest {
 export async function buildPlugin(plugin: string) {
   console.log(`🔨 Building plugin: ${plugin}`);
 
-  const pluginPath = resolve(ROOT, 'plugins', plugin);
-  const manifestPath = join(pluginPath, 'plugin.json');
+  // Accept an absolute path, a path relative to the project, a plugin name
+  // under `<project>/plugins/`, or a plugin in the monorepo `packages/plugins/`.
+  const candidates = [
+    isAbsolute(plugin) ? plugin : resolve(ROOT, plugin),
+    resolve(ROOT, 'plugins', plugin),
+    resolve(__dirname, '../../../plugins', plugin),
+  ].filter((candidate, index, list) => list.indexOf(candidate) === index);
+  const pluginPath = candidates.find((candidate) => existsSync(join(candidate, 'plugin.json')));
 
-  if (!existsSync(manifestPath)) {
-    throw new Error(`Plugin manifest not found at ${manifestPath}`);
+  if (!pluginPath) {
+    throw new Error(
+      `Plugin manifest not found. Checked: ${candidates.map((candidate) => join(candidate, 'plugin.json')).join(', ')}`
+    );
   }
+  const manifestPath = join(pluginPath, 'plugin.json');
 
   const manifest: PluginManifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
 

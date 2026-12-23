@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
-import { resolve } from 'path';
+import { dirname, resolve } from 'path';
 import { existsSync, promises as fs } from 'fs';
+import { fileURLToPath } from 'url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export async function createPlugin(pluginName: string): Promise<void> {
   const cwd = process.cwd();
