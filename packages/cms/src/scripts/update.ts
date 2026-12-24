@@ -10,7 +10,7 @@
  * is downloaded or executed.
  */
 
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { execSync } from 'child_process';
 
@@ -75,6 +75,60 @@ function isOutdated(installed: string, latest: string): boolean {
     if (x > y) return false;
   }
   return false;
+}
+
+/** Reads the installed version of a package from node_modules. */
+function readInstalledVersion(packageName: string): string | null {
+  try {
+    const pkgPath = resolve(ROOT, 'node_modules', packageName, 'package.json');
+    if (!existsSync(pkgPath)) return null;
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
+    return pkg.version ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes the full package.json back to disk. */
+function writePkg(pkg: Record<string, unknown>): void {
+  const pkgPath = resolve(ROOT, 'package.json');
+  const current = JSON.parse(readFileSync(pkgPath, 'utf-8'));
+  const updated = { ...current, ...pkg };
+  // preserve 2-space indentation
+  const content = JSON.stringify(updated, null, 2) + '\n';
+  writeFileSync(pkgPath, content, 'utf-8');
+}
+
+/** Updates exact-version entries in package.json to the installed version. */
+function fixExactVersions(pkg: {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}): Array<{ name: string; from: string; to: string }> {
+  const fixed: Array<{ name: string; from: string; to: string }> = [];
+  const sections: Array<Record<string, string> | undefined> = [
+    pkg.dependencies,
+    pkg.devDependencies,
+  ];
+
+  for (const section of sections) {
+    if (!section) continue;
+    for (const [name, declared] of Object.entries(section)) {
+      // Only exact versions (no range prefix) can drift silently.
+      if (/^[~^>=<]/.test(declared)) continue;
+      const installed = readInstalledVersion(name);
+      if (!installed) continue;
+      if (declared !== installed) {
+        section[name] = installed;
+        fixed.push({ name, from: declared, to: installed });
+      }
+    }
+  }
+
+  if (fixed.length > 0) {
+    writePkg(pkg);
+  }
+
+  return fixed;
 }
 
 async function updatePackages(
@@ -172,8 +226,43 @@ async function update(options: UpdateOptions = {}) {
   if (outdated.length > 0) {
     await updatePackages(pm, dryRun);
     console.log('✅ Packages updated.');
+
+    // Re-read package.json after install (bun update may have changed it).
+    pkg = await readPkg();
+
+    // Fix exact-version deps that bun update silently skipped (e.g. "2.6.8" exact).
+    const fixed = fixExactVersions(pkg);
+    if (fixed.length > 0) {
+      console.log('\n🔧 Fixed exact-version packages in package.json:');
+      for (const f of fixed) {
+        console.log(`   ${f.name}: ${f.from} → ${f.to}`);
+      }
+    }
   } else {
     console.log('\n✅ All packages are already at their latest versions.');
+  }
+
+  // 4b. Validate that package.json versions match what is installed.
+  const mismatches: Array<{ name: string; declared: string; installed: string }> = [];
+  for (const [name, declared] of Object.entries({
+    ...pkg.dependencies,
+    ...pkg.devDependencies,
+  })) {
+    const installed = readInstalledVersion(name);
+    if (!installed) continue;
+    // Strip range prefix for comparison.
+    const declaredNorm = declared.replace(/^[~^>=<]+/, '');
+    if (declaredNorm !== installed) {
+      mismatches.push({ name, declared, installed });
+    }
+  }
+
+  if (mismatches.length > 0) {
+    console.log('\n⚠️  Version mismatch between package.json and installed packages:');
+    for (const m of mismatches) {
+      console.log(`   ${m.name}: package.json="${m.declared}" installed="${m.installed}"`);
+    }
+    console.log('   Run `okcms update` again to align package.json.');
   }
 
   // 5. Apply pending migrations (unless --skip-migrate)
