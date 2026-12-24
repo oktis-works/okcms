@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.10] - 2026-12-24
+
+### Fixed
+
+- `okcms update`: `fixExactVersions()` now rewrites `package.json` with installed versions after `bun update`, so exact-version deps (e.g. `"@oktis-works/okcms": "2.6.8"`) that `bun update` silently skipped get aligned. Added final validation that reports `⚠️ Version mismatch` if declared versions don't match installed versions.
+
 ## [2.6.9] - 2026-12-24
 
 ### Fixed
