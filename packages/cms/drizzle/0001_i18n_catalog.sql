@@ -504,6 +504,7 @@ INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum")
 ('cms', 'cms.migration.start', 'en', 'Start migration', '91d77a655ec1197ce61091ddeeac768993fb9990e36dd88549151861b5a7d55c'),
 ('cms', 'cms.nav.content', 'en', 'Content', '47bd29075f8b8019f0beec6d86beda7c9bf67aaf05053dcbe0b3bcb63968517f'),
 ('cms', 'cms.nav.contentTypeNew', 'en', 'New Content Type', '2fc1202540a155eed690369a7449fbcbdac7999132b67a6b8a3daa8a381901d4'),
+('cms', 'cms.nav.contentTypes', 'en', 'Content Types', 'aa21cfda3bbfa1f783f4b82747bf17e67d58b2c8d62f4fdfba0aae31913e5b75'),
 ('cms', 'cms.notifications.errorRenderingPlugin', 'en', 'Error rendering component from plugin', '7842dcfc0c3c5c7c3e0894a365e8d625edf56f8d31369c98b40fd4590688c1a3'),
 ('cms', 'cms.notifications.pluginBundleFailed', 'en', 'Plugin admin bundle failed to load', 'ac4da182895413d4f36ff55ddf97589c03e7a0d319b463a429a1bad708107d48'),
 ('cms', 'cms.notifications.pluginNotRegistered', 'en', 'Component is not registered', '6ea9349c02a5607020bca7fd6c293e69f9a7910648001a37aa9860ca2ba0fe44'),

@@ -24,6 +24,7 @@ INSERT INTO "locale_strings" ("namespace", "key", "locale", "value", "checksum")
 ('cms', 'cms.nav.apiKeys', 'en', 'API Keys', 'c08f17eb9e11a353282ea8baf010aea1b95785e1523e02c04c6a95388eb80c3c'),
 ('cms', 'cms.nav.auditLogs', 'en', 'Audit Logs', '5428d7fe5929f80270649fc5631085b2bc5d7ef1c230bf3949fe0aee1a6846b8'),
 ('cms', 'cms.nav.collaboration', 'en', 'Collaboration', '11a2b0f914523300e925a7f9172ddd404e2f700bb5099b1b3d5304e7cf000242'),
+('cms', 'cms.nav.contentTypes', 'en', 'Content Types', 'aa21cfda3bbfa1f783f4b82747bf17e67d58b2c8d62f4fdfba0aae31913e5b75'),
 ('cms', 'cms.settings.tabGeneral', 'en', 'General', 'c910d474dcd724bff83ddedeb06bf1eceaf9fb3af7c76bb282be057f36e6dffa'),
 ('cms', 'cms.settings.tabReading', 'en', 'Reading', '463816d07097e1a7cf27b86cf03082ee49f6ce2d87663cd27a24d7254a83e76a'),
 ('cms', 'cms.settings.tabWriting', 'en', 'Writing', 'a8bfae3eee941527f2568d7e1ae4d526cc1c764fd09ee1e62deb13e5f00c6078'),
