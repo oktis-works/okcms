@@ -142,7 +142,7 @@ export function ContentListPage() {
             <FileText className="h-10 w-10 mx-auto text-muted-foreground" />
             <p className="text-muted-foreground">{t('cms.content.typeNotFound')}</p>
             <Button asChild>
-              <Link to="/content-types/new">{t('cms.nav.contentTypeNew')}</Link>
+              <Link to="/content-types">{t('cms.nav.contentTypes')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -150,7 +150,7 @@ export function ContentListPage() {
     );
   }
 
-  const typeBase = `/content/type/${type.slug}`;
+  const typeBase = `/content/${type.slug}`;
 
   return (
     <div className="container mx-auto px-4 py-6">

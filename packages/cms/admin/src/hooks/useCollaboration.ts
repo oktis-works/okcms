@@ -62,7 +62,10 @@ export function useCollaboration({
   const connect = useCallback(() => {
     if (!enabled || !contentId || providerRef.current) return;
 
-    const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/v1/collaboration/${contentId}`;
+    // Y-WebSocketProvider constrói a URL como serverUrl + '/' + roomname.
+    // A URL base deve terminar em /collaboration (sem o contentId) para
+    // evitar UUID duplicado no path.
+    const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/v1/collaboration`;
     
     const doc = new Y.Doc();
     const provider = new WebsocketProvider(wsUrl, contentId, doc, {

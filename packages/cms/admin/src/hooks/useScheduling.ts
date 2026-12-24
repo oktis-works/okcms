@@ -60,7 +60,8 @@ export function useScheduling(contentId?: string) {
       const params = new URLSearchParams();
       if (contentId) params.append('contentId', contentId);
       const response = await api.get(`/api/v1/scheduling?${params}`);
-      return response.data as ScheduledAction[];
+      // A API retorna { data: ScheduledAction[], pagination: {...} }; extrai o array.
+      return response.data.data as ScheduledAction[];
     },
     enabled: !!contentId,
   });

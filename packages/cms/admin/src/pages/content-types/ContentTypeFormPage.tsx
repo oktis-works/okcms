@@ -99,7 +99,7 @@ export function ContentTypeFormPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_QUERY_KEY });
       toast.success(typeById ? t('cms.content.typeUpdated') : t('cms.content.typeCreated'));
-      navigate(form.slug ? `/content/type/${form.slug}` : '/');
+      navigate(form.slug ? `/content/${form.slug}` : '/');
     },
     onError: () => toast.error(t('cms.content.saveError')),
   });
@@ -143,7 +143,7 @@ export function ContentTypeFormPage() {
           <CardContent className="p-8 text-center space-y-4">
             <p className="text-muted-foreground">{t('cms.content.typeNotFound')}</p>
             <Button asChild>
-              <Link to="/content-types/new">{t('cms.nav.contentTypeNew')}</Link>
+              <Link to="/content-types">{t('cms.nav.contentTypes')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -303,7 +303,7 @@ export function ContentTypeFormPage() {
                       {taxonomy.hierarchical && <Badge variant="secondary">{t('cms.taxonomies.hierarchical')}</Badge>}
                       {attached && (
                         <Button variant="ghost" size="sm" asChild>
-                          <Link to={`/content/type/${typeById.slug}/taxonomy/${taxonomy.slug}`}>
+                          <Link to={`/content/${typeById.slug}/taxonomy/${taxonomy.slug}`}>
                             <Plus className="h-4 w-4 mr-1" />
                             {t('cms.taxonomies.terms')}
                           </Link>

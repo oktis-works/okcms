@@ -302,7 +302,7 @@ export function ContentEditPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
       toast.success(isEditing ? t('cms.toast.updated') : t('cms.toast.created'));
-      navigate(currentType ? `/content/type/${currentType.slug}` : '/content');
+      navigate(currentType ? `/content/${currentType.slug}` : '/content');
     },
     onError: (error: { response?: { data?: { errors?: Record<string, string>; message?: string } } }) => {
       const responseData = error.response?.data;
@@ -367,7 +367,7 @@ export function ContentEditPage() {
     }
   };
 
-  const backHref = currentType ? `/content/type/${currentType.slug}` : '/content';
+  const backHref = currentType ? `/content/${currentType.slug}` : '/content';
   const typeItemLabel = currentType ? singularLabelOf(currentType) : t('cms.nav.content');
 
   return (

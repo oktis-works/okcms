@@ -5,7 +5,7 @@
 > [!WARNING]
 > OkCMS is currently in a testing phase and may contain bugs or breaking changes. Use it at your own risk, and independently validate it before using it in production.
 
-[![Version](https://img.shields.io/badge/version-2.6.8-blue.svg)](https://github.com/oktis-works/cms/releases)
+[![Version](https://img.shields.io/badge/version-2.6.9-blue.svg)](https://github.com/oktis-works/cms/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 [![Bun](https://img.shields.io/badge/bun-%3E%3D1.1.0-orange.svg)](https://bun.sh)

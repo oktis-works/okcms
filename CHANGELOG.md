@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.9] - 2026-12-24
+
+### Fixed
+
+- Blank screen on `/admin/content/edit/[uuid]`:
+  - `useScheduling.ts`: `response.data` now accesses `response.data.data` because the API returns an envelope `{ data, pagination }`, not the array directly (`TypeError: n.filter is not a function`).
+  - `CollaborativeEditor.tsx`: removed duplicate TipTap extensions `link`/`underline` (already included by StarterKit), disabled `undoRedo` on StarterKit (incompatible with `@tiptap/extension-collaboration` history via Yjs), WebSocket now sends the CSRF token and uses a base URL without the duplicated contentId UUID (`y-websocket` appends `roomname` automatically).
+  - `useCollaboration.ts`: same WebSocket URL and token fixes.
+
+### Settings > Media (`/admin/settings?tab=media`)
+
+- `StorageSettings.tsx`: added English default fallback values (2nd argument of `t()`) for all `storageDriver.*` and `storageField.*` keys so labels show `Local`, `Directory`, `Public URL`, etc. instead of raw translation keys.
+- `seed.ts`: new step 7.1 seeds storage translation strings into the `locale_strings` table for `en` and `pt-BR` (drivers: Local, S3, R2, MinIO, Spaces, Wasabi, Backblaze B2, Google Cloud Storage, Azure Blob Storage; fields: Directory, Public URL, Bucket, Region, Access Key ID, Secret Access Key, Endpoint, Access Key, Secret Key, etc.).
+- Fixed `ENOENT: no such file or directory` on Local Driver test: `LocalStorageDriver` constructor now creates the base directory with `fs.mkdir(recursive: true)` at initialization.
+- `MediaMigration.tsx`: source/destination driver selects now list **all** configured drivers regardless of connection test result, so options appear even when a driver fails its test (e.g. directory not yet created).
+
+### Sidebar navigation
+
+- `LocaleProvider.tsx`: `en` moved to first position in `LOCALES` so English is the default language in the language selector.
+- `Layout.tsx`: sidebar dropdowns now use a single global open state — only one dropdown open at a time, clicking any other sidebar link closes the previous dropdown, clicking the same dropdown link again keeps it open, removed the secondary chevron toggle buttons.
+- Content type URLs fixed: `/content/type/{slug}` → `/content/{slug}` to match `App.tsx` routes (`/content/:typeSlug`). New Content Types link now points to `/content-types` with label `cms.nav.contentTypes` and `LayoutDashboard` icon.
+- Sidebar links updated in `ContentListPage.tsx`, `ContentEditPage.tsx`, `TaxonomyTermsPage.tsx`, `ContentTypeFormPage.tsx` for consistency.
+
 ## [2.6.8] - 2026-12-23
 
 ### Fixed
