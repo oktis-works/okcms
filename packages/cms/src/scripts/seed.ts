@@ -3,11 +3,12 @@ import {
   users, roles, permissions, userRoles, rolePermissions,
   contentTypes, taxonomies, options, locales, localeFallback, themes,
   fieldTypeExtensions, contentTypeTaxonomy, taxonomyTerms, contentTerms, content,
-  contentMeta,
+  contentMeta, localeStrings,
 } from '../server/db/schema';
 import {
   DEFAULT_FALLBACKS,
   namespaceForPlugin,
+  checksumOf,
 } from '../server/modules/i18n-service';
 import { closeI18nCache } from '../server/middleware/i18n-cache';
 import { hashPassword } from '../server/utils/password';
@@ -355,6 +356,54 @@ async function seed(ifEmpty?: boolean, template?: string) {
       if (opt.optionValue === null) continue;
 
       await tx.insert(options).values(opt).onConflictDoNothing();
+    }
+
+    // 7.1. Seed core storage translation strings (drivers + field labels)
+    console.log('  Seeding storage translation strings...');
+    const storageStrings: Array<{ key: string; value: string }> = [
+      { key: 'storageDriver.local', value: 'Local' },
+      { key: 'storageDriver.s3', value: 'S3' },
+      { key: 'storageDriver.r2', value: 'R2' },
+      { key: 'storageDriver.minio', value: 'MinIO' },
+      { key: 'storageDriver.spaces', value: 'Spaces' },
+      { key: 'storageDriver.wasabi', value: 'Wasabi' },
+      { key: 'storageDriver.b2', value: 'Backblaze B2' },
+      { key: 'storageDriver.gcs', value: 'Google Cloud Storage' },
+      { key: 'storageDriver.azure', value: 'Azure Blob Storage' },
+      { key: 'storageField.directory', value: 'Directory' },
+      { key: 'storageField.publicUrl', value: 'Public URL' },
+      { key: 'storageField.bucket', value: 'Bucket' },
+      { key: 'storageField.region', value: 'Region' },
+      { key: 'storageField.accessKeyId', value: 'Access Key ID' },
+      { key: 'storageField.secretAccessKey', value: 'Secret Access Key' },
+      { key: 'storageField.endpointR2', value: 'Endpoint (R2)' },
+      { key: 'storageField.endpoint', value: 'Endpoint' },
+      { key: 'storageField.accessKey', value: 'Access Key' },
+      { key: 'storageField.secretKey', value: 'Secret Key' },
+      { key: 'storageField.publicUrlCdn', value: 'Public URL (CDN)' },
+      { key: 'storageField.endpointS3', value: 'Endpoint (S3-compatible)' },
+      { key: 'storageField.keyId', value: 'Key ID' },
+      { key: 'storageField.applicationKey', value: 'Application Key' },
+      { key: 'storageField.projectId', value: 'Project ID' },
+      { key: 'storageField.credentialsJson', value: 'Credentials JSON' },
+      { key: 'storageField.accountName', value: 'Account Name' },
+      { key: 'storageField.accountKey', value: 'Account Key' },
+      { key: 'storageField.container', value: 'Container' },
+    ];
+
+    const storageLocales = ['en', 'pt-BR'];
+    for (const locale of storageLocales) {
+      for (const str of storageStrings) {
+        await tx.insert(localeStrings).values({
+          namespace: 'cms',
+          key: str.key,
+          locale,
+          value: str.value,
+          description: 'Storage settings UI string',
+          isObsolete: false,
+          checksum: checksumOf(str.value),
+        }).onConflictDoNothing();
+      }
     }
 
     // 8. Initialize locales

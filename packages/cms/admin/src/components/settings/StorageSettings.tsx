@@ -19,78 +19,78 @@ interface StorageConfig {
   drivers: Record<string, Record<string, string>>;
 }
 
-const driverLabels: Record<DriverName, string> = {
-  local: 'storageDriver.local',
-  s3: 'storageDriver.s3',
-  r2: 'storageDriver.r2',
-  minio: 'storageDriver.minio',
-  spaces: 'storageDriver.spaces',
-  wasabi: 'storageDriver.wasabi',
-  b2: 'storageDriver.b2',
-  gcs: 'storageDriver.gcs',
-  azure: 'storageDriver.azure',
+const driverLabels: Record<DriverName, { key: string; default: string }> = {
+  local: { key: 'storageDriver.local', default: 'Local' },
+  s3: { key: 'storageDriver.s3', default: 'S3' },
+  r2: { key: 'storageDriver.r2', default: 'R2' },
+  minio: { key: 'storageDriver.minio', default: 'MinIO' },
+  spaces: { key: 'storageDriver.spaces', default: 'Spaces' },
+  wasabi: { key: 'storageDriver.wasabi', default: 'Wasabi' },
+  b2: { key: 'storageDriver.b2', default: 'Backblaze B2' },
+  gcs: { key: 'storageDriver.gcs', default: 'Google Cloud Storage' },
+  azure: { key: 'storageDriver.azure', default: 'Azure Blob Storage' },
 };
 
-const fieldsByDriver: Record<DriverName, Array<{ key: string; label: string; secret?: boolean }>> = {
+const fieldsByDriver: Record<DriverName, Array<{ key: string; labelKey: string; defaultLabel: string; secret?: boolean }>> = {
   local: [
-    { key: 'path', label: 'storageField.directory' },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'path', labelKey: 'storageField.directory', defaultLabel: 'Directory' },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   s3: [
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'region', label: 'storageField.region' },
-    { key: 'access_key_id', label: 'storageField.accessKeyId' },
-    { key: 'secret_access_key', label: 'storageField.secretAccessKey', secret: true },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'region', labelKey: 'storageField.region', defaultLabel: 'Region' },
+    { key: 'access_key_id', labelKey: 'storageField.accessKeyId', defaultLabel: 'Access Key ID' },
+    { key: 'secret_access_key', labelKey: 'storageField.secretAccessKey', defaultLabel: 'Secret Access Key', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   r2: [
-    { key: 'endpoint', label: 'storageField.endpointR2' },
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'access_key_id', label: 'storageField.accessKeyId' },
-    { key: 'secret_access_key', label: 'storageField.secretAccessKey', secret: true },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'endpoint', labelKey: 'storageField.endpointR2', defaultLabel: 'Endpoint (R2)' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'access_key_id', labelKey: 'storageField.accessKeyId', defaultLabel: 'Access Key ID' },
+    { key: 'secret_access_key', labelKey: 'storageField.secretAccessKey', defaultLabel: 'Secret Access Key', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   minio: [
-    { key: 'endpoint', label: 'storageField.endpoint' },
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'access_key_id', label: 'storageField.accessKey' },
-    { key: 'secret_access_key', label: 'storageField.secretKey', secret: true },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'endpoint', labelKey: 'storageField.endpoint', defaultLabel: 'Endpoint' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'access_key_id', labelKey: 'storageField.accessKey', defaultLabel: 'Access Key' },
+    { key: 'secret_access_key', labelKey: 'storageField.secretKey', defaultLabel: 'Secret Key', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   spaces: [
-    { key: 'endpoint', label: 'storageField.endpoint' },
-    { key: 'region', label: 'storageField.region' },
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'access_key_id', label: 'storageField.accessKey' },
-    { key: 'secret_access_key', label: 'storageField.secretKey', secret: true },
-    { key: 'url', label: 'storageField.publicUrlCdn' },
+    { key: 'endpoint', labelKey: 'storageField.endpoint', defaultLabel: 'Endpoint' },
+    { key: 'region', labelKey: 'storageField.region', defaultLabel: 'Region' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'access_key_id', labelKey: 'storageField.accessKey', defaultLabel: 'Access Key' },
+    { key: 'secret_access_key', labelKey: 'storageField.secretKey', defaultLabel: 'Secret Key', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrlCdn', defaultLabel: 'Public URL (CDN)' },
   ],
   wasabi: [
-    { key: 'endpoint', label: 'storageField.endpoint' },
-    { key: 'region', label: 'storageField.region' },
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'access_key_id', label: 'storageField.accessKey' },
-    { key: 'secret_access_key', label: 'storageField.secretKey', secret: true },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'endpoint', labelKey: 'storageField.endpoint', defaultLabel: 'Endpoint' },
+    { key: 'region', labelKey: 'storageField.region', defaultLabel: 'Region' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'access_key_id', labelKey: 'storageField.accessKey', defaultLabel: 'Access Key' },
+    { key: 'secret_access_key', labelKey: 'storageField.secretKey', defaultLabel: 'Secret Key', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   b2: [
-    { key: 'endpoint', label: 'storageField.endpointS3' },
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'access_key_id', label: 'storageField.keyId' },
-    { key: 'secret_access_key', label: 'storageField.applicationKey', secret: true },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'endpoint', labelKey: 'storageField.endpointS3', defaultLabel: 'Endpoint (S3-compatible)' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'access_key_id', labelKey: 'storageField.keyId', defaultLabel: 'Key ID' },
+    { key: 'secret_access_key', labelKey: 'storageField.applicationKey', defaultLabel: 'Application Key', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   gcs: [
-    { key: 'project_id', label: 'storageField.projectId' },
-    { key: 'bucket', label: 'storageField.bucket' },
-    { key: 'credentials_json', label: 'storageField.credentialsJson', secret: true },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'project_id', labelKey: 'storageField.projectId', defaultLabel: 'Project ID' },
+    { key: 'bucket', labelKey: 'storageField.bucket', defaultLabel: 'Bucket' },
+    { key: 'credentials_json', labelKey: 'storageField.credentialsJson', defaultLabel: 'Credentials JSON', secret: true },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
   azure: [
-    { key: 'account_name', label: 'storageField.accountName' },
-    { key: 'account_key', label: 'storageField.accountKey', secret: true },
-    { key: 'container', label: 'storageField.container' },
-    { key: 'url', label: 'storageField.publicUrl' },
+    { key: 'account_name', labelKey: 'storageField.accountName', defaultLabel: 'Account Name' },
+    { key: 'account_key', labelKey: 'storageField.accountKey', defaultLabel: 'Account Key', secret: true },
+    { key: 'container', labelKey: 'storageField.container', defaultLabel: 'Container' },
+    { key: 'url', labelKey: 'storageField.publicUrl', defaultLabel: 'Public URL' },
   ],
 };
 
@@ -176,7 +176,7 @@ export function StorageSettings() {
             <SelectContent>
               {(Object.keys(driverLabels) as DriverName[]).map((driver) => (
                 <SelectItem key={driver} value={driver}>
-                  {t(driverLabels[driver])}
+                  {t(driverLabels[driver].key, driverLabels[driver].default)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -188,7 +188,7 @@ export function StorageSettings() {
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((field) => (
             <div key={field.key} className="space-y-2">
-              <Label htmlFor={`storage-${field.key}`}>{t(field.label)}</Label>
+              <Label htmlFor={`storage-${field.key}`}>{t(field.labelKey, field.defaultLabel)}</Label>
               <Input
                 id={`storage-${field.key}`}
                 type={field.secret ? 'password' : 'text'}

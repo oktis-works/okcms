@@ -209,7 +209,11 @@ export function MediaMigration() {
     }
   };
 
-  const availableDrivers = drivers.filter((driver) => driver.success);
+  // Lista todos os drivers configurados (independentemente do teste de conexão)
+  // para que o usuário possa escolher origem/destino mesmo quando um driver
+  // falha na conexão (ex: diretório ainda não criado). O status de sucesso/falha
+  // já é exibido nos cards acima.
+  const allDrivers = drivers;
   const isRunning = migrationState.status === 'queued' || migrationState.status === 'running';
   const processed = migrationState.migrated + migrationState.failed;
   const progress = migrationState.total > 0
@@ -282,7 +286,7 @@ export function MediaMigration() {
                   <SelectValue placeholder={t('cms.migration.selectSourceDriver')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDrivers.map((driver) => (
+                  {allDrivers.map((driver) => (
                     <SelectItem key={driver.driver} value={driver.driver}>
                       {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(default)'}
                     </SelectItem>
@@ -302,7 +306,7 @@ export function MediaMigration() {
                   <SelectValue placeholder={t('cms.migration.selectDestDriver')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDrivers.filter((driver) => driver.driver !== formData.from).map((driver) => (
+                  {allDrivers.filter((driver) => driver.driver !== formData.from).map((driver) => (
                     <SelectItem key={driver.driver} value={driver.driver}>
                       {driver.driver.toUpperCase()} {driver.driver === defaultDriver && '(default)'}
                     </SelectItem>

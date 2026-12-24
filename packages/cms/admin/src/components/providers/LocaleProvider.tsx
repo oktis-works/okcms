@@ -12,8 +12,8 @@ interface LocaleContextType {
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
 
 export const LOCALES = [
-  { code: 'pt-BR', name: 'Português (Brasil)', nativeName: 'Português (Brasil)' },
   { code: 'en', name: 'English', nativeName: 'English' },
+  { code: 'pt-BR', name: 'Português (Brasil)', nativeName: 'Português (Brasil)' },
   { code: 'es-ES', name: 'Español', nativeName: 'Español' },
   { code: 'fr-FR', name: 'Français', nativeName: 'Français' },
   { code: 'de-DE', name: 'Deutsch', nativeName: 'Deutsch' },

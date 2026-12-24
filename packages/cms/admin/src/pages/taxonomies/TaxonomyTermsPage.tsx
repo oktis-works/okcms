@@ -156,7 +156,7 @@ export function TaxonomyTermsPage() {
           <Tag className="h-10 w-10 mx-auto text-muted-foreground" />
           <p className="text-muted-foreground">{t('cms.taxonomies.notFound')}</p>
           <Button asChild>
-            <Link to={type ? `/content/type/${type.slug}` : '/'}>{t('cms.common.back')}</Link>
+            <Link to={type ? `/content/${type.slug}` : '/'}>{t('cms.common.back')}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -166,7 +166,7 @@ export function TaxonomyTermsPage() {
   return (
     <div className="space-y-6">
       <Link
-        to={`/content/type/${type.slug}`}
+        to={`/content/${type.slug}`}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />

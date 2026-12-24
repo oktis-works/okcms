@@ -518,6 +518,7 @@ export type LocaleKey =
   | "cms.nav.comments"
   | "cms.nav.content"
   | "cms.nav.contentTypeNew"
+  | "cms.nav.contentTypes"
   | "cms.nav.dashboard"
   | "cms.nav.fieldGroups"
   | "cms.nav.media"

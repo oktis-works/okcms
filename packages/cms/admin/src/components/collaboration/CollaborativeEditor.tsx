@@ -6,11 +6,10 @@ import Collaboration from '@tiptap/extension-collaboration';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Image from '@tiptap/extension-image';
-import Link from '@tiptap/extension-link';
-import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
+import { getCsrfToken } from '@/lib/csrf';
 import { Bold, Italic, Code, Strikethrough, Heading1, Heading2, Heading3, Quote, List, ListOrdered, Undo, Redo, Link as LinkIcon, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, AlignJustify, Highlighter, Underline as UnderlineIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -50,10 +49,13 @@ export function CollaborativeEditor({
 
     const doc = docRef.current;
 
-    const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/v1/collaboration/${contentId}`;
+    // Y-WebSocketProvider constrói a URL como serverUrl + '/' + roomname.
+    // Por isso a URL base deve terminar em /collaboration (sem o contentId)
+    // e o contentId vai como roomname — caso contrário o UUID fica duplicado.
+    const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/v1/collaboration`;
     const provider = new WebsocketProvider(wsUrl, contentId, doc, {
       connect: true,
-      params: { token: '' },
+      params: { token: getCsrfToken() || '' },
     });
     providerRef.current = provider;
 
@@ -85,12 +87,15 @@ export function CollaborativeEditor({
   // Initialize TipTap editor with collaboration extensions
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      // StarterKit já inclui Link, Underline e UndoRedo. Desabilitamos UndoRedo
+      // porque o Collaboration gerencia seu próprio history via Yjs (sem isso
+      // ocorre warning de incompatibilidade entre collaboration e undo-redo).
+      // Link e Underline vêm do StarterKit, portanto não precisam ser adicionados
+      // separadamente (evita extensões duplicadas).
+      StarterKit.configure({ undoRedo: false }),
       Collaboration.configure({ document: docRef.current }),
       Placeholder.configure({ placeholder: t('cms.collab.startWriting') || 'Start writing...' }),
       Image.configure({ HTMLAttributes: { class: 'rounded-lg max-w-full h-auto' } }),
-      Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-primary underline underline-offset-2 hover:text-primary/80' } }),
-      Underline,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Color,
       Highlight.configure({ multicolor: true }),

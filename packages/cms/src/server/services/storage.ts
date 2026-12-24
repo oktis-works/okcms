@@ -69,6 +69,9 @@ export class LocalStorageDriver implements StorageDriver {
   constructor(config: { path: string; url: string }) {
     this.basePath = resolve(config.path);
     this.publicUrl = (config.url || '').replace(/\/$/, '');
+    // Garante que o diretório base exista desde a inicialização, evitando
+    // ENOENT quando o driver é testado ou usado pela primeira vez.
+    void fs.mkdir(this.basePath, { recursive: true });
   }
 
   async put(key: string, body: ReadableStream | Buffer, _options: PutOptions): Promise<PutResult> {

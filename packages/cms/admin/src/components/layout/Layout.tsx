@@ -1,7 +1,7 @@
 import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Header } from './Header';
 import { useState, useEffect, useMemo } from 'react';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus, BarChart } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, LogOut, LayoutDashboard, FileText, Image as ImageIcon, Users, MessageSquare, Tags, List, Database, Settings, Palette, Package, Webhook, Key, History, CalendarClock, Users2, Plus, BarChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useAuth } from '@/hooks/useAuth';
@@ -52,7 +52,7 @@ const staticNavigation: NavigationItem[] = [
   { name: 'cms.nav.menus', href: '/menus', icon: List, permission: 'menus:read' },
   { name: 'cms.nav.fieldGroups', href: '/field-groups', icon: Database, permission: 'field-types:read' },
   { name: 'cms.nav.taxonomyTypes', href: '/taxonomies', icon: Tags, permission: 'taxonomies:read' },
-  { name: 'cms.nav.contentTypeNew', href: '/content-types/new', icon: Plus, permission: 'content:write' },
+  { name: 'cms.nav.contentTypes', href: '/content-types', icon: LayoutDashboard, permission: 'content:write' },
   { name: 'cms.nav.scheduling', href: '/scheduling', icon: CalendarClock, permission: 'content:read', children: [
     { name: 'cms.nav.scheduling.list', href: '/scheduling/list' },
   ]},
@@ -68,7 +68,7 @@ const staticNavigation: NavigationItem[] = [
     { name: 'cms.settings.emailTemplates', href: '/settings/email-templates' },
   ]},
   { name: 'cms.nav.themes', href: '/themes', icon: Palette, permission: 'themes:read', children: [
-    { name: 'cms.nav.themes.list', href: '/themes' },
+    { name: 'cms.nav.themes.list', href: '/themes', exact: true },
     { name: 'cms.nav.themes.configHistory', href: '/themes/history' },
   ]},
   { name: 'cms.nav.plugins', href: '/plugins', icon: Package, permission: 'plugins:read' },
@@ -87,7 +87,7 @@ const staticNavigation: NavigationItem[] = [
  */
 function buildNavigation(contentTypes: ContentType[]): NavigationItem[] {
   const typeItems: NavigationItem[] = contentTypes.map((type) => {
-    const base = `/content/type/${type.slug}`;
+    const base = `/content/${type.slug}`;
     const plural = pluralLabelOf(type);
     const singular = singularLabelOf(type);
 
@@ -162,6 +162,7 @@ function SidebarPluginSlots() {
 export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -265,6 +266,16 @@ export function Layout() {
     return merged;
   }, [contentTypes, user, pluginsData]);
 
+  // Sincroniza qual dropdown deve ficar aberto com base na rota ativa.
+  // Quando o usuário navega por URL diretamente, o dropdown do item pai
+  // correspondente permanece aberto.
+  useEffect(() => {
+    const parentWithActiveChild = visibleNavigation.find((item) =>
+      item.children?.some((child) => isHrefActive(child.href, location, child.exact))
+    );
+    setActiveDropdown(parentWithActiveChild?.name ?? null);
+  }, [location, visibleNavigation]);
+
   return (
     <div className="min-h-screen bg-background flex">
       <aside
@@ -285,6 +296,8 @@ export function Layout() {
           user={user}
           logout={logout}
           isLoadingTypes={isLoadingTypes && contentTypes.length === 0}
+          activeDropdown={activeDropdown}
+          setActiveDropdown={setActiveDropdown}
         />
       </aside>
 
@@ -304,6 +317,8 @@ export function Layout() {
             user={user}
             logout={logout}
             isLoadingTypes={isLoadingTypes && contentTypes.length === 0}
+            activeDropdown={activeDropdown}
+            setActiveDropdown={setActiveDropdown}
           />
         </SheetContent>
       </Sheet>
@@ -329,9 +344,11 @@ interface SidebarContentProps {
   user: UserMenuUser | null;
   logout: () => Promise<void> | void;
   isLoadingTypes?: boolean;
+  activeDropdown: string | null;
+  setActiveDropdown: (id: string | null) => void;
 }
 
-function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout, isLoadingTypes }: SidebarContentProps) {
+function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, locale, setLocale, user, logout, isLoadingTypes, activeDropdown, setActiveDropdown }: SidebarContentProps) {
   return (
     <div className="flex h-full flex-col">
       <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
@@ -355,7 +372,15 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
 
       <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label={t('cms.sidebar.mainNavigation')}>
         {items.map((item) => (
-          <NavItem key={`${item.name}-${item.href}`} item={item} location={location} collapsed={collapsed} t={t} />
+          <NavItem
+            key={`${item.name}-${item.href}`}
+            item={item}
+            location={location}
+            collapsed={collapsed}
+            t={t}
+            activeDropdown={activeDropdown}
+            setActiveDropdown={setActiveDropdown}
+          />
         ))}
         {isLoadingTypes && !collapsed && (
           <div className="space-y-2 px-3 py-2" aria-hidden="true">
@@ -399,46 +424,63 @@ function SidebarContent({ items, collapsed, onToggleCollapsed, location, t, loca
   );
 }
 
-function NavItem({ item, location, collapsed, t }: { item: NavigationItem; location: Location; collapsed: boolean; t: (key: string, params?: Record<string, string | number>) => string }) {
-  const isActive = isItemActive(item, location);
+function NavItem({
+  item,
+  location,
+  collapsed,
+  t,
+  activeDropdown,
+  setActiveDropdown,
+}: {
+  item: NavigationItem;
+  location: Location;
+  collapsed: boolean;
+  t: (key: string, params?: Record<string, string | number>) => string;
+  activeDropdown: string | null;
+  setActiveDropdown: (id: string | null) => void;
+}) {
   const hasChildren = Boolean(item.children && item.children.length > 0);
-  const [open, setOpen] = useState(isActive);
-
-  // Open the group when the user navigates into one of its pages.
-  useEffect(() => {
-    if (isActive) setOpen(true);
-  }, [isActive]);
+  const isSelfActive = isHrefActive(item.href, location, true);
+  const hasActiveChild = hasChildren && item.children!.some((child) => isHrefActive(child.href, location, child.exact));
+  const isActive = isSelfActive || hasActiveChild;
+  const open = activeDropdown === item.name;
 
   const label = (node: NavigationChild) =>
     node.raw ? node.name : t(node.name, node.params);
+
+  // Clicar no link pai: se tem children, abre/mantém este dropdown;
+  // se não tem children, fecha qualquer dropdown aberto.
+  const handleParentClick = () => {
+    if (hasChildren) {
+      setActiveDropdown(item.name);
+    } else {
+      setActiveDropdown(null);
+    }
+  };
+
+  // Clicar em um sublink: fecha o dropdown.
+  const handleChildClick = () => {
+    setActiveDropdown(null);
+  };
 
   if (hasChildren) {
     return (
       <div>
         <div className={cn(
           'flex items-center rounded-lg transition-colors',
-          isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          isSelfActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         )}>
           <Link
             to={item.href}
+            onClick={handleParentClick}
             aria-current={isActive ? 'page' : undefined}
+            aria-expanded={open}
             className={cn('flex min-w-0 flex-1 items-center gap-3 px-3 py-2', collapsed && 'justify-center')}
             title={collapsed ? label(item) : undefined}
           >
             <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
             {!collapsed && <span className="flex-1 truncate font-medium">{label(item)}</span>}
           </Link>
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => setOpen((value) => !value)}
-              aria-expanded={open}
-              aria-label={t('cms.sidebar.toggleSection', { name: label(item) })}
-              className="p-2 text-muted-foreground hover:text-foreground"
-            >
-              <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
-            </button>
-          )}
         </div>
         {!collapsed && open && (
           <ul className="mt-1 ml-8 space-y-1 border-l-2 border-muted pl-2">
@@ -449,6 +491,7 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
                   {child.dividerBefore && <div className="my-1 border-t border-muted" role="presentation" />}
                   <Link
                     to={child.href}
+                    onClick={handleChildClick}
                     aria-current={childActive ? 'page' : undefined}
                     className={cn(
                       'block px-3 py-1.5 text-sm rounded-lg transition-colors',
@@ -469,6 +512,7 @@ function NavItem({ item, location, collapsed, t }: { item: NavigationItem; locat
   return (
     <NavLink
       to={item.href}
+      onClick={() => setActiveDropdown(null)}
       end={item.href === '/'}
       className={({ isActive: navActive }) => cn(
         'flex items-center gap-3 px-3 py-2 rounded-lg transition-colors',
