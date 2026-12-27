@@ -409,6 +409,45 @@ describe('update', () => {
     expect(targets.tool).toBe('2.2.0');
   });
 
+  it('refuses to run on internal workspaces', async () => {
+    const root = createProject({ name: '@oktis-works/okcms' });
+    const before = readFileSync(join(root, 'package.json'), 'utf-8');
+    await expect(update({
+      root,
+      fetchPackument: fakeFetch,
+      log: () => {},
+    })).rejects.toThrow(/internal workspace/i);
+    expect(readFileSync(join(root, 'package.json'), 'utf-8')).toBe(before);
+  });
+
+  it('refuses to run on a monorepo workspace root', async () => {
+    const root = createProject({ name: 'okcms', workspaces: ['packages/*'] });
+    await expect(update({
+      root,
+      fetchPackument: fakeFetch,
+      log: () => {},
+    })).rejects.toThrow(/internal workspace/i);
+  });
+
+  it('requires injected runners under test so tests never run real commands', async () => {
+    const root = createProject();
+    const before = readFileSync(join(root, 'package.json'), 'utf-8');
+    await expect(update({
+      root,
+      fetchPackument: fakeFetch,
+      log: () => {},
+    })).rejects.toThrow(/runInstall/);
+    await expect(update({
+      root,
+      fetchPackument: fakeFetch,
+      runInstall: ((_pm: string, updates: PlannedUpdate[], installRoot: string) => {
+        for (const u of updates) writeInstalled(installRoot, u.name, u.to);
+      }) as never,
+      log: () => {},
+    })).rejects.toThrow(/runMigrate/);
+    expect(readFileSync(join(root, 'package.json'), 'utf-8')).toBe(before);
+  });
+
   it('--check reports outdated packages without writing or running anything', async () => {
     const root = createProject();
     const before = readFileSync(join(root, 'package.json'), 'utf-8');

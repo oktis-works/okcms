@@ -25,6 +25,17 @@ Rules:
 - Do not hardcode Portuguese (or any non-English) text in components, routes, jobs or scripts. Add a translation key when the text is user-facing, or write it in English otherwise.
 - To audit without rescanning: `grep -rniE "[áàâãéêíóôõúüç]" src admin/src themes/default/src --include=*.ts --include=*.tsx | grep -vE "i18n|translations|locales"` and `grep -rnwE "Save|Cancel|Delete|Add|Remove|Search|Publish|Unpublish|Content|User|Comment|Title|Description|Create|New|None|Settings|Scheduling|Failure|Success|Loading|Select|Back|Update" src admin/src themes/default/src --include=*.ts --include=*.tsx`.
 
+## Update and versioning invariants (MANDATORY)
+
+These boundaries keep `okcms update`, `sync-version` and the scaffold from breaking each other:
+
+- **Scaffold template:** `packages/create-okcms/src/templates/base/package.json.hbs` must keep the literal `{{okcmsVersion}}` placeholder. `create-okcms` injects the range at scaffold time. Never replace the placeholder with a literal version, and never bake a version into the template.
+- **sync-version ownership:** `sync-version` is for the monorepo. It aligns package versions, the root `package.json` and the README badge, and never writes to the scaffold template. It must run before `build` in `.github/workflows/publish.yml`. CI and publish must fail if the template placeholder is missing.
+- **update ownership:** `okcms update` owns the consumer project's `package.json`. It must refuse to run on internal monorepo workspaces; the monorepo uses `sync-version`. Do not make `update` call `sync-version` or rely on `bun update` to change exact pins.
+- **Update behavior:** selected versions must be installed explicitly per package manager, then `package.json` must be rewritten deterministically preserving key order, indentation and the original operator. Range specs use the highest satisfying version; exact specs stay on the same major line (same minor for `0.x`) unless `--latest` is passed. Top-level project `version` follows okcms only in consumer projects that declare `@oktis-works/okcms` and only when it matched the previous okcms version. Migrations run through the newly installed `node_modules/.bin/okcms` child process. `--check` and `--dry-run` are read-only.
+- **Update tests:** tests must use a temporary project root and inject `fetchPackument`, `runInstall` and `runMigrate`. Never let a test run a real package manager, real registry call or real migration. The code enforces this under `VITEST`.
+- **Release gate:** `scripts/verify-release.sh` must keep asserting that the scaffolded project has `"@oktis-works/okcms": "^<current version>"` and that its top-level `version` equals the current okcms version.
+
 ## Git identity
 
 - Always author commits with the GitHub identity configured for this project (`git config user.name` / `git config user.email`), never with a CLI tool, agent or third-party bot identity.

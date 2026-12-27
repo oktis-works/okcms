@@ -18,14 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Pending migrations run through the newly installed `node_modules/.bin/okcms` child process, not the old in-memory `migrate` module.
 - `create-okcms` keeps `{{okcmsVersion}}` in `package.json.hbs`; `sync-version` no longer replaces it with a literal version, so new projects receive `^2.6.11` and can follow releases. The vestigial `^2.1.0` fallback in `init.ts` now derives from the CLI version.
 - Publish workflow runs `sync-version` before `build`; CI and publish validate that the scaffold template still contains `{{okcmsVersion}}`.
+- `okcms update` refuses to run on internal monorepo workspaces. Under Vitest it requires injected `fetchPackument`, `runInstall` and `runMigrate`, so tests can never run a real package manager, registry call or migration.
+- `scripts/verify-release.sh` asserts that the scaffolded project declares `"@oktis-works/okcms": "^<current version>"` and that its top-level `version` matches the current okcms version.
+- Added regression tests for `sync-version --write` (package bump, README badge update, placeholder preserved) and for rejecting a template without `{{okcmsVersion}}`.
 
 ### Changed
 
 - `sync-version` has one implementation in `packages/cms/src/scripts/sync-version.ts`; `scripts/sync-version.mjs` is a thin wrapper. Writing versions also updates the README version badge and never touches the scaffold template.
 - Legacy projects with an exact okcms pin can run `bunx @oktis-works/okcms@latest update` (or `bun add @oktis-works/okcms@latest && bun run update`) once to move to the current release. See `MIGRATION.md`.
+- Added "Update and versioning invariants" to `AGENTS.md`, plus warnings in the scaffold template and publish workflow.
 - Bumped all package versions to 2.6.11.
 
-Regression tests: commit `98fd330`.
+Regression tests: `packages/cms/src/scripts/update.test.ts`, `packages/cms/src/scripts/sync-version.test.ts` and `packages/create-okcms/src/package-template.test.ts`.
 
 ## [2.6.10] - 2026-12-24
 

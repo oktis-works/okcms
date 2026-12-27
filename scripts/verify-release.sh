@@ -73,6 +73,19 @@ if [ ! -f "$PROJECT_DIR/themes/default/theme.json" ]; then
     exit 1
 fi
 
+CURRENT_VERSION="$(node -p "require('$REPO_ROOT/packages/cms/package.json').version")"
+SCAFFOLD_OKCMS_SPEC="$(node -p "require('$PROJECT_DIR/package.json').dependencies['@oktis-works/okcms']")"
+SCAFFOLD_PROJECT_VERSION="$(node -p "require('$PROJECT_DIR/package.json').version")"
+if [ "$SCAFFOLD_OKCMS_SPEC" != "^$CURRENT_VERSION" ]; then
+    echo "❌ FAIL: scaffold okcms spec is \"$SCAFFOLD_OKCMS_SPEC\" (expected \"^$CURRENT_VERSION\")"
+    exit 1
+fi
+if [ "$SCAFFOLD_PROJECT_VERSION" != "$CURRENT_VERSION" ]; then
+    echo "❌ FAIL: scaffold project version is \"$SCAFFOLD_PROJECT_VERSION\" (expected \"$CURRENT_VERSION\")"
+    exit 1
+fi
+echo "✅ Scaffold pins okcms to ^$CURRENT_VERSION and tracks project version"
+
 cd "$PROJECT_DIR"
 
 # Install the local build, not the last npm release, so this gate tests the

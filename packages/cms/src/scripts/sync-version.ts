@@ -20,7 +20,6 @@ function findWorkspaceRoot(): string {
 const ROOT = findWorkspaceRoot();
 const PKG_ROOT = resolve(ROOT, 'packages');
 const TEMPLATE_RELATIVE = 'packages/create-okcms/src/templates/base/package.json.hbs';
-const README_PATH = resolve(ROOT, 'README.md');
 
 const PACKAGES = [
   { name: '@oktis-works/okcms', path: 'cms' },
@@ -73,12 +72,13 @@ export function validateScaffoldTemplate(root: string = ROOT): void {
   }
 }
 
-function updateReadmeBadge(version: string): void {
-  if (!existsSync(README_PATH)) return;
-  const content = readFileSync(README_PATH, 'utf-8');
+function updateReadmeBadge(root: string, version: string): void {
+  const readmePath = resolve(root, 'README.md');
+  if (!existsSync(readmePath)) return;
+  const content = readFileSync(readmePath, 'utf-8');
   const next = content.replace(/(version-)\d+\.\d+\.\d+(-blue\.svg)/, `$1${version}$2`);
   if (next !== content) {
-    writeFileSync(README_PATH, next);
+    writeFileSync(readmePath, next);
     console.log(`✅ README.md version badge → ${version}`);
   }
 }
@@ -155,7 +155,7 @@ export async function syncVersion(
     console.log(`✅ root package.json → ${newVersion}`);
   }
 
-  updateReadmeBadge(newVersion);
+  updateReadmeBadge(root, newVersion);
 
   console.log(`\n🎉 All packages at ${newVersion}`);
   return { exitCode: 0 };

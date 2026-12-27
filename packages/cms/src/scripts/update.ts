@@ -25,6 +25,12 @@ import { execFileSync } from 'child_process';
 import semver from 'semver';
 
 const OKCMS_PACKAGE = '@oktis-works/okcms';
+const INTERNAL_PACKAGES = new Set([
+  '@oktis-works/okcms',
+  '@oktis-works/cms-admin',
+  'create-okcms',
+  'okcms',
+]);
 
 export type PackageManager = 'bun' | 'npm' | 'yarn' | 'pnpm';
 export type DependencySection = 'dependencies' | 'devDependencies';
@@ -336,6 +342,11 @@ function readPackageJson(root: string): { pkg: ProjectPackage; raw: string } {
   return { pkg: JSON.parse(raw) as ProjectPackage, raw };
 }
 
+function isInternalWorkspace(pkg: ProjectPackage): boolean {
+  if (Array.isArray(pkg.workspaces)) return true;
+  return typeof pkg.name === 'string' && INTERNAL_PACKAGES.has(pkg.name);
+}
+
 function formatPackageJson(pkg: ProjectPackage, original: string): string {
   const indentMatch = original.match(/^[ \t]+/m);
   const indent = indentMatch ? indentMatch[0] : '  ';
@@ -387,6 +398,11 @@ async function update(options: UpdateOptions = {}): Promise<UpdateResult> {
     log = console.log,
   } = options;
 
+  const isTest = Boolean(process.env.VITEST);
+  if (isTest && !options.fetchPackument) {
+    throw new Error('Tests calling update() must inject fetchPackument.');
+  }
+
   const fetchPackageInfo = options.fetchPackument ?? fetchPackument;
   const pm = detectPackageManager(root);
   log(`🔍 Package manager: ${pm}`);
@@ -394,6 +410,12 @@ async function update(options: UpdateOptions = {}): Promise<UpdateResult> {
 
   const original = readPackageJson(root);
   const pkg = original.pkg;
+
+  if (isInternalWorkspace(pkg)) {
+    throw new Error(
+      `Refusing to update internal workspace "${String(pkg.name ?? root)}". Use \`sync-version\` for monorepo packages; \`okcms update\` only updates consumer projects.`,
+    );
+  }
 
   const originalDeps = { ...pkg.dependencies, ...pkg.devDependencies };
   const declaredOkcms = originalDeps[OKCMS_PACKAGE];
@@ -512,6 +534,13 @@ async function update(options: UpdateOptions = {}): Promise<UpdateResult> {
       versionUpdate: preview.versionUpdate,
       mismatches: [],
     };
+  }
+
+  if (isTest && updates.length > 0 && !options.runInstall) {
+    throw new Error('Tests calling update() with pending package updates must inject runInstall.');
+  }
+  if (isTest && !skipMigrate && !options.runMigrate) {
+    throw new Error('Tests calling update() with migrations must inject runMigrate or skip migrations.');
   }
 
   if (updates.length > 0) {
