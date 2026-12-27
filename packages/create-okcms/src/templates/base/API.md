@@ -38,6 +38,8 @@ The admin SPA signs in with email and password via `POST /api/v1/auth/login`. Th
 
 Browser JWT access is **cookie-only**. The middleware does not accept a JWT in `Authorization: Bearer`; the `Bearer` scheme is accepted only for API keys starting with `okcms_`.
 
+User passwords are hashed with Argon2id (64 MB memory, time cost 3, parallelism 1). If Argon2 hashing fails, the server falls back to bcrypt cost 12; existing bcrypt hashes are still verified.
+
 For cookie-authenticated mutations (`POST`, `PUT`, `PATCH`, `DELETE`), send the `csrf_token` cookie value in the `X-CSRF-Token` header. Missing or invalid tokens return `403 { "error": "CSRF token required" }` or `{ "error": "Invalid CSRF token" }`. CSRF is skipped for API key requests, `multipart/form-data` requests, and these paths: `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/auth/refresh`, `/api/v1/auth/register`, `/api/v1/auth/forgot-password`, `/api/v1/auth/reset-password`, `/api/v1/media/upload` and `/api/v1/i18n/webhooks/weblate`.
 
 ### Public `/api/v1` endpoints
@@ -90,7 +92,7 @@ Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-
 - Every response includes `X-Request-ID` and `X-Trace-ID`.
 - `GET /api/v1/*` responses are `Cache-Control: no-store` by default. Set `OKCMS_API_CACHE_SECONDS` to a positive number to use `private, max-age=<seconds>, must-revalidate`.
 - CORS allows the origins from `CORS_ORIGINS` (or `APP_URL`, default `http://localhost:3000`), plus localhost ports `3000`, `3001`, `3002` in development. Credentials are allowed. Allowed request headers include `Content-Type`, `Authorization`, `X-CSRF-Token`, `X-Preview-Token` and `X-API-Key`.
-- Baseline headers include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and in production CSP and HSTS.
+- Baseline headers include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and in production CSP (overridable with `OKCMS_CSP`) and HSTS.
 
 ---
 
@@ -189,6 +191,21 @@ Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-
 - `POST /media/bulk-delete` body `{ ids: UUID[] (1–100) }`; returns `{ success: true, deleted: <count> }`.
 - `POST /media/migrate` body `{ from, to, batchSize? (1–1000, default 100), dryRun? (default false) }`; unknown drivers return `400`. Returns `{ success: true, jobId, message }`. Job status returns `{ data: { jobId, state, output, startedOn, completedOn } }`; cancellation returns `{ success: true }`.
 - Storage configuration body: `{ driver? (default local), fallback? (string[], default ["local"]), drivers? (map of driver configs) }`. A non-`local` selected driver must have a config entry; missing config returns `400`. The config is stored in the `media.storage` option with `visibility: secret`. Response: `{ success: true, default: <driver> }`.
+- Storage driver fields shown in Admin → Settings → Media (saved under `drivers.<driver>`):
+
+| Driver | Configuration fields |
+|--------|----------------------|
+| Local | Directory (`path`), Public URL (`url`) |
+| S3 | Bucket, Region, Access Key ID, Secret Access Key, Public URL |
+| R2 (Cloudflare) | Endpoint (R2), Bucket, Access Key ID, Secret Access Key, Public URL |
+| MinIO | Endpoint, Bucket, Access Key, Secret Key, Public URL |
+| DigitalOcean Spaces | Endpoint, Region, Bucket, Access Key, Secret Key, Public URL (CDN) |
+| Wasabi | Endpoint, Region, Bucket, Access Key, Secret Key, Public URL |
+| Backblaze B2 | Endpoint (S3-compatible), Bucket, Key ID, Application Key, Public URL |
+| Google Cloud Storage | Project ID, Bucket, Credentials JSON, Public URL |
+| Azure Blob Storage | Account Name, Account Key, Container, Public URL |
+
+  Only the Local driver falls back to `MEDIA_UPLOAD_DIR` and `MEDIA_PUBLIC_URL` when its settings are empty.
 - `POST /media/storage/test` body `{ driver }`; returns the test result with status `200` on success or `400` on failure.
 - `GET /media/storage/stats` returns `{ data: { driver, drivers, files, bytes } }`.
 
@@ -323,6 +340,7 @@ Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-
 - Webhook body: `{ name (1–100), url (URL), events? (string[], default []), authType? ("none" | "bearer" | "basic" | "api_key" | "hmac_sha256"; default none), authConfig? (object) }`. Update accepts all fields optional.
 - `POST /webhooks/:id/test` queues a `webhook.test` job and returns `{ success: true, message: "Test webhook queued" }`.
 - `POST /webhooks/dead-letter/:id/retry` only accepts logs in `dead_letter`; queues a retry, sets status to `retrying`, and returns `{ success: true }`; otherwise `404`.
+- Delivery: each delivery makes up to 3 attempts, with 1s and 2s delays after failures. A delivery that still fails is stored as `dead_letter`. Requests include `X-Webhook-Event` and `X-Webhook-Delivery` headers. Auth config by type: `bearer` uses `{ token }`, `basic` uses `{ username, password }`, `api_key` uses `{ key, header }`, and `hmac_sha256` uses `{ secret }` with the signature in `X-Webhook-Signature: sha256=<base64>`.
 - Supported events returned by `events/list`: `content.created`, `content.updated`, `content.published`, `content.unpublished`, `content.deleted`, `content.trashed`, `content.translated`, `user.created`, `user.updated`, `user.deleted`, `user.login`, `media.uploaded`, `media.deleted`, `comment.created`, `comment.approved`, `comment.spam`, `comment.trashed`, `settings.updated`, `theme.activated`, `plugin.activated`, `plugin.deactivated`.
 
 ---
@@ -461,6 +479,9 @@ Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-
 
 **Details**
 
+- Namespaces are `cms` (admin UI) and `plugin.<slug>` (plugins). Themes have no i18n catalog or namespace; no `theme.<slug>` namespace is seeded or exposed.
+- Strings live only in `locale_strings`; no JSON locale file is read at runtime. Plugin activation imports JSON/XLIFF files from the plugin's `i18n/` or legacy `locales/` directory on a best-effort basis, and deactivation marks its strings obsolete. `POST /i18n/cleanup` purges obsolete strings after the grace period.
+- Cache: server memory L1 (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`, default 300s), Redis L2 with pub/sub invalidation on channel `okcms:i18n:invalidated` when `REDIS_URL` is set, and `sessionStorage` in the admin. `OKCMS_I18N_DISABLE_CACHE=true` disables server caching. Incoming Weblate updates invalidate caches and store stale local edits as conflicts.
 - Built-in default locales when the table is empty: `pt-BR`, `en`, `es-ES`, `fr-FR`, `de-DE`, `it-IT`, `pt-PT`, `ru-RU`, `zh-CN`, `ja-JP`, `ko-KR`, `ar-SA`, `he-IL`, `fa-IR`. `pt-BR` cannot be disabled (`400`).
 - `PUT /i18n/locales/:code` accepts `{ name?, nativeName?, direction? ("ltr"|"rtl"), dateFormat?, timeFormat?, numberFormat?, currency? (3 chars), isActive?, isRtl?, pluralRules? }`.
 - `GET /i18n/translations/:locale` query: `namespaces` (comma-separated; only public namespaces such as `cms` are returned, plugin namespaces are filtered out), `limit` (1–10000), `offset`. Response: `{ data, locale, fallbacks, updatedAt, pagination? }`; `pagination` is included when `limit` is provided. Rate limited to 60/min per IP.
