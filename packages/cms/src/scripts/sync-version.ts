@@ -19,6 +19,8 @@ function findWorkspaceRoot(): string {
 
 const ROOT = findWorkspaceRoot();
 const PKG_ROOT = resolve(ROOT, 'packages');
+const TEMPLATE_RELATIVE = 'packages/create-okcms/src/templates/base/package.json.hbs';
+const README_PATH = resolve(ROOT, 'README.md');
 
 const PACKAGES = [
   { name: '@oktis-works/okcms', path: 'cms' },
@@ -56,19 +58,66 @@ function bumpVersion(version: string, type: string): string {
 }
 
 /**
+ * The scaffold template must keep `{{okcmsVersion}}` so create-okcms injects
+ * the range at runtime. Replacing it during a version bump pins generated
+ * projects to a literal version that `okcms update` cannot follow.
+ */
+export function validateScaffoldTemplate(root: string = ROOT): void {
+  const templatePath = resolve(root, TEMPLATE_RELATIVE);
+  if (!existsSync(templatePath)) return;
+  const content = readFileSync(templatePath, 'utf-8');
+  if (!content.includes('{{okcmsVersion}}')) {
+    throw new Error(
+      `Scaffold template ${TEMPLATE_RELATIVE} must keep the {{okcmsVersion}} placeholder.`,
+    );
+  }
+}
+
+function updateReadmeBadge(version: string): void {
+  if (!existsSync(README_PATH)) return;
+  const content = readFileSync(README_PATH, 'utf-8');
+  const next = content.replace(/(version-)\d+\.\d+\.\d+(-blue\.svg)/, `$1${version}$2`);
+  if (next !== content) {
+    writeFileSync(README_PATH, next);
+    console.log(`✅ README.md version badge → ${version}`);
+  }
+}
+
+export interface SyncVersionOptions {
+  write?: boolean;
+  bump?: string;
+}
+
+export interface SyncVersionResult {
+  exitCode: number;
+}
+
+/**
  * Keep every workspace package on the same version as the core CMS package.
  * Without `write` it only reports drift; with `write` it aligns (and optionally
- * bumps) every package.json, including the repository root.
+ * bumps) every package.json, including the repository root and README badge.
  */
-export async function syncVersion(options: { write?: boolean; bump?: string }) {
-  if (!existsSync(PKG_ROOT)) {
+export async function syncVersion(
+  options: SyncVersionOptions,
+  root: string = ROOT,
+): Promise<SyncVersionResult> {
+  const pkgRoot = resolve(root, 'packages');
+
+  if (!existsSync(pkgRoot)) {
     console.log('sync-version: workspace packages/ not found; nothing to sync.');
-    return;
+    return { exitCode: 0 };
   }
 
-  const coreVersion = readVersion(resolve(PKG_ROOT, 'cms'));
+  try {
+    validateScaffoldTemplate(root);
+  } catch (error) {
+    console.error(`❌ ${(error as Error).message}`);
+    return { exitCode: 1 };
+  }
+
+  const coreVersion = readVersion(resolve(pkgRoot, 'cms'));
   const outOfSync = PACKAGES
-    .map((pkg) => ({ ...pkg, version: readVersion(resolve(PKG_ROOT, pkg.path)) }))
+    .map((pkg) => ({ ...pkg, version: readVersion(resolve(pkgRoot, pkg.path)) }))
     .filter((pkg) => pkg.version !== coreVersion);
 
   if (outOfSync.length > 0) {
@@ -78,7 +127,7 @@ export async function syncVersion(options: { write?: boolean; bump?: string }) {
     }
     if (!options.write) {
       console.error('\nRun with --write to sync.');
-      return;
+      return { exitCode: 1 };
     }
   }
 
@@ -90,20 +139,55 @@ export async function syncVersion(options: { write?: boolean; bump?: string }) {
 
   if (!options.write) {
     console.log(`✅ Versions in sync at ${coreVersion}`);
-    return;
+    return { exitCode: 0 };
   }
 
   for (const pkg of PACKAGES) {
-    writeVersion(resolve(PKG_ROOT, pkg.path), newVersion);
+    writeVersion(resolve(pkgRoot, pkg.path), newVersion);
     console.log(`✅ ${pkg.name} → ${newVersion}`);
   }
 
-  const rootPkgFile = resolve(ROOT, 'package.json');
+  const rootPkgFile = resolve(root, 'package.json');
   if (existsSync(rootPkgFile)) {
     const rootPkg = readJson(rootPkgFile);
     rootPkg.version = newVersion;
     writeFileSync(rootPkgFile, JSON.stringify(rootPkg, null, 2) + '\n');
+    console.log(`✅ root package.json → ${newVersion}`);
   }
 
+  updateReadmeBadge(newVersion);
+
   console.log(`\n🎉 All packages at ${newVersion}`);
+  return { exitCode: 0 };
+}
+
+export function parseSyncVersionArgs(args: string[]): SyncVersionOptions {
+  const options: SyncVersionOptions = {};
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--write') {
+      options.write = true;
+    } else if (arg.startsWith('--bump=')) {
+      options.bump = arg.slice('--bump='.length);
+    } else if (arg === '--bump') {
+      options.bump = args[i + 1];
+      i++;
+    }
+  }
+  if (options.bump && !['patch', 'minor', 'major'].includes(options.bump)) {
+    throw new Error(`Invalid bump type: ${options.bump} (expected patch, minor or major)`);
+  }
+  return options;
+}
+
+/** CLI entry used by `bun run sync-version` and `okcms sync-version`. */
+export async function runSyncVersionCli(args: string[]): Promise<void> {
+  try {
+    const options = parseSyncVersionArgs(args);
+    const result = await syncVersion(options);
+    if (result.exitCode !== 0) process.exitCode = result.exitCode;
+  } catch (error) {
+    console.error(`❌ ${(error as Error).message}`);
+    process.exitCode = 1;
+  }
 }

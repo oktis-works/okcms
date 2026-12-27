@@ -7,12 +7,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 describe('base package.json template', () => {
   it('keeps the okcmsVersion placeholder for runtime injection', () => {
-    const content = readFileSync(resolve(here, 'base/package.json.hbs'), 'utf-8');
+    const content = readFileSync(resolve(here, 'templates/base/package.json.hbs'), 'utf-8');
     expect(content).toContain('"@oktis-works/okcms": "{{okcmsVersion}}"');
   });
 
   it('keeps the projectVersion placeholder', () => {
-    const content = readFileSync(resolve(here, 'base/package.json.hbs'), 'utf-8');
+    const content = readFileSync(resolve(here, 'templates/base/package.json.hbs'), 'utf-8');
     expect(content).toContain('"version": "{{projectVersion}}"');
   });
 });

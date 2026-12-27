@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.11] - 2026-12-27
+
+### Fixed
+
+- `okcms update` now updates `@oktis-works/okcms` and every other project dependency instead of relying on `bun update`:
+  - Range specs move to the highest published version that satisfies the range and keep the original operator; exact specs move to the highest version in the same major line (same minor line for `0.x`). `--latest` allows major jumps.
+  - Selected exact versions are installed with the detected package manager (bun, npm, yarn or pnpm; `bun.lock` is now detected too), then `package.json` is rewritten atomically, preserving key order, indentation and the original operator.
+  - The top-level `version` of a consumer project that declares `@oktis-works/okcms` follows the new okcms version only when its current value matches the previous okcms version. Monorepo and internal manifests keep their own version.
+  - `--check` and `--dry-run` are read-only; `--dry-run` no longer writes `package.json`.
+  - Range specs are validated with `semver.satisfies(installed, declared)` instead of comparing the range prefix with the installed version, removing false mismatch warnings.
+  - Pending migrations run through the newly installed `node_modules/.bin/okcms` child process, not the old in-memory `migrate` module.
+- `create-okcms` keeps `{{okcmsVersion}}` in `package.json.hbs`; `sync-version` no longer replaces it with a literal version, so new projects receive `^2.6.11` and can follow releases. The vestigial `^2.1.0` fallback in `init.ts` now derives from the CLI version.
+- Publish workflow runs `sync-version` before `build`; CI and publish validate that the scaffold template still contains `{{okcmsVersion}}`.
+
+### Changed
+
+- `sync-version` has one implementation in `packages/cms/src/scripts/sync-version.ts`; `scripts/sync-version.mjs` is a thin wrapper. Writing versions also updates the README version badge and never touches the scaffold template.
+- Legacy projects with an exact okcms pin can run `bunx @oktis-works/okcms@latest update` (or `bun add @oktis-works/okcms@latest && bun run update`) once to move to the current release. See `MIGRATION.md`.
+- Bumped all package versions to 2.6.11.
+
+Regression tests: commit `98fd330`.
+
 ## [2.6.10] - 2026-12-24
 
 ### Fixed

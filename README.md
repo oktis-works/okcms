@@ -5,7 +5,7 @@
 > [!WARNING]
 > OkCMS is currently in a testing phase and may contain bugs or breaking changes. Use it at your own risk, and independently validate it before using it in production.
 
-[![Version](https://img.shields.io/badge/version-2.6.10-blue.svg)](https://github.com/oktis-works/cms/releases)
+[![Version](https://img.shields.io/badge/version-2.6.11-blue.svg)](https://github.com/oktis-works/cms/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 [![Bun](https://img.shields.io/badge/bun-%3E%3D1.1.0-orange.svg)](https://bun.sh)
@@ -91,7 +91,7 @@
 - **okcms theme:create**: Scaffold new theme
 - **okcms deploy**: Deploy to production with Cloudflare tunnel
 - **okcms sync-version**: Synchronize versions across workspaces
-- **okcms update**: Update packages + apply migrations
+- **okcms update**: Update packages (ranges, exact versions, `--latest`) + apply migrations
 - **okcms i18n:***: Extract, validate, type, import/export and clean up UI translation keys (JSON/XLIFF, Weblate)
 - **Docker**: Multi-stage build (dev/prod), docker-compose with PostgreSQL + Redis
 - **CI/CD**: GitHub Actions (lint, typecheck, test, build, deploy)
@@ -410,7 +410,7 @@ bunx okcms i18n:review-conflicts [--locale <locale>] [--id <id> --resolve <local
 bunx okcms sync-version [--write] [--bump <patch|minor|major>]
 
 # Update packages + migrations
-bunx okcms update
+bunx okcms update [--check] [--dry-run] [--latest] [--skip-migrate]
 ```
 
 ## 🧪 Testing

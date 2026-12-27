@@ -161,6 +161,7 @@ program
   .option('--check', 'Only check for available updates (apply nothing)')
   .option('--skip-migrate', 'Skip running migrations after updating')
   .option('--dry-run', 'Show what would be done without executing')
+  .option('--latest', 'Allow major version jumps for exact-version packages')
   .option('--skip-validation', 'Skip PostgreSQL connection validation')
   .option('--no-db-check', 'Alias for --skip-validation')
   .option('--non-interactive', 'Fail fast without interactive prompts (CI/CD)')
@@ -252,19 +253,27 @@ async function ejectTheme(name: string) {
 
 async function syncVersion(options: { write?: boolean; bump?: string }) {
   const { syncVersion: runSyncVersion } = await import('../scripts/sync-version');
-  await runSyncVersion(options);
+  const result = await runSyncVersion(options);
+  if (result?.exitCode) process.exitCode = result.exitCode;
 }
 
-async function updateCommand(options: { check?: boolean; skipMigrate?: boolean; dryRun?: boolean; skipValidation?: boolean; noDbCheck?: boolean; nonInteractive?: boolean; dbUrl?: string }) {
+async function updateCommand(options: { check?: boolean; skipMigrate?: boolean; dryRun?: boolean; latest?: boolean; skipValidation?: boolean; noDbCheck?: boolean; nonInteractive?: boolean; dbUrl?: string }) {
   const { update: runUpdate } = await import('../scripts/update');
-  await runUpdate({
-    check: options.check,
-    skipMigrate: options.skipMigrate,
-    dryRun: options.dryRun,
-    skipValidation: options.skipValidation || options.noDbCheck,
-    nonInteractive: options.nonInteractive,
-    dbUrl: options.dbUrl,
-  });
+  try {
+    const result = await runUpdate({
+      check: options.check,
+      skipMigrate: options.skipMigrate,
+      dryRun: options.dryRun,
+      latest: options.latest,
+      skipValidation: options.skipValidation || options.noDbCheck,
+      nonInteractive: options.nonInteractive,
+      dbUrl: options.dbUrl,
+    });
+    if (result?.exitCode) process.exitCode = result.exitCode;
+  } catch (error) {
+    console.error('❌ Update failed:', (error as Error).message);
+    process.exit(1);
+  }
 }
 
 async function dbCheck(options: { nonInteractive?: boolean; dbUrl?: string }) {

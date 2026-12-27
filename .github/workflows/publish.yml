@@ -40,11 +40,14 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: packages/cms/admin
 
-      - name: Build
-        run: bun run build
-
       - name: Sync Versions
         run: bun run sync-version --write
+
+      - name: Validate scaffold version placeholder
+        run: grep -q '{{okcmsVersion}}' packages/create-okcms/src/templates/base/package.json.hbs
+
+      - name: Build
+        run: bun run build
 
       - name: Read version
         id: version
