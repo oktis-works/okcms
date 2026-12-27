@@ -1,553 +1,213 @@
 # OkCMS - Headless CMS with Admin SPA, SSR Themes, Plugins & i18n
 
-> **OkCMS** is a modern, production-ready Headless CMS built with TypeScript, featuring a React Admin SPA, Server-Side Rendered themes, plugin system, and full internationalization support.
+> **OkCMS** is a modern, production-ready Headless CMS built with TypeScript, featuring a React Admin SPA, Server-Side Rendered themes, a plugin system, and database-backed internationalization.
 
 > [!WARNING]
 > OkCMS is currently in a testing phase and may contain bugs or breaking changes. Use it at your own risk, and independently validate it before using it in production.
 
-[![Version](https://img.shields.io/badge/version-2.6.10-blue.svg)](https://github.com/oktis-works/cms/releases)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-2.6.11-blue.svg)](https://github.com/oktis-works/okcms/releases)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](#-license)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 [![Bun](https://img.shields.io/badge/bun-%3E%3D1.1.0-orange.svg)](https://bun.sh)
 
 ## 🚀 Features
 
 ### Core CMS
-- **Authentication & Authorization**: JWT + HttpOnly cookies, Argon2/bcrypt, CSRF protection, rate limiting, granular RBAC
-- **Content Management**: Full CRUD, custom content types, SEO fields, draft/published/trashed states, revisions
-- **Media Library**: Upload, organize, replace, delete with multiple storage drivers (Local, S3, R2, GCS, Azure, MinIO, Wasabi, B2, DO Spaces)
-- **Taxonomies**: Categories, tags, custom hierarchical taxonomies
-- **Menus**: Hierarchical menus with drag-and-drop reordering
-- **Users & Roles**: Granular permissions matrix, system roles (Admin, Editor, Author)
-- **Webhooks**: Event-driven integrations with auto-trigger on content events (created/updated/published/unpublished/deleted/trashed/translated), retry logic, HMAC auth
-- **API Keys**: Secure external access with usage tracking
-- **Comments**: Moderation workflow (pending/approved/spam/trashed)
-- **Audit Logs**: Complete activity tracking with filtering
+- **Authentication & Authorization**: Cookie-based admin sessions with CSRF protection and Argon2id password hashing, API key authentication for clients, granular RBAC, rate limiting, and audit logging. See [`API.md`](API.md#authentication).
+- **Content Management**: Full CRUD, custom content types and field groups, draft/published/pending/trashed states, scheduling for publish/unpublish, revisions (list/view/diff/restore/cleanup), edit locks, preview tokens, bulk actions, and SEO fields.
+- **Media Library**: Upload, replace, delete, and bulk delete files with metadata, a configurable upload size limit (50 MB by default), and storage migration jobs across Local, S3, R2, MinIO, DigitalOcean Spaces, Wasabi, Backblaze B2, Google Cloud Storage, and Azure Blob Storage.
+- **Taxonomies**: Categories, tags, custom non-hierarchical/hierarchical taxonomies, term management, and per-content-type taxonomy attachments.
+- **Menus**: Hierarchical menus with nested items, content links, custom URLs, and item reordering.
+- **Users & Roles**: Granular permissions, seeded system roles (Administrator, Editor, Author), user management, and profile settings.
+- **Webhooks**: Event-driven integrations for content, users, media, comments, settings, themes, and plugins, with five auth modes, delivery retries, and a dead-letter queue. See [`API.md`](API.md#webhooks).
+- **API Keys**: Hashed `okcms_...` keys with prefix lookup, expiry, revocation, usage counts, last-used timestamps, and request logs. See [`API.md`](API.md#api-keys).
+- **Comments**: Moderation workflow with `PENDING`, `APPROVED`, `SPAM`, and `TRASHED` statuses.
+- **Audit Logs**: Activity tracking with filtering, statistics, and CSV export.
+- **Search**: Global/content search endpoints (authenticated API) plus an SSR search page with pagination.
+- **Background Jobs**: PostgreSQL-backed job queue (pg-boss) for scheduled content actions, sitemap generation, webhook delivery, mail, media jobs, and cleanup tasks.
 
 ### Admin Interface
-- **React 18 + Vite + Tailwind + Shadcn UI**: Modern, accessible, responsive
-- **23 Admin Pages**: Dashboard, Content list per type, Content editor, Content Type settings, Media, Settings, Settings History, Email Templates, Users, Roles, Themes, Theme Config History, Plugins, Webhooks, API Keys, Comments, Taxonomy Types, Taxonomy Terms, Menus, Field Groups, Audit Logs, Scheduling, Translations, Revisions, Collaboration
-- **Per-type navigation**: every content type has its own sidebar menu with the type listing, a new-item action, the taxonomies attached to that type and the type settings. The label opens the listing and the chevron opens the menu. A separate "New Content Type" entry creates types, and "Taxonomy Types" only registers taxonomy definitions
-- **Dark Mode + RTL Support**: Full theming with CSS logical properties
-- **28+ Field Types**: Text, rich text (TipTap), media, relationships, repeaters, flexible content, groups, conditional logic (show/hide fields based on other field values)
-- **Dashboard Widgets**: At a Glance, Quick Draft, Recent Activity
+- **React 19 + Vite 8 + Tailwind CSS 4 + Radix/Shadcn UI**: Modern, accessible, responsive SPA.
+- **Complete Admin SPA**: Dashboard, content lists and editor per content type, content types, media, comments, users, roles, taxonomy types and terms, menus, field groups, settings, settings history, email templates, themes, theme config history, plugins, webhooks, API keys, audit logs, scheduling, revisions, translations, collaboration, profile, authentication flows, and plugin pages. The header also provides content search, notifications, locale selection, and light/dark/system theme controls.
+- **Per-type navigation**: every content type has its own sidebar menu with the type listing, a new-item action, the taxonomies attached to that type, and the type settings. The label opens the listing and the chevron opens the menu. A separate "New Content Type" entry creates types, and "Taxonomy Types" only registers taxonomy definitions.
+- **Theme & RTL Support**: Light, dark, and system themes. RTL text direction support for Arabic, Hebrew, and Persian; themes provide their own CSS and CSS variables.
+- **38 Core Field Types**: 35 ACF-inspired field types plus multiselect, rich text, and code. Includes text, WYSIWYG (TipTap), media, relationships, repeaters, flexible content, groups, layout fields, and conditional logic on supported types. Plugins can register additional field types.
+- **Dashboard**: Stat cards, Quick Actions, Recent Content, Recent Activity, Recent Media, and plugin dashboard widgets.
 
 ### Theming & SSR
-- **SSR Dual-Mode**: Vite HMR in dev, static build + dynamic import in production
-- **Default Theme**: 6 templates (Home, Post, Page, Archive, Search, 404) with Tailwind + CSS variables
-- **Headless (`minimal`)**: marker theme that disables public pages and exposes API + Admin only; projects without a `themes/` directory also run in headless mode
-- **Theme Settings**: Configurable via Admin with live preview
-- **Preview Mode**: Token-based preview with draft mode support
+- **SSR**: Development proxies SSR requests to the Vite theme dev server (HMR); production dynamically imports the prebuilt theme server bundle. A built-in minimal renderer is used if no theme entry can be loaded.
+- **Default Theme**: Six layouts (Home, Post, Page, Archive, Search, 404) with Tailwind CSS and CSS variables.
+- **Bundled Themes**: `default`, `blog`, `ecommerce`, and `minimal`.
+- **Headless (`minimal`)**: A marker theme with `headless: true` disables public pages and exposes API + Admin only. Projects without a `themes/` directory also run in headless mode.
+- **Theme Settings**: JSON configuration editor in Admin with import/export, configuration history, and preview-token generation.
+- **Preview Mode**: Token-based preview with draft content support; preview responses set `noindex, nofollow`.
 
 ### Collaborative Editing (Yjs/CRDT)
-
-- **WebSocket + Yjs**: Real-time collaborative editing with CRDT conflict resolution
-- **Awareness**: Cursors, selections, and presence indicators for multiple editors
-- **Auto-persist**: Documents persisted to database every 30 seconds
-- **Admin**: Collaboration page to monitor active editing sessions
+- **WebSocket + Yjs**: Real-time collaborative editing with CRDT conflict resolution at `/api/v1/collaboration/:contentId`.
+- **Awareness**: Cursors, selections, and presence indicators for multiple editors.
+- **Auto-persist**: Documents persist to the database every 30 seconds; Redis stores document updates and broadcasts changes for cross-instance sync when available (falls back to in-memory for single-instance use).
+- **Admin**: Collaboration page to inspect active sessions and terminate sessions.
 
 ### Internationalization (i18n)
-- **14 Locales**: pt-BR, en, es-ES, fr-FR, de-DE, it-IT, pt-PT, ru-RU, zh-CN, ja-JP, ko-KR, ar-SA, he-IL, fa-IR
-- **3 RTL Languages**: Arabic, Hebrew, Persian with full CSS logical properties
-- **Content Translations**: Per-content translation with hreflang support
-- **Locale Detection**: URL → Cookie → Accept-Language → Config → Fallback
-- **Database-backed UI catalog**: `locale_strings` table is the source of truth with namespaces (`cms`, `plugin.<slug>`), ICU MessageFormat, configurable fallback chains (`pt-BR → pt → en`), L1 memory + Redis L2 cache and `sessionStorage` client cache
-- **Extensible Catalogs**: Plugins register isolated namespaces (`plugin.<slug>`)
-  in the database (`locale_strings`) on activation; merged at
-  `GET /api/v1/i18n/translations/:locale` (core only publicly; plugin
-  namespaces are admin-only and loaded on demand per plugin page)
-- **Translation tooling**: `okcms i18n:*` CLI (extract, validate, types,
-  import, export, cleanup, review-conflicts), JSON/XLIFF exchange, Weblate
-  webhook and self-hosted compose; see `docs/i18n-for-theme-plugin-devs.md`
+- **14 Built-in Locales**: `pt-BR`, `en`, `es-ES`, `fr-FR`, `de-DE`, `it-IT`, `pt-PT`, `ru-RU`, `zh-CN`, `ja-JP`, `ko-KR`, `ar-SA`, `he-IL`, and `fa-IR`; `en` is the default locale.
+- **3 RTL Locales**: Arabic (`ar-SA`), Hebrew (`he-IL`), and Persian (`fa-IR`) with RTL direction support.
+- **Locale-aware Content & URLs**: Content records carry a `locale` field; SSR resolves the locale from URL prefixes (`/pt-BR/...`) and filters content/archives by locale. Sitemaps emit `hreflang` alternates for active locales.
+- **Database-backed UI Catalog**: `locale_strings` stores admin (`cms`) and plugin (`plugin.<slug>`) strings with ICU MessageFormat, configurable fallback chains, and memory/Redis/session caching. Themes have no i18n catalog or namespace. See [`API.md`](API.md#i18n).
+- **Extensible Catalogs**: Plugin activation imports JSON/XLIFF files from a plugin's `i18n/` (or legacy `locales/`) folder; deactivation marks its strings obsolete. The public translations endpoint exposes only `cms`.
+- **Translation tooling**: `okcms i18n:*` CLI (`extract`, `validate`, `types`, `import`, `export`, `cleanup`, `review-conflicts`), JSON/XLIFF exchange, Weblate webhook, and self-hosted compose; see [`docs/i18n-for-theme-plugin-devs.md`](docs/i18n-for-theme-plugin-devs.md).
 
 ### Plugin System
-- **Declarative Manifests**: `plugin.json` with slots (sidebar, dashboard, meta boxes, columns, field types)
-- **Isolated Admin Bundles**: Vite-built, dynamically loaded
-- **Server Hooks**: 25+ lifecycle hooks (content.beforeCreate, content.afterPublish, etc.)
-- **Custom Field Types**: Register via manifest with admin + renderer components
+- **Declarative Manifests**: `plugin.json` supports admin sidebar pages, dashboard widgets, meta boxes, field types, settings, permissions, dependencies, compatibility, and the i18n namespace.
+- **Isolated Admin Bundles**: Vite-built plugin admin bundles loaded dynamically by the admin SPA.
+- **Server Plugin Entrypoints**: Server entrypoints loaded from `plugins/<slug>/` can register hooks, public routes, and field types.
+- **Server Hooks**: The core emits nine content lifecycle hooks: `content.beforeCreate`, `content.afterCreate`, `content.beforeUpdate`, `content.afterUpdate`, `content.beforePublish`, `content.afterPublish`, `content.afterUnpublish`, `content.beforeDelete`, and `content.afterDelete`. Hook handlers run sequentially and a failing handler is logged without breaking the request. Plugins can subscribe to these or register custom hook names.
+- **Custom Field Types**: Register field types with JSON schema contracts and admin components; theme rendering can be extended through the theme SDK.
 
 ### SEO & Performance
-- **Auto Sitemaps**: Multi-locale, content-type, taxonomy with hreflang
-- **Robots.txt**: Dynamic configuration via Admin
-- **Search Engine Ping**: Auto-notify Google/Bing on sitemap changes
-- **Cache Headers**: Optimized for static assets and sitemaps
+- **Sitemaps**: Generated at server startup, by a daily job, and on demand through the API. Includes multi-locale, content-type, taxonomy, locale+type sitemaps, a sitemap index, shards, and `hreflang` alternates.
+- **Robots.txt**: Rules and sitemap reference are configurable through the SEO admin endpoints and written with the generated sitemaps.
+- **Search Engine Ping**: When `seo.config.pingSearchEngines` is enabled, Google and Bing are notified when sitemaps are generated.
+- **Response Caching & Hardening**: API `Cache-Control` defaults, CORS, and security headers are documented in [`API.md`](API.md#headers-caching-and-cors).
+- **Distributed Tracing**: Optional OpenTelemetry tracing for HTTP, SSR, database, jobs, outbound calls, storage, Redis, and plugin operations.
 
 ### CLI & DevOps
-- **create-okcms**: Scaffolding with 4 templates (default, blog, ecommerce, minimal)
-- **okcms dev**: Enhanced dev with auto-migrate, seed, theme:watch
-- **okcms dev:all**: Full dev environment (Docker + okcms dev)
-- **okcms build**: Build for production (server + admin + themes)
-- **okcms start**: Start production server
-- **okcms migrate**: Run database migrations
-- **okcms db:seed**: Seed database with initial data
-- **okcms db:check**: Validate PostgreSQL connection
-- **okcms plugin:build**: Build plugin admin bundle
-- **okcms plugin:install**: Install plugin from source
-- **okcms plugin:activate**: Activate plugin
-- **okcms plugin:deactivate**: Deactivate plugin
-- **okcms plugin:create**: Scaffold new plugin
-- **okcms theme:build**: Build theme for production
-- **okcms theme:dev**: Start theme dev server
-- **okcms theme:create**: Scaffold new theme
-- **okcms deploy**: Deploy to production with Cloudflare tunnel
-- **okcms sync-version**: Synchronize versions across workspaces
-- **okcms update**: Update packages + apply migrations
-- **okcms i18n:***: Extract, validate, type, import/export and clean up UI translation keys (JSON/XLIFF, Weblate)
-- **Docker**: Multi-stage build (dev/prod), docker-compose with PostgreSQL + Redis
-- **CI/CD**: GitHub Actions (lint, typecheck, test, build, deploy)
-- **Vitest + Playwright**: Unit, integration, E2E, visual regression tests
+- **create-okcms**: Scaffolding for four templates (`default`, `blog`, `ecommerce`, `minimal`) with package-manager, git, install, description, and author options.
+- **okcms dev**: Development server with auto-migrate, seed, i18n extraction, theme dev server, and optional job/sitemap skipping.
+- **okcms dev:all**: Starts PostgreSQL + Redis through Docker Compose, creates `.env` from `.env.example` if missing, waits for healthchecks, and runs the enhanced dev flow.
+- **okcms build**: In the monorepo, builds the server, admin SDK, admin SPA, and bundled themes. In a scaffolded project, builds the project's themes only.
+- **okcms start**: Starts the production server (`-p, --port`).
+- **okcms migrate**: Runs pending database migrations with `drizzle-kit migrate`.
+- **okcms db:seed**: Seeds initial data and content (`--if-empty`, `--template`).
+- **okcms db:check**: Validates PostgreSQL connectivity (`--non-interactive`, `--db-url`).
+- **okcms plugin:build / install / activate / deactivate / create**: Plugin lifecycle commands.
+- **okcms theme:build / dev / create / eject**: Theme lifecycle commands.
+- **okcms deploy**: Builds the production image (or pulls it with `--skip-build`), runs migrations, starts a container with Cloudflare Tunnel, and verifies `/health`; it attempts a rollback on failure unless `--no-rollback` is set.
+- **okcms sync-version**: Synchronizes package versions and the README version badge in the monorepo.
+- **okcms update**: Updates project packages and applies pending migrations.
+- **okcms i18n:***: Extract, validate, generate types, import/export JSON or XLIFF, clean up, and resolve translation conflicts.
+- **Docker**: Multi-stage build with `base`, `deps`, `builder`, `development`, and `runner` stages; Compose stack for PostgreSQL 16, Redis 7, and an optional tracing profile.
+- **CI/CD**: GitHub Actions for pull-request checks, security audit, publish dry-run, release verification, and npm OIDC publishing + GitHub Release.
 
 ## 📦 Quick Start
 
 ### Prerequisites
-- **Node.js** ≥ 22.0.0
-- **Bun** ≥ 1.1.0
+- **Node.js** ≥ 22.0.0 (CLI/scaffolding tooling)
+- **Bun** ≥ 1.1.0 (CMS runtime and package scripts)
 - **PostgreSQL** ≥ 16
-- **Redis** ≥ 7 (optional, for cache/sessions)
+- **Redis** ≥ 7 (optional; used for i18n cache/pub-sub and multi-instance collaboration, not sessions or job queues)
 
 ### Installation
 
 ```bash
-# Create new project
+# Create a new project
 npx create-okcms my-project --template=default
 
 # Or install globally
 bun add -g create-okcms
 create-okcms my-project
 
-# Navigate and install dependencies
+# Navigate into the project
 cd my-project
+
+# Start PostgreSQL + Redis and the full development environment.
+# If .env is missing, dev:all creates it from the generated .env.example.
+# It runs migrations, seed, i18n extraction, the theme dev server, and the server.
+bun run dev:all
+```
+
+`create-okcms` installs dependencies with Bun by default. If you used `--skip-install`, run `bun install` before starting.
+
+Without Docker, configure an existing PostgreSQL instance and run the enhanced dev server directly:
+
+```bash
+cp .env.example .env
+# Set DATABASE_URL to your PostgreSQL instance (REDIS_URL is optional)
+bun run dev
+```
+
+`bun run dev` runs migrations, seed, i18n extraction, the theme dev server, and the API + Admin server. The seed creates an initial admin account (`admin@okcms.local` / `admin123`); change its password after the first login.
+
+### From the Monorepo
+
+```bash
 bun install
-
-# Start infrastructure
-docker-compose up -d
-
-# Run migrations
+cp .env.example .env
+# Configure DATABASE_URL and secrets for your environment
 bun run migrate
-
-# Seed database
 bun run db:seed
-
-# Start development
 bun run dev
 ```
 
 ### Access Points
 - **Admin Panel**: http://localhost:3000/admin
-- **Public Site**: http://localhost:3000
+- **Public Site**: http://localhost:3000 (when a public theme is active)
 - **API**: http://localhost:3000/api/v1
-- **Health Check**: http://localhost:3000/health
+- **OpenAPI Document**: http://localhost:3000/api/openapi.json
+- **Health Check**: http://localhost:3000/health and http://localhost:3000/health/ready
+- **Metrics**: http://localhost:3000/metrics
 
 ## 🏗️ Architecture
 
-```
-okcms/
-├── packages/
-│   ├── cms/                          # Core CMS package
-│   │   ├── src/
-│   │   │   ├── server/               # Hono API server (16 modules)
-│   │   │   ├── admin/                # React Admin SPA (16 pages)
-│   │   │   ├── theme-sdk/            # Theme development SDK
-│   │   │   ├── admin-sdk/            # Admin SDK (hooks, components)
-│   │   │   ├── plugin-sdk/           # Plugin development SDK
-│   │   │   ├── cli/                  # CLI commands
-│   │   │   └── themes/default/       # Default SSR theme
-│   │   ├── tests/                    # Vitest + Playwright tests
-│   │   └── themes/default/           # Default theme
-│   └── create-okcms/                 # CLI scaffolding tool
-├── docker-compose.yml
-├── Dockerfile
-├── .github/workflows/                # CI/CD pipelines
-└── docs/                             # OpenAPI documentation
-```
+Project structure: see [`CONTRIBUTING.md`](CONTRIBUTING.md#project-structure).
 
 ### Tech Stack
 | Layer | Technology |
 |-------|------------|
-| Runtime | Bun ≥ 1.1 |
-| Language | TypeScript 5.3 (strict) |
-| API Framework | Hono 4 |
-| Database | PostgreSQL 16 + Drizzle ORM |
-| Queue/Jobs | pg-boss (in-process) |
-| Frontend | React 18 + Vite + React Router |
-| Styling | Tailwind CSS + Shadcn UI |
-| State | TanStack Query + React Hook Form |
+| Runtime | Bun ≥ 1.1 (Node ≥ 22 for CLI/tooling) |
+| Language | TypeScript 7.0.2 (strict) |
+| API Framework | Hono 5 |
+| Database | PostgreSQL 16 + Drizzle ORM 0.45 |
+| Queue/Jobs | pg-boss 12 (PostgreSQL-backed) |
+| Frontend | React 19 + Vite 8 + React Router 7 |
+| Styling | Tailwind CSS 4 + Radix/Shadcn UI |
+| State | TanStack Query 5 + React Hook Form 7 |
 | Testing | Vitest + Playwright |
 | Linting | oxlint + Prettier |
 
 ## 🔧 Configuration
 
-### Environment Variables
-
-```bash
-# .env
-# --- App ---
-APP_NAME="OkCMS"
-APP_URL="http://localhost:3000"
-NODE_ENV="development"
-
-# --- CORS ---
-CORS_ORIGINS=""
-
-# --- Cookies ---
-COOKIE_SECURE=""
-TRUST_PROXY="true"
-
-# --- Database ---
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/okcms"
-
-# --- Redis (optional - cache, sessions, queues) ---
-REDIS_URL="redis://localhost:6379"
-
-# --- Auth (required in production) ---
-JWT_SECRET="generate-with-openssl-rand-base64-32"
-JWT_EXPIRES_IN="15m"
-REFRESH_TOKEN_EXPIRES_IN="7d"
-ADMIN_JWT_SECRET="generate-different-secret"
-CSRF_SECRET="generate-another-secret"
-EXPOSE_RESET_TOKEN="false"
-
-# --- Email ---
-MAIL_TRANSPORT="log"  # or "http" for Resend
-RESEND_API_KEY=""
-MAIL_FROM="OkCMS <no-reply@okcms.local>"
-
-# --- Storage ---
-MEDIA_DRIVER="local"
-MEDIA_UPLOAD_DIR="./storage/media"
-SITEMAP_STORAGE_DIR="./storage/sitemaps"
-
-# S3 / R2 / MinIO / etc. (optional drivers)
-S3_ENDPOINT=""
-S3_BUCKET=""
-S3_ACCESS_KEY_ID=""
-S3_SECRET_ACCESS_KEY=""
-S3_REGION=""
-S3_URL=""
-
-# R2 (Cloudflare)
-R2_ENDPOINT=""
-R2_BUCKET=""
-R2_ACCESS_KEY_ID=""
-R2_SECRET_ACCESS_KEY=""
-R2_URL=""
-
-# --- Features ---
-ENABLE_SSR="true"
-ENABLE_REDIS_CACHE="true"
-ENABLE_WEBHOOKS="true"
-JOBS_ENABLED="true"
-
-# --- Logging ---
-OKCMS_DEBUG="false"
-OKCMS_LOG_LEVEL="info"
-OKCMS_LOG_FILE="./logs/app.log"
-OKCMS_LOG_MAX_SIZE=10485760
-OKCMS_LOG_MAX_FILES=5
-OKCMS_LOG_RETENTION_DAYS=30
-
-# --- Distributed tracing (OpenTelemetry, opt-in) ---
-OKCMS_TRACING_ENABLED="false"
-OTEL_SERVICE_NAME="okcms"
-OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"
-OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
-OTEL_EXPORTER_OTLP_HEADERS=""
-OTEL_TRACES_SAMPLER="parentbased_traceidratio"
-OTEL_TRACES_SAMPLER_ARG="0.1"
-OTEL_RESOURCE_ATTRIBUTES=""
-
-# --- i18n (database-backed UI catalog) ---
-OKCMS_I18N_CACHE_TTL_SECONDS="300"
-OKCMS_I18N_DISABLE_CACHE="false"
-WEBLATE_WEBHOOK_TOKEN=""
-
-# --- Webhooks ---
-WEBHOOK_SECRET="generate-secure-secret"
-```
-
-### Distributed Tracing (OpenTelemetry)
-Tracing is **opt-in** and off by default. Set `OKCMS_TRACING_ENABLED=true` and point the
-OTLP/HTTP exporter at a collector (`OTEL_EXPORTER_OTLP_ENDPOINT` or
-`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). HTTP spans are created for the Hono API,
-SSR, static routes, middleware checks and WebSocket collaboration upgrades.
-Child spans cover PostgreSQL queries (application pool and pg-boss pool),
-pg-boss jobs (including cron and delayed jobs), outbound calls (webhooks, mail,
-SEO pings, dev theme proxy), storage operations, Redis collaboration calls and
-plugin hooks/loads/builds.
-
-- Logs include top-level `trace_id`, `span_id` and `trace_flags` fields and redact
-  tokens, API keys and e-mail addresses in `contextData`.
-- `X-Request-ID` and `X-Trace-ID` are returned on API and SSR responses.
-- `OTEL_TRACES_SAMPLER` accepts `parentbased_traceidratio` (default, ratio from
-  `OTEL_TRACES_SAMPLER_ARG`, default `0.1`), `traceidratio`, `always_on`,
-  `always_off`, `parentbased_always_on` and `parentbased_always_off`. Failed and
-  slow traces (over `OKCMS_TRACE_SLOW_MS`, default `1000` ms) are always exported.
-- Only OTLP/HTTP is bundled (`http/protobuf` default, `http/json` supported).
-  `grpc` falls back to `http/protobuf` with a warning.
-- CLI and maintenance commands (`migrate`, `db:seed`, `deploy`, `update`, dev
-  scripts) are separate processes and are not traced in this release.
-- To run a local collector with Docker Compose: `docker compose --profile tracing up`
-  (see `otel-collector-config.yaml`; the default exporter prints spans to the collector logs).
-
-### Internationalization (i18n)
-UI strings are stored in the `locale_strings` database table instead of bundled
-JSON files. The core namespace is `cms`; plugins use `plugin.<slug>`. Values use
-ICU MessageFormat (variables, plural, select).
-
-- `GET /api/v1/i18n/translations/:locale` returns the merged catalog with the
-  configured fallback chain (`locale_fallback`, default `pt-BR → pt → en`),
-  optional `namespaces` CSV and `limit`/`offset` pagination. Public endpoint
-  exposes only the `cms` namespace; plugin namespaces are loaded on demand in
-  the admin UI only when the user opens a plugin management page.
-- Cache: server memory (TTL `OKCMS_I18N_CACHE_TTL_SECONDS`, default 300s), Redis
-  L2 plus pub/sub invalidation (`okcms:i18n:invalidated`) when `REDIS_URL` is set,
-  and `sessionStorage` in the admin. `OKCMS_I18N_DISABLE_CACHE=true` disables it.
-- Strings live only in the `locale_strings` table; there is no JSON locale file
-  read at runtime. Deactivation marks strings as obsolete; use
-  `okcms i18n:cleanup` to purge after a grace period.
-- CLI: `okcms i18n:extract`, `i18n:validate`, `i18n:types`, `i18n:import`,
-  `i18n:export` (JSON/XLIFF), `i18n:cleanup`,
-  `i18n:review-conflicts`. `i18n:validate` exits non-zero on missing keys or
-  invalid ICU strings.
-- Weblate: `POST /api/v1/i18n/webhooks/weblate` with `X-Webhook-Token`
-  (`WEBLATE_WEBHOOK_TOKEN`). Accepts the custom payload or the native Weblate
-  payload (`language`, `component`) to invalidate caches; local edits newer than
-  the payload timestamp create conflicts for `i18n:review-conflicts`. Example
-  stack: `docker compose -f docker-compose.weblate.yml up -d`.
-- Full guide for theme/plugin developers: `docs/i18n-for-theme-plugin-devs.md`.
-
-### Storage Drivers
-Configure in Admin → Settings → Media or via env:
-
-| Driver | Config |
-|--------|--------|
-| Local | `path`, `url` |
-| S3 | `endpoint`, `region`, `bucket`, `access_key_id`, `secret_access_key`, `url` |
-| R2 | `endpoint`, `bucket`, `access_key_id`, `secret_access_key`, `url` |
-| MinIO | `endpoint`, `bucket`, `access_key_id`, `secret_access_key`, `url` |
-| DO Spaces | `endpoint`, `region`, `bucket`, `access_key_id`, `secret_access_key`, `url` |
-| Wasabi | `endpoint`, `region`, `bucket`, `access_key_id`, `secret_access_key`, `url` |
-| GCS | `project_id`, `bucket`, `credentials_json`, `url` |
-| Azure | `account_name`, `account_key`, `container`, `url` |
-| B2 | `endpoint`, `key_id`, `application_key`, `bucket`, `url` |
+See [`CONFIGURATION.md`](CONFIGURATION.md) for environment variables, tracing, i18n, and storage driver details.
 
 ## 🛠️ CLI Commands
 
-### Development
-```bash
-# Enhanced dev - auto migrate, seed, theme:watch, server
-bunx okcms dev
-
-# Full dev environment - Docker (postgres+redis) + okcms dev
-bunx okcms dev:all
-
-# Options:
-#   -p, --port <port>        Port (default: 3000)
-#   -t, --theme <theme>      Theme name (default: default)
-#   --skip-migrate           Skip migrations
-#   --skip-seed              Skip seed
-#   --skip-theme             Skip theme build
-#   --skip-docker            Skip Docker Compose (dev:all)
-#   --compose-file <file>    Docker Compose file (dev:all)
-```
-
-### Production Deploy
-```bash
-# Deploy with Cloudflare tunnel
-bunx okcms deploy
-
-# Options:
-#   -v, --version <tag>      Docker image version (default: latest)
-#   --env-file <file>        Env file (default: .env.prod)
-#   --tunnel-token <token>   Cloudflare tunnel token
-#   --tunnel-name <name>     Tunnel name (default: okcms)
-#   -p, --port <port>        Local port (default: 3000)
-#   --skip-build             Skip Docker build
-#   --skip-migrate           Skip migrations
-#   --seed                   Run database seed
-#   --health-timeout <ms>    Health check timeout (default: 60000)
-#   --no-rollback            Disable rollback on failure
-```
-
-### Other Commands
-```bash
-# Build for production
-bunx okcms build
-
-# Start production server
-bunx okcms start
-
-# Deploy to production (Cloudflare tunnel)
-bunx okcms deploy
-
-# Database
-bunx okcms migrate [--push]
-bunx okcms db:seed [--if-empty] [--template <default|blog|ecommerce|minimal>]
-bunx okcms db:check
-
-# Themes
-bunx okcms theme:build [theme]
-bunx okcms theme:dev [theme] [-p <port>]
-bunx okcms theme:create <name>
-
-# Plugins
-bunx okcms plugin:build <plugin>
-bunx okcms plugin:install <source> [-v <version>]
-bunx okcms plugin:activate <plugin>
-bunx okcms plugin:deactivate <plugin>
-bunx okcms plugin:create <name>
-
-# i18n
-bunx okcms i18n:extract [--dry-run] [--locale en] [--namespace <ns>]
-bunx okcms i18n:validate [--namespace <ns>] [--locale en]
-bunx okcms i18n:types [--output <path>] [--from-json <file>]
-bunx okcms i18n:import --format <json|xliff> --file <path> [--namespace <ns>] [--locale <locale>]
-bunx okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json|xliff>] [--output <path>]
-bunx okcms i18n:cleanup --namespace <ns> [--grace-period-days <n>] [--purge]
-bunx okcms i18n:review-conflicts [--locale <locale>] [--id <id> --resolve <local|incoming>]
-
-# Version sync
-bunx okcms sync-version [--write] [--bump <patch|minor|major>]
-
-# Update packages + migrations
-bunx okcms update
-```
+See [`CLI.md`](CLI.md) for the full command reference, including flags and examples.
 
 ## 🧪 Testing
 
-```bash
-# All unit tests (cms + admin + create-okcms)
-bun run test
-
-# E2E tests (Playwright)
-bun run --cwd packages/cms test:e2e
-
-# Coverage
-bun run test:coverage
-```
-
-### Test Structure
-```
-packages/cms/
-├── tests/
-│   ├── e2e/
-│   │   ├── customer-auth.spec.ts   # Customer login, register, refresh, logout, password reset
-│   │   ├── theme.spec.ts           # Theme SSR rendering
-│   │   └── content.spec.ts         # Public content rendering
-│   └── src/
-│       └── ...vitest unit tests...
-packages/cms/admin/
-├── src/
-│   └── ...vitest unit tests...
-packages/create-okcms/
-├── src/
-│   └── ...vitest unit tests...
-```
-
-148 unit tests passing across all packages.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md#monorepo-testing) for test commands and the test structure.
 
 ## 🚀 Deployment
 
-### Quick Deploy (Cloudflare Tunnel)
-```bash
-# 1. Configure production env
-cp .env.example .env.prod
-# Edit .env.prod with your DATABASE_URL, JWT_SECRET, etc.
-# Add CLOUDFLARE_TUNNEL_TOKEN from Cloudflare Zero Trust dashboard
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for quick deploy, Docker, Compose, and CI/CD details.
 
-# 2. Deploy (builds image, runs migrations, starts with tunnel)
-bunx okcms deploy --tunnel-token $CLOUDFLARE_TUNNEL_TOKEN
+## 📚 Documentation
 
-# Your site is now live at https://your-tunnel.trycloudflare.com
-```
-
-### Docker (Recommended)
-```bash
-# Build
-docker build -t okcms:latest .
-
-# Run
-docker run -d \
-  -p 3000:3000 \
-  -e DATABASE_URL=postgresql://... \
-  -e JWT_SECRET=... \
-  okcms:latest
-```
-
-### Docker Compose (Production)
-```yaml
-# docker-compose.prod.yml
-version: '3.8'
-services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: okcms
-      POSTGRES_USER: okcms
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-  redis:
-    image: redis:7-alpine
-    volumes:
-      - redis_data:/data
-
-  cms:
-    build: .
-    environment:
-      DATABASE_URL: postgresql://okcms:${DB_PASSWORD}@postgres:5432/okcms
-      REDIS_URL: redis://redis:6379
-      NODE_ENV: production
-    ports:
-      - "3000:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-```
-
-### CI/CD Pipeline
-```bash
-# GitHub Actions handles:
-# 1. Lint + TypeCheck
-# 2. Unit + Integration tests
-# 3. Build
-# 4. Docker build (dev/prod)
-# 5. Deploy preview
-# 6. On tag: npm publish + GitHub Release
-```
-
-## 📚 API Documentation
-
-See the full API documentation in [`API.md`](API.md).
-
-## 🔌 Plugin Development
-
-See the full plugin documentation in [`PLUGIN.md`](PLUGIN.md).
-
-## 🌐 Theme Development
-
-See the full theme documentation in [`THEME.md`](THEME.md).
+- [`API.md`](API.md) — REST API reference (`/api/v1`) and OpenAPI endpoint.
+- [`PLUGIN.md`](PLUGIN.md) — Plugin architecture and development guide.
+- [`THEME.md`](THEME.md) — Theme architecture and development guide.
+- [`CLI.md`](CLI.md) — CLI command reference.
+- [`CONFIGURATION.md`](CONFIGURATION.md) — Environment variables, tracing, storage driver configuration.
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — Quick deploy, Docker, Docker Compose, CI/CD.
+- [`MIGRATION.md`](MIGRATION.md) — Migration and upgrade guide.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Contribution guidelines.
+- [`docs/i18n-for-theme-plugin-devs.md`](docs/i18n-for-theme-plugin-devs.md) — i18n guide.
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create feature branch: `git checkout -b feat/amazing-feature`
+2. Create a feature branch: `git checkout -b feat/amazing-feature`
 3. Commit changes: `git commit -m 'feat: add amazing feature'`
-4. Push branch: `git push origin feat/amazing-feature`
-5. Open Pull Request
+4. Push the branch: `git push origin feat/amazing-feature`
+5. Open a Pull Request
 
 ### Code Style
 - TypeScript strict mode
 - oxlint + Prettier
 - Conventional Commits
-- 100% type coverage
 
 ## 📄 License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License.
 
 ## 🙏 Acknowledgments
 
@@ -561,5 +221,3 @@ MIT License - see [LICENSE](LICENSE) for details.
 ---
 
 **Built with ❤️ by the OkCMS Team**
-
-[Website](https://okcms.dev) • [Documentation](https://docs.okcms.dev) • [Discord](https://discord.gg/okcms) • [Twitter](https://twitter.com/okcms)

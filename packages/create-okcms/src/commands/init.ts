@@ -1,6 +1,6 @@
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { existsSync, promises as fs } from 'fs';
+import { existsSync, promises as fs, readFileSync } from 'fs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { randomBytes } from 'crypto';
@@ -16,6 +16,24 @@ function generateSecret(): string {
 }
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
+
+/** Reads the create-okcms version from the package root in dev and dist layouts. */
+function readOwnVersion(): string {
+  const candidates = [
+    resolve(__dirname, '../package.json'),
+    resolve(__dirname, '../../package.json'),
+  ];
+  for (const candidate of candidates) {
+    if (!existsSync(candidate)) continue;
+    try {
+      const pkg = JSON.parse(readFileSync(candidate, 'utf-8'));
+      if (typeof pkg.version === 'string') return pkg.version;
+    } catch {
+      // try the next candidate
+    }
+  }
+  return '0.0.0';
+}
 
 /**
  * Locate the bundled template directory. In development the command runs from
@@ -111,8 +129,8 @@ export async function initCommand(
 }
 
 async function getProjectConfig(projectName: string, options: any, okcmsVersion?: string, projectVersion?: string) {
-  // Use a range that resolves to latest published 2.1.x, not the local dev version
-  const okcmsRange = okcmsVersion || '^2.1.0';
+  // Fall back to the range for this CLI release when no explicit range is passed.
+  const okcmsRange = okcmsVersion || `^${readOwnVersion()}`;
   const config: Record<string, any> = {
     projectName,
     description: options.description || projectName,

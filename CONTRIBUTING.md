@@ -65,20 +65,26 @@ bun run dev
 ```
 okcms/
 ├── packages/
-│   ├── cms/                          # Core CMS package
+│   ├── cms/                          # @oktis-works/okcms core package
 │   │   ├── src/
-│   │   │   ├── server/               # Hono API server (16 modules)
-│   │   │   ├── admin/                # React Admin SPA (16 pages)
+│   │   │   ├── server/               # Hono API, SSR, jobs, middleware, modules
 │   │   │   ├── theme-sdk/            # Theme development SDK
-│   │   │   ├── admin-sdk/            # Admin SDK
-│   │   │   ├── plugin-sdk/           # Plugin SDK
+│   │   │   ├── admin-sdk/            # Admin SDK (hooks, components)
+│   │   │   ├── plugin-sdk/           # Plugin development SDK
 │   │   │   ├── cli/                  # CLI commands
-│   │   │   └── themes/default/       # Default theme
+│   │   │   └── scripts/              # Build, migrate, seed, deploy, i18n, update
+│   │   ├── admin/                    # React Admin SPA (separate workspace)
+│   │   ├── themes/                   # default, blog, ecommerce, minimal themes
+│   │   └── tests/e2e/                # Playwright E2E tests
 │   └── create-okcms/                 # CLI scaffolding tool
-├── tests/                            # E2E tests
-├── docs/                             # OpenAPI documentation
-├── .github/workflows/                # CI/CD pipelines
-└── docker-compose.yml
+│       ├── src/templates/base/       # Shared scaffold project template
+│       └── themes/                   # Bundled themes for scaffolded projects
+├── docs/                             # ADRs and theme/plugin/i18n guides
+├── scripts/                          # Release, docs sync, bundle analysis, E2E helper
+├── docker-compose.yml                # Dev infrastructure + optional tracing profile
+├── docker-compose.prod.yml           # Production Compose stack
+├── Dockerfile                        # Multi-stage image build
+└── .github/workflows/                # CI and npm publish workflows
 ```
 
 ## 📝 Coding Standards
@@ -195,3 +201,37 @@ GitHub Actions will:
 ## 📄 License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.
+
+---
+
+## Monorepo Testing
+
+```bash
+# All unit/component tests (cms + admin + create-okcms)
+bun run test
+
+# E2E tests (Playwright)
+bun run --cwd packages/cms test:e2e
+
+# Coverage gate
+bun run test:coverage
+
+# Browser smoke check against a running instance
+bun scripts/e2e-browser.mjs http://localhost:3000 admin@okcms.local admin123
+```
+
+### Test Structure
+```
+packages/
+├── cms/
+│   ├── tests/e2e/
+│   │   ├── content.spec.ts          # Public content rendering
+│   │   ├── customer-auth.spec.ts    # Customer login, register, refresh, logout, password reset
+│   │   └── theme.spec.ts            # Theme SSR rendering
+│   ├── src/**/*.test.ts             # Unit tests (Vitest)
+│   └── admin/src/**/*.test.ts*      # Admin component tests (Vitest)
+└── create-okcms/
+    └── src/**/*.test.ts             # CLI tests (Vitest)
+```
+
+Unit and component tests run with Vitest. The Playwright suite covers public content rendering, theme SSR, and customer authentication; there is no visual regression suite.

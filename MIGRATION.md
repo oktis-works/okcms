@@ -1,5 +1,25 @@
 # Migration Guide
 
+## 2.6.11
+
+### `okcms update` now updates `@oktis-works/okcms`
+
+Projects scaffolded before 2.6.11 may pin `@oktis-works/okcms` to an exact version (for example `"2.6.10"`) and keep the top-level project `version` at the old okcms version. `okcms update` now updates exact specs to the highest version in the same major line, preserves the original operator and keeps the top-level `version` in sync when it matched the previous okcms version.
+
+If the project still runs an older `okcms` CLI, bootstrap the update once:
+
+```bash
+bunx @oktis-works/okcms@latest update
+# or
+bun add @oktis-works/okcms@latest && bun run update
+```
+
+New projects scaffolded by `create-okcms` 2.6.11 receive `"@oktis-works/okcms": "^2.6.11"` (injected at scaffold time, not baked into the template), so regular `bun run update` follows later releases. Use `okcms update --latest` when a major jump is intended.
+
+No database migration is required for this change.
+
+---
+
 ## 2.5.1
 
 Run `bun run migrate` to apply pending migrations.

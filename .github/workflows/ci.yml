@@ -39,6 +39,9 @@ jobs:
       - name: Check package versions are in sync
         run: bun run sync-version
 
+      - name: Validate scaffold version placeholder
+        run: grep -q '{{okcmsVersion}}' packages/create-okcms/src/templates/base/package.json.hbs
+
       - name: Run tests
         run: bun run test
 

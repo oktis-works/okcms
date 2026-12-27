@@ -475,31 +475,56 @@ All commands below run inside a generated project (via `bun run <command>` or `b
 
 ### `okcms update` — Core CLI
 
-Disponível no projeto gerado (`bun run update` ou `okcms update`). Atualiza todos os pacotes do projeto (dependências e devDependencies) para a versão mais recente compatível com os ranges do `package.json` e, em seguida, aplica migrations pendentes do banco.
+Available in generated projects (`bun run update` or `okcms update`). Updates every project package (dependencies and devDependencies), rewrites `package.json` deterministically, then applies pending database migrations with the newly installed CLI.
 
 ```bash
-# Atualizar pacotes + aplicar migrations
+# Update packages and apply migrations
 bun run update
 
-# Apenas verificar o que está desatualizado (não aplica nada)
+# Only report outdated packages (read-only, exit 1 when updates exist)
 bun run update --check
 
-# Atualizar pacotes sem tocar no banco
+# Allow major version jumps
+bun run update --latest
+
+# Update packages without touching the database
 bun run update --skip-migrate
 
-# Ver o que seria feito sem executar
+# Preview changes without writing or executing anything
 bun run update --dry-run
 ```
 
-Fluxo:
-1. Detecta o gerenciador de pacotes (bun, npm, yarn ou pnpm pelo lockfile).
-2. Consulta o npm registry pela versão mais recente de cada dependência.
-3. `--check`: reporta pacotes desatualizados e se há migrations pendentes, sem aplicar nada (exit code 1 se houver algo a fazer).
-4. Sem `--check`: atualiza todos os pacotes de uma vez; depois roda `okcms migrate`.
-5. Se o banco já estiver em dia, a etapa de migration é pulada automaticamente (nada é baixado nem executado).
-6. Se não houver pacotes desatualizados, apenas verifica as migrations e encerra.
+Flags:
 
-O script é exposto no `package.json` do projeto gerado como `"update": "okcms update"`.
+| Flag | Behavior |
+|------|----------|
+| `--check` | Reports outdated packages without writing files or running commands. Exits 1 when any package is outdated. |
+| `--dry-run` | Prints the planned install commands, manifest changes, version change and migration command without applying them. |
+| `--latest` | Allows major version jumps for exact-version packages and ranges. |
+| `--skip-migrate` | Skips the migration step. |
+| `--skip-validation` / `--no-db-check` | Forwarded to the migration CLI. |
+| `--non-interactive` | Forwarded to the migration CLI (fail fast in CI/CD). |
+| `--db-url <url>` | Forwarded to the migration CLI and set as `DATABASE_URL` for that child process. |
+
+Version policy:
+1. Detects the package manager from the lockfile (`bun.lockb`, `bun.lock`, `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml`).
+2. Reads the npm registry version list for each dependency. Non-semver specs (`file:`, `github:`, `workspace:`, dist-tags) are left unchanged.
+3. Range specs (`^`, `~`, `>=`, etc.) move to the highest published version that satisfies the range; the original operator is preserved.
+4. Exact specs move to the highest published version in the same major line (same minor line for `0.x`). Pass `--latest` to allow major jumps.
+5. Installs the selected exact versions with the detected package manager, then rewrites `package.json` atomically, preserving key order, indentation and the original operator.
+6. In consumer projects that declare `@oktis-works/okcms`, the top-level `version` follows the new okcms version only when its current value matches the previous okcms version. Monorepo and internal manifests keep their own version.
+7. Runs `node_modules/.bin/okcms migrate` from the newly installed package, so migrations use the updated code instead of the previous in-memory module.
+8. The final check compares range entries with `semver.satisfies(installed, declared)` and exact entries by equality; remaining mismatches exit with code 1.
+
+Legacy projects scaffolded before 2.6.11 may pin `@oktis-works/okcms` to an exact version. Run one of these once to move to the current release:
+
+```bash
+bunx @oktis-works/okcms@latest update
+# or
+bun add @oktis-works/okcms@latest && bun run update
+```
+
+The script is exposed in the generated `package.json` as `"update": "okcms update"`.
 
 ### `okcms dev` e `okcms dev:all` — flags de inicialização
 
@@ -611,3 +636,104 @@ bun run dev
 - [Handlebars templates](https://handlebarsjs.com/)
 - [Vite SSR](https://vitejs.dev/guide/ssr.html)
 - [Bun](https://bun.sh/docs)
+
+---
+
+## 15. Detailed Command Reference (Monorepo / Core)
+
+### Development
+```bash
+# Enhanced dev: auto-migrate, seed, i18n extraction, theme dev server, server
+bunx okcms dev
+# Options:
+#   -p, --port <port>        Port (default: 3000)
+#   -t, --theme <theme>      Theme name (default: default)
+#   --skip-migrate           Skip migrations
+#   --skip-seed              Skip seed
+#   --skip-i18n              Skip i18n key extraction
+#   --skip-theme             Skip theme dev server
+#   --skip-jobs              Skip job scheduler startup
+#   --skip-sitemaps          Skip initial sitemap generation
+
+# Full dev environment: Docker Compose (PostgreSQL + Redis) + okcms dev
+bunx okcms dev:all
+# Options:
+#   -p, --port <port>        Port (default: 3000)
+#   -t, --theme <theme>      Theme name (default: default)
+#   --skip-docker            Skip Docker Compose (use external DB/Redis)
+#   --compose-file <file>    Docker Compose file (default: docker-compose.yml)
+#   --wait-timeout <ms>      Health check timeout (default: 60000)
+#   --no-auto-env            Skip automatic .env configuration for Docker
+#   --skip-jobs              Skip job scheduler startup
+#   --skip-sitemaps          Skip initial sitemap generation
+```
+
+### Production Deploy
+```bash
+# Deploy with Cloudflare tunnel
+bunx okcms deploy
+# Options:
+#   -v, --version <tag>      Docker image version (default: latest)
+#   --env-file <file>        Env file (default: .env.prod)
+#   --tunnel-token <token>   Cloudflare tunnel token (or CLOUDFLARE_TUNNEL_TOKEN env)
+#   --tunnel-name <name>     Tunnel name (default: okcms / CLOUDFLARE_TUNNEL_NAME)
+#   -p, --port <port>        Local port (default: 3000)
+#   --skip-build             Skip local Docker build and pull the existing image
+#   --skip-migrate           Skip migrations
+#   --seed                   Run database seed
+#   --health-timeout <ms>    Health check timeout (default: 60000)
+#   --no-rollback            Disable rollback on failure
+```
+
+### Other Commands
+```bash
+# Build for production
+# Monorepo: server + admin SDK + admin SPA + themes
+# Scaffolded project: project themes only
+bunx okcms build
+
+# Start production server
+bunx okcms start [-p, --port <port>]
+
+# Database
+bunx okcms migrate
+bunx okcms db:seed [--if-empty] [--template <default|blog|ecommerce|minimal>]
+bunx okcms db:check [--non-interactive] [--db-url <url>]
+
+# Themes
+bunx okcms theme:build [theme]
+bunx okcms theme:dev [theme] [-p, --port <port>]   # default port 3002
+bunx okcms theme:create <name>
+bunx okcms theme:eject <name>                     # blog, default, ecommerce
+
+# Plugins
+bunx okcms plugin:build <plugin>
+bunx okcms plugin:install <source> [-v, --version <version>]
+bunx okcms plugin:activate <plugin>
+bunx okcms plugin:deactivate <plugin>
+bunx okcms plugin:create <name>
+
+# i18n
+bunx okcms i18n:extract [--dry-run] [--locale en] [--namespace <ns>]
+bunx okcms i18n:validate [--namespace <ns>] [--locale en]
+bunx okcms i18n:types [--output <path>] [--from-json <path>]
+bunx okcms i18n:import --format <json|xliff> --file <path> [--namespace <ns>] [--locale <locale>] [--allow-invalid-icu]
+bunx okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json|xliff>] [--output <path>]
+bunx okcms i18n:cleanup --namespace <ns> [--grace-period-days <days>] [--purge]
+bunx okcms i18n:review-conflicts [--locale <locale>] [--status <status>] [--id <id> --resolve <local|incoming>]
+
+# Version sync (monorepo)
+bunx okcms sync-version [--write] [--bump <patch|minor|major>]
+
+# Update packages + migrations
+bunx okcms update [--check] [--dry-run] [--latest] [--skip-migrate] [--skip-validation] [--no-db-check] [--non-interactive] [--db-url <url>]
+```
+
+### Scaffolding CLI (`create-okcms`)
+```bash
+npx create-okcms <project-name> \
+  [-t, --template <default|blog|ecommerce|minimal>] \
+  [--package-manager <bun|npm|yarn|pnpm>] \
+  [--no-git] [--skip-install] \
+  [-d, --description <text>] [-a, --author <name>]
+```
