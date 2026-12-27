@@ -636,3 +636,104 @@ bun run dev
 - [Handlebars templates](https://handlebarsjs.com/)
 - [Vite SSR](https://vitejs.dev/guide/ssr.html)
 - [Bun](https://bun.sh/docs)
+
+---
+
+## 15. Detailed Command Reference (Monorepo / Core)
+
+### Development
+```bash
+# Enhanced dev: auto-migrate, seed, i18n extraction, theme dev server, server
+bunx okcms dev
+# Options:
+#   -p, --port <port>        Port (default: 3000)
+#   -t, --theme <theme>      Theme name (default: default)
+#   --skip-migrate           Skip migrations
+#   --skip-seed              Skip seed
+#   --skip-i18n              Skip i18n key extraction
+#   --skip-theme             Skip theme dev server
+#   --skip-jobs              Skip job scheduler startup
+#   --skip-sitemaps          Skip initial sitemap generation
+
+# Full dev environment: Docker Compose (PostgreSQL + Redis) + okcms dev
+bunx okcms dev:all
+# Options:
+#   -p, --port <port>        Port (default: 3000)
+#   -t, --theme <theme>      Theme name (default: default)
+#   --skip-docker            Skip Docker Compose (use external DB/Redis)
+#   --compose-file <file>    Docker Compose file (default: docker-compose.yml)
+#   --wait-timeout <ms>      Health check timeout (default: 60000)
+#   --no-auto-env            Skip automatic .env configuration for Docker
+#   --skip-jobs              Skip job scheduler startup
+#   --skip-sitemaps          Skip initial sitemap generation
+```
+
+### Production Deploy
+```bash
+# Deploy with Cloudflare tunnel
+bunx okcms deploy
+# Options:
+#   -v, --version <tag>      Docker image version (default: latest)
+#   --env-file <file>        Env file (default: .env.prod)
+#   --tunnel-token <token>   Cloudflare tunnel token (or CLOUDFLARE_TUNNEL_TOKEN env)
+#   --tunnel-name <name>     Tunnel name (default: okcms / CLOUDFLARE_TUNNEL_NAME)
+#   -p, --port <port>        Local port (default: 3000)
+#   --skip-build             Skip local Docker build and pull the existing image
+#   --skip-migrate           Skip migrations
+#   --seed                   Run database seed
+#   --health-timeout <ms>    Health check timeout (default: 60000)
+#   --no-rollback            Disable rollback on failure
+```
+
+### Other Commands
+```bash
+# Build for production
+# Monorepo: server + admin SDK + admin SPA + themes
+# Scaffolded project: project themes only
+bunx okcms build
+
+# Start production server
+bunx okcms start [-p, --port <port>]
+
+# Database
+bunx okcms migrate
+bunx okcms db:seed [--if-empty] [--template <default|blog|ecommerce|minimal>]
+bunx okcms db:check [--non-interactive] [--db-url <url>]
+
+# Themes
+bunx okcms theme:build [theme]
+bunx okcms theme:dev [theme] [-p, --port <port>]   # default port 3002
+bunx okcms theme:create <name>
+bunx okcms theme:eject <name>                     # blog, default, ecommerce
+
+# Plugins
+bunx okcms plugin:build <plugin>
+bunx okcms plugin:install <source> [-v, --version <version>]
+bunx okcms plugin:activate <plugin>
+bunx okcms plugin:deactivate <plugin>
+bunx okcms plugin:create <name>
+
+# i18n
+bunx okcms i18n:extract [--dry-run] [--locale en] [--namespace <ns>]
+bunx okcms i18n:validate [--namespace <ns>] [--locale en]
+bunx okcms i18n:types [--output <path>] [--from-json <path>]
+bunx okcms i18n:import --format <json|xliff> --file <path> [--namespace <ns>] [--locale <locale>] [--allow-invalid-icu]
+bunx okcms i18n:export --locale <locale> [--namespace <ns>] [--format <json|xliff>] [--output <path>]
+bunx okcms i18n:cleanup --namespace <ns> [--grace-period-days <days>] [--purge]
+bunx okcms i18n:review-conflicts [--locale <locale>] [--status <status>] [--id <id> --resolve <local|incoming>]
+
+# Version sync (monorepo)
+bunx okcms sync-version [--write] [--bump <patch|minor|major>]
+
+# Update packages + migrations
+bunx okcms update [--check] [--dry-run] [--latest] [--skip-migrate] [--skip-validation] [--no-db-check] [--non-interactive] [--db-url <url>]
+```
+
+### Scaffolding CLI (`create-okcms`)
+```bash
+npx create-okcms <project-name> \
+  [-t, --template <default|blog|ecommerce|minimal>] \
+  [--package-manager <bun|npm|yarn|pnpm>] \
+  [--no-git] [--skip-install] \
+  [-d, --description <text>] [-a, --author <name>]
+```
